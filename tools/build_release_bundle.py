@@ -44,8 +44,8 @@ RELEASE_DATA_FILES = (
     "compacts.json",
     "endorsements.csv",
     "endorsements.json",
-    "datapackage.json",
 )
+DATAPACKAGE_FILE = "datapackage.json"
 
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 LEAK_TERMS_RE = re.compile(
@@ -211,9 +211,41 @@ def _write_zip(zip_path: Path, names: list[str]) -> None:
             zf.writestr(info, data)
 
 
+def release_datapackage(counts: dict[str, int]) -> str:
+    """Build the release-only datapackage.json listing exactly the shipped data files."""
+    source = json.loads((DATA_OUT / DATAPACKAGE_FILE).read_text(encoding="utf-8"))
+    keep = set(RELEASE_DATA_FILES)
+    resources: list[dict[str, Any]] = []
+    for resource in source.get("resources", []):
+        if not isinstance(resource, dict):
+            continue
+        path = resource.get("path")
+        if path not in keep:
+            continue
+        entry = dict(resource)
+        entry["bytes"] = (DATA_OUT / path).stat().st_size
+        resources.append(entry)
+    found = {r.get("path") for r in resources}
+    if found != keep:
+        raise RuntimeError(
+            f"release datapackage resources mismatch: expected {sorted(keep)}, found {sorted(p for p in found if p)}"
+        )
+    payload = dict(source)
+    payload["description"] = (
+        f"Official-source status, dates, fees and exact quotes for {counts['matrix_records']} state-compact records "
+        "across six U.S. interstate health-profession licensure compacts (50 states and the District of Columbia), "
+        f"plus {counts['endorsement_records']} verified state board endorsement records for California, New York, "
+        "Florida, Illinois and Massachusetts."
+    )
+    payload["version"] = RELEASE_VERSION
+    payload["resources"] = resources
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+
+
 def build_bundle() -> dict[str, Any]:
     for name in RELEASE_DATA_FILES:
         _require(DATA_OUT / name, "run python site/build.py first")
+    _require(DATA_OUT / DATAPACKAGE_FILE, "run python site/build.py first")
     for rel in (
         "LICENSE-CC-BY-4.0.txt",
         "CITATION.cff",
@@ -236,9 +268,12 @@ def build_bundle() -> dict[str, Any]:
     for sub in ("zenodo", "huggingface", "kaggle"):
         (BUNDLE_DIR / sub).mkdir(parents=True, exist_ok=True)
 
+    datapackage_text = release_datapackage(counts)
+
     # Root files.
     for name in RELEASE_DATA_FILES:
         _copy(DATA_OUT / name, BUNDLE_DIR / name)
+    (BUNDLE_DIR / DATAPACKAGE_FILE).write_text(datapackage_text, encoding="utf-8", newline="\n")
     _copy(DISTRIBUTION / "LICENSE-CC-BY-4.0.txt", BUNDLE_DIR / "LICENSE-CC-BY-4.0.txt")
     _copy(DISTRIBUTION / "CITATION.cff", BUNDLE_DIR / "CITATION.cff")
     (BUNDLE_DIR / "README.md").write_text(root_readme(counts), encoding="utf-8", newline="\n")
@@ -246,12 +281,14 @@ def build_bundle() -> dict[str, Any]:
     # Hugging Face directory.
     for name in RELEASE_DATA_FILES:
         _copy(DATA_OUT / name, BUNDLE_DIR / "huggingface" / name)
+    (BUNDLE_DIR / "huggingface" / DATAPACKAGE_FILE).write_text(datapackage_text, encoding="utf-8", newline="\n")
     _copy(DISTRIBUTION / "huggingface" / "README.md", BUNDLE_DIR / "huggingface" / "README.md")
     _copy(DISTRIBUTION / "LICENSE-CC-BY-4.0.txt", BUNDLE_DIR / "huggingface" / "LICENSE-CC-BY-4.0.txt")
 
     # Kaggle directory.
     for name in RELEASE_DATA_FILES:
         _copy(DATA_OUT / name, BUNDLE_DIR / "kaggle" / name)
+    (BUNDLE_DIR / "kaggle" / DATAPACKAGE_FILE).write_text(datapackage_text, encoding="utf-8", newline="\n")
     _copy(DISTRIBUTION / "kaggle" / "dataset-metadata.json", BUNDLE_DIR / "kaggle" / "dataset-metadata.json")
     _copy(DISTRIBUTION / "LICENSE-CC-BY-4.0.txt", BUNDLE_DIR / "kaggle" / "LICENSE-CC-BY-4.0.txt")
 
@@ -260,7 +297,7 @@ def build_bundle() -> dict[str, Any]:
 
     # Root checksum list (all root release files except SHA256SUMS.txt itself).
     checksum_names = sorted(
-        [*RELEASE_DATA_FILES, "LICENSE-CC-BY-4.0.txt", "CITATION.cff", "README.md"]
+        [*RELEASE_DATA_FILES, DATAPACKAGE_FILE, "LICENSE-CC-BY-4.0.txt", "CITATION.cff", "README.md"]
     )
     checksum_lines = [f"{sha256_file(BUNDLE_DIR / name)}  {name}" for name in checksum_names]
     (BUNDLE_DIR / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8", newline="\n")

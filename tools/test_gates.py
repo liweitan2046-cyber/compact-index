@@ -67,21 +67,87 @@ CHECKOUT_ENV_VARS = (
     "COMPACT_CHECKOUT_ALERTS_URL",
     "COMPACT_B2B_INQUIRY_URL",
 )
+SAME_AS_ENV = "COMPACT_SAME_AS_URLS"
+DOI_ENV = "COMPACT_DATASET_DOI_URL"
+FORBIDDEN_EXTERNAL_FRAGMENTS = (
+    "imlcc.org", "wikipedia.org", "reddit.com", "facebook.com", "twitter.com",
+    "x.com", "linkedin.com", "youtube.com", "instagram.com", "tiktok.com",
+    "medium.com", "indeed.com", "glassdoor.com", "blogspot.com", "wordpress.com",
+)
 
 
-def configured_checkout_hosts() -> set[str]:
+def normalize_host(host: str) -> str:
+    host = (host or "").strip().lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def valid_configured_host(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        return None
+    try:
+        parsed = urlparse(raw)
+        _ = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme.lower() != "https" or not parsed.netloc:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    host = normalize_host(parsed.hostname or "")
+    if "." not in host or host.startswith(".") or host.endswith("."):
+        return None
+    if any(host == frag or host.endswith("." + frag) for frag in FORBIDDEN_EXTERNAL_FRAGMENTS):
+        return None
+    return host
+
+
+def configured_external_hosts(site_json: Path | None = None) -> set[str]:
+    """Valid https hosts configured for checkout, entity/archive links and DOI."""
     hosts: set[str] = set()
-    for var in CHECKOUT_ENV_VARS:
-        value = os.environ.get(var, "").strip()
-        if not value:
-            continue
-        parsed = urlparse(value)
-        if parsed.scheme.lower() == "https" and parsed.hostname:
-            host = parsed.hostname.lower()
-            if host.startswith("www."):
-                host = host[4:]
+
+    def add(value: object) -> None:
+        host = valid_configured_host(value)
+        if host:
             hosts.add(host)
+
+    config_path = site_json or (DATA_DIR / "site.json")
+    try:
+        cfg = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cfg = {}
+    if isinstance(cfg, dict):
+        monetization = cfg.get("monetization") if isinstance(cfg.get("monetization"), dict) else {}
+        products = monetization.get("paid_products")
+        if isinstance(products, list):
+            for product in products:
+                if isinstance(product, dict):
+                    add(product.get("checkout_url"))
+        b2b = monetization.get("b2b_data")
+        if isinstance(b2b, dict):
+            add(b2b.get("inquiry_url"))
+        entity = cfg.get("entity_links") if isinstance(cfg.get("entity_links"), dict) else {}
+        same_as = entity.get("same_as")
+        if isinstance(same_as, list):
+            for url in same_as:
+                add(url)
+        add(entity.get("doi"))
+
+    for var in CHECKOUT_ENV_VARS:
+        add(os.environ.get(var, ""))
+    for item in os.environ.get(SAME_AS_ENV, "").split(","):
+        add(item)
+    add(os.environ.get(DOI_ENV, ""))
     return hosts
+
+
+def is_allowed_external_host(host: str) -> bool:
+    host = normalize_host(host)
+    if any(host == frag or host.endswith("." + frag) for frag in FORBIDDEN_EXTERNAL_FRAGMENTS):
+        return False
+    return host in (PUBLIC_EXTERNAL_HOSTS | configured_external_hosts())
 
 
 class GateError(AssertionError):
@@ -679,6 +745,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertGreater(scanned, 370)
         # External links in HTML href/src/data-href
         external_hosts: Counter[str] = Counter()
+        allowed_external_hosts = PUBLIC_EXTERNAL_HOSTS | configured_external_hosts()
         for rel in self.actual_html:
             page = self.pages[rel]
             for link in page.links:
@@ -687,12 +754,14 @@ class SiteGateTests(unittest.TestCase):
                     continue
                 parsed = urlparse(href)
                 if parsed.scheme in ("http", "https"):
-                    host = (parsed.hostname or "").lower()
-                    if host.startswith("www."):
-                        host = host[4:]
+                    host = normalize_host(parsed.hostname or "")
                     external_hosts[host] += 1
                     self.assertEqual(parsed.scheme, "https", f"{rel}: non-https external link {href}")
-                    self.assertIn(host, PUBLIC_EXTERNAL_HOSTS | configured_checkout_hosts(), f"{rel}: disallowed external host {host} ({href})")
+                    self.assertTrue(
+                        not any(host == frag or host.endswith("." + frag) for frag in FORBIDDEN_EXTERNAL_FRAGMENTS),
+                        f"{rel}: forbidden external domain {host} ({href})",
+                    )
+                    self.assertIn(host, allowed_external_hosts, f"{rel}: disallowed external host {host} ({href})")
                     self.assertNotEqual(host, "imlcc.org", f"{rel}: link to impostor imlcc.org")
         self.assertGreater(external_hosts["imlcc.com"], 0)
         self.assertGreater(external_hosts["creativecommons.org"], 0)
@@ -1256,6 +1325,157 @@ class SiteGateTests(unittest.TestCase):
                     os.environ.pop(k, None)
                 else:
                     os.environ[k] = v
+
+    # 19. End-to-end: configured entity/DOI/checkout links pass check_links and
+    # test_06 host gates in a temporary dist copy; wildcard/impostor fail there.
+    def test_19_configured_links_pass_link_gates_and_unlisted_fail(self) -> None:
+        site_dir = str(ROOT / "site")
+        if site_dir not in sys.path:
+            sys.path.insert(0, site_dir)
+        import build as site_build  # type: ignore
+        tools_dir = str(ROOT / "tools")
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import check_links  # type: ignore
+
+        env_keys = (
+            "COMPACT_CHECKOUT_PLAYBOOK_URL",
+            "COMPACT_CHECKOUT_ALERTS_URL",
+            "COMPACT_B2B_INQUIRY_URL",
+            "COMPACT_SAME_AS_URLS",
+            "COMPACT_DATASET_DOI_URL",
+        )
+        saved = {k: os.environ.get(k) for k in env_keys}
+        urls = [
+            "https://github.com/compact-index/compact-index/releases/tag/v0.1.0",
+            "https://doi.org/10.5281/zenodo.1234567",
+            "https://huggingface.co/datasets/compact-index/us-interstate-licensure-compacts",
+            "https://www.kaggle.com/datasets/compact-index/us-interstate-licensure-compacts",
+        ]
+        doi = urls[1]
+        checkout_url = "https://checkout.example.com/playbook"
+        allowed_configured = ("github.com", "doi.org", "huggingface.co", "kaggle.com", "checkout.example.com")
+        real_before = {
+            rel: (DIST / rel).read_bytes()
+            for rel in ("index.html", "dataset/index.html")
+        }
+        try:
+            for key in env_keys:
+                os.environ.pop(key, None)
+            os.environ["COMPACT_SAME_AS_URLS"] = ",".join(urls)
+            os.environ["COMPACT_DATASET_DOI_URL"] = doi
+            os.environ["COMPACT_CHECKOUT_PLAYBOOK_URL"] = checkout_url
+
+            home_html = site_build.page_home()
+            dataset_html = site_build.page_dataset()
+            self.assertGreaterEqual(dataset_html.count(f'href="{doi}"'), 1)
+            self.assertIn("github.com", dataset_html)
+            self.assertIn("huggingface.co", dataset_html)
+            self.assertIn("kaggle.com", dataset_html)
+            self.assertIn(checkout_url, home_html)
+
+            # Configured host sources and labels (never mislabeled as CC license).
+            labels = check_links.configured_host_sources()
+            self.assertEqual(labels.get("github.com"), "Archive")
+            self.assertEqual(labels.get("doi.org"), "DOI")
+            self.assertEqual(labels.get("huggingface.co"), "Entity")
+            self.assertEqual(labels.get("kaggle.com"), "Entity")
+            self.assertEqual(labels.get("checkout.example.com"), "Checkout")
+            configured_set = configured_external_hosts()
+            for host in allowed_configured:
+                self.assertIn(host, configured_set)
+                self.assertTrue(is_allowed_external_host(host), f"{host} should be allowed by test_06 logic")
+            self.assertFalse(is_allowed_external_host("unlisted-example.org"))
+            self.assertFalse(is_allowed_external_host("imlcc.org"))
+
+            # data/site.json configured checkout/entity/DOI parsing + strict rejection.
+            cfg_payload = {
+                "monetization": {
+                    "paid_products": [
+                        {"checkout_url": "https://pay.example.com/playbook"},
+                        {"checkout_url": "http://insecure.example.com/playbook"},
+                        {"checkout_url": "https://user:pass@creds.example.com/playbook"},
+                        {"checkout_url": "https://www.imlcc.org/pay"},
+                        {"checkout_url": "https://wikipedia.org/wiki/Test"},
+                    ],
+                    "b2b_data": {"inquiry_url": "https://inquiry.example.com/contact"},
+                },
+                "entity_links": {
+                    "same_as": [
+                        "https://github.com/example/repo/releases/tag/v0.1.0",
+                        "javascript:alert(1)",
+                        "https://huggingface.co/datasets/example/ds",
+                        "https://sub.imlcc.org/record",
+                    ],
+                    "doi": "https://doi.org/10.5281/zenodo.1234567",
+                },
+            }
+            with tempfile.TemporaryDirectory() as cfg_tmp:
+                cfg_path = Path(cfg_tmp) / "site.json"
+                cfg_path.write_text(json.dumps(cfg_payload), encoding="utf-8")
+                cfg_sources = check_links.configured_host_sources(cfg_path)
+                self.assertEqual(cfg_sources.get("pay.example.com"), "Checkout")
+                self.assertEqual(cfg_sources.get("inquiry.example.com"), "Checkout")
+                self.assertEqual(cfg_sources.get("github.com"), "Archive")
+                self.assertEqual(cfg_sources.get("huggingface.co"), "Entity")
+                self.assertEqual(cfg_sources.get("doi.org"), "DOI")
+                for bad_host in ("insecure.example.com", "creds.example.com", "imlcc.org", "wikipedia.org"):
+                    self.assertNotIn(bad_host, cfg_sources)
+                cfg_hosts = configured_external_hosts(cfg_path)
+                for good_host in ("pay.example.com", "inquiry.example.com", "github.com", "huggingface.co", "doi.org"):
+                    self.assertIn(good_host, cfg_hosts)
+                for bad_host in ("insecure.example.com", "creds.example.com", "imlcc.org", "wikipedia.org"):
+                    self.assertNotIn(bad_host, cfg_hosts)
+
+            # End-to-end audit of a temporary dist copy rendered with configured links.
+            with tempfile.TemporaryDirectory() as tmp:
+                temp_dist = Path(tmp) / "dist"
+                shutil.copytree(DIST, temp_dist)
+                (temp_dist / "index.html").write_text(home_html, encoding="utf-8")
+                (temp_dist / "dataset" / "index.html").write_text(dataset_html, encoding="utf-8")
+                rc, report = check_links.run_audit(temp_dist, emit=False)
+                self.assertEqual(rc, 0, f"configured temp dist should PASS: {report.get('bad_external')}")
+                self.assertTrue(report["ok"])
+                for host in allowed_configured:
+                    self.assertIn(host, report["external_by_host"], f"{host} missing from audit report")
+                    self.assertNotEqual(report["host_labels"].get(host), "CC license", f"{host} mislabeled as CC license")
+                self.assertEqual(report["host_labels"].get("github.com"), "Archive")
+                self.assertEqual(report["host_labels"].get("doi.org"), "DOI")
+                self.assertEqual(report["host_labels"].get("checkout.example.com"), "Checkout")
+                # run_audit must not mutate module-level allow lists.
+                self.assertNotIn("github.com", check_links.ALLOWED_EXTERNAL_HOSTS)
+                self.assertNotIn("github.com", check_links.OFFICIAL_HOSTS)
+
+                dataset_path = temp_dist / "dataset" / "index.html"
+                for bad_url, bad_host in (
+                    ("https://unlisted-example.org/x", "unlisted-example.org"),
+                    ("https://imlcc.org/x", "imlcc.org"),
+                ):
+                    injected = dataset_html.replace("</main>", f'<p><a href="{bad_url}">bad</a></p></main>')
+                    self.assertNotEqual(injected, dataset_html)
+                    dataset_path.write_text(injected, encoding="utf-8")
+                    rc_bad, report_bad = check_links.run_audit(temp_dist, emit=False)
+                    self.assertNotEqual(rc_bad, 0, f"injected {bad_host} must FAIL check_links")
+                    self.assertFalse(report_bad["ok"])
+                    self.assertTrue(
+                        any(bad_host in item for item in report_bad["bad_external"]),
+                        report_bad["bad_external"],
+                    )
+                    self.assertFalse(is_allowed_external_host(bad_host))
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+        # Real site/dist stayed untouched and in its default unconfigured state.
+        for rel, expected in real_before.items():
+            self.assertEqual((DIST / rel).read_bytes(), expected, f"real site/dist/{rel} was modified")
+        real_dataset = (DIST / "dataset" / "index.html").read_text(encoding="utf-8")
+        for leaked in ("github.com/compact-index/compact-index", "huggingface.co", "checkout.example.com", "unlisted-example.org", doi):
+            self.assertNotIn(leaked, real_dataset)
+        self.assertIn("Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution", real_dataset)
 
 
 if __name__ == "__main__":

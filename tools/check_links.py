@@ -7,6 +7,19 @@ sitemap.xml URLs. Checks:
   - static assets exist
   - fragment anchors exist in the target HTML
   - external links are https and limited to official commission/license hosts
+    plus valid https hosts configured for checkout, entity/archive links or DOI
+
+Configured hosts are read from environment variables and data/site.json:
+  - checkout: COMPACT_CHECKOUT_PLAYBOOK_URL, COMPACT_CHECKOUT_ALERTS_URL,
+    COMPACT_B2B_INQUIRY_URL; monetization paid_products[].checkout_url and
+    b2b_data.inquiry_url in data/site.json
+  - entity/DOI: COMPACT_SAME_AS_URLS (comma-separated), COMPACT_DATASET_DOI_URL;
+    entity_links.same_as and entity_links.doi in data/site.json
+
+Only absolute https:// URLs with a hostname containing "." and no embedded
+credentials are accepted; impostor/forbidden domains are always rejected.
+Every audit call computes its own allowed-host set without mutating module
+constants, so tests can call run_audit() repeatedly in one process.
 
 Exit code 0 only when dead internal links, missing assets, invalid anchors and
 disallowed external links are all zero.
@@ -27,6 +40,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "site" / "dist"
+SITE_JSON = ROOT / "data" / "site.json"
 SITE_URL = "https://compactindex.org"
 OWN_HOST = "compactindex.org"
 
@@ -53,29 +67,102 @@ CHECKOUT_ENV_VARS = (
     "COMPACT_CHECKOUT_ALERTS_URL",
     "COMPACT_B2B_INQUIRY_URL",
 )
+SAME_AS_ENV = "COMPACT_SAME_AS_URLS"
+DOI_ENV = "COMPACT_DATASET_DOI_URL"
 
-
-def _checkout_hosts() -> set[str]:
-    hosts: set[str] = set()
-    for var in CHECKOUT_ENV_VARS:
-        value = os.environ.get(var, "").strip()
-        if not value:
-            continue
-        parsed = urlparse(value)
-        if parsed.scheme.lower() == "https" and parsed.hostname:
-            host = parsed.hostname.lower()
-            if host.startswith("www."):
-                host = host[4:]
-            hosts.add(host)
-    return hosts
-
-
+# Baseline module constants; run_audit() never mutates these.
 ALLOWED_EXTERNAL_HOSTS = set(OFFICIAL_HOSTS) | {"creativecommons.org"}
 FORBIDDEN_HOST_FRAGMENTS = (
     "imlcc.org", "wikipedia.org", "reddit.com", "facebook.com", "twitter.com",
     "x.com", "linkedin.com", "youtube.com", "instagram.com", "tiktok.com",
     "medium.com", "indeed.com", "glassdoor.com", "blogspot.com", "wordpress.com",
 )
+
+
+def normalize_host(host: str) -> str:
+    host = (host or "").strip().lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def _is_forbidden_host(host: str) -> bool:
+    return any(host == frag or host.endswith("." + frag) for frag in FORBIDDEN_HOST_FRAGMENTS)
+
+
+def valid_configured_host(value: object) -> str | None:
+    """Return normalized host for a valid configured https URL, else None."""
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        return None
+    try:
+        parsed = urlparse(raw)
+        _ = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme.lower() != "https" or not parsed.netloc:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    host = normalize_host(parsed.hostname or "")
+    if "." not in host or host.startswith(".") or host.endswith("."):
+        return None
+    if _is_forbidden_host(host):
+        return None
+    return host
+
+
+def classify_same_as_host(host: str) -> str:
+    if host == "doi.org":
+        return "DOI"
+    if host == "github.com":
+        return "Archive"
+    return "Entity"
+
+
+def configured_host_sources(site_json: Path | None = None) -> dict[str, str]:
+    """Map configured external host -> source label (Checkout/Entity/Archive/DOI)."""
+    sources: dict[str, str] = {}
+
+    def add(value: object, label: str) -> None:
+        host = valid_configured_host(value)
+        if host and host not in sources:
+            sources[host] = label
+
+    def add_same_as(value: object) -> None:
+        host = valid_configured_host(value)
+        if host and host not in sources:
+            sources[host] = classify_same_as_host(host)
+
+    config_path = site_json or SITE_JSON
+    try:
+        cfg = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cfg = {}
+    if isinstance(cfg, dict):
+        monetization = cfg.get("monetization") if isinstance(cfg.get("monetization"), dict) else {}
+        products = monetization.get("paid_products")
+        if isinstance(products, list):
+            for product in products:
+                if isinstance(product, dict):
+                    add(product.get("checkout_url"), "Checkout")
+        b2b = monetization.get("b2b_data")
+        if isinstance(b2b, dict):
+            add(b2b.get("inquiry_url"), "Checkout")
+        entity = cfg.get("entity_links") if isinstance(cfg.get("entity_links"), dict) else {}
+        same_as = entity.get("same_as")
+        if isinstance(same_as, list):
+            for url in same_as:
+                add_same_as(url)
+        add(entity.get("doi"), "DOI")
+
+    for var in CHECKOUT_ENV_VARS:
+        add(os.environ.get(var, ""), "Checkout")
+    env_same_as = os.environ.get(SAME_AS_ENV, "")
+    for item in env_same_as.split(","):
+        add_same_as(item)
+    add(os.environ.get(DOI_ENV, ""), "DOI")
+    return sources
 
 
 class LinkParser(HTMLParser):
@@ -123,19 +210,22 @@ def resolve_internal(path_part: str) -> str | None:
     return cleaned
 
 
-def main() -> int:
-    if not (DIST / "index.html").exists():
-        print("ERROR: site/dist is missing. Run python site/build.py first.", file=sys.stderr)
-        return 2
-    checkout_hosts = _checkout_hosts()
-    for host in checkout_hosts:
-        OFFICIAL_HOSTS.setdefault(host, "Checkout")
-    ALLOWED_EXTERNAL_HOSTS.update(checkout_hosts)
-    html_files = sorted(DIST.rglob("*.html"))
-    rels = [str(p.relative_to(DIST)).replace("\\", "/") for p in html_files]
+def run_audit(dist: Path | None = None, *, emit: bool = True) -> tuple[int, dict[str, Any]]:
+    dist_path = Path(dist) if dist is not None else DIST
+    if not (dist_path / "index.html").exists():
+        if emit:
+            print("ERROR: site/dist is missing. Run python site/build.py first.", file=sys.stderr)
+        return 2, {"ok": False, "error": "missing_dist", "bad_external": []}
+
+    configured = configured_host_sources()
+    allowed_hosts = set(ALLOWED_EXTERNAL_HOSTS) | set(configured)
+    host_labels = {**configured, **OFFICIAL_HOSTS}
+
+    html_files = sorted(dist_path.rglob("*.html"))
+    rels = [str(p.relative_to(dist_path)).replace("\\", "/") for p in html_files]
     parsed: dict[str, LinkParser] = {}
     for p in html_files:
-        parsed[str(p.relative_to(DIST)).replace("\\", "/")] = parse_html(p)
+        parsed[str(p.relative_to(dist_path)).replace("\\", "/")] = parse_html(p)
 
     dead_internal: list[str] = []
     missing_assets: list[str] = []
@@ -165,9 +255,7 @@ def main() -> int:
                     invalid_anchors.append(f"{rel}: #{frag} missing on same page")
                 continue
             scheme = parsed_url.scheme.lower()
-            host = (parsed_url.hostname or "").lower()
-            if host.startswith("www."):
-                host = host[4:]
+            host = normalize_host(parsed_url.hostname or "")
             if scheme in ("mailto", "tel", "data", "javascript"):
                 continue
             if scheme in ("http", "https"):
@@ -180,7 +268,7 @@ def main() -> int:
                     internal_count += 1
                     internal_unique.add(raw)
                     target_rel = resolve_internal(parsed_url.path)
-                    if target_rel is None or not (DIST / target_rel).is_file():
+                    if target_rel is None or not (dist_path / target_rel).is_file():
                         dead_internal.append(f"{rel}: own URL does not resolve: {raw}")
                         continue
                     if parsed_url.fragment:
@@ -192,9 +280,9 @@ def main() -> int:
                 external_urls[raw] += 1
                 external_by_host[host] += 1
                 external_pages.setdefault(host, set()).add(rel)
-                if host not in ALLOWED_EXTERNAL_HOSTS:
+                if host not in allowed_hosts:
                     bad_external.append(f"{rel}: disallowed external host {host!r} ({raw})")
-                if any(host == f or host.endswith("." + f) for f in FORBIDDEN_HOST_FRAGMENTS):
+                if _is_forbidden_host(host):
                     bad_external.append(f"{rel}: forbidden external domain {host!r} ({raw})")
                 continue
             if scheme:
@@ -210,7 +298,7 @@ def main() -> int:
             if target_rel is None:
                 dead_internal.append(f"{rel}: cannot resolve {raw!r}")
                 continue
-            target_path = DIST / target_rel
+            target_path = dist_path / target_rel
             is_asset = path.startswith("/assets/") or bool(re.search(r"\.[a-zA-Z0-9]{1,6}$", path))
             if is_asset:
                 asset_count += 1
@@ -231,7 +319,7 @@ def main() -> int:
     # Sitemap URLs
     sitemap_checked = 0
     sitemap_errors: list[str] = []
-    sm_path = DIST / "sitemap.xml"
+    sm_path = dist_path / "sitemap.xml"
     if sm_path.exists():
         root = ET.parse(sm_path).getroot()
         for el in root.iter():
@@ -242,41 +330,69 @@ def main() -> int:
                     sitemap_errors.append(f"sitemap non-own URL: {el.text}")
                     continue
                 target_rel = resolve_internal(u.path)
-                if target_rel is None or not (DIST / target_rel).is_file() or not target_rel.endswith(".html"):
+                if target_rel is None or not (dist_path / target_rel).is_file() or not target_rel.endswith(".html"):
                     sitemap_errors.append(f"sitemap URL has no local HTML file: {el.text}")
                 if "?" in el.text:
                     sitemap_errors.append(f"sitemap URL has query string: {el.text}")
     else:
         sitemap_errors.append("sitemap.xml missing")
 
-    print("Compact Index link and asset audit")
-    print(f"HTML pages scanned: {len(rels)}")
-    print(f"Internal links checked: {internal_count} (unique targets: {len(internal_unique)})")
-    print(f"Static asset references checked: {asset_count}")
-    print(f"Fragment anchors checked: {anchor_count}")
-    print(f"Sitemap URLs checked: {sitemap_checked}")
-    print(f"External links checked: {external_count} (unique URLs: {len(external_urls)})")
-    for host in sorted(external_by_host):
-        label = OFFICIAL_HOSTS.get(host, "CC license")
-        print(f"  external host {host:<24} links={external_by_host[host]:>3} pages={len(external_pages.get(host, set())):>3} [{label}]")
-    print("")
-    print(f"Dead internal links: {len(dead_internal)}")
-    print(f"Missing static assets: {len(missing_assets)}")
-    print(f"Invalid anchors: {len(invalid_anchors)}")
-    print(f"Disallowed or non-https external links: {len(bad_external)}")
-    print(f"Sitemap errors: {len(sitemap_errors)}")
-    for label, items in (
-        ("DEAD INTERNAL", dead_internal),
-        ("MISSING ASSET", missing_assets),
-        ("INVALID ANCHOR", invalid_anchors),
-        ("BAD EXTERNAL", bad_external),
-        ("SITEMAP", sitemap_errors),
-    ):
-        for item in items[:20]:
-            print(f"  [{label}] {item}", file=sys.stderr)
     ok = not (dead_internal or missing_assets or invalid_anchors or bad_external or sitemap_errors)
-    print("RESULT: " + ("PASS" if ok else "FAIL"))
-    return 0 if ok else 1
+    report: dict[str, Any] = {
+        "ok": ok,
+        "html_pages": len(rels),
+        "internal_links": internal_count,
+        "internal_unique_targets": len(internal_unique),
+        "assets_checked": asset_count,
+        "fragment_anchors": anchor_count,
+        "sitemap_urls": sitemap_checked,
+        "external_links": external_count,
+        "external_unique_urls": len(external_urls),
+        "dead_internal": dead_internal,
+        "missing_assets": missing_assets,
+        "invalid_anchors": invalid_anchors,
+        "bad_external": bad_external,
+        "sitemap_errors": sitemap_errors,
+        "external_by_host": dict(external_by_host),
+        "external_pages": {h: len(p) for h, p in external_pages.items()},
+        "configured_hosts": configured,
+        "host_labels": {h: host_labels.get(h, "CC license") for h in sorted(external_by_host)},
+    }
+
+    if emit:
+        print("Compact Index link and asset audit")
+        print(f"HTML pages scanned: {len(rels)}")
+        print(f"Internal links checked: {internal_count} (unique targets: {len(internal_unique)})")
+        print(f"Static asset references checked: {asset_count}")
+        print(f"Fragment anchors checked: {anchor_count}")
+        print(f"Sitemap URLs checked: {sitemap_checked}")
+        print(f"External links checked: {external_count} (unique URLs: {len(external_urls)})")
+        for host in sorted(external_by_host):
+            label = host_labels.get(host, "CC license")
+            print(f"  external host {host:<24} links={external_by_host[host]:>3} pages={len(external_pages.get(host, set())):>3} [{label}]")
+        print("")
+        print(f"Dead internal links: {len(dead_internal)}")
+        print(f"Missing static assets: {len(missing_assets)}")
+        print(f"Invalid anchors: {len(invalid_anchors)}")
+        print(f"Disallowed or non-https external links: {len(bad_external)}")
+        print(f"Sitemap errors: {len(sitemap_errors)}")
+        for label, items in (
+            ("DEAD INTERNAL", dead_internal),
+            ("MISSING ASSET", missing_assets),
+            ("INVALID ANCHOR", invalid_anchors),
+            ("BAD EXTERNAL", bad_external),
+            ("SITEMAP", sitemap_errors),
+        ):
+            for item in items[:20]:
+                print(f"  [{label}] {item}", file=sys.stderr)
+        print("RESULT: " + ("PASS" if ok else "FAIL"))
+
+    return (0 if ok else 1), report
+
+
+def main(dist: Path | None = None) -> int:
+    code, _ = run_audit(dist, emit=True)
+    return code
 
 
 if __name__ == "__main__":

@@ -205,8 +205,14 @@ class ReleaseGateTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_02_release_bundle_structure_and_checksums(self) -> None:
         self.assertTrue(BUNDLE_DIR.is_dir(), ".tmp/release-v0.1.0 is missing; run python tools/build_release_bundle.py")
+        main_files = tuple(bundle.RELEASE_DATA_FILES)
+        self.assertEqual(
+            main_files,
+            ("compact-states.csv", "compact-states.jsonl", "compacts.json", "endorsements.csv", "endorsements.json"),
+        )
         root_required = [
-            *bundle.RELEASE_DATA_FILES,
+            *main_files,
+            bundle.DATAPACKAGE_FILE,
             "LICENSE-CC-BY-4.0.txt",
             "CITATION.cff",
             "README.md",
@@ -214,7 +220,7 @@ class ReleaseGateTests(unittest.TestCase):
         ]
         for name in root_required:
             self.assertTrue((BUNDLE_DIR / name).is_file(), f"bundle root missing {name}")
-        for name in bundle.RELEASE_DATA_FILES:
+        for name in (*main_files, bundle.DATAPACKAGE_FILE):
             self.assertTrue((BUNDLE_DIR / "huggingface" / name).is_file(), f"huggingface/ missing {name}")
             self.assertTrue((BUNDLE_DIR / "kaggle" / name).is_file(), f"kaggle/ missing {name}")
         self.assertTrue((BUNDLE_DIR / "huggingface" / "README.md").is_file())
@@ -227,8 +233,8 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertTrue(zip_path.is_file())
         self.assertGreater(zip_path.stat().st_size, 10_000)
 
-        # Copies are byte-identical to the cleaned public exports.
-        for name in bundle.RELEASE_DATA_FILES:
+        # The five main data files are byte-identical to the cleaned public exports.
+        for name in main_files:
             source = DATA_OUT / name
             self.assertTrue(source.is_file(), f"missing cleaned export {source}")
             expected = bundle.sha256_file(source)
@@ -249,6 +255,25 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(len(jsonl_rows), 306)
         self.assertEqual(load_json(BUNDLE_DIR / "endorsements.json")["count"], 25)
 
+        # Release datapackage.json: same bytes in root/huggingface/kaggle/zip, no checker.json,
+        # and every shipped resource exists everywhere with matching byte sizes.
+        dp_root = (BUNDLE_DIR / bundle.DATAPACKAGE_FILE).read_bytes()
+        dp_hf = (BUNDLE_DIR / "huggingface" / bundle.DATAPACKAGE_FILE).read_bytes()
+        dp_kaggle = (BUNDLE_DIR / "kaggle" / bundle.DATAPACKAGE_FILE).read_bytes()
+        self.assertEqual(dp_root, dp_hf)
+        self.assertEqual(dp_root, dp_kaggle)
+        dp = json.loads(dp_root.decode("utf-8"))
+        self.assertEqual(dp["version"], "0.1.0")
+        self.assertIn("306", dp["description"])
+        self.assertIn("25", dp["description"])
+        self.assertIn("state board endorsement", dp["description"])
+        self.assertNotIn("checker.json", dp_root.decode("utf-8"))
+        resources = dp["resources"]
+        self.assertEqual(len(resources), 5)
+        paths = [r["path"] for r in resources]
+        self.assertEqual(set(paths), set(main_files))
+        self.assertNotIn("checker.json", paths)
+
         # SHA256SUMS.txt: one valid entry per root payload file, all matching disk.
         checksum_text = (BUNDLE_DIR / "SHA256SUMS.txt").read_text(encoding="utf-8")
         lines = [ln for ln in checksum_text.splitlines() if ln.strip()]
@@ -258,19 +283,32 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertIsNotNone(match, f"malformed checksum line: {line!r}")
             assert match is not None
             entries[match.group(2).strip()] = match.group(1).lower()
-        expected_names = set(bundle.RELEASE_DATA_FILES) | {"LICENSE-CC-BY-4.0.txt", "CITATION.cff", "README.md"}
+        expected_names = set(main_files) | {bundle.DATAPACKAGE_FILE, "LICENSE-CC-BY-4.0.txt", "CITATION.cff", "README.md"}
         self.assertEqual(set(entries.keys()), expected_names)
         self.assertEqual(len(entries), 9)
         ok, errors = bundle.verify_sha256sums(BUNDLE_DIR)
         self.assertTrue(ok, f"checksum verification failed: {errors}")
 
-        # Zenodo archive contains all six data files plus license/citation/readme/checksums.
+        # Zenodo archive contains all five main files, the release datapackage and supporting files.
         with zipfile.ZipFile(zip_path) as zf:
             names = set(zf.namelist())
-            for name in bundle.RELEASE_DATA_FILES:
+            for name in (*main_files, bundle.DATAPACKAGE_FILE):
                 self.assertIn(name, names, f"{zip_name} missing {name}")
             for name in ("LICENSE-CC-BY-4.0.txt", "CITATION.cff", "README.md", "SHA256SUMS.txt"):
                 self.assertIn(name, names, f"{zip_name} missing {name}")
+            self.assertEqual(zf.read(bundle.DATAPACKAGE_FILE), dp_root, "zip datapackage.json differs")
+            for resource in resources:
+                path = resource["path"]
+                expected_bytes = (DATA_OUT / path).stat().st_size
+                self.assertEqual(resource["bytes"], expected_bytes, f"datapackage bytes mismatch for {path}")
+                self.assertTrue((BUNDLE_DIR / path).is_file())
+                self.assertEqual((BUNDLE_DIR / path).stat().st_size, resource["bytes"])
+                self.assertTrue((BUNDLE_DIR / "huggingface" / path).is_file())
+                self.assertEqual((BUNDLE_DIR / "huggingface" / path).stat().st_size, resource["bytes"])
+                self.assertTrue((BUNDLE_DIR / "kaggle" / path).is_file())
+                self.assertEqual((BUNDLE_DIR / "kaggle" / path).stat().st_size, resource["bytes"])
+                self.assertIn(path, names, f"{zip_name} missing resource {path}")
+                self.assertEqual(zf.getinfo(path).file_size, resource["bytes"], f"zip {path} bytes mismatch")
             self.assertIsNone(zf.testzip(), "zip archive failed CRC check")
 
     # ------------------------------------------------------------------
@@ -424,6 +462,12 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn("Hawaii", scripts_part)
         self.assertIn("Vermont", scripts_part)
         self.assertIn("non-SPL", scripts_part)
+        self.assertNotIn("other non-SPL member states", scripts_part)
+        imlc_implementing = sorted(r["state_name"] for r in imlc_records if r["status"] == "implementing")
+        self.assertEqual(imlc_implementing, ["Alaska", "New Mexico", "Rhode Island"])
+        self.assertIn("IMLC implementing states", scripts_part)
+        for state_name in imlc_implementing:
+            self.assertIn(state_name, scripts_part)
         for code in ("HI", "VT"):
             rec = next(r for r in imlc_records if r["state_code"] == code)
             self.assertEqual(rec["status"], "active")

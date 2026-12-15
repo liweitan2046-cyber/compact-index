@@ -292,7 +292,7 @@ Search keywords: imlc cost $700, imlc vs california medical license, new york im
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
-- Save rate at or above 2%: produce a follow-up on other non-SPL member states using the same official-source format.
+- Save rate at or above 2%: produce a follow-up on IMLC implementing states (Alaska, New Mexico, and Rhode Island) or state board fee comparisons using the same official-source format.
 - Save rate below 1%: test a cover hook built around the Hawaii/Vermont non-SPL catch; do not buy paid ads.
 - Capture comment questions about specific state boards for the next script batch.
 
