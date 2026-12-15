@@ -2,7 +2,7 @@
   "title": "Compact Index — U.S. Interstate Health-Profession Licensure Compacts",
   "id": "<your-kaggle-username>/us-interstate-licensure-compacts",
   "subtitle": "Official status, fees and state board records for six U.S. licensure compacts",
-  "description": "Verified official-source status, dates, fees and exact excerpts for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 25 verified state board endorsement and single-state licensure records for California, New York, Florida, Illinois and Massachusetts. Includes 306 state-compact records, six compact profiles, endorsements CSV and JSON, and a JSON Table Schema descriptor. Published under CC BY 4.0, version 0.1.0, data checked December 15, 2026.",
+  "description": "Verified official-source status, dates, fees and exact excerpts for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 26 verified state board licensing records for California, New York, Florida, Illinois, Massachusetts and Texas (25 endorsement or single-state application routes and the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs). Includes 306 state-compact records, six compact profiles, endorsements CSV and JSON, and a JSON Table Schema descriptor. Published under CC BY 4.0, version 0.1.0, data checked December 15, 2026.",
   "licenses": [
     {
       "name": "CC-BY-4.0"

@@ -273,15 +273,15 @@ Search keywords: social work licensure compact active states, social work compac
 - Voiceover: "New York has introduced IMLC legislation but has not enacted the compact. The New York State Board for Medicine lists a $735 licensure fee; a limited permit, if applicable, is $105 non-refundable."
 
 **Slide 5 — The Hawaii and Vermont catch (0:26–0:37)**
-- On-screen: "Hawaii and Vermont are active IMLC members — but non-SPL only."
-- Voiceover: "Hawaii and Vermont are active IMLC members that issue licenses only as non-SPL states. You must hold your State of Principal Licensure somewhere else, so neither state can serve as your SPL."
+- On-screen: "Hawaii and Vermont are active IMLC non-SPL members. Within the IMLC, each can issue a license but neither can serve as your State of Principal License."
+- Voiceover: "Hawaii and Vermont are active IMLC non-SPL members. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License. The same is true for Vermont. Physicians can also verify each state medical board's independent traditional application pathway."
 
 **Slide 6 — Call to action (0:37–0:43)**
 - On-screen: "Check Hawaii's non-SPL record → compactindex.com/compacts/imlc/hawaii/"
 - Voiceover: "See the Hawaii record and the full IMLC map for every active, implementing, pending and non-member state."
 
 ### Caption & Search Keywords
-Comparing the IMLC with a single-state physician license? Start with the real numbers. The IMLC initial application fee is $700 (non-refundable) plus state board licensing fees, with 44 Member States plus 2 U.S. Territories (46 total) reported by the Commission and 42 active in the 50-state plus DC matrix. California is not an IMLC member: Medical Board of California application fee $674 (includes the $49 fingerprint-processing fee) plus a separate $1,176 initial license fee. New York has only pending IMLC legislation, and the NYSED Board for Medicine lists a $735 licensure fee. One more trap: Hawaii and Vermont are active members but non-SPL only, so they issue licenses and cannot be your State of Principal Licensure. Full map: compactindex.com/compacts/imlc/ Hawaii record: compactindex.com/compacts/imlc/hawaii/
+Comparing the IMLC with a single-state physician license? Start with the real numbers. The IMLC initial application fee is $700 (non-refundable) plus state board licensing fees, with 44 Member States plus 2 U.S. Territories (46 total) reported by the Commission and 42 active in the 50-state plus DC matrix. California is not an IMLC member: Medical Board of California application fee $674 (includes the $49 fingerprint-processing fee) plus a separate $1,176 initial license fee. New York has only pending IMLC legislation, and the NYSED Board for Medicine lists a $735 licensure fee. One more trap: Hawaii and Vermont are active IMLC non-SPL members. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License, and the same is true for Vermont. Physicians can also verify each state medical board's independent traditional application pathway. Full map: compactindex.com/compacts/imlc/ Hawaii record: compactindex.com/compacts/imlc/hawaii/
 
 Hashtags: #IMLC #Physician #Doctor #MedicalLicense #IMLCC #PhysicianLicensure #MedStudent #Residency #HealthCare
 

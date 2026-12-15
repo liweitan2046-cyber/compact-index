@@ -33,7 +33,7 @@ data/
   states.json          50 states + District of Columbia
   compacts.json        six compacts, fees, requirements, quotes, territory reconciliation
   compact-states.json  6 x 51 = 306 state-compact records
-  endorsements.json    25 verified state board endorsement records for CA, NY, FL, IL and MA
+  endorsements.json    26 verified state board licensing records for CA, NY, FL, IL, MA and TX
   changes.json         verified official milestones (at least 8)
   data-gaps.json       fields not published or access issues, with checked URLs
 distribution/          CC BY 4.0 release templates (license, CITATION.cff, Zenodo, Hugging Face, Kaggle, checklist)
@@ -122,11 +122,11 @@ python tools/verify_quotes.py --live
 - `counselingcompact.org` redirects to `counselingcompact.gov`; the archived official domain is `counselingcompact.gov`.
 - `imlcc.org` is not the Interstate Medical Licensure Compact Commission. The official site is `imlcc.com`; the IMLCC home page explicitly states it is not affiliated with `imlcc.org`.
 
-## State board endorsement data (CA, NY, FL, IL, MA)
+## State board licensing records (CA, NY, FL, IL, MA, TX)
 
-`data/endorsements.json` holds exactly 25 verified state board endorsement or single-state licensure records covering every non-active compact pair in California (6), New York (6), Florida (3), Illinois (4) and Massachusetts (6). Each record includes the official state licensing board name and homepage, the official application or fee page URL, a verified application fee (or `null` with a plain-English `fee_note` when no single fee is published), a fingerprint or background-check note, a short practitioner summary, and an exact archived official excerpt. Records whose fees come from a separate official fee page also carry `fee_evidence`.
+`data/endorsements.json` holds exactly 26 verified state board licensing records: 25 endorsement or single-state application routes in California (6), New York (6), Florida (3), Illinois (4) and Massachusetts (6), plus the Texas LPC counseling record (1), whose `route_type` is `independent_application_no_endorsement` because the Texas BHEC page states that Texas does not offer licensure by endorsement for LPCs. Each record includes the official state licensing board name and homepage, the official application or fee page URL, a verified application fee (or `null` with a plain-English `fee_note` when no single fee is published), a fingerprint or background-check note, a short practitioner summary, and an exact archived official excerpt. Records whose fees come from a separate official fee page also carry `fee_evidence`.
 
-All state board sources are archived into `.tmp/raw/endorse_*.txt` and registered in `.tmp/raw/manifest.json`; `tools/verify_quotes.py` verifies every endorsement excerpt against the archive, and `tools/test_data_gates.py` enforces the exact 25-pair matrix, official state-domain whitelist, schema, language rules and reverse-failure checks. The public cleaned exports are `site/dist/assets/data/endorsements.csv` and `endorsements.json` (internal archive fields are removed). These records also render on the 25 detail pages, the five state profile pages as static tables, and in the `/pricing/` live sample card for TX -> CA Nursing.
+All state board sources are archived into `.tmp/raw/endorse_*.txt` and registered in `.tmp/raw/manifest.json`; `tools/verify_quotes.py` verifies every endorsement excerpt against the archive, and `tools/test_data_gates.py` enforces the exact 26-pair matrix, official state-domain whitelist, schema, language rules and reverse-failure checks. The public cleaned exports are `site/dist/assets/data/endorsements.csv` and `endorsements.json` (internal archive fields are removed). These records render on the 26 detail pages, the six state profile pages (CA, NY, FL, IL, MA and TX) as static tables, and in the `/pricing/` live sample card for TX -> CA Nursing. Unverified non-member pages use a neutral Independent State Licensing Requirements template instead of asserting an endorsement route.
 
 ## Configurable checkout links
 
@@ -156,7 +156,7 @@ Configure repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` 
 - `huggingface/`: Dataset Card `README.md`, six data files, license
 - `kaggle/`: `dataset-metadata.json`, six data files, license
 
-The script verifies the 306 state-compact rows, 25 endorsement rows and 6 compact profiles, checks every SHA-256 entry and rejects CJK or internal workflow tokens in public copy. Nothing is uploaded automatically. Step-by-step manual publishing instructions (GitHub Release -> Zenodo DOI -> Hugging Face -> Kaggle) are in `distribution/PUBLISHING-CHECKLIST.md`.
+The script verifies the 306 state-compact rows, 26 state board rows and 6 compact profiles, checks every SHA-256 entry and rejects CJK or internal workflow tokens in public copy. Nothing is uploaded automatically. Step-by-step manual publishing instructions (GitHub Release -> Zenodo DOI -> Hugging Face -> Kaggle) are in `distribution/PUBLISHING-CHECKLIST.md`.
 
 ## Terms, privacy, refunds and the $39 Playbook product
 

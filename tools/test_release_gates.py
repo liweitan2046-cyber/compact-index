@@ -111,13 +111,14 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(zenodo["publication_date"], "2026-12-15")
         self.assertTrue(zenodo["title"].strip())
         self.assertIn("306", zenodo["description"])
-        self.assertIn("25", zenodo["description"])
+        self.assertIn("26", zenodo["description"])
+        self.assertIn("Texas", zenodo["description"])
         self.assertGreaterEqual(len(zenodo["creators"]), 1)
         self.assertGreaterEqual(len(zenodo["keywords"]), 5)
         notes = zenodo["notes"]
         for host in ("nursecompact.com", "psypact.gov", "counselingcompact.gov", "swcompact.org", "ptcompact.org", "imlcc.com"):
             self.assertIn(host, notes, f"zenodo notes missing official source {host}")
-        for state in ("California", "New York", "Florida", "Illinois", "Massachusetts"):
+        for state in ("California", "New York", "Florida", "Illinois", "Massachusetts", "Texas"):
             self.assertIn(state, notes, f"zenodo notes missing state board source {state}")
         self.assertNotIn("doi", {k.lower() for k in zenodo.keys()}, "zenodo.json must not carry a fake DOI")
 
@@ -248,12 +249,12 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(len(matrix_rows), 306)
         with (BUNDLE_DIR / "endorsements.csv").open(encoding="utf-8", newline="") as handle:
             end_rows = list(csv.DictReader(handle))
-        self.assertEqual(len(end_rows), 25)
+        self.assertEqual(len(end_rows), 26)
         compacts_payload = load_json(BUNDLE_DIR / "compacts.json")
         self.assertEqual(len(compacts_payload["compacts"]), 6)
         jsonl_rows = [json.loads(line) for line in (BUNDLE_DIR / "compact-states.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
         self.assertEqual(len(jsonl_rows), 306)
-        self.assertEqual(load_json(BUNDLE_DIR / "endorsements.json")["count"], 25)
+        self.assertEqual(load_json(BUNDLE_DIR / "endorsements.json")["count"], 26)
 
         # Release datapackage.json: same bytes in root/huggingface/kaggle/zip, no checker.json,
         # and every shipped resource exists everywhere with matching byte sizes.
@@ -265,8 +266,9 @@ class ReleaseGateTests(unittest.TestCase):
         dp = json.loads(dp_root.decode("utf-8"))
         self.assertEqual(dp["version"], "0.1.0")
         self.assertIn("306", dp["description"])
-        self.assertIn("25", dp["description"])
-        self.assertIn("state board endorsement", dp["description"])
+        self.assertIn("26", dp["description"])
+        self.assertIn("Texas", dp["description"])
+        self.assertIn("state board licensing", dp["description"])
         self.assertNotIn("checker.json", dp_root.decode("utf-8"))
         resources = dp["resources"]
         self.assertEqual(len(resources), 5)
@@ -463,6 +465,13 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn("Vermont", scripts_part)
         self.assertIn("non-SPL", scripts_part)
         self.assertNotIn("other non-SPL member states", scripts_part)
+        self.assertNotIn("only through the IMLC", scripts_part)
+        self.assertNotIn("non-SPL only", scripts_part)
+        self.assertNotIn("licenses only as non-SPL", scripts_part)
+        self.assertIn("Within the IMLC,", scripts_part)
+        self.assertIn("Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License", scripts_part)
+        self.assertIn("same is true for Vermont", scripts_part)
+        self.assertIn("independent traditional application pathway", scripts_part)
         imlc_implementing = sorted(r["state_name"] for r in imlc_records if r["status"] == "implementing")
         self.assertEqual(imlc_implementing, ["Alaska", "New Mexico", "Rhode Island"])
         self.assertIn("IMLC implementing states", scripts_part)

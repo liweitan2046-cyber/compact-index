@@ -215,7 +215,7 @@ def part_one(compacts: list[dict], records: list[dict]) -> str:
         ("PSYPACT: application fee rises January 1, 2027",
          "The current APIT and TAP application fee is $40. Effective January 1, 2027, the APIT application fee becomes $200 and the renewal becomes $75; TAP becomes $125 with a $50 renewal."),
         ("IMLC: Hawaii and Vermont non-SPL rules",
-         "Hawaii and Vermont participate in the Interstate Medical Licensure Compact as non-SPL states issuing licenses only. Physicians must hold a State of Principal License elsewhere; the $700 initial compact application fee is non-refundable."),
+         "Hawaii and Vermont are active IMLC non-SPL member states. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License. Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License. Physicians must hold a State of Principal License in another active IMLC state; the $700 initial compact application fee is non-refundable. Physicians can also verify each state medical board's independent traditional application pathway."),
     ]
     pitfall_html = "".join(f"<h3>{esc(t)}</h3><p>{esc(d)}</p>" for t, d in pitfalls)
     return f"""<section class="part"><div class="wrap">
@@ -229,8 +229,10 @@ def part_one(compacts: list[dict], records: list[dict]) -> str:
 
 
 def part_two(endorsements: list[dict]) -> str:
+    route_records = [e for e in endorsements if e.get("route_type") != "independent_application_no_endorsement"]
+    no_end_records = [e for e in endorsements if e.get("route_type") == "independent_application_no_endorsement"]
     grouped: dict[str, list[dict]] = {code: [] for code in STATE_ORDER}
-    for e in endorsements:
+    for e in route_records:
         if e["state_code"] in grouped:
             grouped[e["state_code"]].append(e)
     groups = []
@@ -262,12 +264,37 @@ def part_two(endorsements: list[dict]) -> str:
   <p class="note">Verified {fmt_date(ev['checked_at'])} &middot; Source: {esc(source_host(ev['source_url']))}</p>
 </div>""")
         groups.append(f"<h2>{esc(state_name)} &middot; {len(items)} verified routes</h2>{''.join(blocks)}")
+
+    no_end_blocks = []
+    for e in no_end_records:
+        ev = e["evidence"]
+        no_end_blocks.append(f"""<div class="state-group">
+  <h3>{esc(e['state_name'])} &middot; {esc(e['compact_slug'].upper())} &mdash; no licensure by endorsement</h3>
+  <p><b>Texas does not offer licensure by endorsement for LPCs.</b> If you are licensed elsewhere, review the Texas application requirements for applicants licensed in another jurisdiction. Check the Texas board's instructions before providing services.</p>
+  <div class="fact-grid">
+    <div><span>State licensing board</span><b><a href="{esc(e['board_url'])}">{esc(e['board_name'])}</a></b></div>
+    <div><span>Official application page</span><b><a href="{esc(e['endorsement_url'])}">Review Texas LPC requirements &rarr;</a></b></div>
+    <div><span>Application fee</span><b>{esc(fmt_fee(e.get('application_fee_usd')))}</b></div>
+    <div><span>Fingerprint / background check</span><b>{esc(e.get('fingerprint_or_background_note'))}</b></div>
+  </div>
+  <p>{esc(e['summary'])}</p>
+  <p><b>Fee note.</b> {esc(e['fee_note'])}</p>
+  {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official state board excerpt')}
+  <p class="note">This Texas LPC record is not an endorsement route and is not included in the endorsement worksheet CSV. Verified {fmt_date(ev['checked_at'])} &middot; Source: {esc(source_host(ev['source_url']))}</p>
+</div>""")
+    no_end_html = (
+        '<h2>Texas LPC &middot; No Licensure by Endorsement Notice</h2>'
+        + ''.join(no_end_blocks)
+        if no_end_blocks
+        else ""
+    )
+    routes_heading = "Part 2 &middot; Verified Endorsement Application Manual (CA, NY, FL, IL, MA)"
     return f"""<section class="part"><div class="wrap">
-  <h2>Part 2 &middot; Verified Endorsement Application Manual (CA, NY, FL, IL, MA)</h2>
+  <h2>{routes_heading}</h2>
   <p>Twenty-five verified single-state license-by-endorsement routes for high-demand, non-compact states. Each entry lists the official board, the official application page, the published fee or &ldquo;Not published&rdquo;, the full fee split, fingerprint requirements, and the exact official excerpt with its verification date. Fees you pay to a state board are set by that board and may change.</p>
   {''.join(groups)}
+  {no_end_html}
 </div></section>"""
-
 
 def part_three() -> str:
     items = [
@@ -345,7 +372,8 @@ def build_endorsement_csv(endorsements: list[dict]) -> str:
         "official_quote", "verification_date",
     ]
     order = {code: i for i, code in enumerate(STATE_ORDER)}
-    rows = sorted(endorsements, key=lambda e: (order.get(e["state_code"], 99), e["compact_slug"]))
+    route_records = [e for e in endorsements if e.get("route_type") != "independent_application_no_endorsement"]
+    rows = sorted(route_records, key=lambda e: (order.get(e["state_code"], 99), e["compact_slug"]))
     import io
 
     buf = io.StringIO(newline="")
@@ -428,6 +456,11 @@ WHAT IS IN THIS PACKAGE
    published fee, full fee split, fingerprint notes, official excerpt and
    verification date.
 
+   Part 2 of the HTML playbook also includes a Texas LPC notice: Texas does
+   not offer licensure by endorsement for LPCs. The Texas record is
+   included there as an official BHEC application reference, not as an
+   endorsement route, and is not in the endorsement worksheet CSV.
+
 3. {MATRIX_CSV_NAME}
    306 quick-reference rows: six licensure compacts across the 50 states
    plus the District of Columbia. Filter by compact_slug or status to see
@@ -492,7 +525,7 @@ def build() -> dict[str, int]:
     changes = load_json("changes.json")["changes"]
 
     assert len(compacts) == 6 and len(records) == 306 and len(states) == 51
-    assert len(endorsements) == 25 and len(changes) == 14
+    assert len(endorsements) == 26 and len(changes) == 14
 
     files: dict[str, str] = {
         HTML_NAME: build_html(compacts, records, endorsements, changes),

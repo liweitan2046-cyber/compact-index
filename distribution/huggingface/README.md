@@ -22,12 +22,12 @@ configs:
 
 # Compact Index — U.S. Interstate Health-Profession Licensure Compacts
 
-Official-source reference data for six U.S. health-profession licensure compacts across the 50 states and the District of Columbia, plus verified state licensing board endorsement records for California, New York, Florida, Illinois and Massachusetts.
+Official-source reference data for six U.S. health-profession licensure compacts across the 50 states and the District of Columbia, plus verified state licensing board records for California, New York, Florida, Illinois, Massachusetts and Texas, including the Texas LPC record that states Texas does not offer licensure by endorsement for LPCs.
 
 ## Dataset contents
 
 - `compact-states.csv` and `compact-states.jsonl`: 306 state-by-compact records (six compacts x 51 jurisdictions), each with status, dates, fees where published, a plain-English note, official source URL and exact official excerpt.
-- `endorsements.csv` and `endorsements.json`: 25 verified state board endorsement or single-state licensure records for California (6), New York (6), Florida (3), Illinois (4) and Massachusetts (6).
+- `endorsements.csv` and `endorsements.json`: 26 verified state board licensing records for California (6), New York (6), Florida (3), Illinois (4), Massachusetts (6) and Texas (1). Twenty-five are endorsement or single-state application routes; the Texas LPC counseling record is an independent application with no endorsement route.
 - `compacts.json`: six compact profiles with official commission sources, requirements, fees and territory reconciliation.
 - `datapackage.json`: dataset descriptor with license, resource list and field schema.
 

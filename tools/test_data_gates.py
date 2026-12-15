@@ -37,18 +37,19 @@ VALID_STATUSES = ("active", "implementing", "pending_legislation", "not_member")
 VALID_EVIDENCE_KINDS = ("explicit_state_entry", "official_table_row", "absence_from_official_list")
 COMPACT_ORDER = ("nlc", "psypact", "counseling", "social-work", "pt", "imlc")
 CI_MODE = False
-ENDORSEMENT_STATES = ("CA", "NY", "FL", "IL", "MA")
+ENDORSEMENT_STATES = ("CA", "NY", "FL", "IL", "MA", "TX")
 EXPECTED_ENDORSEMENT_PAIRS = {
     ("nlc", "CA"), ("psypact", "CA"), ("counseling", "CA"), ("social-work", "CA"), ("pt", "CA"), ("imlc", "CA"),
     ("nlc", "NY"), ("psypact", "NY"), ("counseling", "NY"), ("social-work", "NY"), ("pt", "NY"), ("imlc", "NY"),
     ("counseling", "FL"), ("social-work", "FL"), ("pt", "FL"),
     ("nlc", "IL"), ("counseling", "IL"), ("social-work", "IL"), ("pt", "IL"),
     ("nlc", "MA"), ("psypact", "MA"), ("counseling", "MA"), ("social-work", "MA"), ("pt", "MA"), ("imlc", "MA"),
+    ("counseling", "TX"),
 }
 ENDORSEMENT_DOMAINS = {
     "rn.ca.gov", "bbs.ca.gov", "psychology.ca.gov", "ptbc.ca.gov", "mbc.ca.gov",
     "op.nysed.gov", "floridasmentalhealthprofessions.gov", "floridasphysicaltherapy.gov",
-    "idfpr.illinois.gov", "mass.gov",
+    "idfpr.illinois.gov", "mass.gov", "bhec.texas.gov",
 }
 ENDORSEMENT_FORBIDDEN_DOMAINS = (
     "imlcc.org", "wikipedia.org", "reddit.com", "indeed.com", "glassdoor.com",
@@ -337,7 +338,7 @@ class CompactIndexDataGates(unittest.TestCase):
             self.assertGreaterEqual(report["files"]["compact-states.json"], 306, "one or more state rows lack a verbatim quote")
             self.assertGreaterEqual(report["files"]["compacts.json"], 35, "too few compact-level quotes verified")
             self.assertGreaterEqual(report["files"]["changes.json"], 8, "changes log needs at least 8 verified quotes")
-            self.assertGreaterEqual(report["files"]["endorsements.json"], 25, "state board endorsement records lack verbatim quotes")
+            self.assertGreaterEqual(report["files"]["endorsements.json"], 26, "state board licensing records lack verbatim quotes")
             self.assertEqual(report["raw_file_count"], len(fetch_official.SOURCES))
             # Every raw file must exist in manifest, be at least 200 chars, and carry a matching SHA-256.
             referenced = set()
@@ -501,25 +502,29 @@ class CompactIndexDataGates(unittest.TestCase):
 
 
     # ------------------------------------------------------------------
-    # 9. Verified state board endorsement records: exact 25 pairs and schema
+    # 9. Verified state board licensing records: exact 26 pairs and schema
     # ------------------------------------------------------------------
-    def test_09_endorsement_records_25_integrity(self) -> None:
+    def test_09_endorsement_records_26_integrity(self) -> None:
         payload = self.endorsements_payload
         self.assertEqual(payload["data_as_of"], "2026-12-15")
-        self.assertEqual(payload["count"], 25)
-        self.assertEqual(len(self.endorsements), 25)
+        self.assertEqual(payload["count"], 26)
+        self.assertEqual(len(self.endorsements), 26)
         pairs = [(e["compact_slug"], e["state_code"]) for e in self.endorsements]
-        self.assertEqual(len(set(pairs)), 25, "duplicate state-compact endorsement pair")
+        self.assertEqual(len(set(pairs)), 26, "duplicate state-compact licensing pair")
         self.assertEqual(set(pairs), EXPECTED_ENDORSEMENT_PAIRS)
         per_state = Counter(e["state_code"] for e in self.endorsements)
-        self.assertEqual(dict(per_state), {"CA": 6, "NY": 6, "FL": 3, "IL": 4, "MA": 6})
+        self.assertEqual(dict(per_state), {"CA": 6, "NY": 6, "FL": 3, "IL": 4, "MA": 6, "TX": 1})
         states_by_code = {s["code"]: s for s in self.states}
         active = {(r["compact_slug"], r["state_code"]) for r in self.records if r["status"] == "active"}
         self.assertFalse(set(pairs) & active, "active state-compact pair must not appear in endorsements")
         for i, e in enumerate(self.endorsements):
             ctx = f"endorsement #{i} {e.get('state_code')}/{e.get('compact_slug')}"
-            for key in ("state_code", "state_slug", "state_name", "compact_slug", "board_name", "board_url", "endorsement_url", "fee_note", "fingerprint_or_background_note", "summary", "evidence"):
+            for key in ("state_code", "state_slug", "state_name", "compact_slug", "route_type", "board_name", "board_url", "endorsement_url", "fee_note", "fingerprint_or_background_note", "summary", "evidence"):
                 self.assertIn(key, e, f"{ctx}: missing {key}")
+            if (e["compact_slug"], e["state_code"]) == ("counseling", "TX"):
+                self.assertEqual(e["route_type"], "independent_application_no_endorsement", ctx)
+            else:
+                self.assertIn(e["route_type"], {"endorsement", "single_state_application"}, ctx)
             self.assertIn("application_fee_usd", e, f"{ctx}: missing application_fee_usd")
             self.assertEqual(e["state_slug"], states_by_code[e["state_code"]]["slug"], ctx)
             self.assertEqual(e["state_name"], states_by_code[e["state_code"]]["name"], ctx)
@@ -539,6 +544,20 @@ class CompactIndexDataGates(unittest.TestCase):
                 for key in ("source_url", "raw_file", "verbatim_quote", "checked_at"):
                     self.assertTrue(fe.get(key), f"{ctx}: fee_evidence missing {key}")
                 self.assertEqual(fe["checked_at"], "2026-12-15", ctx)
+        # Texas LPC record: verified no-endorsement independent application.
+        route_counts = Counter(e["route_type"] for e in self.endorsements)
+        self.assertEqual(route_counts["endorsement"] + route_counts["single_state_application"], 25)
+        self.assertEqual(route_counts["independent_application_no_endorsement"], 1)
+        tx = next(e for e in self.endorsements if e["state_code"] == "TX" and e["compact_slug"] == "counseling")
+        self.assertEqual(tx["route_type"], "independent_application_no_endorsement")
+        self.assertIsNone(tx["application_fee_usd"])
+        self.assertIn("Texas State Board of Examiners of Professional Counselors", tx["board_name"])
+        self.assertIn("bhec.texas.gov", tx["board_url"])
+        self.assertIn("bhec.texas.gov", tx["endorsement_url"])
+        self.assertIn("Texas does not offer licensure by endorsement for LPCs", tx["summary"])
+        self.assertEqual(tx["evidence"]["raw_file"], "endorse_tx_counseling.txt")
+        self.assertIn("Texas does not offer reciprocity, licensure-by-endorsement, or temporary licensure.", tx["evidence"]["verbatim_quote"])
+        self.assertIn("does not publish a single application fee", tx["fee_note"])
 
     # ------------------------------------------------------------------
     # 10. State board official domain whitelist + clean English copy
@@ -565,12 +584,16 @@ class CompactIndexDataGates(unittest.TestCase):
                 self.assertIsNone(CJK_RE.search(text), f"CJK in {ctx}.{field}")
                 self.assertIsNone(FORBIDDEN_TERMS_RE.search(text), f"internal jargon in {ctx}.{field}: {text!r}")
         # gaps keep original entries and add documented null-fee notes
-        self.assertGreaterEqual(len(self.gaps), 19)
+        self.assertGreaterEqual(len(self.gaps), 21)
+        self.assertEqual(self.gaps_payload["count"], len(self.gaps))
         ids = {g["id"] for g in self.gaps}
-        for expected in ("gap-001", "gap-018", "gap-019", "gap-020"):
+        for expected in ("gap-001", "gap-018", "gap-019", "gap-020", "gap-021"):
             self.assertIn(expected, ids)
+        tx_gap = next(g for g in self.gaps if g["id"] == "gap-021")
+        self.assertIn("endorsements[TX:counseling].application_fee_usd", tx_gap["field"])
+        self.assertTrue(any("bhec.texas.gov" in url for url in tx_gap["checked_urls"]))
         null_fee_records = [e for e in self.endorsements if e["application_fee_usd"] is None]
-        self.assertGreaterEqual(len(null_fee_records), 1)
+        self.assertGreaterEqual(len(null_fee_records), 3)
 
     # ------------------------------------------------------------------
     # 12. Reader-facing copy must never leak raw schema field names

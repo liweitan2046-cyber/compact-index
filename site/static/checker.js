@@ -53,6 +53,49 @@
     return "expedited license";
   }
 
+  function isNoEndorsementRoute(rec) {
+    return !!rec && rec.route_type === "independent_application_no_endorsement";
+  }
+
+  function independentApplicationCopy(compact, rec) {
+    var licenseWord = compact.slug === "counseling" ? " for LPCs" : "";
+    var board = rec.board_name ? " (" + rec.board_name + ")" : "";
+    return rec.name + " does not offer licensure by endorsement" + licenseWord + ". The " + rec.name + " licensing board" + board + " publishes application requirements for applicants licensed in another jurisdiction; review the board's instructions before providing services.";
+  }
+
+  function noEndorsementResult(compact, home, target, links) {
+    var isTarget = isNoEndorsementRoute(target);
+    var rec = isTarget ? target : home;
+    var verdict = "No — " + rec.name + " does not offer licensure by endorsement for LPCs";
+    var copy, note;
+    if (isTarget) {
+      var lead = home.status === "active"
+        ? articleShortCap(compact) + " " + unitLabel(compact.slug) + " from " + home.name + " does not authorize practice in " + target.name + ". "
+        : home.name + " is " + STATUS_SHORT[home.status] + " under " + compact.name + ", while " + target.name + " is not a member. ";
+      copy = lead + independentApplicationCopy(compact, target);
+      note = target.name + " is not a member of the " + compact.name + ". The " + target.name + " board publishes an independent application pathway; compact rules do not apply there.";
+    } else {
+      copy = home.name + " is not a member of the " + compact.name + ". " + independentApplicationCopy(compact, home) + " ";
+      if (target.status === "active") {
+        copy += "A " + target.name + " license would require meeting the " + target.name + " board's own licensure requirements.";
+      } else if (target.status === "implementing") {
+        copy += target.name + " has enacted the compact but is not yet issuing, so no compact " + unitLabel(compact.slug) + " connects " + home.name + " to " + target.name + ".";
+      } else if (target.status === "pending_legislation") {
+        copy += target.name + " has pending legislation and is not yet a member.";
+      } else {
+        copy += "Compact rules do not apply between these states.";
+      }
+      note = home.name + " is not a member of the " + compact.name + ". The " + home.name + " board publishes an independent application pathway.";
+    }
+    return {
+      type: "no",
+      verdict: verdict,
+      copy: copy,
+      note: note,
+      links: links.concat([{ label: "Review Texas LPC requirements", href: rec.endorsement_url }])
+    };
+  }
+
   function buildResult(compact, home, target) {
     var h = home, t = target;
     var unit = unitLabel(compact.slug);
@@ -73,12 +116,16 @@
       };
     }
 
+    if (compact.slug === "counseling" && (isNoEndorsementRoute(h) || isNoEndorsementRoute(t))) {
+      return noEndorsementResult(compact, h, t, links);
+    }
+
     if (compact.slug === "imlc" && h.status === "active" && h.special_role === "non_spl_member") {
       return {
         type: "no",
         verdict: "No — " + h.name + " cannot serve as State of Principal License (non-SPL IMLC state)",
-        copy: h.name + " is an active IMLC non-SPL member state. It issues " + h.name + " licenses only through the IMLC compact and cannot accept a Letter of Qualification (LOQ) application as a State of Principal License (SPL). You need a qualifying license in another SPL-eligible IMLC state to obtain an LOQ before requesting licenses in other IMLC states.",
-        note: "A non-SPL IMLC member state can receive and issue licenses through the IMLC, but it cannot serve as a physician's State of Principal License.",
+        copy: "Within the IMLC, " + h.name + " can issue a license but cannot serve as your State of Principal License (SPL). It cannot accept a Letter of Qualification (LOQ) application as a State of Principal License. You need a qualifying license in another SPL-eligible IMLC state to obtain an LOQ before requesting licenses in other IMLC states. Physicians can also verify the state medical board's independent traditional application pathway; the IMLC is not the only route to a state license.",
+        note: "Within the IMLC, a non-SPL member state can issue licenses, but it cannot serve as a physician's State of Principal License.",
         links: links.concat([compactLink])
       };
     }
@@ -96,7 +143,7 @@
       } else if (compact.slug === "imlc") {
         copyYes = "Use your active " + h.name + " license as your State of Principal License to apply for an IMLC Letter of Qualification, then obtain a separate " + t.name + " license through the expedited pathway.";
         if (t.special_role === "non_spl_member") {
-          copyYes += " " + t.name + " is a non-SPL IMLC member state: it can receive and issue licenses through the IMLC, but it cannot serve as a State of Principal License.";
+          copyYes += " Within the IMLC, " + t.name + " can issue a license but cannot serve as your State of Principal License.";
         }
       } else {
         copyYes = "Apply for the compact " + unit + " through your " + h.name + " licensing board before practicing in " + t.name + ".";
@@ -119,22 +166,35 @@
       } else {
         combinedVerdict = "No — " + t.name + " is not a member, and " + h.name + " is " + STATUS_SHORT[h.status];
       }
+      var targetPath = t.route_type
+        ? "A practitioner would need a single-state license from the " + t.name + " licensing board."
+        : "A practitioner should verify the " + t.name + " licensing board's independent application requirements for out-of-state practitioners.";
       return {
         type: "no",
         verdict: combinedVerdict,
-        copy: h.name + " is " + STATUS_SHORT[h.status] + " under " + compact.name + ", while " + t.name + " is not a member. No compact " + unit + " connects these states. A practitioner would need a single-state license from the " + t.name + " licensing board.",
-        note: "Single-state licensure by endorsement may be available directly from the target board. Compact rules do not apply in non-member states.",
-        links: links.concat([{ label: "Preview the State-to-State Playbook", href: "/pricing/" }])
+        copy: h.name + " is " + STATUS_SHORT[h.status] + " under " + compact.name + ", while " + t.name + " is not a member. No compact " + unit + " connects these states. " + targetPath,
+        note: "Compact rules do not apply in non-member states; confirm the target board's independent application requirements.",
+        links: links.concat([compactLink])
       };
     }
 
     if (t.status === "not_member") {
+      if (t.route_type) {
+        var routeWord = t.route_type === "endorsement" ? " by endorsement" : "";
+        return {
+          type: "no",
+          verdict: "No — " + t.name + " is not " + aShort + " state",
+          copy: articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Apply to the " + t.name + " licensing board for a single-state license" + routeWord + "; the board's verified application page is linked on its record.",
+          note: "Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls state licensure.",
+          links: links.concat([{ label: "Open " + t.name + " record", href: "/compacts/" + compact.slug + "/" + t.state_slug + "/" }])
+        };
+      }
       return {
         type: "no",
         verdict: "No — " + t.name + " is not " + aShort + " state",
-        copy: articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Apply to the " + t.name + " licensing board for a single-state license by endorsement instead.",
-        note: "Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls licensure by endorsement.",
-        links: links.concat([{ label: "Preview the State-to-State Playbook", href: "/pricing/" }])
+        copy: articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Verify the " + t.name + " licensing board's independent application requirements for out-of-state practitioners before providing services.",
+        note: "Non-membership is not a ban on practice. It means the compact pathway does not apply; confirm the state board's requirements before providing services.",
+        links: links.concat([{ label: "Open " + t.name + " record", href: "/compacts/" + compact.slug + "/" + t.state_slug + "/" }])
       };
     }
 
@@ -167,7 +227,7 @@
           if (compact.slug === "imlc") {
             copyHome += ", and it cannot serve as an IMLC State of Principal License. A " + t.name + " license would require the standard " + t.name + " application pathway.";
           } else {
-            copyHome += " for practice in " + t.name + ". You would need a single-state license from the " + t.name + " board.";
+            copyHome += " for practice in " + t.name + ". You would need to meet the " + t.name + " board's own licensure requirements.";
           }
         }
       }
@@ -270,7 +330,11 @@
         state_slug: base.state_slug,
         status: base.status,
         special_role: base.special_role,
-        note: base.note
+        note: base.note,
+        route_type: base.route_type || null,
+        board_name: base.board_name || null,
+        board_url: base.board_url || null,
+        endorsement_url: base.endorsement_url || null
       };
     }
 

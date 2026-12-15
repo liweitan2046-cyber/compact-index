@@ -164,6 +164,9 @@ SOURCES: list[dict[str, Any]] = [
     {"compact": "endorsement-ma", "raw_file": "endorse_ma_social-work.txt", "url": "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-social-workers", "kind": "html", "method": "http"},
     {"compact": "endorsement-ma", "raw_file": "endorse_ma_pt.txt", "url": "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-allied-health-professionals", "kind": "html", "method": "http"},
     {"compact": "endorsement-ma", "raw_file": "endorse_ma_imlc.txt", "url": "https://www.mass.gov/how-to/apply-for-my-physician-full-license", "kind": "html", "method": "http"},
+
+    # Texas (BHEC publishes that Texas does not offer licensure by endorsement for LPCs)
+    {"compact": "endorsement-tx", "raw_file": "endorse_tx_counseling.txt", "url": "https://bhec.texas.gov/texas-state-board-of-examiners-of-professional-counselors/applying-for-an-lpc-license/licensed-in-another-jurisdiction/", "kind": "html", "method": "http"},
 ]
 
 USER_AGENT = (

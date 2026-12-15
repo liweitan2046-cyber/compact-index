@@ -88,19 +88,19 @@ def load_release_counts() -> dict[str, int]:
 def root_readme(counts: dict[str, int]) -> str:
     return f"""# Compact Index Open Dataset — v{RELEASE_VERSION} (CC BY 4.0)
 
-Official-source reference data for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus verified state licensing board endorsement records for California, New York, Florida, Illinois and Massachusetts.
+Official-source reference data for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 26 verified state licensing board records for California, New York, Florida, Illinois, Massachusetts and Texas (25 endorsement or single-state application routes and the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs).
 
 - Version: {RELEASE_VERSION}
 - Data checked: December 15, 2026
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
-- Records: {counts['matrix_records']} state-compact records, {counts['endorsement_records']} state board endorsement records, {counts['compacts']} compact profiles
+- Records: {counts['matrix_records']} state-compact records, {counts['endorsement_records']} state board licensing records, {counts['compacts']} compact profiles
 
 ## Files in this bundle
 
 - `compact-states.csv` — {counts['matrix_records']} state-compact records in a flat table with official source URL and exact official excerpt.
 - `compact-states.jsonl` — the same {counts['matrix_records']} records, one JSON object per line.
 - `compacts.json` — {counts['compacts']} compact profiles with counts, fees, requirements, exact excerpts and territory reconciliation notes.
-- `endorsements.csv` — {counts['endorsement_records']} verified state board endorsement or single-state licensure records for CA, NY, FL, IL and MA.
+- `endorsements.csv` — {counts['endorsement_records']} verified state board licensing records for CA, NY, FL, IL, MA and TX, including the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs.
 - `endorsements.json` — the same {counts['endorsement_records']} records as JSON.
 - `datapackage.json` — dataset descriptor with license, resource list and field schema.
 - `LICENSE-CC-BY-4.0.txt` — license notice and attribution guidance.
@@ -234,8 +234,8 @@ def release_datapackage(counts: dict[str, int]) -> str:
     payload["description"] = (
         f"Official-source status, dates, fees and exact quotes for {counts['matrix_records']} state-compact records "
         "across six U.S. interstate health-profession licensure compacts (50 states and the District of Columbia), "
-        f"plus {counts['endorsement_records']} verified state board endorsement records for California, New York, "
-        "Florida, Illinois and Massachusetts."
+        f"plus {counts['endorsement_records']} verified state board licensing records for California, New York, "
+        "Florida, Illinois, Massachusetts and Texas, including the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs."
     )
     payload["version"] = RELEASE_VERSION
     payload["resources"] = resources
@@ -258,8 +258,8 @@ def build_bundle() -> dict[str, Any]:
     counts = load_release_counts()
     if counts["matrix_records"] != 306:
         raise RuntimeError(f"expected 306 state-compact rows, found {counts['matrix_records']}")
-    if counts["endorsement_records"] != 25:
-        raise RuntimeError(f"expected 25 endorsement rows, found {counts['endorsement_records']}")
+    if counts["endorsement_records"] != 26:
+        raise RuntimeError(f"expected 26 state board rows, found {counts['endorsement_records']}")
     if counts["compacts"] != 6:
         raise RuntimeError(f"expected 6 compact profiles, found {counts['compacts']}")
 

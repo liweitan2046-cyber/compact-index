@@ -9,3 +9,6 @@ node_modules/
 
 # Untracked handoff / planning documents
 docs/HANDOFF-*.md
+
+AUDIT-REPORT-*.md
+OPERATIONS-AND-ISSUES-PLAN.md

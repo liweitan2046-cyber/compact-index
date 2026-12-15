@@ -61,6 +61,7 @@ OFFICIAL_HOSTS = {
     "floridasphysicaltherapy.gov": "FL PT",
     "idfpr.illinois.gov": "IL IDFPR",
     "mass.gov": "MA Mass.gov",
+    "bhec.texas.gov": "TX BHEC",
 }
 CHECKOUT_ENV_VARS = (
     "COMPACT_CHECKOUT_PLAYBOOK_URL",

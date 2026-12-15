@@ -1,6 +1,6 @@
 {
   "data_as_of": "2026-12-15",
-  "count": 20,
+  "count": 21,
   "gaps": [
     {
       "id": "gap-001",
@@ -254,6 +254,17 @@
         "https://www.mass.gov/how-to/apply-for-a-license-from-the-board-of-allied-health-professionals"
       ],
       "resolution": "application_fee_usd is null for the Massachusetts physical therapist reciprocity record; fee_note records both fee components and the $221 subtotal."
+    },
+    {
+      "id": "gap-021",
+      "compact_slug": "endorsement-tx",
+      "field": "endorsements[TX:counseling].application_fee_usd",
+      "status": "documented_null",
+      "issue": "The official Texas BHEC Licensed in Another Jurisdiction page for LPC applicants does not publish a single application fee. It states that fingerprinting instructions are sent by email after the online application and that the fingerprint fee is paid directly to the facility.",
+      "checked_urls": [
+        "https://bhec.texas.gov/texas-state-board-of-examiners-of-professional-counselors/applying-for-an-lpc-license/licensed-in-another-jurisdiction/"
+      ],
+      "resolution": "application_fee_usd is null for the Texas LPC record; fee_note directs readers to confirm current fees with BHEC before applying."
     }
   ]
 }

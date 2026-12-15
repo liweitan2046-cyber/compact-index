@@ -115,6 +115,23 @@ class PlaybookGateTests(unittest.TestCase):
             self.assertIn(token, text, f"key fact missing from playbook: {token}")
         for token in ("support@compactindex.com", "https://compactindex.com/"):
             self.assertIn(token, self.html_text, f"support/site URL missing: {token}")
+        # Texas LPC is presented as a no-endorsement notice, not an endorsement route.
+        self.assertIn("Texas LPC", text)
+        self.assertIn("No Licensure by Endorsement Notice", text)
+        self.assertIn("no licensure by endorsement", text)
+        self.assertIn("Texas does not offer licensure by endorsement for LPCs", text)
+        self.assertIn("Review Texas LPC requirements", text)
+        tx = next(e for e in self.endorsements if e["state_code"] == "TX" and e["compact_slug"] == "counseling")
+        self.assertIn(tx["board_url"], text)
+        self.assertIn(tx["endorsement_url"], text)
+        self.assertIn(tx["fee_note"], text)
+        self.assertEqual(tx["route_type"], "independent_application_no_endorsement")
+        # Hawaii and Vermont IMLC scope wording is unambiguous.
+        self.assertNotIn("only through the IMLC", text)
+        self.assertNotIn("issuing licenses only", text)
+        self.assertIn("Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License.", text)
+        self.assertIn("Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License.", text)
+        self.assertIn("independent traditional application pathway", text)
         for heading in ("Executive Summary", "Part 1", "Part 2", "Part 3", "Part 4", "Pre-Application Verification Checklist"):
             self.assertIn(heading, text, f"playbook section missing: {heading}")
 
@@ -126,6 +143,7 @@ class PlaybookGateTests(unittest.TestCase):
             efields = ereader.fieldnames or []
         self.assertEqual(len(erows), 25, "endorsement worksheet must have exactly 25 rows")
         self.assertEqual(len({(r["state_code"], r["compact_slug"]) for r in erows}), 25, "duplicate endorsement pairs")
+        self.assertNotIn("TX", {r["state_code"] for r in erows}, "Texas LPC no-endorsement record must not appear as an endorsement route row")
         self.assertNotIn("raw_file", efields)
         self.assertNotIn("evidence_kind", efields)
         self.assertNotIn("verbatim_quote", efields)

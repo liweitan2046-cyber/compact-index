@@ -1,7 +1,7 @@
 {
   "title": "Compact Index — U.S. Interstate Health-Profession Licensure Compacts",
   "upload_type": "dataset",
-  "description": "Verified official status, dates, fees and exact excerpts for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 25 verified state board endorsement and single-state licensure records for California, New York, Florida, Illinois and Massachusetts. The release contains 306 state-compact records, 25 state board records, six compact profiles and a JSON Table Schema descriptor, all under CC BY 4.0.",
+  "description": "Verified official status, dates, fees and exact excerpts for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 26 verified state board licensing records for California, New York, Florida, Illinois, Massachusetts and Texas (25 endorsement or single-state application routes and the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs). The release contains 306 state-compact records, 26 state board records, six compact profiles and a JSON Table Schema descriptor, all under CC BY 4.0.",
   "creators": [
     {
       "name": "Compact Index"
@@ -24,5 +24,5 @@
     "health workforce mobility",
     "open data"
   ],
-  "notes": "Primary official sources: the Interstate Commission of Nurse Licensure Compact Administrators (nursecompact.com), PSYPACT Commission (psypact.gov), Counseling Compact Commission (counselingcompact.gov), Social Work Licensure Compact Commission (swcompact.org), Physical Therapy Compact Commission (ptcompact.org) and Interstate Medical Licensure Compact Commission (imlcc.com), plus official state licensing board pages in California, New York, Florida, Illinois and Massachusetts. No DOI has been assigned in this local package; the archive DOI is added only after a real record is published."
+  "notes": "Primary official sources: the Interstate Commission of Nurse Licensure Compact Administrators (nursecompact.com), PSYPACT Commission (psypact.gov), Counseling Compact Commission (counselingcompact.gov), Social Work Licensure Compact Commission (swcompact.org), Physical Therapy Compact Commission (ptcompact.org) and Interstate Medical Licensure Compact Commission (imlcc.com), plus official state licensing board pages in California, New York, Florida, Illinois, Massachusetts and Texas. No DOI has been assigned in this local package; the archive DOI is added only after a real record is published."
 }

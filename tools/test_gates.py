@@ -62,7 +62,7 @@ PUBLIC_EXTERNAL_HOSTS = {
     "swcompact.org", "ptcompact.org", "imlcc.com", "creativecommons.org",
     "rn.ca.gov", "bbs.ca.gov", "psychology.ca.gov", "ptbc.ca.gov", "mbc.ca.gov",
     "op.nysed.gov", "floridasmentalhealthprofessions.gov", "floridasphysicaltherapy.gov",
-    "idfpr.illinois.gov", "mass.gov",
+    "idfpr.illinois.gov", "mass.gov", "bhec.texas.gov",
 }
 CHECKOUT_ENV_VARS = (
     "COMPACT_CHECKOUT_PLAYBOOK_URL",
@@ -678,7 +678,7 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn("Core requirements", raw)
             self.assertIn("Official fees", raw)
 
-    # 4. Social Work implementing discipline + non-member endorsement paths
+    # 4. Social Work implementing discipline + non-member licensing content discipline
     def test_04_social_work_and_nonmember_content_discipline(self) -> None:
         sw = (DIST / "compacts/social-work/index.html").read_text(encoding="utf-8")
         self.assertIn("Enacted — Not Yet Issuing Multistate Licenses", sw)
@@ -693,11 +693,58 @@ class SiteGateTests(unittest.TestCase):
                     ("Enacted — Not Yet Issuing" in raw) or ("Enacted, not yet issuing" in raw),
                     f"SW implementing state {r['state_slug']} lacks explicit not-yet-issuing wording",
                 )
+        endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+        verified = {(e["compact_slug"], e["state_code"]): e for e in endorsements}
         not_members = [r for r in RECORDS if r["status"] == "not_member"]
-        self.assertGreaterEqual(len(not_members), 40)
+        self.assertEqual(len(not_members), 48)
+        # (a) Texas LPC counseling: verified no-endorsement independent application template.
+        tx = verified[("counseling", "TX")]
+        raw = (DIST / "compacts/counseling/texas/index.html").read_text(encoding="utf-8")
+        text = html_unescape(raw)
+        self.assertNotIn("License by Endorsement Path", raw)
+        self.assertNotIn("by endorsement instead", text)
+        self.assertIn("Applying for a Texas LPC license from another state", text)
+        self.assertIn("Texas does not offer licensure by endorsement", text)
+        self.assertIn("Review Texas LPC requirements", text)
+        self.assertIn(tx["endorsement_url"], text)
+        self.assertIn("bhec.texas.gov", text)
+        self.assertIn("Verified state licensing board and application requirements", raw)
+        self.assertIn("Not published", text)
+        self.assertNotIn("Get the Playbook", text)
+        # (b) 17 verified endorsement or single-state application non-member pages keep board evidence.
+        # (c) 30 unverified non-member pages use the neutral independent requirements template.
+        verified_count = 0
+        neutral_count = 0
         for r in not_members:
-            raw = (DIST / f"compacts/{r['compact_slug']}/{r['state_slug']}/index.html").read_text(encoding="utf-8")
-            self.assertIn("License by Endorsement Path", raw, f"missing endorsement path on {r['compact_slug']}/{r['state_slug']}")
+            key = (r["compact_slug"], r["state_code"])
+            if key == ("counseling", "TX"):
+                continue
+            rel = f"compacts/{r['compact_slug']}/{r['state_slug']}/index.html"
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            text = html_unescape(raw)
+            e = verified.get(key)
+            if e:
+                verified_count += 1
+                self.assertIn("License by Endorsement Path", raw, rel)
+                self.assertIn(e["board_name"], text, rel)
+                self.assertIn(e["board_url"], text, rel)
+                self.assertIn(e["endorsement_url"], text, rel)
+                self.assertIn("Verified state licensing board and endorsement fees", raw, rel)
+                self.assertNotIn("Independent State Licensing Requirements", raw, rel)
+            else:
+                neutral_count += 1
+                self.assertNotIn("License by Endorsement Path", raw, rel)
+                self.assertNotIn("apply for a single-state license by endorsement", text.lower(), rel)
+                self.assertNotIn("Get the Playbook", text, rel)
+                self.assertIn("Independent State Licensing Requirements", raw, rel)
+                self.assertIn(
+                    "State-level application details for this pair have not yet been individually archived on this page.",
+                    text,
+                    rel,
+                )
+                self.assertIn("state licensing board's independent application requirements", text, rel)
+        self.assertEqual(verified_count, 17)
+        self.assertEqual(neutral_count, 30)
         # Pending and active detail pages carry their distinct wording
         pending = [r for r in RECORDS if r["status"] == "pending_legislation"]
         for r in pending:
@@ -833,12 +880,16 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(comp_payload["license"], "CC BY 4.0")
         # endorsements exports
         end_rows = list(csv.DictReader(io.StringIO((data_dir / "endorsements.csv").read_text(encoding="utf-8"))))
-        self.assertEqual(len(end_rows), 25)
-        self.assertEqual(len({(r["state_code"], r["compact_slug"]) for r in end_rows}), 25)
+        self.assertEqual(len(end_rows), 26)
+        self.assertEqual(len({(r["state_code"], r["compact_slug"]) for r in end_rows}), 26)
         self.assertEqual(list(end_rows[0].keys())[:8], ["state_code", "state_slug", "state_name", "compact_slug", "board_name", "board_url", "endorsement_url", "application_fee_usd"])
+        self.assertIn("route_type", end_rows[0])
+        tx_row = next(r for r in end_rows if r["state_code"] == "TX" and r["compact_slug"] == "counseling")
+        self.assertEqual(tx_row["route_type"], "independent_application_no_endorsement")
+        self.assertEqual(tx_row["application_fee_usd"], "")
         end_json = json.loads((data_dir / "endorsements.json").read_text(encoding="utf-8"))
-        self.assertEqual(end_json["count"], 25)
-        self.assertEqual(len(end_json["records"]), 25)
+        self.assertEqual(end_json["count"], 26)
+        self.assertEqual(len(end_json["records"]), 26)
         self.assertEqual({(r["state_code"], r["compact_slug"]) for r in end_json["records"]}, {(r["state_code"], r["compact_slug"]) for r in end_rows})
         self.assertTrue(any(r["application_fee_usd"] is None for r in end_json["records"]))
         self.assertTrue(any(isinstance(r["application_fee_usd"], (int, float)) for r in end_json["records"]))
@@ -847,7 +898,8 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("CC-BY-4.0", [l["name"] for l in dp["licenses"]])
         self.assertEqual({r["path"] for r in dp["resources"]}, {"compact-states.csv", "compact-states.jsonl", "compacts.json", "checker.json", "endorsements.csv", "endorsements.json"})
         self.assertEqual(len(dp["schema"]["fields"]), 16)
-        self.assertGreaterEqual(len(dp["schema"].get("endorsement_fields", [])), 12)
+        self.assertGreaterEqual(len(dp["schema"].get("endorsement_fields", [])), 13)
+        self.assertIn("route_type", {f["name"] for f in dp["schema"]["endorsement_fields"]})
         # Forbidden keys / values in public exports
         for name in ("compact-states.jsonl", "compacts.json", "checker.json", "endorsements.json", "datapackage.json"):
             payload = json.loads((data_dir / name).read_text(encoding="utf-8").splitlines()[0]) if name.endswith(".jsonl") else json.loads((data_dir / name).read_text(encoding="utf-8"))
@@ -943,18 +995,33 @@ class SiteGateTests(unittest.TestCase):
     def test_12_imlc_non_spl_states_guidance(self) -> None:
         js = (DIST / "assets/checker.js").read_text(encoding="utf-8")
         self.assertIn('special_role === "non_spl_member"', js)
-        self.assertIn("cannot serve as State of Principal License", js)
-        self.assertIn("cannot serve as a State of Principal License", js)
-        for slug in ("hawaii", "vermont"):
+        self.assertIn('route_type === "independent_application_no_endorsement"', js)
+        self.assertIn("Within the IMLC,", js)
+        self.assertNotIn("only through the IMLC", js)
+        self.assertNotIn("licenses only through", js)
+        self.assertIn("does not offer licensure by endorsement", js)
+        self.assertIn("cannot serve as your State of Principal License", js)
+        for slug, name in (("hawaii", "Hawaii"), ("vermont", "Vermont")):
             rel = f"compacts/imlc/{slug}/index.html"
             raw = (DIST / rel).read_text(encoding="utf-8")
+            text = html_unescape(raw)
             page = self.pages[rel]
+            self.assertNotIn("only through the IMLC", raw, rel)
+            self.assertNotIn("issues licenses only through the compact", raw, rel)
+            self.assertNotIn("(Licenses Only)", raw, rel)
             self.assertNotIn("processes applications and issues licenses", raw, rel)
             self.assertIn("non-SPL", raw, rel)
-            self.assertIn("licenses only", raw.lower(), rel)
             self.assertIn("cannot serve as", raw, rel)
             self.assertIn("State of Principal License", raw, rel)
-            self.assertIn("Practice Pathway — IMLC Non-SPL Member (Licenses Only)", raw, rel)
+            self.assertIn("Within the IMLC,", text, rel)
+            self.assertIn(
+                f"Within the IMLC, {name} can issue a license but cannot serve as your State of Principal License",
+                text,
+                rel,
+            )
+            self.assertIn("independent traditional application pathway", text, rel)
+            self.assertIn("the IMLC is not the only route to a state license", text, rel)
+            self.assertIn("Practice Pathway — IMLC Non-SPL Member", raw, rel)
             self.assertIn("non-SPL", page.metas.get("description", ""), f"{rel}: meta description")
             self.assertIn("non-SPL", "".join(page.jsonld_raw), f"{rel}: JSON-LD")
         # Active SPL-eligible IMLC states still use the standard active pathway wording.
@@ -964,7 +1031,7 @@ class SiteGateTests(unittest.TestCase):
         )
         raw = (DIST / f"compacts/imlc/{active_spl['state_slug']}/index.html").read_text(encoding="utf-8")
         self.assertIn(f"Practice Pathway — IMLC Active", raw)
-        self.assertNotIn("Practice Pathway — IMLC Non-SPL Member (Licenses Only)", raw)
+        self.assertNotIn("Practice Pathway — IMLC Non-SPL Member", raw)
 
     # 13. Status sw-*/seg-* classes in HTML all resolve to background colors in CSS
     def test_13_status_color_classes_css_parity(self) -> None:
@@ -1002,15 +1069,24 @@ class SiteGateTests(unittest.TestCase):
         missing = [cls for cls in sorted(all_used) if not re.search(r"\." + re.escape(cls) + r"(?![\w-])", css)]
         self.assertEqual(missing, [], f"HTML status classes without CSS definitions: {missing}")
 
-    # 14. Endorsement rendering on 25 detail pages, 5 state pages, and exports
+    # 14. State board record rendering on 26 detail pages, 6 state pages, and exports
     def test_14_endorsement_rendering_state_tables_and_pricing_sample(self) -> None:
         records = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
-        self.assertEqual(len(records), 25)
+        self.assertEqual(len(records), 26)
         for e in records:
             rel = f"compacts/{e['compact_slug']}/{e['state_slug']}/index.html"
             raw = (DIST / rel).read_text(encoding="utf-8")
             text = html_unescape(raw)
-            self.assertIn("Verified state licensing board and endorsement fees", raw, rel)
+            no_end = e.get("route_type") == "independent_application_no_endorsement"
+            if no_end:
+                self.assertIn("Verified state licensing board and application requirements", raw, rel)
+                self.assertNotIn("Verified state licensing board and endorsement fees", raw, rel)
+                self.assertIn("Applying for a Texas LPC license from another state", text, rel)
+                self.assertIn("Review Texas LPC requirements", text, rel)
+                self.assertNotIn("License by Endorsement Path", raw, rel)
+                self.assertNotIn("Get the Playbook", text, rel)
+            else:
+                self.assertIn("Verified state licensing board and endorsement fees", raw, rel)
             self.assertIn(e["board_name"], text, rel)
             self.assertIn(e["board_url"], text, rel)
             self.assertIn(e["endorsement_url"], text, rel)
@@ -1022,16 +1098,23 @@ class SiteGateTests(unittest.TestCase):
             if e["application_fee_usd"] is None:
                 self.assertIn("Not published", text, rel)
             rec = RECORD_BY[(e["compact_slug"], e["state_code"])]
-            if rec["status"] == "not_member":
+            if no_end:
+                pass
+            elif rec["status"] == "not_member":
                 self.assertIn("License by Endorsement Path", text, rel)
             else:
                 self.assertIn("Current Single-State Licensure Path", text, rel)
-        per_state = {"california": 6, "new-york": 6, "florida": 3, "illinois": 4, "massachusetts": 6}
+        per_state = {"california": 6, "new-york": 6, "florida": 3, "illinois": 4, "massachusetts": 6, "texas": 1}
         for slug, count in per_state.items():
             raw = (DIST / f"states/{slug}/index.html").read_text(encoding="utf-8")
-            self.assertIn("Verified state licensing boards &amp; endorsement fees", raw, slug)
+            if slug == "texas":
+                self.assertIn("Verified state licensing boards &amp; application requirements", raw, slug)
+                self.assertIn("bhec.texas.gov", raw, slug)
+                self.assertIn("Texas does not offer licensure by endorsement for LPCs", html_unescape(raw), slug)
+            else:
+                self.assertIn("Verified state licensing boards &amp; endorsement fees", raw, slug)
             self.assertEqual(raw.count("Official application page"), count + 0, slug)
-            self.assertIn("Not published" if slug in ("illinois", "massachusetts") else "$", raw, slug)
+            self.assertIn("Not published" if slug in ("illinois", "massachusetts", "texas") else "$", raw, slug)
             self.assertEqual(raw.count("<tfoot"), 0, slug)
         # default pricing page: sample card + static preview; no payment form
         pricing = (DIST / "pricing/index.html").read_text(encoding="utf-8")
@@ -1056,7 +1139,9 @@ class SiteGateTests(unittest.TestCase):
         llms = (DIST / "llms.txt").read_text(encoding="utf-8")
         self.assertIn("endorsements.csv", llms)
         self.assertIn("endorsements.json", llms)
-        self.assertIn("25 verified state board endorsement records", llms)
+        self.assertIn("26 verified state board licensing records", llms)
+        self.assertIn("Texas does not offer licensure by endorsement for LPCs", llms)
+        self.assertIn("26 verified state board licensing records", html_unescape(dataset))
 
     # 15. Configurable checkout links: https accepted, http/javascript rejected, preview fallback
     def test_15_configurable_checkout_links(self) -> None:

@@ -73,10 +73,10 @@ STATUS_DEFINITION = {
     "active": "The compact is in force and the state is issuing or accepting the compact license, privilege, or authorization.",
     "implementing": "The legislature has enacted the compact, but the state is not yet issuing or accepting compact authority. Enacted is not the same as active.",
     "pending_legislation": "A compact bill has been introduced or is pending. The state is not a member yet.",
-    "not_member": "The state is not participating in the compact. A compact privilege or multistate license cannot be used there; a single-state license by endorsement may be available from the state board.",
+    "not_member": "The state is not participating in the compact. A compact privilege or multistate license cannot be used there; check the state licensing board's independent application requirements for out-of-state practitioners.",
 }
 ROLE_LABELS = {
-    "non_spl_member": "Non-SPL member (licenses only)",
+    "non_spl_member": "Non-SPL IMLC member",
     "enacted_with_material_changes": "Enacted with material changes",
     "enacted_not_yet_effective": "Enacted, not yet effective",
     "implementation_in_process": "Implementation in process",
@@ -277,9 +277,21 @@ def cta_link(kind: str, external_label: str, fallback_label: str, cls: str, fall
     return f'<a class="{cls}" href="{fallback_href}">{esc(fallback_label)} &rarr;</a>'
 
 
+def is_no_endorsement(e: dict | None) -> bool:
+    return bool(e) and e.get("route_type") == "independent_application_no_endorsement"
+
+
 def endorsement_panel(e: dict) -> str:
     fee_display = fmt_fee(e.get("application_fee_usd"))
     ev = e["evidence"]
+    no_end = is_no_endorsement(e)
+    heading = (
+        "Verified state licensing board and application requirements"
+        if no_end
+        else "Verified state licensing board and endorsement fees"
+    )
+    entry_label = "Official application page" if no_end else "Official state licensing page"
+    fee_label = "Application fee" if no_end else "Verified application fee"
     fee_html = ""
     fee_ev = e.get("fee_evidence")
     if fee_ev:
@@ -289,11 +301,11 @@ def endorsement_panel(e: dict) -> str:
         )
     return f"""
 <div class="endorsement-data" id="endorsement-data">
-  <h3>Verified state licensing board and endorsement fees</h3>
+  <h3>{esc(heading)}</h3>
   <div class="endorsement-grid">
     <div><span>State licensing board</span><b><a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a></b></div>
-    <div><span>Official application entry</span><b><a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">Official state licensing page &nearr;</a></b></div>
-    <div><span>Verified application fee</span><b>{esc(fee_display)}</b><p class="small muted">{esc(e['fee_note'])}</p></div>
+    <div><span>Official application entry</span><b><a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">{esc(entry_label)} &nearr;</a></b></div>
+    <div><span>{esc(fee_label)}</span><b>{esc(fee_display)}</b><p class="small muted">{esc(e['fee_note'])}</p></div>
     <div><span>Fingerprint / background check</span><b>{esc(e['fingerprint_or_background_note'])}</b></div>
   </div>
   <p class="small muted endorsement-summary">{esc(e['summary'])}</p>
@@ -397,9 +409,10 @@ def bluf_detail(comp: dict, rec: dict, state: dict) -> str:
             if rec.get("special_role") == "non_spl_member":
                 return (
                     f"Yes — {state['name']} is an active IMLC non-SPL member state as of December 15, 2026. "
-                    f"{state['name']} issues state licenses only through the IMLC and cannot serve as your State of Principal License (SPL) "
-                    "to accept a Letter of Qualification (LOQ) application. A physician must first hold a license in another active SPL state, "
-                    "obtain an LOQ through that SPL, and then request a license in this state through the IMLC pathway."
+                    f"Within the IMLC, {state['name']} can issue a license but cannot serve as your State of Principal License. "
+                    f"{state['name']} cannot accept a Letter of Qualification (LOQ) application as an SPL. A physician must first hold a license "
+                    "in another active SPL state, obtain an LOQ through that SPL, and then request a license in this state through the IMLC pathway. "
+                    "Physicians can also verify the state medical board's independent traditional application pathway."
                 )
             return f"Yes — {state['name']} is an active IMLC member state as of December 15, 2026. The state processes applications and issues licenses through the expedited pathway."
         return f"Yes — {state['name']} is active in the {comp['name']} as of December 15, 2026."
@@ -890,7 +903,7 @@ def page_home() -> str:
     faqs = [
         ("What does “active” mean on Compact Index?", "Active means the compact is in force and the state is issuing or accepting the compact license, privilege, or authorization. Only states marked Active can participate in the compact pathway."),
         ("What is the difference between implementing and pending legislation?", "Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting compact authority. Pending legislation means a bill has been introduced or is pending and the state is not a member yet."),
-        ("Can I practice in a state that is not a member?", "Not through the compact. A non-member state does not recognize the compact privilege or multistate license. You may apply directly to that state's licensing board for a single-state license by endorsement; requirements and fees are set by the board."),
+        ("Can I practice in a state that is not a member?", "Not through the compact. A non-member state does not recognize the compact privilege or multistate license. Check that state licensing board's independent application requirements for out-of-state practitioners; requirements and fees are set by the board."),
         ("How current is the data?", "All six compacts were checked against official commission sources on December 15, 2026. Every state record links to the official source and exact quote used for the status."),
     ]
     faq_html = "".join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs)
@@ -1441,6 +1454,11 @@ def page_state(state: dict) -> str:
         glance.append(f'<div class="glance-box"><h3>{esc(STATUS_LABEL[status])} &middot; {c.get(status, 0)}</h3>{inner}</div>')
 
     end_records = [e for e in ENDORSEMENTS if e["state_code"] == code]
+    end_section_title = (
+        "Verified state licensing boards &amp; application requirements"
+        if any(is_no_endorsement(e) for e in end_records)
+        else "Verified state licensing boards &amp; endorsement fees"
+    )
     endorsement_section = ""
     if end_records:
         end_rows = []
@@ -1461,7 +1479,7 @@ def page_state(state: dict) -> str:
     <div class="table-panel">
       <div class="table-wrap-head">
         <div>
-          <h2>Verified state licensing boards &amp; endorsement fees</h2>
+          <h2>{end_section_title}</h2>
           <p>Official state board names, application entry points and verified fees for {esc(state['name'])}'s non-active compact records. This static table works without JavaScript.</p>
         </div>
         <span class="table-count"><b>{len(end_rows)}</b> boards</span>
@@ -1486,7 +1504,7 @@ def page_state(state: dict) -> str:
         (f"Which licensure compacts is {state['name']} active in?", bluf),
         (
             f"Can I use a compact to practice in {state['name']}?",
-            "Only when the specific compact is active in this state. Implementing, pending and non-member statuses do not provide compact practice authority. For a non-member state, apply directly to the state licensing board for a single-state license by endorsement.",
+            "Only when the specific compact is active in this state. Implementing, pending and non-member statuses do not provide compact practice authority. For a non-member state, check the state licensing board's independent application requirements for out-of-state practitioners.",
         ),
     ]
     title = f"{state['name']} Licensure Compacts: Full Membership Map | Compact Index"
@@ -1521,7 +1539,7 @@ def page_state(state: dict) -> str:
           <tbody>{''.join(rows)}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Reading the statuses:</strong> “Enacted — Not Yet Issuing” is not active practice authority. “Not published” means the official source does not state that date or fee for this state. For a non-member record, the detailed page explains the single-state license by endorsement path.</p>
+      <p class="table-footnote"><strong>Reading the statuses:</strong> “Enacted — Not Yet Issuing” is not active practice authority. “Not published” means the official source does not state that date or fee for this state. For a non-member record, the detailed page explains the state board's independent application requirements.</p>
     </div>
   </div>
 </section>
@@ -1643,9 +1661,10 @@ def detail_what_it_means(comp: dict, rec: dict, state: dict) -> str:
         elif slug == "imlc":
             if rec.get("special_role") == "non_spl_member":
                 text = (
-                    f"{name} is an active IMLC non-SPL member state. It issues licenses only through the IMLC and cannot serve as a "
-                    "State of Principal License (SPL) or accept a Letter of Qualification (LOQ) application. A physician must first hold "
-                    "a license in another active SPL state, obtain an LOQ through that SPL, and then request a license in this state through the IMLC pathway."
+                    f"{name} is an active IMLC non-SPL member state. Within the IMLC, {name} can issue a license but cannot serve as your "
+                    "State of Principal License. It cannot accept a Letter of Qualification (LOQ) application as an SPL. A physician must first hold "
+                    "a license in another active SPL state, obtain an LOQ through that SPL, and then request a license in this state through the IMLC pathway. "
+                    "Physicians can also verify the state medical board's independent traditional application pathway; the IMLC is not the only route to a state license."
                 )
             else:
                 text = (
@@ -1696,22 +1715,58 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
     end = ENDORSEMENT_BY.get((slug, state["code"]))
     actions = []
     if status == "not_member":
-        steps = [
-            f"Confirm {name}'s single-state licensure requirements directly with the {name} licensing board. Compact authority from another state does not apply here.",
-            "Apply for a single-state license by endorsement with the board, or complete the state's standard licensure process if endorsement is not available.",
-            "Check the official compact source for any change in membership before relying on a compact pathway in a future application.",
-        ]
-        actions = [
-            f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
-            cta_link("playbook", "Get the Playbook — $39", "Preview the $39 playbook", "btn btn-ghost"),
-        ]
-        title = "License by Endorsement Path"
-        intro = (
-            f"{name} is not a member of the {comp['name']}. Practitioners licensed elsewhere should apply to the {name} licensing "
-            "board for a single-state license by endorsement. No compact privilege or multistate license can be used in this state."
-        )
-        box_cls = "endorsement"
-        mark = "!"
+        if is_no_endorsement(end):
+            steps = [
+                f"{name} does not offer reciprocity, licensure-by-endorsement, or temporary licensure for LPCs.",
+                "Review the application requirements for applicants licensed in another jurisdiction, including required documentation, the jurisprudence examination, supervised experience and fingerprinting.",
+                f"Check the {name} board's instructions and confirm any current fees before submitting an application.",
+            ]
+            actions = [
+                f'<a class="btn btn-primary" href="{esc(end["endorsement_url"])}" target="_blank" rel="noopener">Review Texas LPC requirements &nearr;</a>',
+                '<a class="btn btn-ghost" href="/tools/checker/">Check another state pair &rarr;</a>',
+            ]
+            title = f"Applying for a {name} LPC license from another state"
+            intro = (
+                f"{name} does not offer licensure by endorsement for LPCs. If you are licensed elsewhere, review the {name} application "
+                "requirements for applicants licensed in another jurisdiction. Check the Texas board's instructions before providing services."
+            )
+            box_cls = "endorsement"
+            mark = "i"
+        elif end:
+            steps = [
+                f"Confirm {name}'s single-state licensure requirements directly with the {name} licensing board. Compact authority from another state does not apply here.",
+                "Apply for a single-state license by endorsement with the board, or complete the state's standard licensure process if endorsement is not available.",
+                "Check the official compact source for any change in membership before relying on a compact pathway in a future application.",
+            ]
+            actions = [
+                f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
+                cta_link("playbook", "Get the Playbook — $39", "Preview the $39 playbook", "btn btn-ghost"),
+            ]
+            title = "License by Endorsement Path"
+            intro = (
+                f"{name} is not a member of the {comp['name']}. Practitioners licensed elsewhere should apply to the {name} licensing "
+                "board for a single-state license by endorsement. No compact privilege or multistate license can be used in this state."
+            )
+            box_cls = "endorsement"
+            mark = "!"
+        else:
+            steps = [
+                f"Confirm {name}'s independent licensing requirements directly with the {name} licensing board for out-of-state practitioners.",
+                "Check the board's official instructions for required documents, fees and review steps before applying.",
+                "Check the official compact source for any change in membership before relying on a compact pathway in a future application.",
+            ]
+            actions = [
+                f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
+                '<a class="btn btn-ghost" href="/tools/checker/">Check another state pair &rarr;</a>',
+            ]
+            title = "Independent State Licensing Requirements"
+            intro = (
+                f"{name} is not a member of the {comp['name']}. Verify the state licensing board's independent application "
+                "requirements for out-of-state practitioners before providing services. State-level application details for this pair "
+                "have not yet been individually archived on this page."
+            )
+            box_cls = "endorsement"
+            mark = "i"
     elif status == "implementing":
         steps = [
             f"The legislature has enacted the {comp['name']}, but {name} is not yet issuing or accepting compact authority.",
@@ -1750,19 +1805,20 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
     else:
         if slug == "imlc" and rec.get("special_role") == "non_spl_member":
             steps = [
-                f"Confirm a qualifying license in another active IMLC State of Principal License (SPL) state. {name} cannot serve as your SPL or accept a Letter of Qualification (LOQ) application.",
+                f"Confirm a qualifying license in another active IMLC State of Principal License (SPL) state. Within the IMLC, {name} can issue a license but cannot serve as your State of Principal License or accept a Letter of Qualification (LOQ) application.",
                 "Obtain a Letter of Qualification (LOQ) from the IMLC through that SPL state.",
-                f"Use the LOQ to request a {name} license through the IMLC expedited pathway. {name} issues licenses only through the compact.",
+                f"Use the LOQ to request a {name} license through the IMLC expedited pathway. Physicians can also verify the {name} medical board's independent traditional application pathway; the IMLC is not the only route to a state license.",
             ]
             actions = [
                 f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official IMLC site &nearr;</a>',
                 '<a class="btn btn-ghost" href="/tools/checker/">Check another state pair &rarr;</a>',
             ]
-            title = "Practice Pathway — IMLC Non-SPL Member (Licenses Only)"
+            title = "Practice Pathway — IMLC Non-SPL Member"
             intro = (
-                f"{name} is an active IMLC non-SPL member state that issues licenses only through the compact. "
-                f"{name} cannot serve as a State of Principal License (SPL) or accept an LOQ application. A physician must first hold a "
-                "license in another active SPL state and obtain a Letter of Qualification through that SPL before requesting a license in this state."
+                f"{name} is an active IMLC non-SPL member state. Within the IMLC, {name} can issue a license but cannot serve as your "
+                "State of Principal License (SPL) or accept an LOQ application. A physician must first hold a license in another active SPL state "
+                "and obtain a Letter of Qualification through that SPL before requesting a license in this state. Physicians can also verify the "
+                "state medical board's independent traditional application pathway; the IMLC is not the only route to a state license."
             )
             box_cls = "active"
             mark = "✓"
@@ -1821,7 +1877,16 @@ def page_detail(comp: dict, state: dict) -> str:
     h1 = f"Is {state['name']} {article_short(comp)} state?"
     url_path = f"/compacts/{slug}/{state['slug']}/"
     title = f"Is {state['name']} {article_short(comp)} state? {STATUS_SHORT[status]} (2026) | Compact Index"
-    desc = f"{ans} Status, dates, fees, official excerpt and license-by-endorsement guidance for {state['name']} and the {comp['name']}."
+    end_for_desc = ENDORSEMENT_BY.get((slug, code))
+    if status == "not_member":
+        if is_no_endorsement(end_for_desc):
+            desc = f"{ans} Official Texas BHEC application requirements, excerpt and source for {state['name']} and the {comp['name']}."
+        elif end_for_desc:
+            desc = f"{ans} Status, dates, fees, official excerpt and license-by-endorsement guidance for {state['name']} and the {comp['name']}."
+        else:
+            desc = f"{ans} Status, dates, fees, official excerpt and independent state board application guidance for {state['name']} and the {comp['name']}."
+    else:
+        desc = f"{ans} Status, dates, fees, official excerpt and licensing guidance for {state['name']} and the {comp['name']}."
     # Keep meta description under ~165 where possible.
     if len(desc) > 170:
         desc = f"{ans} Status, dates, fees and official source for {state['name']} and the {comp['name']}."
@@ -1946,7 +2011,7 @@ def page_checker() -> str:
     static_rows = [
         ("TX → CA Nursing", "NLC", "No — California is not an NLC state.", "/compacts/nlc/california/"),
         ("NY → FL PSYPACT", "PSYPACT", "Not yet — New York has enacted PSYPACT, but it is not yet effective.", "/compacts/psypact/new-york/"),
-        ("TX → CO Counseling", "Counseling", "No — Texas is not a member, and Colorado is still implementing.", "/compacts/counseling/colorado/"),
+        ("TX → CO Counseling", "Counseling", "No — Texas does not offer licensure by endorsement for LPCs, and Colorado is still implementing.", "/compacts/counseling/colorado/"),
         ("TX → FL PT", "PT Compact", "No — Florida is not a PT Compact state.", "/compacts/pt/florida/"),
         ("CA → TX Medicine", "IMLC", "No — California is not an IMLC member and cannot serve as a State of Principal License.", "/compacts/imlc/california/"),
         ("OH → FL Social Work", "Social Work", "No pathway yet — Florida is not a member and Ohio is not yet issuing.", "/compacts/social-work/ohio/"),
@@ -1959,8 +2024,8 @@ def page_checker() -> str:
         f'<div class="status-def">{status_badge(s)}<p>{esc(STATUS_DEFINITION[s])}</p></div>' for s in STATUS_ORDER
     )
     qas = [
-        ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact. Compact authority is available only when both states are active. Enacted-but-not-yet-issuing and pending states are not active; non-member states require a single-state license by endorsement."),
-        ("Does a non-member state block me from practicing there?", "No. Non-membership means the compact pathway does not apply. You may still apply directly to that state's licensing board for a single-state license by endorsement, subject to the board's requirements."),
+        ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact. Compact authority is available only when both states are active. Enacted-but-not-yet-issuing and pending states are not active; for a non-member state, check the state licensing board's independent application requirements."),
+        ("Does a non-member state block me from practicing there?", "No. Non-membership means the compact pathway does not apply. Check that state's licensing board for its independent application requirements for out-of-state practitioners, including whether a single-state license is available."),
         ("Why does the checker show “Not yet” for an enacted state?", "Enacted legislation is not the same as active practice authority. Until the state or commission confirms that compact licenses, privileges, or authorizations are being issued and accepted, the status stays implementing."),
     ]
     url_path = "/tools/checker/"
@@ -2017,7 +2082,7 @@ def page_checker() -> str:
           <tbody>{rows_html}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>No guesswork on non-members:</strong> the compact pathway fails in a non-member state, but a single-state license by endorsement may still be available directly from that state's licensing board.</p>
+      <p class="table-footnote"><strong>No guesswork on non-members:</strong> the compact pathway fails in a non-member state. Check that state's licensing board for its independent application requirements; some states offer a single-state license by endorsement and others, such as Texas LPC licensure, explicitly do not offer licensure by endorsement.</p>
     </div>
   </div>
 </section>
@@ -2384,7 +2449,8 @@ ENDORSEMENT_PUBLIC_FIELDS = [
     ("application_fee_usd", "number|null", "Official application or endorsement fee in U.S. dollars; null when no single fee is published."),
     ("fee_note", "string", "Plain-English explanation of the fee or the reason it is null."),
     ("fingerprint_or_background_note", "string", "Plain-English fingerprint or background-check note from the official page."),
-    ("summary", "string", "Short practitioner-facing summary of the state endorsement route."),
+    ("route_type", "string", "Verified route type: endorsement, single_state_application or independent_application_no_endorsement."),
+    ("summary", "string", "Short practitioner-facing summary of the state board route."),
     ("source_url", "url", "Official state board source URL supporting the record."),
     ("official_quote", "string", "Exact archived official state board excerpt."),
     ("checked_at", "date", "Date the official state page was checked (2026-12-15)."),
@@ -2431,6 +2497,7 @@ def public_endorsement(e: dict) -> dict:
         "application_fee_usd": e.get("application_fee_usd"),
         "fee_note": e["fee_note"],
         "fingerprint_or_background_note": e["fingerprint_or_background_note"],
+        "route_type": e["route_type"],
         "summary": e["summary"],
         "source_url": e["evidence"]["source_url"],
         "official_quote": e["evidence"]["verbatim_quote"],
@@ -2543,6 +2610,10 @@ def build_exports() -> dict:
                 "effective_date": r.get("effective_date"),
                 "state_fee_usd": r.get("state_fee_usd"),
                 "note": r["note"],
+                "route_type": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("route_type"),
+                "board_name": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_name"),
+                "board_url": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_url"),
+                "endorsement_url": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("endorsement_url"),
                 "source_url": r["evidence"]["source_url"],
                 "detail_url": f"/compacts/{r['compact_slug']}/{r['state_slug']}/",
                 "checked_at": r["evidence"]["checked_at"],
@@ -2561,7 +2632,7 @@ def build_exports() -> dict:
         for r in pub_endorsements:
             writer.writerow({k: ("" if v is None else v) for k, v in r.items()})
     end_json_payload = {
-        "name": "Compact Index — Verified state board endorsement records",
+        "name": "Compact Index — Verified state board licensing records",
         "version": SITE["build_version"],
         "data_as_of": DATA_AS_OF,
         "license": "CC BY 4.0",
@@ -2619,7 +2690,7 @@ def build_exports() -> dict:
             "format": "csv",
             "mediatype": "text/csv",
             "bytes": size_of(end_csv_path),
-            "description": "25 verified state board endorsement records for CA, NY, FL, IL and MA.",
+            "description": "26 verified state board licensing records for CA, NY, FL, IL, MA and TX, including the Texas LPC no-endorsement record.",
         },
         {
             "name": "endorsements-json",
@@ -2628,7 +2699,7 @@ def build_exports() -> dict:
             "format": "json",
             "mediatype": "application/json",
             "bytes": size_of(end_json_path),
-            "description": "The same 25 verified state board endorsement records as JSON.",
+            "description": "The same 26 verified state board licensing records as JSON.",
         },
     ]
     datapackage = {
@@ -2666,8 +2737,8 @@ def page_dataset() -> str:
         ("compact-states.jsonl", "JSONL", "The same 306 records, one JSON object per line."),
         ("compacts.json", "JSON", "Six compact profiles: counts, fees, requirements, official quotes and territory notes."),
         ("checker.json", "JSON", "Lean dataset used by the public practice checker."),
-        ("endorsements.csv", "CSV", "25 verified state board endorsement records for California, New York, Florida, Illinois and Massachusetts."),
-        ("endorsements.json", "JSON", "The same 25 verified state board endorsement records as JSON."),
+        ("endorsements.csv", "CSV", "26 verified state board licensing records for California, New York, Florida, Illinois, Massachusetts and Texas."),
+        ("endorsements.json", "JSON", "The same 26 verified state board licensing records as JSON."),
         ("datapackage.json", "JSON", "Dataset descriptor with license, resource list and field schema."),
     ]
     file_cards = []
@@ -2695,7 +2766,7 @@ def page_dataset() -> str:
     }
     url_path = "/dataset/"
     title = "Open Dataset: U.S. Interstate Licensure Compacts (CC BY 4.0) | Compact Index"
-    desc = "Download the Compact Index open dataset: 306 state-compact records and 25 verified state board endorsement records for CA, NY, FL, IL and MA, published under CC BY 4.0."
+    desc = "Download the Compact Index open dataset: 306 state-compact records and 26 verified state board licensing records for CA, NY, FL, IL, MA and TX, published under CC BY 4.0."
     distributions = [
         {
             "@type": "DataDownload",
@@ -2709,7 +2780,7 @@ def page_dataset() -> str:
         "@type": "Dataset",
         "@id": SITE_URL + url_path + "#dataset",
         "name": "Compact Index — U.S. interstate health-profession licensure compacts",
-        "description": "Verified official status, dates, fees and quotes for six U.S. interstate health-profession licensure compacts across 50 states and the District of Columbia, plus 25 verified state board endorsement records.",
+        "description": "Verified official status, dates, fees and quotes for six U.S. interstate health-profession licensure compacts across 50 states and the District of Columbia, plus 26 verified state board licensing records, including the Texas LPC no-endorsement record.",
         "url": SITE_URL + url_path,
         "version": SITE["build_version"],
         "license": "https://creativecommons.org/licenses/by/4.0/",
@@ -2806,7 +2877,7 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
   <div class="wrap">
     <div class="table-panel">
       <div class="table-wrap-head">
-        <div><h2>State board endorsement fields</h2><p>The endorsements exports cover {stats['endorsements']} verified state board records for California, New York, Florida, Illinois and Massachusetts.</p></div>
+        <div><h2>State board licensing record fields</h2><p>The endorsements exports cover {stats['endorsements']} verified state board records for California, New York, Florida, Illinois, Massachusetts and Texas: 25 endorsement or single-state application routes plus the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs.</p></div>
         <span class="table-count"><b>{len(ENDORSEMENT_PUBLIC_FIELDS)}</b> fields</span>
       </div>
       <div class="table-scroll">
@@ -3074,7 +3145,7 @@ def build_llms() -> str:
     lines = [
         "# Compact Index",
         "",
-        "> Independent, official-source reference for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 25 verified state board endorsement records for California, New York, Florida, Illinois and Massachusetts. Data verified December 15, 2026.",
+        "> Independent, official-source reference for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 26 verified state board licensing records for California, New York, Florida, Illinois, Massachusetts and Texas. Data verified December 15, 2026.",
         "",
         "Compact Index reports one of four statuses for each state-compact pair: active, implementing (enacted but not yet issuing), pending legislation, or not a member. Every record links to the official commission source and the exact official excerpt used.",
         "",
@@ -3084,7 +3155,7 @@ def build_llms() -> str:
         "- [All states](https://compactindex.com/states/): Directory of the 50 states and the District of Columbia across the six Wave 1 compacts.",
         "- [Practice checker](https://compactindex.com/tools/checker/): Full checker with six one-click examples.",
         "- [Verified changes](https://compactindex.com/changes/): 14 dated official milestones with source quotes.",
-        "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 25 verified state board endorsement records and six compact profiles under CC BY 4.0.",
+        "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 26 verified state board licensing records and six compact profiles under CC BY 4.0.",
         "- [Method and official sources](https://compactindex.com/method/): Definitions, source list, and limits.",
         "- [Pricing preview](https://compactindex.com/pricing/): Configurable early-access preview for the $39 State-to-State Playbook, $99/year Compact Change Alerts and $199-$499/month B2B data feed; no on-site payment form.",
         "",
@@ -3112,18 +3183,19 @@ def build_llms() -> str:
         "- [compact-states.jsonl](https://compactindex.com/assets/data/compact-states.jsonl): 306 records as newline-delimited JSON.",
         "- [compacts.json](https://compactindex.com/assets/data/compacts.json): six compact profiles with counts, fees, requirements, and official quotes.",
         "- [checker.json](https://compactindex.com/assets/data/checker.json): lean data used by the practice checker.",
-        "- [endorsements.csv](https://compactindex.com/assets/data/endorsements.csv): 25 verified state board endorsement records for CA, NY, FL, IL and MA.",
-        "- [endorsements.json](https://compactindex.com/assets/data/endorsements.json): the same 25 state board endorsement records as JSON.",
+        "- [endorsements.csv](https://compactindex.com/assets/data/endorsements.csv): 26 verified state board licensing records for CA, NY, FL, IL, MA and TX.",
+        "- [endorsements.json](https://compactindex.com/assets/data/endorsements.json): the same 26 state board licensing records as JSON.",
         "- [datapackage.json](https://compactindex.com/assets/data/datapackage.json): license, resource list, and field schema.",
         "- [Atom feed](https://compactindex.com/changes/feed.xml): verified changes timeline.",
         "",
-        "## Verified state board endorsement records",
-        "- The endorsements files list official state licensing board names, application URLs, verified application fees (or null where no single fee is published), fingerprint or background notes, exact official excerpts and checked dates for 25 non-active state-compact pairs in California, New York, Florida, Illinois and Massachusetts.",
-        "- State profile tables: https://compactindex.com/states/california/ , https://compactindex.com/states/new-york/ , https://compactindex.com/states/florida/ , https://compactindex.com/states/illinois/ , https://compactindex.com/states/massachusetts/",
+        "## Verified state board licensing records",
+        "- The endorsements files list official state licensing board names, application URLs, verified application fees (or null where no single fee is published), fingerprint or background notes, exact official excerpts and checked dates for 26 state-compact pairs in California, New York, Florida, Illinois, Massachusetts and Texas.",
+        "- Route types: 25 records cover endorsement or single-state application routes; the Texas LPC counseling record is an independent application with no endorsement route and states that Texas does not offer licensure by endorsement for LPCs.",
+        "- State profile tables: https://compactindex.com/states/california/ , https://compactindex.com/states/new-york/ , https://compactindex.com/states/florida/ , https://compactindex.com/states/illinois/ , https://compactindex.com/states/massachusetts/ , https://compactindex.com/states/texas/",
         "",
         "## Important distinctions",
         "- Active means the state is issuing or accepting compact authority. Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting authority. Enacted is not the same as active.",
-        "- A non-member state does not recognize the compact privilege or multistate license. A practitioner may still apply directly to that state board for a single-state license by endorsement.",
+        "- A non-member state does not recognize the compact privilege or multistate license. Check that state licensing board's independent application requirements; some states offer a single-state license by endorsement and others, such as Texas LPC licensure, explicitly do not.",
         "- IMLC official domain: the Interstate Medical Licensure Compact Commission states it is not affiliated with imlcc.org. The only official IMLC website is imlcc.com.",
         "- Values not published by an official source are left empty/null rather than estimated.",
         "",

@@ -2818,7 +2818,7 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not listed among the 40 member jurisdictions on the official Compact Map.",
+      "note": "Not listed among the 40 member jurisdictions on the official Compact Map. Texas does not offer licensure by endorsement for LPCs; review the Texas BHEC application requirements for applicants licensed in another jurisdiction.",
       "evidence": {
         "source_url": "https://counselingcompact.gov/map/",
         "raw_file": "counseling_map.txt",
@@ -5411,7 +5411,7 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses only as a non-SPL state; physicians must hold a State of Principal License elsewhere.",
+      "note": "Active IMLC non-SPL member state. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
@@ -6057,7 +6057,7 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses only as a non-SPL state; physicians must hold a State of Principal License elsewhere.",
+      "note": "Active IMLC non-SPL member state. Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
