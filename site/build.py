@@ -714,9 +714,13 @@ def render_shell(
   <meta property="og:description" content="{esc(description)}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:locale" content="en_US">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="{SITE_URL}/assets/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(description)}">
+  <meta name="twitter:image" content="{SITE_URL}/assets/og-default.png">
   <meta name="theme-color" content="#0c2527">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/assets/site.css">{js}
@@ -3079,7 +3083,7 @@ def build_llms() -> str:
 def copy_static_assets() -> None:
     assets = DIST / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    for name in ("site.css", "checker.js", "favicon.svg"):
+    for name in ("site.css", "checker.js", "favicon.svg", "og-default.png"):
         shutil.copy2(STATIC_DIR / name, assets / name)
 
 
