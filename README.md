@@ -35,11 +35,20 @@ data/
   compact-states.json  6 x 51 = 306 state-compact records
   changes.json         verified official milestones (at least 8)
   data-gaps.json       fields not published or access issues, with checked URLs
+site/
+  build.py             pure-Python static site builder (372 HTML pages)
+  us_map.py            projected 50-state + DC geometry, callouts, mobile tile layout
+  static/              site.css, checker.js, favicon.svg (copied into dist/assets/)
+  dist/                generated site (ignored by Git)
 tools/
   fetch_official.py    fetch + archive official text into .tmp/raw/ + manifest.json
   verify_quotes.py     offline / --live verbatim quote verifier
   test_data_gates.py   unittest hard gates, summary table, reverse-failure tests
+  test_gates.py        HTML/SVG/table/SEO/content/export gates + reverse tests
+  check_links.py       internal links, assets, anchors and external-link audit
+  capture_screenshots.py  CDP 1440px + 390px screenshots and interaction audit
 .tmp/raw/              local untracked archive (36 files + manifest.json)
+.tmp/screenshots/      local untracked 12 PNG screenshots + report.json
 ```
 
 ## Run
@@ -51,7 +60,27 @@ python -m pip install curl_cffi beautifulsoup4 lxml pypdf websocket-client
 python tools/fetch_official.py
 python tools/verify_quotes.py
 python tools/test_data_gates.py
+
+# Task 02: build and verify the static site
+python site/build.py
+python tools/verify_quotes.py
+python tools/test_data_gates.py
+python tools/test_gates.py
+python tools/check_links.py
+python tools/capture_screenshots.py
 ```
+
+The generated site in `site/dist/` is fully static. Serve it locally with any static server, for example:
+
+```bash
+python -m http.server 8000 --directory site/dist
+```
+
+Pages: home (1), compact library (1 + 6), state directory (1 + 51), state-compact records (306), checker, changes, pricing, dataset, method (5) and 404 — 372 HTML pages total. `sitemap.xml` lists the 371 canonical pages; `changes/feed.xml` is a valid Atom feed with 14 entries. Open-data exports live under `/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `checker.json`, `datapackage.json`) under CC BY 4.0.
+
+### Screenshots and browser audit
+
+`tools/capture_screenshots.py` starts a temporary local server for `site/dist/`, drives Chrome over CDP, captures full-page screenshots at 1440x900 and at 390x844 mobile emulation (deviceScaleFactor 2, mobile=true) for six key pages, checks horizontal overflow, exercises all six checker presets on the home and checker pages, and writes `.tmp/screenshots/report.json`. It uses a local Chrome/Edge instance and a dedicated Chrome profile under `.tmp/`; no Node.js is required.
 
 ### Live quote re-check
 
@@ -69,6 +98,6 @@ python tools/verify_quotes.py --live
 
 ## Artifacts
 
-- `.tmp/raw/` and `.tmp/raw/manifest.json` are intentionally ignored by Git but kept on disk for offline audit and independent review.
+- `.tmp/raw/`, `.tmp/screenshots/` and `site/dist/` are ignored by Git but kept on disk for offline audit and independent review.
 - `docs/HANDOFF-*.md` is intentionally ignored and not committed.
-- This repository is local-only for Task 01. Do not push or deploy from this workspace without explicit approval.
+- This repository is local-only through Task 02. Do not push or deploy from this workspace without explicit approval.

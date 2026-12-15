@@ -1,0 +1,2715 @@
+#!/usr/bin/env python3
+"""Compact Index static site builder.
+
+Pure Python (standard library only) generator. Reads data/*.json, renders about
+372 server-side HTML pages into site/dist/, plus static CSS/JS, open-data exports,
+Atom feed, sitemap, robots.txt, _headers and llms.txt.
+
+Usage:
+    python site/build.py
+"""
+
+from __future__ import annotations
+
+import csv
+import html
+import json
+import shutil
+import sys
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = SITE_DIR / "static"
+DIST = SITE_DIR / "dist"
+DATA_DIR = ROOT / "data"
+
+sys.path.insert(0, str(SITE_DIR))
+import us_map  # noqa: E402
+
+# ---------------------------------------------------------------------------
+# Load data (read-only)
+# ---------------------------------------------------------------------------
+SITE = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
+STATES = json.loads((DATA_DIR / "states.json").read_text(encoding="utf-8"))["states"]
+COMPACTS = json.loads((DATA_DIR / "compacts.json").read_text(encoding="utf-8"))["compacts"]
+RECORDS = json.loads((DATA_DIR / "compact-states.json").read_text(encoding="utf-8"))["records"]
+CHANGES = json.loads((DATA_DIR / "changes.json").read_text(encoding="utf-8"))["changes"]
+
+SITE_URL = SITE["site_url"].rstrip("/")
+BRAND = SITE["brand"]
+DATA_AS_OF = SITE["data_as_of"]
+DATA_AS_OF_LONG = "December 15, 2026"
+
+STATE_BY_CODE = {s["code"]: s for s in STATES}
+STATE_BY_SLUG = {s["slug"]: s for s in STATES}
+COMPACT_BY_SLUG = {c["slug"]: c for c in COMPACTS}
+RECORD_BY = {(r["compact_slug"], r["state_code"]): r for r in RECORDS}
+COMPACT_ORDER = [c["slug"] for c in COMPACTS]
+
+STATUS_ORDER = ("active", "implementing", "pending_legislation", "not_member")
+STATUS_LABEL = {
+    "active": "Active",
+    "implementing": "Enacted — Not Yet Issuing",
+    "pending_legislation": "Pending Legislation",
+    "not_member": "Not a Member",
+}
+STATUS_SHORT = {
+    "active": "Active",
+    "implementing": "Not yet issuing",
+    "pending_legislation": "Pending",
+    "not_member": "Not a member",
+}
+STATUS_DEFINITION = {
+    "active": "The compact is in force and the state is issuing or accepting the compact license, privilege, or authorization.",
+    "implementing": "The legislature has enacted the compact, but the state is not yet issuing or accepting compact authority. Enacted is not the same as active.",
+    "pending_legislation": "A compact bill has been introduced or is pending. The state is not a member yet.",
+    "not_member": "The state is not participating in the compact. A compact privilege or multistate license cannot be used there; a single-state license by endorsement may be available from the state board.",
+}
+ROLE_LABELS = {
+    "non_spl_member": "Non-SPL member (licenses only)",
+    "enacted_with_material_changes": "Enacted with material changes",
+    "enacted_not_yet_effective": "Enacted, not yet effective",
+    "implementation_in_process": "Implementation in process",
+    "implementation_delayed": "Implementation delayed",
+    "partial_implementation": "Partial implementation",
+    "awaiting_implementation": "Awaiting implementation",
+}
+UNIT_LABEL = {
+    "nlc": "multistate license",
+    "psypact": "PSYPACT authorization",
+    "counseling": "privilege to practice",
+    "social-work": "multistate license",
+    "pt": "compact privilege",
+    "imlc": "expedited license",
+}
+
+SITEMAP_ENTRIES: list[dict] = []
+BUILD_STATS = {"html": 0}
+
+
+# ---------------------------------------------------------------------------
+# Basic helpers
+# ---------------------------------------------------------------------------
+def esc(value) -> str:
+    return html.escape("" if value is None else str(value), quote=True)
+
+
+def fmt_date(iso: str | None, fallback: str = "Not published") -> str:
+    if not iso:
+        return fallback
+    try:
+        dt = datetime.strptime(iso, "%Y-%m-%d")
+        return f"{dt.strftime('%b')} {dt.day}, {dt.year}"
+    except ValueError:
+        return esc(iso)
+
+
+def fmt_fee(value) -> str:
+    if value is None:
+        return "Not published"
+    if isinstance(value, bool):
+        return "Not published"
+    if isinstance(value, (int, float)):
+        if float(value).is_integer():
+            return f"${int(value):,}"
+        return f"${value:,.2f}"
+    return esc(value)
+
+
+def fmt_money_range(pair) -> str:
+    if isinstance(pair, list) and len(pair) == 2:
+        return f"{fmt_fee(pair[0])}–{fmt_fee(pair[1])}"
+    return "Not published"
+
+
+def date_attr(dt: datetime) -> str:
+    return dt.strftime("%Y-%m-%d")
+
+
+def status_badge(status: str, large: bool = False, short: bool = False) -> str:
+    label = STATUS_SHORT[status] if short else STATUS_LABEL[status]
+    cls = "badge badge-" + status + (" badge-lg" if large else "")
+    return f'<span class="{cls}">{esc(label)}</span>'
+
+
+def counts_for(slug: str) -> dict:
+    c = Counter(r["status"] for r in RECORDS if r["compact_slug"] == slug)
+    return {s: c.get(s, 0) for s in STATUS_ORDER}
+
+
+def territory_members(comp: dict) -> list:
+    return [t for t in comp.get("territory_members", []) if t.get("status") in {"active", "implementing"}]
+
+
+def plural(n: int, one: str, many: str | None = None) -> str:
+    return one if n == 1 else (many or one + "s")
+
+
+def article_short(comp: dict) -> str:
+    return ("an " if comp["short_name"][0] in "AEIOU" else "a ") + comp["short_name"]
+
+
+def article_short_cap(comp: dict) -> str:
+    return ("An " if comp["short_name"][0] in "AEIOU" else "A ") + comp["short_name"]
+
+
+def source_domain(url: str) -> str:
+    host = (urlparse(url).hostname or "").lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def role_label(record: dict) -> str | None:
+    role = record.get("special_role")
+    if not role:
+        return None
+    return ROLE_LABELS.get(role, str(role).replace("_", " ").capitalize())
+
+
+def official_total_card_text(comp: dict) -> str:
+    names = [t["name"].replace(" (CNMI)", "") for t in territory_members(comp)]
+    suffix = (" incl. " + ", ".join(names)) if names else " jurisdictions"
+    return f"{comp['official_member_total']}{suffix}"
+
+
+def bluf_compact(comp: dict) -> str:
+    slug = comp["slug"]
+    c = counts_for(slug)
+    terr = territory_members(comp)
+    if slug == "social-work":
+        return (
+            "The Social Work Licensure Compact has been enacted in 35 states, but it is not yet issuing "
+            "multistate licenses as of December 15, 2026: 0 states are active, 35 are implementing, 4 have "
+            "pending legislation, and 12 are not members."
+        )
+    if slug == "psypact":
+        return (
+            "As of December 15, 2026, PSYPACT is active in 43 of 51 jurisdictions (42 states and DC), with "
+            "3 states enacted but not yet effective, 1 state with legislation introduced, and 4 non-member "
+            "states. The official map reports 47 enacted and 44 effective jurisdictions, including the "
+            "Northern Mariana Islands."
+        )
+    if slug == "imlc":
+        return (
+            "As of December 15, 2026, the Interstate Medical Licensure Compact is active in 42 of 51 "
+            "jurisdictions (41 states and DC), with 3 states implementing, 1 state with legislation "
+            "introduced, and 5 non-member states. The official banner reports 44 Member States + 2 U.S. "
+            "Territories (46 total), including Guam."
+        )
+    if slug == "pt":
+        return (
+            "As of December 15, 2026, the Physical Therapy Compact is active in 38 of 51 jurisdictions: "
+            "3 states have enacted legislation but are not yet issuing or accepting privileges, 2 have "
+            "introduced legislation, and 8 states are not members. The official map counts 41 enacted "
+            "jurisdictions (38 active + 3 enacted)."
+        )
+    if slug == "counseling":
+        return (
+            "As of December 15, 2026, the Counseling Compact is live in 11 of 51 jurisdictions: 29 member "
+            "states are still completing implementation, no state is in pending-legislation status, and 11 "
+            "states are not members. The official map lists 40 member jurisdictions in total."
+        )
+    if slug == "nlc":
+        return (
+            "As of December 15, 2026, the Nurse Licensure Compact is active in 40 of 51 jurisdictions: "
+            "1 state is implementing, 2 states have pending legislation, and 8 states are not members. The "
+            "official count is 43 NLC jurisdictions, including Guam and the U.S. Virgin Islands."
+        )
+    return ""
+
+
+def bluf_state(state: dict) -> str:
+    code = state["code"]
+    rows = [RECORD_BY[(slug, code)] for slug in COMPACT_ORDER]
+    c = Counter(r["status"] for r in rows)
+    active_names = [COMPACT_BY_SLUG[r["compact_slug"]]["short_name"] for r in rows if r["status"] == "active"]
+    if active_names:
+        active_text = f"active in {len(active_names)} of six Wave 1 compacts ({', '.join(active_names)})"
+    else:
+        active_text = "not active in any of the six Wave 1 compacts"
+    return (
+        f"As of December 15, 2026, {state['name']} is {active_text}. It is implementing in {c.get('implementing', 0)}, "
+        f"has pending legislation in {c.get('pending_legislation', 0)}, and is not a member in {c.get('not_member', 0)}."
+    )
+
+
+def bluf_detail(comp: dict, rec: dict, state: dict) -> str:
+    slug = comp["slug"]
+    status = rec["status"]
+    if status == "active":
+        if slug == "nlc":
+            return f"Yes — {state['name']} is an active NLC state as of December 15, 2026. Multistate licenses are issued here and recognized in other active NLC states."
+        if slug == "psypact":
+            return f"Yes — {state['name']} is an active PSYPACT state as of December 15, 2026. APIT and TAP authorizations are issued and recognized here."
+        if slug == "counseling":
+            return f"Yes — {state['name']} is live in the Counseling Compact as of December 15, 2026. Privileges to practice are issued and accepted here."
+        if slug == "pt":
+            return f"Yes — {state['name']} is an active PT Compact state as of December 15, 2026. Compact privileges are issued and accepted here."
+        if slug == "imlc":
+            return f"Yes — {state['name']} is an active IMLC member state as of December 15, 2026. The state processes applications and issues licenses through the expedited pathway."
+        return f"Yes — {state['name']} is active in the {comp['name']} as of December 15, 2026."
+    if status == "implementing":
+        if slug == "social-work":
+            return (
+                f"Enacted, not yet issuing — {state['name']} has passed the Social Work Licensure Compact, but "
+                "multistate licenses are not yet being issued as of December 15, 2026."
+            )
+        if slug == "psypact":
+            return (
+                f"Not yet — {state['name']} has enacted PSYPACT, but the law is not yet effective as of "
+                "December 15, 2026. Practice under PSYPACT is not yet permitted here."
+            )
+        return (
+            f"Not yet — {state['name']} has enacted {comp['short_name']}, but it is not yet issuing or accepting "
+            "compact authority as of December 15, 2026."
+        )
+    if status == "pending_legislation":
+        return (
+            f"Not yet — {state['name']} has pending {comp['short_name']} legislation and is not a member of the "
+            f"{comp['name']} as of December 15, 2026."
+        )
+    return f"No — {state['name']} is not a member of the {comp['name']} as of December 15, 2026."
+
+
+# ---------------------------------------------------------------------------
+# JSON-LD
+# ---------------------------------------------------------------------------
+def breadcrumb_node(url_path: str, crumbs: list[tuple[str, str]]) -> dict:
+    items = []
+    for i, (name, path) in enumerate(crumbs, 1):
+        items.append({"@type": "ListItem", "position": i, "name": name, "item": SITE_URL + path})
+    return {"@type": "BreadcrumbList", "@id": SITE_URL + url_path + "#breadcrumb", "itemListElement": items}
+
+
+def faq_node(url_path: str, qas: list[tuple[str, str]]) -> dict:
+    return {
+        "@type": "FAQPage",
+        "@id": SITE_URL + url_path + "#faq",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in qas
+        ],
+    }
+
+
+def webpage_node(url_path: str, title: str, desc: str, page_type: str = "WebPage") -> dict:
+    node = {
+        "@type": page_type,
+        "@id": SITE_URL + url_path + "#webpage",
+        "url": SITE_URL + url_path,
+        "name": title,
+        "description": desc,
+        "inLanguage": "en-US",
+        "dateModified": DATA_AS_OF,
+        "isPartOf": {"@id": SITE_URL + "/#website"},
+        "publisher": {"@id": SITE_URL + "/#organization"},
+    }
+    return node
+
+
+def jsonld_graph(nodes: list[dict]) -> str:
+    payload = {"@context": "https://schema.org", "@graph": nodes}
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{raw}</script>'
+
+
+def organization_nodes() -> list[dict]:
+    return [
+        {
+            "@type": "Organization",
+            "@id": SITE_URL + "/#organization",
+            "name": BRAND,
+            "url": SITE_URL + "/",
+            "description": "Independent, official-source reference for U.S. interstate professional licensure compacts.",
+        },
+        {
+            "@type": "WebSite",
+            "@id": SITE_URL + "/#website",
+            "url": SITE_URL + "/",
+            "name": BRAND,
+            "description": SITE["positioning"]["tagline"],
+            "inLanguage": "en-US",
+            "publisher": {"@id": SITE_URL + "/#organization"},
+        },
+    ]
+
+
+# ---------------------------------------------------------------------------
+# SVG map
+# ---------------------------------------------------------------------------
+def _centroid(ring):
+    a = cx = cy = 0.0
+    for i in range(len(ring)):
+        x1, y1 = ring[i]
+        x2, y2 = ring[(i + 1) % len(ring)]
+        cr = x1 * y2 - x2 * y1
+        a += cr
+        cx += (x1 + x2) * cr
+        cy += (y1 + y2) * cr
+    a /= 2.0
+    if abs(a) < 1e-9:
+        return (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring))
+    return cx / (6 * a), cy / (6 * a)
+
+
+def _path_d(rings) -> str:
+    pieces = []
+    for ring in rings:
+        if not ring:
+            continue
+        coords = " L ".join(f"{x:g} {y:g}" for x, y in ring)
+        pieces.append("M " + coords + " Z")
+    return " ".join(pieces)
+
+
+def build_us_map(comp: dict, rows: dict) -> str:
+    slug = comp["slug"]
+    callouts = {c[0]: c for c in us_map.CALLOUTS}
+    out = []
+    out.append(
+        f'<svg class="us-map" viewBox="{us_map.VIEWBOX}" role="group" aria-labelledby="us-map-title-{slug}" '
+        'xmlns="http://www.w3.org/2000/svg">'
+    )
+    out.append(
+        f'<title id="us-map-title-{slug}">{esc(comp["name"])} status map for the 50 states and the District of Columbia</title>'
+    )
+    # Background and inset frames / callout header (decorative, outside interactive groups)
+    out.append('<rect x="0" y="0" width="720" height="560" rx="14" fill="#eef4f0"/>')
+    akx, aky, akw, akh = us_map.AK_BOX
+    hix, hiy, hiw, hih = us_map.HI_BOX
+    out.append(f'<text class="inset-caption" x="{akx + 5:.0f}" y="{aky - 7:.0f}">ALASKA</text>')
+    out.append(f'<rect class="inset-box" x="{akx:.0f}" y="{aky:.0f}" width="{akw:.0f}" height="{akh:.0f}" rx="9"/>')
+    out.append(f'<text class="inset-caption" x="{hix + 5:.0f}" y="{hiy - 7:.0f}">HAWAII</text>')
+    out.append(f'<rect class="inset-box" x="{hix:.0f}" y="{hiy:.0f}" width="{hiw:.0f}" height="{hih:.0f}" rx="9"/>')
+    out.append('<text class="callout-title" x="566" y="46">NORTHEAST DETAIL</text>')
+
+    for st in STATES:
+        code = st["code"]
+        rec = rows[code]
+        status = rec["status"]
+        href = f"/compacts/{slug}/{st['slug']}/"
+        label = STATUS_LABEL[status]
+        aria = f"{st['name']}: {label}. Open the verified record."
+        out.append(
+            f'<g class="state status-{status}" role="link" tabindex="0" data-href="{href}" aria-label="{esc(aria)}">'
+        )
+        out.append(f'<title>{esc(st["name"])} — {esc(label)}</title>')
+        # Desktop geographic layer
+        out.append('<g class="geo-layer">')
+        d = _path_d(us_map.STATE_PATHS[code])
+        out.append(f'<path class="state-shape" d="{d}"/>')
+        if code in callouts:
+            _, cx, cy, bx, by = callouts[code]
+            out.append(f'<circle class="state-hit" cx="{cx}" cy="{cy}" r="10" pointer-events="all"/>')
+            out.append(f'<line class="leader" x1="{cx}" y1="{cy}" x2="{bx}" y2="{by + 10:.0f}"/>')
+            out.append(f'<rect class="callout-box" x="{bx:.0f}" y="{by:.0f}" width="46" height="20" rx="5"/>')
+            out.append(f'<text class="callout-text" x="{bx + 23:.0f}" y="{by + 10.5:.1f}">{code}</text>')
+        elif code in ("AK", "HI"):
+            largest = max(us_map.STATE_PATHS[code], key=lambda r: abs(sum(r[i][0] * r[(i + 1) % len(r)][1] - r[(i + 1) % len(r)][0] * r[i][1] for i in range(len(r)))))
+            lx, ly = _centroid(largest)
+            out.append(f'<text class="inset-code" x="{lx:.1f}" y="{ly:.1f}">{code}</text>')
+        else:
+            lx, ly = us_map.STATE_LABELS[code]
+            out.append(f'<text class="state-code" x="{lx:.1f}" y="{ly:.1f}">{code}</text>')
+        out.append("</g>")
+        # Mobile tile layer (same interactive group, toggled by CSS below 720px)
+        col, row = us_map.TILE_POS[code]
+        tx = 32 + col * 60
+        ty = 91 + row * 64
+        out.append('<g class="tile-layer" aria-hidden="true">')
+        out.append(f'<rect class="tile" x="{tx}" y="{ty}" width="56" height="58" rx="8"/>')
+        out.append(f'<text class="tile-code" x="{tx + 28}" y="{ty + 30}">{code}</text>')
+        out.append("</g>")
+        out.append("</g>")
+    out.append("</svg>")
+    return "".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Shared UI fragments
+# ---------------------------------------------------------------------------
+NAV_ITEMS = [
+    ("compacts", "Compacts", "/compacts/"),
+    ("states", "States", "/states/"),
+    ("checker", "Checker", "/tools/checker/"),
+    ("changes", "Changes", "/changes/"),
+    ("pricing", "Pricing", "/pricing/"),
+    ("dataset", "Dataset", "/dataset/"),
+    ("method", "Method", "/method/"),
+]
+
+
+def site_header(current: str) -> str:
+    links = []
+    for key, label, href in NAV_ITEMS:
+        cls = []
+        if key == current:
+            cls.append("is-current")
+        if key == "checker":
+            cls.append("nav-pill")
+        cls_attr = f' class="{" ".join(cls)}"' if cls else ""
+        cur = ' aria-current="page"' if key == current else ""
+        links.append(f'<a href="{href}"{cls_attr}{cur}>{label}</a>')
+    return f"""
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="topline">
+  <div class="wrap">
+    <span class="topline-dot" aria-hidden="true"></span>
+    <span>Official-source licensure data</span>
+    <span class="topline-sep">/</span>
+    <span>Verified {DATA_AS_OF_LONG}</span>
+    <span class="topline-right">Independent reference &middot; Not affiliated with any commission</span>
+  </div>
+</div>
+<header class="site-header">
+  <div class="wrap nav-wrap">
+    <a href="/" class="brand" aria-label="Compact Index home">
+      <span class="brand-mark" aria-hidden="true">CI</span>
+      <span class="brand-text">Compact<span>Index</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      {''.join(links)}
+    </nav>
+  </div>
+</header>"""
+
+
+def site_footer() -> str:
+    return f"""
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Compact Index home">
+          <span class="brand-mark" aria-hidden="true">CI</span>
+          <span class="brand-text">Compact<span>Index</span></span>
+        </a>
+        <p>Official-source status, dates, fees and exact quotes for six U.S. interstate health-profession licensure compacts. Built for practitioners who need a straight answer.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Explore</h3>
+        <a href="/compacts/">All compacts</a>
+        <a href="/states/">All states</a>
+        <a href="/tools/checker/">Practice checker</a>
+        <a href="/changes/">Verified changes</a>
+      </div>
+      <div class="footer-col">
+        <h3>Reference</h3>
+        <a href="/method/">Method &amp; sources</a>
+        <a href="/dataset/">Open dataset</a>
+        <a href="/pricing/">Pricing preview</a>
+        <a href="/changes/feed.xml">Atom feed</a>
+      </div>
+      <div class="footer-col">
+        <h3>Wave 1 compacts</h3>
+        <a href="/compacts/nlc/">NLC — Nursing</a>
+        <a href="/compacts/psypact/">PSYPACT — Psychology</a>
+        <a href="/compacts/counseling/">Counseling Compact</a>
+        <a href="/compacts/social-work/">Social Work Compact</a>
+        <a href="/compacts/pt/">PT Compact</a>
+        <a href="/compacts/imlc/">IMLC — Medicine</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Compact Index. Data verified {DATA_AS_OF_LONG}.</span>
+      <span>Independent research reference. Always confirm final licensure decisions with the official state board or commission.</span>
+    </div>
+  </div>
+</footer>"""
+
+
+def render_shell(
+    url_path: str,
+    title: str,
+    description: str,
+    body: str,
+    *,
+    current: str = "",
+    jsonld_nodes: list[dict] | None = None,
+    needs_js: bool = False,
+    noindex: bool = False,
+    alternate_feed: bool = False,
+    body_class: str = "",
+) -> str:
+    canonical = SITE_URL + url_path
+    graph: list[dict] = []
+    if jsonld_nodes:
+        graph.extend(jsonld_nodes)
+    else:
+        graph.append(webpage_node(url_path, title, description))
+    ld = jsonld_graph(graph)
+    robots = '\n  <meta name="robots" content="noindex,follow">' if noindex else ""
+    feed = '\n  <link rel="alternate" type="application/atom+xml" title="Compact Index verified changes" href="/changes/feed.xml">' if alternate_feed else ""
+    js = '\n  <script src="/assets/checker.js" defer></script>' if needs_js else ""
+    body_cls = f' class="{body_class}"' if body_class else ""
+    return f"""<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{esc(title)}</title>
+  <meta name="description" content="{esc(description)}">
+  <link rel="canonical" href="{canonical}">{robots}{feed}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{esc(BRAND)}">
+  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(description)}">
+  <meta property="og:url" content="{canonical}">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(description)}">
+  <meta name="theme-color" content="#0c2527">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/site.css">{js}
+  {ld}
+</head>
+<body{body_cls}>
+{site_header(current)}
+<main id="main-content">
+{body}
+</main>
+{site_footer()}
+</body>
+</html>
+"""
+
+
+def write_page(url_path: str, html_text: str, *, priority: str = "0.6", changefreq: str = "weekly", indexable: bool = True) -> None:
+    if url_path == "/":
+        rel = Path("index.html")
+    elif url_path.endswith("/"):
+        rel = Path(url_path.strip("/")) / "index.html"
+    else:
+        rel = Path(url_path.lstrip("/"))
+    target = DIST / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(html_text, encoding="utf-8")
+    BUILD_STATS["html"] += 1
+    if indexable and url_path != "/404.html":
+        SITEMAP_ENTRIES.append({"url": SITE_URL + url_path, "path": url_path, "file": str(rel).replace("\\", "/"), "priority": priority, "changefreq": changefreq})
+
+
+def breadcrumbs(crumbs: list[tuple[str, str | None]]) -> str:
+    items = []
+    for i, (name, href) in enumerate(crumbs):
+        if i:
+            items.append('<span class="sep" aria-hidden="true">/</span>')
+        if href:
+            items.append(f'<a href="{href}">{esc(name)}</a>')
+        else:
+            items.append(f'<span aria-current="page">{esc(name)}</span>')
+    return f'<nav class="breadcrumbs" aria-label="Breadcrumb">{"".join(items)}</nav>'
+
+
+def checker_form(prefix: str = "home") -> str:
+    compact_opts = "".join(
+        f'<option value="{c["slug"]}"{" selected" if c["slug"] == "nlc" else ""}>{esc(c["name"])} ({esc(c["short_name"])})</option>'
+        for c in COMPACTS
+    )
+    home_opts = "".join(
+        f'<option value="{s["code"]}"{" selected" if s["code"] == "TX" else ""}>{esc(s["name"])}</option>'
+        for s in sorted(STATES, key=lambda x: x["name"])
+    )
+    target_opts = "".join(
+        f'<option value="{s["code"]}"{" selected" if s["code"] == "CA" else ""}>{esc(s["name"])}</option>'
+        for s in sorted(STATES, key=lambda x: x["name"])
+    )
+    presets = [
+        ("tx-ca-nursing", "TX → CA Nursing"),
+        ("ny-fl-psypact", "NY → FL PSYPACT"),
+        ("tx-co-counseling", "TX → CO Counseling"),
+        ("tx-fl-pt", "TX → FL PT"),
+        ("ca-tx-medicine", "CA → TX Medicine"),
+        ("oh-fl-social-work", "OH → FL Social Work"),
+    ]
+    preset_buttons = "".join(
+        f'<button type="button" class="preset-btn" data-preset="{pid}" aria-pressed="false">{label}</button>'
+        for pid, label in presets
+    )
+    return f"""
+<form class="checker-form" data-checker action="/tools/checker/" method="get">
+  <div class="field">
+    <label for="{prefix}-compact">Compact</label>
+    <select id="{prefix}-compact" name="compact" data-checker-compact>{compact_opts}</select>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="{prefix}-home">Home state (license)</label>
+      <select id="{prefix}-home" name="home" data-checker-home>{home_opts}</select>
+    </div>
+    <div class="field">
+      <label for="{prefix}-target">Target state (practice)</label>
+      <select id="{prefix}-target" name="target" data-checker-target>{target_opts}</select>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-teal" type="submit">Check practice pathway &rarr;</button>
+  </div>
+  <p class="form-note">Official status only. No account, no email, no guesswork.</p>
+  <div class="checker-result" data-checker-result data-result-type="idle" aria-live="polite">
+    <div class="result-top"><span class="result-tag">Ready</span></div>
+    <p class="result-verdict">Can I practice across state lines?</p>
+    <p class="result-copy">Choose a compact, home state, and target state to see the pathway. Pick a popular check below for a one-click example.</p>
+    <div class="result-links">
+      <a href="/compacts/">Browse all six compacts &rarr;</a>
+      <a href="/states/">Browse state profiles &rarr;</a>
+    </div>
+  </div>
+  <div class="preset-row">
+    <span class="preset-label">1-click popular checks</span>
+    {preset_buttons}
+  </div>
+</form>"""
+
+
+PAGE_COPY = {}
+
+
+def set_copy(key: str, title: str, description: str) -> None:
+    PAGE_COPY[key] = (title, description)
+
+
+# ---------------------------------------------------------------------------
+# Home page
+# ---------------------------------------------------------------------------
+def page_home() -> str:
+    counts = {c["slug"]: counts_for(c["slug"]) for c in COMPACTS}
+    total_records = len(RECORDS)
+    total_changes = len(CHANGES)
+
+    cards = []
+    for c in COMPACTS:
+        slug = c["slug"]
+        ctr = counts[slug]
+        total = sum(ctr.values())
+        implementing = c["compact_operational_status"] == "implementing"
+        segs = "".join(
+            f'<span class="seg-{s}" style="width:{ctr[s] / total * 100:.2f}%"></span>' for s in STATUS_ORDER if ctr[s] > 0
+        )
+        pill = '<span class="status-pill is-implementing">Implementing only</span>' if implementing else '<span class="status-pill">Active compact</span>'
+        cards.append(f"""
+<a class="compact-card card{' is-implementing' if implementing else ''}" href="/compacts/{slug}/">
+  <div class="compact-card-top">
+    <span class="compact-abbr">{esc(c['short_name'])}</span>
+    {pill}
+  </div>
+  <h3>{esc(c['name'])}</h3>
+  <p class="profession">{esc(c['profession'])} &middot; {esc(', '.join(c['license_types'][:1]))}</p>
+  <div class="stacked-bar" aria-hidden="true">{segs}</div>
+  <div class="mini-counts">
+    <div class="mini-count c-active"><b>{ctr['active']}</b><span>Active</span></div>
+    <div class="mini-count c-implementing"><b>{ctr['implementing']}</b><span>Implementing</span></div>
+    <div class="mini-count c-pending"><b>{ctr['pending_legislation']}</b><span>Pending</span></div>
+    <div class="mini-count"><b>{ctr['not_member']}</b><span>Not a member</span></div>
+  </div>
+  <div class="compact-card-foot">
+    <span>Official total: <b>{official_total_card_text(c)}</b></span>
+    <span class="go">View {esc(c['short_name'])} &rarr;</span>
+  </div>
+</a>""")
+
+    recent_changes = sorted(CHANGES, key=lambda x: x["date"], reverse=True)[:6]
+    change_rows = []
+    for ch in recent_changes:
+        comp = COMPACT_BY_SLUG[ch["compact_slug"]]
+        change_rows.append(f"""
+<a class="change-row" href="/changes/#{esc(ch['id'])}">
+  <div class="change-date">{fmt_date(ch['date'])}<small>{esc(comp['short_name'])}</small></div>
+  <div>
+    <h3>{esc(ch['title'])}</h3>
+    <p>{esc(ch['summary'])}</p>
+  </div>
+</a>""")
+
+    faqs = [
+        ("What does “active” mean on Compact Index?", "Active means the compact is in force and the state is issuing or accepting the compact license, privilege, or authorization. Only states marked Active can participate in the compact pathway."),
+        ("What is the difference between implementing and pending legislation?", "Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting compact authority. Pending legislation means a bill has been introduced or is pending and the state is not a member yet."),
+        ("Can I practice in a state that is not a member?", "Not through the compact. A non-member state does not recognize the compact privilege or multistate license. You may apply directly to that state's licensing board for a single-state license by endorsement; requirements and fees are set by the board."),
+        ("How current is the data?", "All six compacts were checked against official commission sources on December 15, 2026. Every state record links to the official source and exact quote used for the status."),
+    ]
+    faq_html = "".join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs)
+
+    body = f"""
+<section class="hero-home">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="hero-kicker"><span class="dot"></span> Independent &middot; Official-source licensure data</span>
+      <h1>Know where your license can <em>actually</em> practice.</h1>
+      <p>Six sprawling interstate licensure compacts, reduced to one verified view. Check a state pair, read the exact official rule, and see the difference between enacted law and real practice authority.</p>
+      <div class="hero-trust">
+        <span><b>6</b> compacts tracked</span>
+        <span><b>51</b> U.S. jurisdictions</span>
+        <span><b>306</b> verified state records</span>
+        <span>Checked <b>{DATA_AS_OF_LONG}</b></span>
+      </div>
+    </div>
+    <div class="checker-card">
+      <div class="checker-card-head">
+        <div>
+          <h2>Can I practice there?</h2>
+          <p>Pick a compact, your license state, and a target state.</p>
+        </div>
+        <span class="checker-tag">Instant check</span>
+      </div>
+      {checker_form("home")}
+    </div>
+  </div>
+</section>
+
+<section class="metrics-strip" aria-label="Compact Index at a glance">
+  <div class="wrap metrics-grid">
+    <div class="metric"><div class="metric-value">6</div><div class="metric-label">Compacts tracked</div><div class="metric-note">Nursing, psychology, counseling, social work, PT and medicine.</div></div>
+    <div class="metric"><div class="metric-value">51</div><div class="metric-label">U.S. jurisdictions</div><div class="metric-note">All 50 states plus the District of Columbia.</div></div>
+    <div class="metric"><div class="metric-value">{total_records}</div><div class="metric-label">Verified records</div><div class="metric-note">Every state-compact pair tied to an official source and exact quote.</div></div>
+    <div class="metric"><div class="metric-value">{total_changes}</div><div class="metric-label">Verified changes</div><div class="metric-note">Dated milestones and official status updates.</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Wave 1 compact library</span>
+        <h2>Six compacts, zero guesswork.</h2>
+        <p>Counts cover the 50 states and DC. Official totals may also include territories, shown on each compact page.</p>
+      </div>
+      <a class="link-more" href="/compacts/">Compare all six &rarr;</a>
+    </div>
+    <div class="cards-3">{''.join(cards)}</div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap split-section">
+    <div>
+      <span class="eyebrow">Official changes</span>
+      <h2>Recently verified milestones.</h2>
+      <p class="lead" style="font-size:16px;margin-top:12px;">Enactments, effective dates and live launches, each tied to a dated official source and exact quote.</p>
+      <p style="margin-top:18px;"><a class="btn btn-ghost btn-sm" href="/changes/">View all {len(CHANGES)} changes &rarr;</a></p>
+    </div>
+    <div class="change-list">{''.join(change_rows)}</div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">How it works</span>
+        <h2>Built for decisions that cross state lines.</h2>
+      </div>
+    </div>
+    <div class="value-grid">
+      <div class="value-item"><div class="value-num">01</div><h3>Official sources only</h3><p>Every status comes from the compact commission or its official map. No blogs, directories or memory-based shortcuts.</p></div>
+      <div class="value-item"><div class="value-num">02</div><h3>Four states, no fuzzy labels</h3><p>Active, implementing, pending legislation, or not a member. Enacted law never gets promoted to active by accident.</p></div>
+      <div class="value-item"><div class="value-num">03</div><h3>Quotes you can check</h3><p>Each record shows the exact official excerpt and links straight to the source page. If a fee or date is not published, it is labeled “Not published.”</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Questions</span>
+        <h2>Quick answers</h2>
+      </div>
+    </div>
+    <div class="faq-list" style="max-width:860px;">{faq_html}</div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Plan the move before you need it.</h2>
+        <p>The $39 State-to-State Licensure Playbook and $49/year Compact Change Alerts are in early access preview. The full public reference stays free.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-light" href="/pricing/">See pricing preview &rarr;</a>
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/dataset/">Browse open data</a>
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    title = "Compact Index — Verified U.S. Interstate Licensure Compact Status"
+    desc = "Check any U.S. state against six health licensure compacts. Official-source status, dates, fees and exact quotes, verified December 15, 2026."
+    nodes = organization_nodes() + [
+        webpage_node("/", title, desc),
+        faq_node("/", faqs),
+    ]
+    return render_shell("/", title, desc, body, current="", jsonld_nodes=nodes, needs_js=True)
+
+
+# ---------------------------------------------------------------------------
+# Compact pages
+# ---------------------------------------------------------------------------
+def compact_cards_grid(exclude_slug: str | None = None) -> str:
+    cards = []
+    for c in COMPACTS:
+        if exclude_slug and c["slug"] == exclude_slug:
+            continue
+        ctr = counts_for(c["slug"])
+        pill = '<span class="status-pill is-implementing">Implementing only</span>' if c["compact_operational_status"] == "implementing" else '<span class="status-pill">Active</span>'
+        cards.append(f"""
+<a class="compact-card card{' is-implementing' if c['compact_operational_status'] == 'implementing' else ''}" href="/compacts/{c['slug']}/">
+  <div class="compact-card-top"><span class="compact-abbr">{esc(c['short_name'])}</span>{pill}</div>
+  <h3>{esc(c['name'])}</h3>
+  <p class="profession">{esc(c['profession'])} &middot; Official total {c['official_member_total']}</p>
+  <div class="mini-counts">
+    <div class="mini-count c-active"><b>{ctr['active']}</b><span>Active</span></div>
+    <div class="mini-count c-implementing"><b>{ctr['implementing']}</b><span>Implementing</span></div>
+    <div class="mini-count c-pending"><b>{ctr['pending_legislation']}</b><span>Pending</span></div>
+    <div class="mini-count"><b>{ctr['not_member']}</b><span>Not a member</span></div>
+  </div>
+  <div class="compact-card-foot"><span>Verified {DATA_AS_OF_LONG}</span><span class="go">Open profile &rarr;</span></div>
+</a>""")
+    return "".join(cards)
+
+
+def page_compacts_index() -> str:
+    rows = []
+    for c in COMPACTS:
+        ctr = counts_for(c["slug"])
+        op = "Active" if c["compact_operational_status"] == "active" else "Implementing only"
+        op_cls = "badge badge-active" if c["compact_operational_status"] == "active" else "badge badge-implementing"
+        rows.append(f"""
+<tr>
+  <td><strong><a href="/compacts/{c['slug']}/" style="text-decoration:none;color:var(--ink);">{esc(c['name'])}</a></strong><small style="display:block;color:var(--muted);font-weight:700;">{esc(c['short_name'])}</small></td>
+  <td>{esc(c['profession'])}</td>
+  <td><span class="{op_cls}">{op}</span></td>
+  <td class="date-cell">{ctr['active']}</td>
+  <td class="date-cell">{ctr['implementing']}</td>
+  <td class="date-cell">{ctr['pending_legislation']}</td>
+  <td class="date-cell">{ctr['not_member']}</td>
+  <td class="date-cell"><strong>{c['official_member_total']}</strong></td>
+  <td><a class="source-link" href="/compacts/{c['slug']}/">Open &rarr;</a></td>
+</tr>""")
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Compacts', None)])}
+    <span class="eyebrow">Compact library</span>
+    <h1>Six compacts. One verified standard.</h1>
+    <p class="lead">Wave 1 covers the health-profession compacts that matter most for cross-state practice. Compare operating status, counts, official totals and territory notes at a glance, then open a compact for its 51-jurisdiction map and full table.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>306</b> state-compact records</span>
+      <span class="meta-pill">Verified <b>{DATA_AS_OF_LONG}</b></span>
+      <span class="meta-pill">50 states + DC</span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>Operating status at a glance</h2><p>Counts below use the 51-jurisdiction matrix. Official totals can include territories; see each compact page.</p></div>
+        <span class="table-count"><b>6</b> compacts</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Compact</th><th>Profession</th><th>Operating status</th><th>Active</th><th>Implementing</th><th>Pending</th><th>Not a member</th><th>Official total</th><th>Profile</th></tr></thead>
+          <tbody>{''.join(rows)}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Reading the totals:</strong> “Official total” is the commission's published count, which may include territories outside the 50 states and DC. Each compact page explains the reconciliation in plain numbers.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="eyebrow">Jump in</span><h2>Explore each compact</h2></div>
+    </div>
+    <div class="cards-3">{compact_cards_grid()}</div>
+  </div>
+</section>
+"""
+    title = "All Six U.S. Health Licensure Compacts Compared | Compact Index"
+    desc = "Compare NLC, PSYPACT, Counseling Compact, Social Work Compact, PT Compact and IMLC: operating status, active states, implementing states and official totals."
+    nodes = [
+        webpage_node("/compacts/", title, desc),
+        breadcrumb_node("/compacts/", [("Home", "/"), ("Compacts", "/compacts/")]),
+        {
+            "@type": "ItemList",
+            "@id": SITE_URL + "/compacts/#list",
+            "name": "Six U.S. health profession licensure compacts",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": c["name"], "url": SITE_URL + f"/compacts/{c['slug']}/"}
+                for i, c in enumerate(COMPACTS, 1)
+            ],
+        },
+    ]
+    return render_shell("/compacts/", title, desc, body, current="compacts", jsonld_nodes=nodes)
+
+
+def fee_boxes(comp: dict) -> str:
+    cf = comp["commission_fees"]
+    boxes = []
+    if cf.get("application_fee_usd") is not None or "application_fee_usd" in cf:
+        boxes.append(("Application fee", fmt_fee(cf.get("application_fee_usd"))))
+    if "annual_renewal_usd" in cf:
+        boxes.append(("Annual renewal", fmt_fee(cf.get("annual_renewal_usd"))))
+    if "privilege_fee_usd" in cf:
+        boxes.append(("Privilege fee", fmt_fee(cf.get("privilege_fee_usd"))))
+    if cf.get("administrative_fee_usd") is not None:
+        boxes.append(("Administrative fee", fmt_fee(cf["administrative_fee_usd"])))
+    if cf.get("commission_privilege_fee_usd") is not None:
+        boxes.append(("Commission fee", fmt_fee(cf["commission_privilege_fee_usd"])))
+    if cf.get("live_state_total_fee_range_usd"):
+        boxes.append(("Live-state range", fmt_money_range(cf["live_state_total_fee_range_usd"])))
+    html_parts = []
+    for label, value in boxes:
+        cls = "fee-value" + (" not-published" if value == "Not published" else "")
+        html_parts.append(f'<div class="fee-box"><div class="fee-label">{esc(label)}</div><div class="{cls}">{esc(value)}</div></div>')
+    return "".join(html_parts)
+
+
+def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Official source excerpt", *, small: bool = False, code: bool = False) -> str:
+    cls = "quote-block" + (" small" if small else "") + (" code-quote" if code else "")
+    return f"""
+<div class="{cls}">
+  <p class="quote-text">{esc(quote)}</p>
+  <div class="quote-meta">
+    <span>{esc(label)}</span>
+    <span>Checked {fmt_date(checked_at)}</span>
+    <a href="{esc(source_url)}" target="_blank" rel="noopener">{esc(source_domain(source_url))} &nearr;</a>
+  </div>
+</div>"""
+
+
+def page_compact(slug: str) -> str:
+    comp = COMPACT_BY_SLUG[slug]
+    ctr = counts_for(slug)
+    bluf = bluf_compact(comp)
+    rows = {r["state_code"]: r for r in RECORDS if r["compact_slug"] == slug}
+    map_svg = build_us_map(comp, rows)
+
+    # Static 51-row table
+    trs = []
+    for st in STATES:
+        rec = rows[st["code"]]
+        role = role_label(rec)
+        role_html = f'<span class="role-label">{esc(role)}</span>' if role else ""
+        trs.append(f"""
+<tr>
+  <td class="state-cell"><a href="/compacts/{slug}/{st['slug']}/">{esc(st['name'])}</a><small>{esc(st['code'])}</small></td>
+  <td>{status_badge(rec['status'])}</td>
+  <td>{role_html}<span class="cell-note">{esc(rec['note'])}</span></td>
+  <td class="date-cell">{fmt_date(rec['enacted_date'])}</td>
+  <td class="date-cell">{fmt_date(rec['effective_date'])}</td>
+  <td class="fee-cell">{fmt_fee(rec['state_fee_usd'])}</td>
+  <td><a class="source-link" href="{esc(rec['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain(rec['evidence']['source_url']))}</span></td>
+</tr>""")
+
+    # Legend
+    legend = "".join(
+        f'<span class="legend-item"><span class="legend-swatch sw-{s}"></span>{esc(STATUS_SHORT[s])} ({ctr[s]})</span>'
+        for s in STATUS_ORDER
+    )
+
+    reqs = []
+    for i, req in enumerate(comp["core_requirements"], 1):
+        reqs.append(f"""
+<li>
+  <p class="req-summary">{esc(req['summary'])}</p>
+  <p class="req-quote">“{esc(req['verbatim_quote'])}” <a href="{esc(req['source_url'])}" target="_blank" rel="noopener">{esc(source_domain(req['source_url']))} &nearr;</a></p>
+</li>""")
+
+    territory_lines = ""
+    if comp.get("territory_members"):
+        items = []
+        for t in comp["territory_members"]:
+            role_t = ROLE_LABELS.get(t.get("special_role") or "", "")
+            items.append(f"<li><strong>{esc(t['name'])}</strong> — {esc(STATUS_LABEL[t['status']])}{' · ' + esc(role_t) if role_t else ''}</li>")
+        territory_lines = '<ul style="margin:8px 0 0;padding-left:18px;">' + "".join(items) + "</ul>"
+
+    implementing_alert = ""
+    if comp["compact_operational_status"] == "implementing":
+        implementing_alert = """
+<div class="callout">
+  <div class="callout-mark" aria-hidden="true">!</div>
+  <div>
+    <h2>Enacted — Not Yet Issuing Multistate Licenses</h2>
+    <p>All 35 enacted states have passed the Social Work Licensure Compact, but no state is issuing multistate licenses yet. Treat every enacted state below as implementing, not active. The Commission estimates its data system for completion in Spring 2027.</p>
+  </div>
+</div>"""
+
+    qas = [
+        (f"How many states are active in the {comp['short_name']}?", bluf),
+        (
+            "What does implementing mean for this compact?",
+            "Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting compact authority. Enacted is not the same as active; only an official commission or board confirmation moves a state into active status.",
+        ),
+    ]
+    if slug == "imlc":
+        qas.append((
+            "Is imlcc.org the official IMLC website?",
+            "No. The Interstate Medical Licensure Compact Commission states that it is not affiliated with imlcc.org and that the only official website is imlcc.com.",
+        ))
+    if slug == "social-work":
+        qas[0] = ("Is the Social Work Licensure Compact issuing multistate licenses?", bluf)
+
+    title = f"{comp['name']} ({comp['short_name']}) States & Rules | Compact Index"
+    desc = f"{comp['name']}: {ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member across 51 jurisdictions. Official map, fees, requirements and exact quotes."
+    url_path = f"/compacts/{slug}/"
+
+    body = f"""
+<section class="page-hero compact-tone">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Compacts', '/compacts/'), (comp['name'], None)])}
+    <span class="eyebrow">{esc(comp['profession'])} compact &middot; Wave 1</span>
+    <h1>{esc(comp['name'])} <span style="color:var(--teal);">({esc(comp['short_name'])})</span></h1>
+    <p class="lead">{esc(bluf)}</p>
+    <div class="hero-meta">
+      <span class="badge badge-{'active' if comp['compact_operational_status'] == 'active' else 'implementing'} badge-lg">{'Active compact' if comp['compact_operational_status'] == 'active' else 'Implementing only'}</span>
+      <span class="meta-pill">Official total <b>{comp['official_member_total']}</b></span>
+      <span class="meta-pill">Checked <b>{DATA_AS_OF_LONG}</b></span>
+      <a class="meta-pill" href="{esc(comp['official_home_url'])}" target="_blank" rel="noopener">Official site: <b>{esc(source_domain(comp['official_home_url']))} &nearr;</b></a>
+    </div>
+    {implementing_alert}
+    <div class="stat-row">
+      <div class="stat-box s-active"><div class="n">{ctr['active']}</div><div class="l">Active</div></div>
+      <div class="stat-box s-implementing"><div class="n">{ctr['implementing']}</div><div class="l">Enacted — not yet issuing</div></div>
+      <div class="stat-box s-pending"><div class="n">{ctr['pending_legislation']}</div><div class="l">Pending legislation</div></div>
+      <div class="stat-box s-not_member"><div class="n">{ctr['not_member']}</div><div class="l">Not a member</div></div>
+      <div class="stat-box s-total"><div class="n">{comp['official_member_total']}</div><div class="l">Official total jurisdictions</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight" id="map">
+  <div class="wrap">
+    <div class="panel map-panel">
+      <div class="map-head">
+        <div>
+          <h2>51-jurisdiction status map</h2>
+          <p>Select a state to open its record. Desktop view uses callouts for nine small jurisdictions; narrow screens switch to a legible 51-tile grid.</p>
+        </div>
+        <div class="map-legend" aria-label="Map legend">{legend}</div>
+      </div>
+      <div class="map-frame">{map_svg}</div>
+      <div class="map-caption">
+        <span>Official status verified {DATA_AS_OF_LONG}. Alaska and Hawaii are inset; nine small jurisdictions use leader lines.</span>
+        <span>Color key: active, implementing, pending, not a member.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="states" style="padding-top:18px;">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div>
+          <h2>All 51 jurisdictions</h2>
+          <p>Server-rendered and readable with JavaScript off. Select a state name for its dedicated record and official excerpt.</p>
+        </div>
+        <span class="table-count"><b>51</b> rows &middot; checked {DATA_AS_OF}</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>State</th><th>Status</th><th>Special note / role</th><th>Enacted date</th><th>Effective date</th><th>State fee</th><th>Official source</th></tr></thead>
+          <tbody>{''.join(trs)}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>How to read this table:</strong> “Not published” means the official source checked on {DATA_AS_OF_LONG} does not state that field for this state. “Enacted — Not Yet Issuing” means legislation has passed but compact authority is not yet available. State fees are shown only when the commission publishes a state-specific amount; territory accounting appears below the fee section.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="fees">
+  <div class="wrap two-col">
+    <div class="panel content-block">
+      <span class="eyebrow">Costs &amp; official definition</span>
+      <h2>Official fees</h2>
+      <p>{esc(comp['commission_fees']['note'])}</p>
+      <div class="fee-grid">{fee_boxes(comp)}</div>
+      {quote_block(comp['commission_fees']['verbatim_quote'], comp['commission_fees']['source_url'], comp['commission_fees']['checked_at'], 'Official fee statement', small=True)}
+      <div class="official-def">
+        <h2 style="font-size:24px;margin-top:24px;">What the compact is</h2>
+        <div class="definition-box">
+          <p class="quote-text">“{esc(comp['summary_quote']['verbatim_quote'])}”</p>
+          <div class="quote-meta"><span>Official definition</span><span>Checked {fmt_date(comp['summary_quote']['checked_at'])}</span><a href="{esc(comp['summary_quote']['source_url'])}" target="_blank" rel="noopener">{esc(source_domain(comp['summary_quote']['source_url']))} &nearr;</a></div>
+        </div>
+      </div>
+      <div class="territory-box">
+        <h3>Official count reconciliation</h3>
+        <p>{esc(comp['territories_note'])}</p>
+        {territory_lines}
+      </div>
+    </div>
+    <div class="panel content-block" id="requirements">
+      <span class="eyebrow">Eligibility</span>
+      <h2>Core requirements</h2>
+      <p>Key eligibility rules summarized from the official commission page, with the exact supporting excerpt for each item.</p>
+      <ol class="requirements">{''.join(reqs)}</ol>
+      <div class="territory-box" style="margin-top:22px;">
+        <h3>Commission</h3>
+        <p><strong>{esc(comp['official_commission_name'])}</strong><br><a href="{esc(comp['official_home_url'])}" target="_blank" rel="noopener">{esc(comp['official_home_url'])} &nearr;</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Need the state-to-state steps?</h2>
+        <p>The $39 playbook preview maps official applications, fee order and common return reasons. Compact Change Alerts ($49/year) track enactment and launch updates.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-light" href="/pricing/">Preview pricing &rarr;</a>
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/tools/checker/">Open the checker</a>
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], url_path)]),
+        faq_node(url_path, qas),
+    ]
+    return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=True, body_class="page-compact")
+
+
+# ---------------------------------------------------------------------------
+# States overview + state profile pages
+# ---------------------------------------------------------------------------
+def page_states_index() -> str:
+    rows = []
+    for st in STATES:
+        recs = [RECORD_BY[(slug, st["code"])] for slug in COMPACT_ORDER]
+        c = Counter(r["status"] for r in recs)
+        active = [COMPACT_BY_SLUG[r["compact_slug"]]["short_name"] for r in recs if r["status"] == "active"]
+        active_text = ", ".join(active) if active else "None"
+        rows.append(f"""
+<tr>
+  <td class="state-cell"><a href="/states/{st['slug']}/">{esc(st['name'])}</a><small>{esc(st['code'])}</small></td>
+  <td>{esc(st['region'])}</td>
+  <td class="date-cell">{c.get('active', 0)}</td>
+  <td class="date-cell">{c.get('implementing', 0)}</td>
+  <td class="date-cell">{c.get('pending_legislation', 0)}</td>
+  <td class="date-cell">{c.get('not_member', 0)}</td>
+  <td>{esc(active_text)}</td>
+  <td><a class="source-link" href="/states/{st['slug']}/">View profile &rarr;</a></td>
+</tr>""")
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('States', None)])}
+    <span class="eyebrow">State directory</span>
+    <h1>Every state, every compact, one table.</h1>
+    <p class="lead">See how each of the 50 states and the District of Columbia stands across nursing, psychology, counseling, social work, physical therapy and medicine. Active counts cover the six Wave 1 compacts.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>51</b> jurisdictions</span>
+      <span class="meta-pill"><b>6</b> compacts</span>
+      <span class="meta-pill">Checked <b>{DATA_AS_OF_LONG}</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>Membership by jurisdiction</h2><p>Rows are server-rendered and readable without JavaScript. Select a state for its six-compact profile.</p></div>
+        <span class="table-count"><b>51</b> jurisdictions</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Jurisdiction</th><th>Region</th><th>Active</th><th>Implementing</th><th>Pending</th><th>Not a member</th><th>Active compacts</th><th>Profile</th></tr></thead>
+          <tbody>{''.join(rows)}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Counts:</strong> each row totals six compacts: NLC, PSYPACT, Counseling Compact, Social Work Compact, PT Compact and IMLC. “Active” means the state is issuing or accepting compact authority for that profession; “Implementing” is not yet active.</p>
+    </div>
+  </div>
+</section>
+"""
+    title = "All 51 U.S. Jurisdictions: Licensure Compact Membership | Compact Index"
+    desc = "Browse all 50 states and the District of Columbia to see active, implementing, pending and non-member status across six U.S. health licensure compacts."
+    nodes = [
+        webpage_node("/states/", title, desc),
+        breadcrumb_node("/states/", [("Home", "/"), ("States", "/states/")]),
+    ]
+    return render_shell("/states/", title, desc, body, current="states", jsonld_nodes=nodes)
+
+
+def page_state(state: dict) -> str:
+    code = state["code"]
+    slug = state["slug"]
+    recs = {s: RECORD_BY[(s, code)] for s in COMPACT_ORDER}
+    c = Counter(r["status"] for r in recs.values())
+    bluf = bluf_state(state)
+    rows = []
+    for cs in COMPACT_ORDER:
+        comp = COMPACT_BY_SLUG[cs]
+        rec = recs[cs]
+        role = role_label(rec)
+        rows.append(f"""
+<tr>
+  <td><strong><a href="/compacts/{cs}/" style="text-decoration:none;color:var(--ink);">{esc(comp['name'])}</a></strong><small style="display:block;color:var(--muted);font-weight:700;">{esc(comp['short_name'])}</small></td>
+  <td>{status_badge(rec['status'])}</td>
+  <td>{f'<span class="role-label">{esc(role)}</span>' if role else '<span class="muted">—</span>'}<span class="cell-note">{esc(rec['note'])}</span></td>
+  <td class="date-cell">{fmt_date(rec['enacted_date'])}</td>
+  <td class="date-cell">{fmt_date(rec['effective_date'])}</td>
+  <td class="fee-cell">{fmt_fee(rec['state_fee_usd'])}</td>
+  <td><a class="source-link" href="/compacts/{cs}/{slug}/">Open record &rarr;</a></td>
+</tr>""")
+
+    glance = []
+    for status in STATUS_ORDER:
+        items = []
+        for cs in COMPACT_ORDER:
+            if recs[cs]["status"] == status:
+                comp = COMPACT_BY_SLUG[cs]
+                items.append(f'<li><a href="/compacts/{cs}/{slug}/">{esc(comp["name"])}</a>{status_badge(status, short=True)}</li>')
+        inner = "<ul>" + "".join(items) + "</ul>" if items else '<p class="small muted" style="margin:0;">None among the six Wave 1 compacts.</p>'
+        glance.append(f'<div class="glance-box"><h3>{esc(STATUS_LABEL[status])} &middot; {c.get(status, 0)}</h3>{inner}</div>')
+
+    qas = [
+        (f"Which licensure compacts is {state['name']} active in?", bluf),
+        (
+            f"Can I use a compact to practice in {state['name']}?",
+            "Only when the specific compact is active in this state. Implementing, pending and non-member statuses do not provide compact practice authority. For a non-member state, apply directly to the state licensing board for a single-state license by endorsement.",
+        ),
+    ]
+    title = f"{state['name']} Licensure Compacts: Full Membership Map | Compact Index"
+    desc = f"{state['name']} across six U.S. health licensure compacts: {c.get('active', 0)} active, {c.get('implementing', 0)} implementing, {c.get('pending_legislation', 0)} pending, {c.get('not_member', 0)} not a member. Verified December 15, 2026."
+    url_path = f"/states/{slug}/"
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('States', '/states/'), (state['name'], None)])}
+    <span class="eyebrow">State profile &middot; {esc(state['region'])} &middot; {esc(code)}</span>
+    <h1>Which health licensure compacts has {esc(state['name'])} joined?</h1>
+    <p class="lead">{esc(bluf)}</p>
+    <div class="state-summary-grid">
+      <div class="state-summary-box s-active"><div class="n">{c.get('active', 0)}</div><div class="l">Active</div></div>
+      <div class="state-summary-box s-implementing"><div class="n">{c.get('implementing', 0)}</div><div class="l">Implementing</div></div>
+      <div class="state-summary-box s-pending"><div class="n">{c.get('pending_legislation', 0)}</div><div class="l">Pending legislation</div></div>
+      <div class="state-summary-box s-not_member"><div class="n">{c.get('not_member', 0)}</div><div class="l">Not a member</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>{esc(state['name'])} across all six compacts</h2><p>Each row links to the full state-compact record with official excerpt and source.</p></div>
+        <span class="table-count"><b>6</b> compacts &middot; checked {DATA_AS_OF}</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Compact</th><th>Status</th><th>Special role / note</th><th>Enacted date</th><th>Effective date</th><th>State fee</th><th>Detailed record</th></tr></thead>
+          <tbody>{''.join(rows)}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Reading the statuses:</strong> “Enacted — Not Yet Issuing” is not active practice authority. “Not published” means the official source does not state that date or fee for this state. For a non-member record, the detailed page explains the single-state license by endorsement path.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="eyebrow">At a glance</span><h2>{esc(state['name'])} by status</h2></div>
+    </div>
+    <div class="glance-lists">{''.join(glance)}</div>
+    <div class="related-row">
+      <div class="related-links">
+        <a class="chip-link" href="/states/">&larr; All states</a>
+        <a class="chip-link" href="/tools/checker/">Check a state pair &rarr;</a>
+        <a class="chip-link" href="/compacts/">Browse compacts</a>
+      </div>
+      <span class="small muted">Verified {DATA_AS_OF_LONG}</span>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("States", "/states/"), (state["name"], url_path)]),
+        faq_node(url_path, qas),
+    ]
+    return render_shell(url_path, title, desc, body, current="states", jsonld_nodes=nodes)
+
+
+# ---------------------------------------------------------------------------
+# Detail pages: /compacts/<slug>/<state>/
+# ---------------------------------------------------------------------------
+def _strip_source_markup(desc: str) -> str:
+    text = desc.replace("\\/", "/").replace('\\"', '"')
+    text = text.replace("<br/>", " ").replace("<br />", " ")
+    text = str(text)
+    import re as _re
+    text = _re.sub(r"<[^>]+>", " ", text)
+    text = html.unescape(text)
+    text = " ".join(text.split())
+    text = text.replace("Click for bill language", "").strip()
+    return text
+
+
+def display_quote_for_record(rec: dict) -> tuple[str, str | None, str]:
+    """Return (visible_quote, exact_excerpt_or_None, label).
+
+    Two official feeds are machine-oriented (CSV rows and JS map data). They are
+    presented in readable form with the exact excerpt available in a disclosure
+    element so readers can still inspect the source wording.
+    """
+    q = rec["evidence"]["verbatim_quote"]
+    slug = rec["compact_slug"]
+    if slug == "social-work":
+        try:
+            row = next(csv.reader([q]))
+            name = row[0] if len(row) > 0 else rec["state_name"]
+            status = row[1] if len(row) > 1 else ""
+            leg = row[2] if len(row) > 2 else ""
+            parts = [f"Official Compact Map record — {name}: {status}."]
+            if leg:
+                parts.append(f"Legislation listed: {leg}.")
+            return " ".join(parts), q, "Official Compact Map record (formatted from the published map data)"
+        except Exception:
+            return q, q, "Official Compact Map data"
+    if slug == "imlc":
+        if q.startswith("state_description"):
+            return (
+                "Official map data default: No Status. The state is not listed in the map's state-status data.",
+                q,
+                "Official IMLC map data (formatted)",
+            )
+        import re as _re
+        m = _re.search(r'"description":"(.*?)","color"', q)
+        if m:
+            return _strip_source_markup(m.group(1)), q, "Official IMLC map data excerpt (formatting simplified)"
+        return _strip_source_markup(q), q, "Official IMLC map data excerpt (formatting simplified)"
+    return q, None, "Official source excerpt"
+
+
+def quote_for_record_html(rec: dict) -> str:
+    display, exact, label = display_quote_for_record(rec)
+    evd = rec["evidence"]
+    html_parts = [quote_block(display, evd["source_url"], evd["checked_at"], label=label, small=False)]
+    if exact is not None and exact != display:
+        html_parts.append(
+            f'<details class="exact-source"><summary>View exact official data excerpt</summary><code>{esc(exact)}</code></details>'
+        )
+    return "".join(html_parts)
+
+
+def detail_what_it_means(comp: dict, rec: dict, state: dict) -> str:
+    slug = comp["slug"]
+    status = rec["status"]
+    name = state["name"]
+    if status == "active":
+        if slug == "nlc":
+            text = (
+                f"{name} is an active NLC state. A nurse whose primary state of residence is an active NLC state may hold a "
+                "multistate license issued by that home-state board of nursing, and that license is recognized in other active "
+                "NLC states. Confirm your license type and status with the state board."
+            )
+        elif slug == "psypact":
+            text = (
+                f"{name} is an active PSYPACT state. Licensed psychologists may apply to the PSYPACT Commission for an Authority "
+                "to Practice Interjurisdictional Telepsychology (APIT) or a Temporary Authorization to Practice (TAP), subject to "
+                "the Commission's eligibility rules."
+            )
+        elif slug == "counseling":
+            text = (
+                f"{name} is live in the Counseling Compact. Licensed professional counselors in good standing may apply for a "
+                "privilege to practice in another live state through CompactConnect; privileges expire on the home-state license cycle."
+            )
+        elif slug == "pt":
+            text = (
+                f"{name} is an active PT Compact state. Physical therapists and physical therapist assistants who hold a valid "
+                "home-state license may purchase a compact privilege for {name}; state fee and jurisprudence rules apply."
+            )
+        elif slug == "imlc":
+            if rec.get("special_role") == "non_spl_member":
+                text = (
+                    f"{name} is an active IMLC member state that issues licenses only as a non-SPL state. A physician must hold a "
+                    "State of Principal License in another active IMLC state before requesting a license in this state through the compact."
+                )
+            else:
+                text = (
+                    f"{name} is an active IMLC member state. It can serve as a State of Principal License for eligible physicians "
+                    "and process applications through the expedited IMLC pathway; the state board still issues the individual license."
+                )
+        else:
+            text = f"{name} is active in the {comp['name']}."
+        return f"<p>{esc(text)}</p>"
+    if status == "implementing":
+        if slug == "social-work":
+            return (
+                f"<p><strong>Enacted — Not Yet Issuing.</strong> {esc(name)} has passed the Social Work Licensure Compact, but the compact "
+                "is still implementing and multistate licenses are not yet being issued in any state. Do not treat this state as active "
+                "or rely on a compact multistate license here yet.</p>"
+            )
+        if slug == "psypact":
+            eff = f" The official map lists an effective date of {fmt_date(rec['effective_date'])}." if rec.get("effective_date") else " No effective date is listed; the official map marks it effective TBD."
+            return (
+                f"<p><strong>Enacted — Not Yet Effective.</strong> {esc(name)} has enacted PSYPACT, but practice under PSYPACT is not yet "
+                f"permitted here.{esc(eff)} Wait for the PSYPACT Commission or state board to confirm that the law is effective.</p>"
+            )
+        return (
+            f"<p><strong>Enacted — Not Yet Issuing.</strong> {esc(name)} has passed the {esc(comp['name'])}, but it is not yet active. "
+            "The legislature has acted; the state has not yet completed implementation or opened compact applications.</p>"
+        )
+    if status == "pending_legislation":
+        if slug == "imlc":
+            return (
+                f"<p><strong>Pending Legislation.</strong> {esc(name)} has introduced IMLC legislation but has not enacted the compact. "
+                "It is not an IMLC member state yet and cannot serve as a State of Principal License.</p>"
+            )
+        return (
+            f"<p><strong>Pending Legislation.</strong> {esc(name)} has pending {esc(comp['short_name'])} legislation and is not yet a "
+            "member. Compact authority is not available here.</p>"
+        )
+    return (
+        f"<p><strong>Not a Member.</strong> {esc(name)} does not participate in the {esc(comp['name'])}. A compact privilege, "
+        "multistate license or authorization from another state cannot be used here.</p>"
+    )
+
+
+def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
+    slug = comp["slug"]
+    status = rec["status"]
+    name = state["name"]
+    official = comp["official_home_url"]
+    actions = []
+    if status == "not_member":
+        steps = [
+            f"Confirm {name}'s single-state licensure requirements directly with the {name} licensing board. Compact authority from another state does not apply here.",
+            "Apply for a single-state license by endorsement with the board, or complete the state's standard licensure process if endorsement is not available.",
+            "Check the official compact source for any change in membership before relying on a compact pathway in a future application.",
+        ]
+        actions = [
+            f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
+            '<a class="btn btn-ghost" href="/pricing/">Preview the $39 playbook &rarr;</a>',
+        ]
+        title = "License by Endorsement Path"
+        intro = (
+            f"{name} is not a member of the {comp['name']}. Practitioners licensed elsewhere should apply to the {name} licensing "
+            "board for a single-state license by endorsement. No compact privilege or multistate license can be used in this state."
+        )
+        box_cls = "endorsement"
+        mark = "!"
+    elif status == "implementing":
+        steps = [
+            f"The legislature has enacted the {comp['name']}, but {name} is not yet issuing or accepting compact authority.",
+            "Do not rely on compact authority for practice in this state until the commission or state board confirms that issuance has begun.",
+            "Use a single-state license if you need to practice now, or wait for the official launch date.",
+        ]
+        if rec.get("effective_date"):
+            steps[1] = f"Official data lists an effective date of {fmt_date(rec['effective_date'])}. Until that date and official launch confirmation, do not rely on compact authority."
+        actions = [
+            f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Check official launch status &nearr;</a>',
+            '<a class="btn btn-ghost" href="/pricing/">Preview Change Alerts &rarr;</a>',
+        ]
+        title = "Enacted — Not Yet Issuing"
+        intro = (
+            f"Legislation has passed in {name}, but enactment is not the same as active practice authority. This record stays in implementing "
+            "status until the state is actually issuing or accepting compact authority."
+        )
+        box_cls = "implementing"
+        mark = "!"
+    elif status == "pending_legislation":
+        steps = [
+            f"{name} has not enacted the {comp['name']}; legislation is pending.",
+            "Compact authority is not available in this state while it remains a non-member.",
+            "If you need to practice now, apply directly to the state licensing board for a single-state license.",
+        ]
+        actions = [
+            f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
+            '<a class="btn btn-ghost" href="/pricing/">Preview Change Alerts &rarr;</a>',
+        ]
+        title = "Pending Legislation — Not a Member Yet"
+        intro = (
+            f"A {comp['short_name']} bill is pending in {name}, but the state is not a member. Pending legislation does not create compact practice authority."
+        )
+        box_cls = "pending"
+        mark = "i"
+    else:
+        if slug == "nlc":
+            action_text = "Apply for an NLC multistate license through your home-state board of nursing if you live in an active NLC state."
+        elif slug == "psypact":
+            action_text = "Apply to the PSYPACT Commission for an APIT (telepsychology) or TAP (temporary in-person) authorization using a qualifying home-state license."
+        elif slug == "counseling":
+            action_text = "Apply for a privilege to practice through CompactConnect using a qualifying home-state license."
+        elif slug == "pt":
+            action_text = "Purchase a PT Compact privilege for this state through the PT Compact portal and pass any required state jurisprudence exam."
+        elif slug == "imlc":
+            action_text = "Apply for a Letter of Qualification through your State of Principal License, then obtain the individual state license through the IMLC pathway."
+        else:
+            action_text = "Apply for the compact authorization through the official commission or state board."
+        steps = [
+            action_text,
+            "Check the official commission page for state-specific requirements, fees and any jurisprudence exam before applying.",
+            "Verify your credential or privilege with the official state board or commission before providing services.",
+        ]
+        actions = [
+            f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Apply at the official site &nearr;</a>',
+            '<a class="btn btn-ghost" href="/tools/checker/">Check another state pair &rarr;</a>',
+        ]
+        title = f"Practice Pathway — {comp['short_name']} Active"
+        intro = f"{name} is active in the {comp['name']}. Compact authority is available subject to the compact's eligibility rules and any state-specific requirements."
+        box_cls = "active"
+        mark = "✓"
+
+    steps_html = "".join(f"<li>{esc(s)}</li>" for s in steps)
+    return f"""
+<div class="pathway-box {box_cls}">
+  <div class="pathway-badge-row"><span class="badge badge-{rec['status']} badge-lg">{esc(STATUS_LABEL[rec['status']])}</span></div>
+  <h2>{esc(title)}</h2>
+  <p>{esc(intro)}</p>
+  <ol class="pathway-steps">{steps_html}</ol>
+  <div class="pathway-actions">{''.join(actions)}</div>
+</div>"""
+
+
+def page_detail(comp: dict, state: dict) -> str:
+    slug = comp["slug"]
+    code = state["code"]
+    rec = RECORD_BY[(slug, code)]
+    status = rec["status"]
+    ans = bluf_detail(comp, rec, state)
+    h1 = f"Is {state['name']} {article_short(comp)} state?"
+    url_path = f"/compacts/{slug}/{state['slug']}/"
+    title = f"Is {state['name']} {article_short_cap(comp)} State? {STATUS_SHORT[status]} (2026) | Compact Index"
+    desc = f"{ans} Status, dates, fees, official excerpt and license-by-endorsement guidance for {state['name']} and the {comp['name']}."
+    # Keep meta description under ~165 where possible.
+    if len(desc) > 170:
+        desc = f"{ans} Status, dates, fees and official source for {state['name']} and the {comp['name']}."
+    role = role_label(rec) or "Standard"
+    quote_html = quote_for_record_html(rec)
+    evd = rec["evidence"]
+
+    other_cards = []
+    for oslug in COMPACT_ORDER:
+        if oslug == slug:
+            continue
+        ocomp = COMPACT_BY_SLUG[oslug]
+        orec = RECORD_BY[(oslug, code)]
+        other_cards.append(f"""
+<a class="other-card" href="/compacts/{oslug}/{state['slug']}/">
+  <span class="other-card-mini">{esc(ocomp['short_name'])}</span>
+  <b>{esc(ocomp['name'])}</b>
+  {status_badge(orec['status'], short=True)}
+</a>""")
+
+    qas = [(h1, ans)]
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], f"/compacts/{slug}/"), (state["name"], url_path)]),
+        faq_node(url_path, qas),
+    ]
+
+    body = f"""
+<section class="detail-hero status-{status}">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Compacts', '/compacts/'), (comp['short_name'], f'/compacts/{slug}/'), (state['name'], None)])}
+    <div class="detail-grid-hero">
+      <div>
+        <span class="eyebrow">{esc(comp['short_name'])} &middot; {esc(state['name'])} &middot; {esc(state['region'])}</span>
+        <h1>{esc(h1)}</h1>
+        <p class="detail-answer">{esc(ans)}</p>
+        <div class="hero-meta">
+          {status_badge(status, large=True)}
+          <span class="meta-pill">Checked <b>{DATA_AS_OF_LONG}</b></span>
+          <span class="meta-pill">Official total <b>{comp['official_member_total']}</b></span>
+        </div>
+      </div>
+      <aside class="status-ticket" aria-label="{esc(state['name'])} record summary">
+        <div class="status-ticket-top">
+          <div><div class="ticket-code">{esc(code)}</div><div class="ticket-state">{esc(state['name'])}</div></div>
+          {status_badge(status, large=True)}
+        </div>
+        <div class="ticket-divider"></div>
+        <div class="ticket-meta">
+          <div><span>Compact</span><b>{esc(comp['short_name'])}</b></div>
+          <div><span>Role</span><b>{esc(role)}</b></div>
+          <div><span>Effective</span><b>{fmt_date(rec['effective_date'])}</b></div>
+          <div><span>State fee</span><b>{fmt_fee(rec['state_fee_usd'])}</b></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="detail-layout">
+      <div class="detail-main">
+        <article class="panel detail-card">
+          <h2>What this status means</h2>
+          {detail_what_it_means(comp, rec, state)}
+          <h3>Official source excerpt</h3>
+          {quote_html}
+          <p class="small muted" style="margin:12px 0 0;">Official source checked {fmt_date(evd['checked_at'])}. Status reflects the official participant list as of {DATA_AS_OF_LONG}.</p>
+        </article>
+
+        {detail_pathway(comp, rec, state)}
+
+        <article class="panel detail-card">
+          <h2>Other compacts in {esc(state['name'])}</h2>
+          <p class="small muted" style="margin-bottom:12px;">Jump sideways to the same state across the other five Wave 1 compacts.</p>
+          <div class="other-compacts">{''.join(other_cards)}</div>
+          <div class="related-row">
+            <div class="related-links">
+              <a class="chip-link" href="/states/{state['slug']}/">&larr; All six compacts for {esc(state['name'])}</a>
+              <a class="chip-link" href="/compacts/{slug}/">All {esc(comp['short_name'])} states</a>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <aside class="detail-side">
+        <div class="panel">
+          <h2>Record at a glance</h2>
+          <dl class="fact-list">
+            <div><dt>State</dt><dd><a href="/states/{state['slug']}/">{esc(state['name'])} ({esc(code)})</a></dd></div>
+            <div><dt>Compact</dt><dd><a href="/compacts/{slug}/">{esc(comp['name'])}</a></dd></div>
+            <div><dt>Status</dt><dd>{status_badge(status)}</dd></div>
+            <div><dt>Special role</dt><dd>{esc(role)}</dd></div>
+            <div><dt>Enacted</dt><dd>{fmt_date(rec['enacted_date'])}</dd></div>
+            <div><dt>Effective</dt><dd>{fmt_date(rec['effective_date'])}</dd></div>
+            <div><dt>State fee</dt><dd>{fmt_fee(rec['state_fee_usd'])}</dd></div>
+            <div><dt>Official total</dt><dd>{comp['official_member_total']} jurisdictions</dd></div>
+          </dl>
+        </div>
+        <div class="panel">
+          <h2>Next steps</h2>
+          <p class="small muted" style="margin-bottom:12px;">Check a pair or read the full compact profile, fees and eligibility rules.</p>
+          <div class="pathway-actions">
+            <a class="btn btn-teal btn-sm" href="/tools/checker/">Open the checker &rarr;</a>
+            <a class="btn btn-ghost btn-sm" href="/compacts/{slug}/">Compact profile</a>
+            <a class="btn btn-ghost btn-sm" href="{esc(comp['official_home_url'])}" target="_blank" rel="noopener">Official site &nearr;</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+"""
+    return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=False, body_class="page-detail")
+
+
+# ---------------------------------------------------------------------------
+# Checker page
+# ---------------------------------------------------------------------------
+def page_checker() -> str:
+    static_rows = [
+        ("TX → CA Nursing", "NLC", "No — California is not an NLC state.", "/compacts/nlc/california/"),
+        ("NY → FL PSYPACT", "PSYPACT", "Not yet — New York has enacted PSYPACT, but it is not yet effective.", "/compacts/psypact/new-york/"),
+        ("TX → CO Counseling", "Counseling", "No — Texas is not a member, and Colorado is still implementing.", "/compacts/counseling/colorado/"),
+        ("TX → FL PT", "PT Compact", "No — Florida is not a PT Compact state.", "/compacts/pt/florida/"),
+        ("CA → TX Medicine", "IMLC", "No — California is not an IMLC member and cannot serve as a State of Principal License.", "/compacts/imlc/california/"),
+        ("OH → FL Social Work", "Social Work", "No pathway yet — Florida is not a member and Ohio is not yet issuing.", "/compacts/social-work/ohio/"),
+    ]
+    rows_html = "".join(
+        f'<tr><td><strong>{esc(a)}</strong></td><td>{esc(b)}</td><td>{esc(c)}</td><td><a class="source-link" href="{d}">Open record &rarr;</a></td></tr>'
+        for a, b, c, d in static_rows
+    )
+    defs = "".join(
+        f'<div class="status-def">{status_badge(s)}<p>{esc(STATUS_DEFINITION[s])}</p></div>' for s in STATUS_ORDER
+    )
+    qas = [
+        ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact. Compact authority is available only when both states are active. Enacted-but-not-yet-issuing and pending states are not active; non-member states require a single-state license by endorsement."),
+        ("Does a non-member state block me from practicing there?", "No. Non-membership means the compact pathway does not apply. You may still apply directly to that state's licensing board for a single-state license by endorsement, subject to the board's requirements."),
+        ("Why does the checker show “Not yet” for an enacted state?", "Enacted legislation is not the same as active practice authority. Until the state or commission confirms that compact licenses, privileges, or authorizations are being issued and accepted, the status stays implementing."),
+    ]
+    url_path = "/tools/checker/"
+    title = "Interstate Licensure Compact Checker: Can I Practice? | Compact Index"
+    desc = "Check whether your home-state license can use a compact pathway to practice in another state across NLC, PSYPACT, Counseling, Social Work, PT and IMLC."
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Checker', None)])}
+    <span class="eyebrow">Practice checker</span>
+    <h1>Can you practice there? Check the pathway.</h1>
+    <p class="lead">Choose a profession, the state where you hold your license, and the state where you want to practice. The checker reads official status only and separates active authority from enacted-but-not-yet-issuing laws.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="checker-page-grid">
+      <div class="checker-card">
+        <div class="checker-card-head">
+          <div><h2>Practice pathway checker</h2><p>Six compacts, 51 jurisdictions, one clear answer.</p></div>
+          <span class="checker-tag">Free tool</span>
+        </div>
+        {checker_form("checker")}
+      </div>
+      <div class="info-stack">
+        <div class="panel info-tile">
+          <h2>How to read a result</h2>
+          <p>The result card shows both states' statuses. It is a guide to the pathway, not a license approval.</p>
+          <div class="status-defs">{defs}</div>
+        </div>
+        <div class="callout info" style="margin:0;">
+          <div class="callout-mark" aria-hidden="true">i</div>
+          <div>
+            <h3 style="font-family:var(--font-sans);font-size:14px;font-weight:800;letter-spacing:0;margin-bottom:3px;">Enacted is not active</h3>
+            <p>If a state shows “Enacted — Not Yet Issuing,” the law has passed but compact authority is not available yet. Do not confuse a legislative win with permission to practice.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>Popular checks — static reference</h2><p>These examples are server-rendered and work without JavaScript. Click through for the full official excerpt.</p></div>
+        <span class="table-count"><b>6</b> examples</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table compact-table preset-table">
+          <thead><tr><th>Check</th><th>Compact</th><th>Result</th><th>Record</th></tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>No guesswork on non-members:</strong> the compact pathway fails in a non-member state, but a single-state license by endorsement may still be available directly from that state's licensing board.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Questions</span><h2>Checker FAQ</h2></div></div>
+    <div class="faq-list" style="max-width:860px;">
+      {''.join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in qas)}
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Checker", url_path)]),
+        {
+            "@type": "WebApplication",
+            "@id": SITE_URL + url_path + "#checker-app",
+            "name": "Compact Index Practice Checker",
+            "url": SITE_URL + url_path,
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript for instant results; static tables and links remain available without it.",
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        },
+        faq_node(url_path, qas),
+    ]
+    return render_shell(url_path, title, desc, body, current="checker", jsonld_nodes=nodes, needs_js=True)
+
+
+# ---------------------------------------------------------------------------
+# Changes page
+# ---------------------------------------------------------------------------
+def page_changes() -> str:
+    ordered = sorted(CHANGES, key=lambda x: x["date"], reverse=True)
+    items = []
+    for ch in ordered:
+        comp = COMPACT_BY_SLUG[ch["compact_slug"]]
+        items.append(f"""
+<article class="card timeline-item" id="{esc(ch['id'])}">
+  <div class="timeline-date"><time datetime="{esc(ch['date'])}">{fmt_date(ch['date'])}</time><small>{esc(comp['short_name'])}</small></div>
+  <div class="timeline-body">
+    <div class="timeline-top">
+      <a class="compact-abbr" href="/compacts/{comp['slug']}/" style="text-decoration:none;">{esc(comp['short_name'])}</a>
+      <span class="badge badge-plain">Verified milestone</span>
+    </div>
+    <h2>{esc(ch['title'])}</h2>
+    <p>{esc(ch['summary'])}</p>
+    {quote_block(ch['verbatim_quote'], ch['source_url'], ch['checked_at'], 'Official source quote')}
+    <div class="related-row" style="margin-top:12px;">
+      <div class="related-links">
+        <a class="chip-link" href="/compacts/{comp['slug']}/">{esc(comp['name'])} profile &rarr;</a>
+        <a class="chip-link" href="{esc(ch['source_url'])}" target="_blank" rel="noopener">{esc(source_domain(ch['source_url']))} &nearr;</a>
+      </div>
+    </div>
+  </div>
+</article>""")
+    url_path = "/changes/"
+    title = "Verified U.S. Licensure Compact Changes & Milestones | Compact Index"
+    desc = f"Official-source timeline of {len(CHANGES)} verified U.S. licensure compact milestones: enactments, effective dates and live launches across six compacts."
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Changes', None)])}
+    <span class="eyebrow">Verified changes</span>
+    <h1>What changed, when, and where it says so.</h1>
+    <p class="lead">A dated log of official compact milestones: live launches, effective dates, enactments and map updates. Every entry carries the exact official quote and a link to the source page.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>{len(CHANGES)}</b> verified entries</span>
+      <span class="meta-pill">Checked <b>{DATA_AS_OF_LONG}</b></span>
+      <a class="meta-pill" href="/changes/feed.xml"><b>Atom feed &nearr;</b></a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="timeline">{''.join(items)}</div>
+    <div class="related-row">
+      <div class="related-links">
+        <a class="chip-link" href="/compacts/">&larr; All compacts</a>
+        <a class="chip-link" href="/tools/checker/">Check a state pair &rarr;</a>
+      </div>
+      <span class="small muted">Entries are ordered newest first. Dates reflect the milestone as published by the official source.</span>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Changes", url_path)]),
+        {
+            "@type": "ItemList",
+            "@id": SITE_URL + url_path + "#timeline",
+            "name": "Verified compact changes and milestones",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": ch["title"], "url": SITE_URL + f"/changes/#{ch['id']}"}
+                for i, ch in enumerate(ordered, 1)
+            ],
+        },
+    ]
+    return render_shell(url_path, title, desc, body, current="changes", jsonld_nodes=nodes, alternate_feed=True)
+
+
+# ---------------------------------------------------------------------------
+# Pricing page (early access preview)
+# ---------------------------------------------------------------------------
+def page_pricing() -> str:
+    cards = [
+        ("Free", "Public reference", "0", "", "No account needed",
+         ["All 51-jurisdiction status tables", "Interactive practice checker", "Official excerpts and source links", "Verified changes timeline", "Open dataset downloads"],
+         '<a class="btn btn-teal" href="/tools/checker/">Open the free checker &rarr;</a>', ""),
+        ("Practitioner", "State-to-State Playbook", "39", "one-time", "Early access preview",
+         ["Everything in Free", "State-to-state application order", "Official fee and document checklist", "Common return-reason warnings", "Worked examples for high-demand state pairs"],
+         '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>', "featured"),
+        ("Alerts", "Compact Change Alerts", "49", "/year", "Most requested preview",
+         ["Everything in Free", "Enactment and effective-date alerts", "Live-launch notifications by state", "Watching two professions included", "Monthly summary of official changes"],
+         '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>', ""),
+        ("B2B data", "Compact Index Data Feed", "199–499", "/month", "Early access preview",
+         ["Structured JSON and CSV access", "Change events for your systems", "Webhook notifications planned", "Six Wave 1 compacts included", "Tiered by seats and update frequency"],
+         '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>', ""),
+    ]
+    card_html = []
+    for tag, name, price, unit, note, feats, action, cls in cards:
+        price_suffix = f"<small>{esc(unit)}</small>" if unit else ""
+        feats_html = "".join(f"<li>{esc(x)}</li>" for x in feats)
+        card_html.append(f"""
+<article class="card price-card {cls}">
+  <div class="plan-tag">{esc(tag)}</div>
+  <h2>{esc(name)}</h2>
+  <div class="price">${esc(price)} {price_suffix}</div>
+  <div class="price-note">{esc(note)}</div>
+  <ul>{feats_html}</ul>
+  <div class="price-action">{action}</div>
+</article>""")
+
+    compare_rows = [
+        ("51-jurisdiction status tables", "Included", "Included", "Included", "Included"),
+        ("Interactive practice checker", "Included", "Included", "Included", "Included"),
+        ("Official excerpts and source links", "Included", "Included", "Included", "Included"),
+        ("State-to-state application order &amp; fee checklist", "—", "Included", "Included", "Included"),
+        ("Enactment &amp; launch alerts", "—", "—", "Included", "Included"),
+        ("Webhook and structured feed access", "—", "—", "—", "Included"),
+        ("Status", "Live", "Early access preview", "Early access preview", "Early access preview"),
+    ]
+    compare_html = "".join(
+        f"<tr><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td><td>{e}</td></tr>" for a, b, c, d, e in compare_rows
+    )
+    faqs = [
+        ("Is checkout open right now?", "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."),
+        ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline and the open dataset remain free to read and use."),
+        ("What is in the State-to-State Playbook?", "The planned $39 one-time guide covers the state-to-state application sequence, official fee order, document checklist and common return-reason warnings. It is a practitioner aid, not legal advice."),
+        ("What do Compact Change Alerts track?", "The planned $49/year subscription sends alerts when a tracked compact has an enactment, effective date or live launch. You choose the professions and states you want to watch."),
+    ]
+    url_path = "/pricing/"
+    title = "Pricing & Early Access Preview | Compact Index"
+    desc = "Compact Index pricing preview: free public reference, $39 State-to-State Licensure Playbook, $49/year Compact Change Alerts and $199–$499/month B2B data feed."
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Pricing', None)])}
+    <span class="preview-note">Early Access Preview &middot; paid checkout is not yet open</span>
+    <h1>Pay for the shortcut, not the public facts.</h1>
+    <p class="lead">The status tables, checker, official excerpts and open dataset stay free. Paid tools are being prepared for practitioners who want a practical action plan and early warning when rules change.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>$39</b> one-time playbook preview</span>
+      <span class="meta-pill"><b>$49</b>/year alerts preview</span>
+      <span class="meta-pill">No payment collected today</span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="pricing-grid">{''.join(card_html)}</div>
+    <p class="table-footnote" style="margin-top:14px;"><strong>Preview terms:</strong> prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information.</p>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>Compare the tiers</h2><p>What each tier includes today or is planned to include at launch.</p></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table compare-table">
+          <thead><tr><th>Feature</th><th>Free</th><th>Playbook ($39)</th><th>Change Alerts ($49/yr)</th><th>Data Feed ($199–$499/mo)</th></tr></thead>
+          <tbody>{compare_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Billing preview:</strong> the planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Pricing questions</span><h2>What “preview” means</h2></div></div>
+    <div class="faq-list" style="max-width:860px;">
+      {''.join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs)}
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Pricing", url_path)]),
+        faq_node(url_path, faqs),
+    ]
+    return render_shell(url_path, title, desc, body, current="pricing", jsonld_nodes=nodes)
+
+
+# ---------------------------------------------------------------------------
+# Dataset exports + dataset page
+# ---------------------------------------------------------------------------
+PUBLIC_FIELDS = [
+    ("compact_slug", "string", "Compact identifier: nlc, psypact, counseling, social-work, pt or imlc."),
+    ("compact_name", "string", "Full compact name."),
+    ("compact_short_name", "string", "Short name used across the site."),
+    ("state_code", "string", "Two-letter state or DC code."),
+    ("state_slug", "string", "URL slug for the jurisdiction."),
+    ("state_name", "string", "Jurisdiction name."),
+    ("status", "enum", "One of active, implementing, pending_legislation or not_member."),
+    ("status_label", "string", "Publication-ready status label."),
+    ("special_role", "string|null", "Official sub-classification when published, otherwise null."),
+    ("enacted_date", "date|null", "Enactment date in ISO format when published by the official source."),
+    ("effective_date", "date|null", "Implementation or effective date in ISO format when officially printed."),
+    ("state_fee_usd", "number|null", "State-specific fee in U.S. dollars where an official state table publishes one."),
+    ("note", "string", "Plain-English summary for practitioners."),
+    ("source_url", "url", "Official commission or official map URL supporting the record."),
+    ("official_quote", "string", "Exact official excerpt supporting the record."),
+    ("checked_at", "date", "Date the official source was checked (2026-12-15)."),
+]
+
+EXPORT_STATS: dict[str, int] = {}
+
+
+def public_record(rec: dict) -> dict:
+    comp = COMPACT_BY_SLUG[rec["compact_slug"]]
+    return {
+        "compact_slug": rec["compact_slug"],
+        "compact_name": comp["name"],
+        "compact_short_name": comp["short_name"],
+        "state_code": rec["state_code"],
+        "state_slug": rec["state_slug"],
+        "state_name": rec["state_name"],
+        "status": rec["status"],
+        "status_label": STATUS_LABEL[rec["status"]],
+        "special_role": rec.get("special_role"),
+        "enacted_date": rec.get("enacted_date"),
+        "effective_date": rec.get("effective_date"),
+        "state_fee_usd": rec.get("state_fee_usd"),
+        "note": rec["note"],
+        "source_url": rec["evidence"]["source_url"],
+        "official_quote": rec["evidence"]["verbatim_quote"],
+        "checked_at": rec["evidence"]["checked_at"],
+    }
+
+
+def public_compact(comp: dict) -> dict:
+    cf = comp["commission_fees"]
+    fees = {k: v for k, v in cf.items() if k not in {"source_url", "raw_file", "verbatim_quote", "checked_at"}}
+    fees["source_url"] = cf["source_url"]
+    fees["official_quote"] = cf["verbatim_quote"]
+    fees["checked_at"] = cf["checked_at"]
+    node = {
+        "slug": comp["slug"],
+        "name": comp["name"],
+        "short_name": comp["short_name"],
+        "profession": comp["profession"],
+        "license_types": comp["license_types"],
+        "official_home_url": comp["official_home_url"],
+        "official_map_url": comp["official_map_url"],
+        "official_commission_name": comp["official_commission_name"],
+        "compact_operational_status": comp["compact_operational_status"],
+        "checked_at": comp["checked_at"],
+        "counts": {**counts_for(comp["slug"]), "official_member_total": comp["official_member_total"]},
+        "commission_fees": fees,
+        "core_requirements": [
+            {
+                "summary": r["summary"],
+                "official_quote": r["verbatim_quote"],
+                "source_url": r["source_url"],
+                "checked_at": r["checked_at"],
+            }
+            for r in comp["core_requirements"]
+        ],
+        "official_summary_quote": {
+            "quote": comp["summary_quote"]["verbatim_quote"],
+            "source_url": comp["summary_quote"]["source_url"],
+            "checked_at": comp["summary_quote"]["checked_at"],
+        },
+        "territories_note": comp["territories_note"],
+        "territory_members": comp.get("territory_members", []),
+        "official_member_total": comp["official_member_total"],
+        "official_member_basis": comp["official_member_basis"],
+    }
+    if comp.get("domain_notice"):
+        dn = comp["domain_notice"]
+        node["official_domain_notice"] = {
+            "quote": dn["verbatim_quote"],
+            "source_url": dn["source_url"],
+            "checked_at": dn["checked_at"],
+        }
+    return node
+
+
+def build_exports() -> dict:
+    data_out = DIST / "assets" / "data"
+    data_out.mkdir(parents=True, exist_ok=True)
+    pub_records = [public_record(r) for r in RECORDS]
+    pub_compacts = [public_compact(c) for c in COMPACTS]
+
+    # CSV
+    csv_path = data_out / "compact-states.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=[f[0] for f in PUBLIC_FIELDS], lineterminator="\n")
+        writer.writeheader()
+        for r in pub_records:
+            writer.writerow({k: ("" if v is None else v) for k, v in r.items()})
+
+    # JSONL
+    jsonl_path = data_out / "compact-states.jsonl"
+    with jsonl_path.open("w", encoding="utf-8", newline="\n") as fh:
+        for r in pub_records:
+            fh.write(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+    # compacts.json
+    compacts_payload = {
+        "name": "Compact Index — U.S. health profession licensure compacts",
+        "version": SITE["build_version"],
+        "data_as_of": DATA_AS_OF,
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "compacts": pub_compacts,
+    }
+    (data_out / "compacts.json").write_text(json.dumps(compacts_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # checker.json — lean front-end data
+    checker_payload = {
+        "as_of": DATA_AS_OF,
+        "compacts": [
+            {
+                "slug": c["slug"],
+                "short_name": c["short_name"],
+                "name": c["name"],
+                "profession": c["profession"],
+                "operational_status": c["compact_operational_status"],
+                "official_home_url": c["official_home_url"],
+                "unit_label": UNIT_LABEL[c["slug"]],
+                "counts": counts_for(c["slug"]),
+            }
+            for c in COMPACTS
+        ],
+        "states": [{"code": s["code"], "slug": s["slug"], "name": s["name"]} for s in STATES],
+        "records": [
+            {
+                "compact_slug": r["compact_slug"],
+                "state_code": r["state_code"],
+                "state_slug": r["state_slug"],
+                "state_name": r["state_name"],
+                "status": r["status"],
+                "status_label": STATUS_LABEL[r["status"]],
+                "special_role": r.get("special_role"),
+                "enacted_date": r.get("enacted_date"),
+                "effective_date": r.get("effective_date"),
+                "state_fee_usd": r.get("state_fee_usd"),
+                "note": r["note"],
+                "source_url": r["evidence"]["source_url"],
+                "detail_url": f"/compacts/{r['compact_slug']}/{r['state_slug']}/",
+                "checked_at": r["evidence"]["checked_at"],
+            }
+            for r in RECORDS
+        ],
+    }
+    (data_out / "checker.json").write_text(json.dumps(checker_payload, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # datapackage.json
+    def size_of(p: Path) -> int:
+        return p.stat().st_size
+
+    resources = [
+        {
+            "name": "compact-states",
+            "path": "compact-states.csv",
+            "url": SITE_URL + "/assets/data/compact-states.csv",
+            "format": "csv",
+            "mediatype": "text/csv",
+            "bytes": size_of(csv_path),
+            "description": "306 state-compact records with publication-ready fields, official source URL and official quote.",
+        },
+        {
+            "name": "compact-states-jsonl",
+            "path": "compact-states.jsonl",
+            "url": SITE_URL + "/assets/data/compact-states.jsonl",
+            "format": "jsonl",
+            "mediatype": "application/x-ndjson",
+            "bytes": size_of(jsonl_path),
+            "description": "The same 306 records as newline-delimited JSON.",
+        },
+        {
+            "name": "compacts",
+            "path": "compacts.json",
+            "url": SITE_URL + "/assets/data/compacts.json",
+            "format": "json",
+            "mediatype": "application/json",
+            "bytes": size_of(data_out / "compacts.json"),
+            "description": "Six compact profiles with counts, fees, requirements, official quotes and territory reconciliation.",
+        },
+        {
+            "name": "checker",
+            "path": "checker.json",
+            "url": SITE_URL + "/assets/data/checker.json",
+            "format": "json",
+            "mediatype": "application/json",
+            "bytes": size_of(data_out / "checker.json"),
+            "description": "Lean records used by the public practice checker.",
+        },
+    ]
+    datapackage = {
+        "name": "compact-index-us-licensure-compacts",
+        "title": "Compact Index — U.S. interstate health-profession licensure compacts",
+        "description": "Official-source status, dates, fees and quotes for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia.",
+        "version": SITE["build_version"],
+        "created": DATA_AS_OF,
+        "homepage": SITE_URL + "/dataset/",
+        "licenses": [{"name": "CC-BY-4.0", "title": "Creative Commons Attribution 4.0 International", "path": "https://creativecommons.org/licenses/by/4.0/"}],
+        "sources": [{"title": c["official_commission_name"], "path": c["official_home_url"]} for c in COMPACTS],
+        "resources": resources,
+        "schema": {
+            "fields": [
+                {"name": name, "type": typ, "description": desc} for name, typ, desc in PUBLIC_FIELDS
+            ]
+        },
+    }
+    dp_path = data_out / "datapackage.json"
+    dp_path.write_text(json.dumps(datapackage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    EXPORT_STATS.clear()
+    for p in sorted(data_out.iterdir()):
+        if p.is_file():
+            EXPORT_STATS[p.name] = p.stat().st_size
+    return dict(EXPORT_STATS)
+
+
+def page_dataset() -> str:
+    files = [
+        ("compact-states.csv", "CSV", "306 state-compact records in a flat table with official source URL and quote."),
+        ("compact-states.jsonl", "JSONL", "The same 306 records, one JSON object per line."),
+        ("compacts.json", "JSON", "Six compact profiles: counts, fees, requirements, official quotes and territory notes."),
+        ("checker.json", "JSON", "Lean dataset used by the public practice checker."),
+        ("datapackage.json", "JSON", "Dataset descriptor with license, resource list and field schema."),
+    ]
+    file_cards = []
+    for name, ext, desc in files:
+        size = EXPORT_STATS.get(name, 0)
+        size_text = f"{size / 1024:.1f} KB" if size >= 1024 else f"{size} B"
+        file_cards.append(f"""
+<a class="card file-card" href="/assets/data/{name}">
+  <span class="file-ext">{ext} &middot; {size_text}</span>
+  <b>{name}</b>
+  <span>{esc(desc)}</span>
+</a>""")
+    fields_html = "".join(
+        f"<tr><td><code>{esc(n)}</code></td><td>{esc(t)}</td><td>{esc(d)}</td></tr>" for n, t, d in PUBLIC_FIELDS
+    )
+    stats = {
+        "records": len(RECORDS),
+        "jurisdictions": len(STATES),
+        "compacts": len(COMPACTS),
+    }
+    url_path = "/dataset/"
+    title = "Open Dataset: U.S. Interstate Licensure Compacts (CC BY 4.0) | Compact Index"
+    desc = "Download the Compact Index open dataset: 306 verified state-compact records across six U.S. health licensure compacts, published under CC BY 4.0."
+    distributions = [
+        {
+            "@type": "DataDownload",
+            "name": name,
+            "encodingFormat": "text/csv" if name.endswith(".csv") else ("application/x-ndjson" if name.endswith(".jsonl") else "application/json"),
+            "contentUrl": SITE_URL + "/assets/data/" + name,
+        }
+        for name, _, _ in files
+    ]
+    dataset_node = {
+        "@type": "Dataset",
+        "@id": SITE_URL + url_path + "#dataset",
+        "name": "Compact Index — U.S. interstate health-profession licensure compacts",
+        "description": "Verified official status, dates, fees and quotes for six U.S. interstate health-profession licensure compacts across 50 states and the District of Columbia.",
+        "url": SITE_URL + url_path,
+        "version": SITE["build_version"],
+        "license": "https://creativecommons.org/licenses/by/4.0/",
+        "creator": {"@type": "Organization", "name": BRAND, "url": SITE_URL + "/"},
+        "publisher": {"@id": SITE_URL + "/#organization"},
+        "datePublished": DATA_AS_OF,
+        "dateModified": DATA_AS_OF,
+        "inLanguage": "en-US",
+        "isAccessibleForFree": True,
+        "keywords": ["interstate compacts", "licensure", "nursing", "psychology", "counseling", "social work", "physical therapy", "medicine"],
+        "distribution": distributions,
+    }
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Dataset', None)])}
+    <span class="eyebrow">Open data &middot; CC BY 4.0</span>
+    <h1>Open data for cleaner licensure decisions.</h1>
+    <p class="lead">The entire Compact Index reference is downloadable as clean, publication-ready data: {stats['records']} state-compact records across {stats['compacts']} compacts and {stats['jurisdictions']} jurisdictions, with official source URLs and exact quotes.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>{stats['records']}</b> records</span>
+      <span class="meta-pill"><b>{stats['compacts']}</b> compacts</span>
+      <span class="meta-pill"><b>CC BY 4.0</b></span>
+      <span class="meta-pill">Checked <b>{DATA_AS_OF_LONG}</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="eyebrow">Downloads</span><h2>Files in this release</h2><p>Every link opens a static file from this site. No key, login or request form.</p></div>
+    </div>
+    <div class="file-grid">{''.join(file_cards)}</div>
+    <div class="license-strip">
+      <strong>License: CC BY 4.0</strong>
+      <span>You may share and adapt the data for any purpose with appropriate credit. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Read the license &nearr;</a></span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>Field dictionary</h2><p>Public exports contain publication-ready fields only. Status values use the site's four-state vocabulary.</p></div>
+        <span class="table-count"><b>{len(PUBLIC_FIELDS)}</b> fields</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table compact-table">
+          <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>{fields_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Nulls:</strong> a null date or fee means the official source does not publish that value for the record. Dates use ISO format (YYYY-MM-DD); fees are in U.S. dollars.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap two-col">
+    <div class="panel content-block">
+      <h2>How to cite</h2>
+      <p>Use this citation in articles, briefings, research notes or briefings.</p>
+      <div class="code-sample" role="region" aria-label="Citation example">Compact Index. (2026). <span class="c">Compact Index open dataset:</span>
+U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
+https://compactindex.org/dataset/</div>
+      <p class="small muted" style="margin-top:12px;">Link directly to the dataset page or to a specific file under <code>/assets/data/</code>.</p>
+    </div>
+    <div class="panel content-block">
+      <h2>What the dataset is — and is not</h2>
+      <p>It is a verified reference snapshot of official compact status as of {DATA_AS_OF_LONG}. It is not legal advice and it is not a live approval system.</p>
+      <p>Each record links to the official commission source and includes the official excerpt used. Where a state has no published fee or date, the value is left empty rather than estimated.</p>
+      <p class="small muted" style="margin-bottom:0;">Always confirm a final licensure decision with the official state board or compact commission.</p>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Dataset", url_path)]),
+        dataset_node,
+    ]
+    return render_shell(url_path, title, desc, body, current="dataset", jsonld_nodes=nodes)
+
+
+# ---------------------------------------------------------------------------
+# Method page
+# ---------------------------------------------------------------------------
+def page_method() -> str:
+    defs = "".join(f'<div class="definition-card">{status_badge(s)}<h3>{esc(STATUS_LABEL[s])}</h3><p>{esc(STATUS_DEFINITION[s])}</p></div>' for s in STATUS_ORDER)
+    steps = [
+        ("01", "Read the official source", "Each compact is checked against its commission website, official map, fee page or official embedded map data."),
+        ("02", "Archive and quote", "The official text is archived and every record carries an exact excerpt that matches the archived source after whitespace normalization."),
+        ("03", "Classify in four states", "Active, implementing, pending legislation or not a member. Enacted law stays implementing until the state is actually issuing or accepting authority."),
+        ("04", "Show nulls honestly", "If a date, fee or role is not published by the official source, the record says Not published instead of guessing from memory or a third-party site."),
+    ]
+    steps_html = "".join(f'<div class="step-card"><div class="step-num">{n}</div><h3>{esc(t)}</h3><p>{esc(d)}</p></div>' for n, t, d in steps)
+    src_rows = []
+    for c in COMPACTS:
+        src_rows.append(f"""
+<div class="source-row">
+  <div><b>{esc(c['short_name'])}</b><small>{esc(c['profession'])}</small></div>
+  <div><p>{esc(c['official_commission_name'])}</p><p class="small muted" style="margin-top:2px;">{esc(c['official_home_url'])}</p></div>
+  <a class="source-url" href="{esc(c['official_home_url'])}" target="_blank" rel="noopener">Official site &nearr;</a>
+</div>""")
+    faqs = [
+        ("Why are some dates and fees marked “Not published”?", "Some official pages do not state a state-specific fee or date. Compact Index leaves that field empty and says Not published rather than estimating or pulling a number from a blog or directory."),
+        ("Why are territories mentioned in compact totals?", "Some commissions count Guam, the U.S. Virgin Islands or the Northern Mariana Islands in their official totals. Those places sit outside the 50 states and DC, so each compact page shows the official number and reconciles it to the 51-jurisdiction table."),
+        ("Is imlcc.org the official IMLC website?", "No. The Interstate Medical Licensure Compact Commission states on its home page that it is not affiliated with imlcc.org and that the only official website is imlcc.com. Compact Index uses imlcc.com for every IMLC record."),
+        ("Does Compact Index provide legal or licensure advice?", "No. Compact Index is an independent reference built from official sources. Licensure decisions, eligibility questions and applications must be confirmed with the official state board or compact commission."),
+    ]
+    url_path = "/method/"
+    title = "Method & Official Sources | Compact Index"
+    desc = "How Compact Index verifies U.S. licensure compact status: official commission sources, four-state classification, exact official quotes and honest nulls for unpublished fields."
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Method', None)])}
+    <span class="eyebrow">Method &amp; data standards</span>
+    <h1>Every status has a receipt.</h1>
+    <p class="lead">Compact Index is built for one job: tell a U.S. practitioner whether a compact pathway actually exists between two states, without upgrading enacted law into active authority or filling blanks with guesses.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>6</b> official commission sources</span>
+      <span class="meta-pill"><b>306</b> state records</span>
+      <span class="meta-pill">Last checked <b>{DATA_AS_OF_LONG}</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Four steps</span><h2>From official page to public record</h2></div></div>
+    <div class="steps-grid">{steps_html}</div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Vocabulary</span><h2>The four statuses</h2><p>Only four labels are used for a state-compact record. Nothing is promoted or implied.</p></div></div>
+    <div class="definition-grid">{defs}</div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Primary sources</span><h2>Official commission sites</h2><p>These are the only sources used to classify a state. Third-party blogs, directories, social posts and encyclopedias are never used for status.</p></div></div>
+    <div class="source-list">{''.join(src_rows)}</div>
+    <div class="callout info" style="margin-top:16px;">
+      <div class="callout-mark" aria-hidden="true">i</div>
+      <div>
+        <h3 style="font-family:var(--font-sans);font-size:14px;font-weight:800;letter-spacing:0;margin-bottom:3px;">IMLC domain notice</h3>
+        <p>The IMLCC home page states that the Commission is not affiliated with imlcc.org and that the only official website is imlcc.com. Compact Index uses imlcc.com exclusively for IMLC records.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap two-col">
+    <div class="panel content-block">
+      <h2>What gets published</h2>
+      <p>Each state-compact record includes a status, dates where published, a state fee where published, a short plain-English note, the official source URL and the exact official excerpt. The open dataset exports the same publication-ready fields under CC BY 4.0.</p>
+      <p>Compact counts in the 51-jurisdiction tables cover all 50 states plus the District of Columbia. Where a commission includes territories in its official total, that difference is written out in plain numbers on the compact profile.</p>
+      <p style="margin-bottom:0;"><a class="text-link" href="/dataset/">Browse the open dataset &rarr;</a></p>
+    </div>
+    <div class="panel content-block">
+      <h2>Limits and corrections</h2>
+      <p>Compact Index is an independent reference, not a licensing board or a law firm. It does not grant licenses, privileges or authorizations and it is not affiliated with any commission.</p>
+      <p>Official rules change. A pending bill can pass, an implementing state can open applications, and a board can change a fee. Always confirm the current rule with the official state board or commission before applying or practicing.</p>
+      <p style="margin-bottom:0;">Every record shows the date it was checked ({DATA_AS_OF_LONG}) and links directly to the official page used.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Questions</span><h2>Method FAQ</h2></div></div>
+    <div class="faq-list" style="max-width:860px;">
+      {''.join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs)}
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Method", url_path)]),
+        faq_node(url_path, faqs),
+    ]
+    return render_shell(url_path, title, desc, body, current="method", jsonld_nodes=nodes)
+
+
+# ---------------------------------------------------------------------------
+# 404
+# ---------------------------------------------------------------------------
+def page_404() -> str:
+    url_path = "/404.html"
+    title = "Page Not Found | Compact Index"
+    desc = "The requested Compact Index page was not found. Browse the six compact profiles, 51 state directories, practice checker or verified changes timeline."
+    body = """
+<section class="notfound">
+  <div class="wrap">
+    <div class="code" aria-hidden="true">404</div>
+    <h1>That page is not in the index.</h1>
+    <p>The link may be old, or the state-compact record may have moved. Start from the compact library or the checker.</p>
+    <div class="btn-row">
+      <a class="btn btn-teal" href="/">Back to home &rarr;</a>
+      <a class="btn btn-ghost" href="/compacts/">Browse compacts</a>
+      <a class="btn btn-ghost" href="/tools/checker/">Open the checker</a>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [webpage_node(url_path, title, desc)]
+    return render_shell(url_path, title, desc, body, current="", jsonld_nodes=nodes, noindex=True)
+
+
+# ---------------------------------------------------------------------------
+# Feed, sitemap, robots, headers, llms.txt
+# ---------------------------------------------------------------------------
+ALLOWED_BOTS = [
+    "Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot",
+    "Claude-SearchBot", "Claude-User", "GPTBot", "ClaudeBot", "CCBot",
+    "Google-Extended", "Applebot-Extended", "*",
+]
+BLOCKED_BOTS = ["Bytespider", "Diffbot", "Omgilibot"]
+
+
+def build_robots() -> str:
+    lines = ["# Compact Index robots.txt", "# Search and AI discovery crawlers are welcome; query URLs and Cloudflare endpoints are excluded.", ""]
+    for bot in ALLOWED_BOTS:
+        lines += [f"User-agent: {bot}", "Allow: /", "Disallow: /cdn-cgi/", "Disallow: /*?*", ""]
+    lines += ["# Low-value automated crawlers blocked", ""]
+    for bot in BLOCKED_BOTS:
+        lines += [f"User-agent: {bot}", "Disallow: /", ""]
+    lines += ["Sitemap: " + SITE_URL + "/sitemap.xml", ""]
+    return "\n".join(lines)
+
+
+def build_headers() -> str:
+    return """/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+/assets/data/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: public, max-age=300
+
+/assets/*
+  Cache-Control: public, max-age=3600
+"""
+
+
+def build_sitemap() -> bytes:
+    import xml.etree.ElementTree as ET
+
+    ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    ET.register_namespace("", ns)
+    root = ET.Element(f"{{{ns}}}urlset")
+    ordered = sorted(SITEMAP_ENTRIES, key=lambda e: (0 if e["path"] == "/" else 1, e["path"]))
+    for entry in ordered:
+        url = ET.SubElement(root, f"{{{ns}}}url")
+        ET.SubElement(url, f"{{{ns}}}loc").text = entry["url"]
+        ET.SubElement(url, f"{{{ns}}}lastmod").text = DATA_AS_OF
+        ET.SubElement(url, f"{{{ns}}}changefreq").text = entry["changefreq"]
+        ET.SubElement(url, f"{{{ns}}}priority").text = entry["priority"]
+    ET.indent(root, space="  ")
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n"
+
+
+def build_atom() -> bytes:
+    import xml.etree.ElementTree as ET
+
+    atom = "http://www.w3.org/2005/Atom"
+    ET.register_namespace("", atom)
+    ordered = sorted(CHANGES, key=lambda x: x["date"], reverse=True)
+    feed_updated = max([DATA_AS_OF] + [c["date"] for c in ordered]) + "T00:00:00Z"
+    feed = ET.Element(f"{{{atom}}}feed")
+    ET.SubElement(feed, f"{{{atom}}}id").text = SITE_URL + "/changes/"
+    ET.SubElement(feed, f"{{{atom}}}title").text = "Compact Index — Verified compact changes"
+    ET.SubElement(feed, f"{{{atom}}}subtitle").text = "Dated official milestones for six U.S. interstate health-profession licensure compacts."
+    ET.SubElement(feed, f"{{{atom}}}updated").text = feed_updated
+    ET.SubElement(feed, f"{{{atom}}}link", {"rel": "alternate", "type": "text/html", "href": SITE_URL + "/changes/"})
+    ET.SubElement(feed, f"{{{atom}}}link", {"rel": "self", "type": "application/atom+xml", "href": SITE_URL + "/changes/feed.xml"})
+    author = ET.SubElement(feed, f"{{{atom}}}author")
+    ET.SubElement(author, f"{{{atom}}}name").text = BRAND
+    ET.SubElement(author, f"{{{atom}}}uri").text = SITE_URL + "/"
+    for ch in ordered:
+        comp = COMPACT_BY_SLUG[ch["compact_slug"]]
+        entry = ET.SubElement(feed, f"{{{atom}}}entry")
+        entry_url = SITE_URL + "/changes/#" + ch["id"]
+        ET.SubElement(entry, f"{{{atom}}}id").text = entry_url
+        ET.SubElement(entry, f"{{{atom}}}title").text = ch["title"]
+        ET.SubElement(entry, f"{{{atom}}}link", {"rel": "alternate", "type": "text/html", "href": entry_url})
+        ET.SubElement(entry, f"{{{atom}}}updated").text = ch["date"] + "T00:00:00Z"
+        ET.SubElement(entry, f"{{{atom}}}category", {"term": comp["short_name"]})
+        ET.SubElement(entry, f"{{{atom}}}summary").text = ch["summary"]
+        content_html = (
+            f"<p>{esc(ch['summary'])}</p>"
+            f"<blockquote>{esc(ch['verbatim_quote'])}</blockquote>"
+            f"<p>Official source: <a href=\"{esc(ch['source_url'])}\">{esc(ch['source_url'])}</a> "
+            f"(checked {esc(ch['checked_at'])}).</p>"
+        )
+        ET.SubElement(entry, f"{{{atom}}}content", {"type": "html"}).text = content_html
+    ET.indent(feed, space="  ")
+    return ET.tostring(feed, encoding="utf-8", xml_declaration=True) + b"\n"
+
+
+def build_llms() -> str:
+    lines = [
+        "# Compact Index",
+        "",
+        "> Independent, official-source reference for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia. Data verified December 15, 2026.",
+        "",
+        "Compact Index reports one of four statuses for each state-compact pair: active, implementing (enacted but not yet issuing), pending legislation, or not a member. Every record links to the official commission source and the exact official excerpt used.",
+        "",
+        "## Core pages",
+        "- [Home and instant checker](https://compactindex.org/): Pick a compact, home state, and target state to see the pathway.",
+        "- [All compacts](https://compactindex.org/compacts/): Compare operating status, active counts, implementing counts, pending counts, and official totals.",
+        "- [All states](https://compactindex.org/states/): Directory of the 50 states and the District of Columbia across the six Wave 1 compacts.",
+        "- [Practice checker](https://compactindex.org/tools/checker/): Full checker with six one-click examples.",
+        "- [Verified changes](https://compactindex.org/changes/): 14 dated official milestones with source quotes.",
+        "- [Open dataset](https://compactindex.org/dataset/): 306 verified state-compact records and six compact profiles under CC BY 4.0.",
+        "- [Method and official sources](https://compactindex.org/method/): Definitions, source list, and limits.",
+        "- [Pricing preview](https://compactindex.org/pricing/): Early access preview; paid checkout is not open.",
+        "",
+        "## Compacts",
+    ]
+    for c in COMPACTS:
+        ctr = counts_for(c["slug"])
+        if c["slug"] == "social-work":
+            note = f"enacted in 35 states; 0 active, 35 implementing (not yet issuing), 4 pending, 12 not a member. Multistate licenses are not yet available."
+        elif c["slug"] == "psypact":
+            note = f"43 active, 3 implementing, 1 pending, 4 not a member in the 51-jurisdiction matrix; official map reports 47 enacted and 44 effective, including the Northern Mariana Islands."
+        elif c["slug"] == "imlc":
+            note = f"42 active, 3 implementing, 1 pending, 5 not a member in the 51-jurisdiction matrix; official banner reports 44 Member States + 2 U.S. Territories (46 total), including Guam."
+        elif c["slug"] == "nlc":
+            note = f"40 active, 1 implementing, 2 pending, 8 not a member in the 51-jurisdiction matrix; official count is 43 jurisdictions including Guam and the U.S. Virgin Islands."
+        elif c["slug"] == "pt":
+            note = f"38 active, 3 implementing, 2 pending, 8 not a member in the 51-jurisdiction matrix; official count is 38 active plus 3 enacted (41 total)."
+        else:
+            note = f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member in the 51-jurisdiction matrix; official total is {c['official_member_total']}."
+        lines.append(f"- [{c['name']} ({c['short_name']})](https://compactindex.org/compacts/{c['slug']}/): {note}")
+    lines += [
+        "",
+        "## Data downloads",
+        "- [compact-states.csv](https://compactindex.org/assets/data/compact-states.csv): 306 state-compact records in CSV.",
+        "- [compact-states.jsonl](https://compactindex.org/assets/data/compact-states.jsonl): 306 records as newline-delimited JSON.",
+        "- [compacts.json](https://compactindex.org/assets/data/compacts.json): six compact profiles with counts, fees, requirements, and official quotes.",
+        "- [checker.json](https://compactindex.org/assets/data/checker.json): lean data used by the practice checker.",
+        "- [datapackage.json](https://compactindex.org/assets/data/datapackage.json): license, resource list, and field schema.",
+        "- [Atom feed](https://compactindex.org/changes/feed.xml): verified changes timeline.",
+        "",
+        "## Important distinctions",
+        "- Active means the state is issuing or accepting compact authority. Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting authority. Enacted is not the same as active.",
+        "- A non-member state does not recognize the compact privilege or multistate license. A practitioner may still apply directly to that state board for a single-state license by endorsement.",
+        "- IMLC official domain: the Interstate Medical Licensure Compact Commission states it is not affiliated with imlcc.org. The only official IMLC website is imlcc.com.",
+        "- Values not published by an official source are left empty/null rather than estimated.",
+        "",
+        "## Reuse",
+        "License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+        "Citation: Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. https://compactindex.org/dataset/",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Build orchestration
+# ---------------------------------------------------------------------------
+def copy_static_assets() -> None:
+    assets = DIST / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    for name in ("site.css", "checker.js", "favicon.svg"):
+        shutil.copy2(STATIC_DIR / name, assets / name)
+
+
+def build() -> dict:
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    DIST.mkdir(parents=True, exist_ok=True)
+    SITEMAP_ENTRIES.clear()
+    BUILD_STATS["html"] = 0
+    copy_static_assets()
+    export_stats = build_exports()
+
+    # 1 + 7 + 52 + 306 + 5 + 1 = 372 HTML pages
+    write_page("/", page_home(), priority="1.0", changefreq="daily")
+    write_page("/compacts/", page_compacts_index(), priority="0.8")
+    for comp in COMPACTS:
+        slug = comp["slug"]
+        write_page(f"/compacts/{slug}/", page_compact(slug), priority="0.9")
+    write_page("/states/", page_states_index(), priority="0.8")
+    for st in STATES:
+        write_page(f"/states/{st['slug']}/", page_state(st), priority="0.7")
+    for comp in COMPACTS:
+        slug = comp["slug"]
+        for st in STATES:
+            write_page(f"/compacts/{slug}/{st['slug']}/", page_detail(comp, st), priority="0.6")
+    write_page("/tools/checker/", page_checker(), priority="0.8")
+    write_page("/changes/", page_changes(), priority="0.6")
+    write_page("/pricing/", page_pricing(), priority="0.4")
+    write_page("/dataset/", page_dataset(), priority="0.6")
+    write_page("/method/", page_method(), priority="0.4")
+    write_page("/404.html", page_404(), indexable=False)
+
+    # Machine-readable site files
+    (DIST / "changes" / "feed.xml").write_bytes(build_atom())
+    (DIST / "sitemap.xml").write_bytes(build_sitemap())
+    (DIST / "robots.txt").write_text(build_robots(), encoding="utf-8", newline="\n")
+    (DIST / "_headers").write_text(build_headers(), encoding="utf-8", newline="\n")
+    (DIST / "llms.txt").write_text(build_llms(), encoding="utf-8", newline="\n")
+
+    stats = {
+        "html_pages": BUILD_STATS["html"],
+        "sitemap_urls": len(SITEMAP_ENTRIES),
+        "feed_entries": len(CHANGES),
+        "exports": export_stats,
+        "assets": sorted(p.name for p in (DIST / "assets").iterdir() if p.is_file()),
+    }
+    return stats
+
+
+def main() -> int:
+    stats = build()
+    print("Compact Index static build complete")
+    print(f"Output: {DIST}")
+    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, dataset 1, method 1, 404 1)")
+    print(f"Sitemap URLs: {stats['sitemap_urls']}")
+    print(f"Atom feed entries: {stats['feed_entries']}")
+    print("Assets: " + ", ".join(stats["assets"]))
+    print("Data exports: " + ", ".join(f"{k} ({v} bytes)" for k, v in stats["exports"].items()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
