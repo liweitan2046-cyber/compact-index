@@ -15,6 +15,7 @@ import csv
 import html
 import json
 import os
+import re
 import shutil
 import sys
 from collections import Counter
@@ -209,6 +210,63 @@ def checkout_urls() -> dict[str, str | None]:
             b2b.get("inquiry_url"),
         ),
     }
+
+
+def valid_entity_url(value: object) -> str | None:
+    """Accept only clean absolute https:// entity URLs; reject impostor domains."""
+    raw = valid_checkout_url(value)
+    if not raw:
+        return None
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").lower()
+    if "." not in host:
+        return None
+    if host == "imlcc.org" or host.endswith(".imlcc.org"):
+        return None
+    return raw
+
+
+def valid_doi_url(value: object) -> str | None:
+    raw = valid_entity_url(value)
+    if not raw:
+        return None
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").lower()
+    if host not in ("doi.org", "www.doi.org"):
+        return None
+    if not re.match(r"^/10\.\d{4,9}/\S+$", parsed.path):
+        return None
+    return raw
+
+
+def _dedupe_urls(items) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        if item and item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def entity_links() -> dict[str, object]:
+    cfg = SITE.get("entity_links") or {}
+    same_env_name = cfg.get("same_as_env") or "COMPACT_SAME_AS_URLS"
+    env_same_as = os.environ.get(same_env_name)
+    if env_same_as is not None and env_same_as.strip():
+        raw_items = env_same_as.split(",")
+    else:
+        raw_items = cfg.get("same_as") if isinstance(cfg.get("same_as"), list) else []
+    same_as = _dedupe_urls(valid_entity_url(item) for item in raw_items)
+    doi_env_name = cfg.get("doi_env") or "COMPACT_DATASET_DOI_URL"
+    env_doi = os.environ.get(doi_env_name)
+    if env_doi is not None and env_doi.strip():
+        doi = valid_doi_url(env_doi)
+    else:
+        doi = valid_doi_url(cfg.get("doi"))
+        if not doi:
+            doi = next((url for url in same_as if valid_doi_url(url)), None)
+    return {"same_as": same_as, "doi": doi}
 
 
 def cta_link(kind: str, external_label: str, fallback_label: str, cls: str, fallback_href: str = "/pricing/") -> str:
@@ -410,14 +468,18 @@ def jsonld_graph(nodes: list[dict]) -> str:
 
 
 def organization_nodes() -> list[dict]:
+    organization = {
+        "@type": "Organization",
+        "@id": SITE_URL + "/#organization",
+        "name": BRAND,
+        "url": SITE_URL + "/",
+        "description": "Independent, official-source reference for U.S. interstate professional licensure compacts.",
+    }
+    links = entity_links()
+    if links["same_as"]:
+        organization["sameAs"] = list(links["same_as"])
     return [
-        {
-            "@type": "Organization",
-            "@id": SITE_URL + "/#organization",
-            "name": BRAND,
-            "url": SITE_URL + "/",
-            "description": "Independent, official-source reference for U.S. interstate professional licensure compacts.",
-        },
+        organization,
         {
             "@type": "WebSite",
             "@id": SITE_URL + "/#website",
@@ -2355,13 +2417,6 @@ def public_compact(comp: dict) -> dict:
         "official_member_total": comp["official_member_total"],
         "official_member_basis": comp["official_member_basis"],
     }
-    if comp.get("domain_notice"):
-        dn = comp["domain_notice"]
-        node["official_domain_notice"] = {
-            "quote": dn["verbatim_quote"],
-            "source_url": dn["source_url"],
-            "checked_at": dn["checked_at"],
-        }
     return node
 
 
@@ -2605,6 +2660,37 @@ def page_dataset() -> str:
         "keywords": ["interstate compacts", "licensure", "nursing", "psychology", "counseling", "social work", "physical therapy", "medicine"],
         "distribution": distributions,
     }
+    links = entity_links()
+    if links["same_as"]:
+        dataset_node["sameAs"] = list(links["same_as"])
+    if links["doi"]:
+        dataset_node["identifier"] = {
+            "@type": "PropertyValue",
+            "propertyID": "DOI",
+            "value": links["doi"],
+        }
+    if links["doi"]:
+        archive_links = "".join(
+            f'<li><a href="{esc(url)}" target="_blank" rel="noopener">{esc(url)} &nearr;</a></li>'
+            for url in links["same_as"]
+        )
+        archive_list = f'<ul class="small muted" style="margin:10px 0 0;padding-left:20px;">{archive_links}</ul>' if archive_links else ""
+        release_block = f"""
+    <div class="panel content-block release-panel" id="formal-citation" style="margin-top:16px;">
+      <h2>Formal citation and archive record</h2>
+      <div class="code-sample" role="region" aria-label="Formal dataset citation">Compact Index. (2026). <span class="c">Compact Index open dataset:</span>
+U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
+{esc(links['doi'])}</div>
+      <p class="small muted" style="margin-top:12px;">DOI: <a href="{esc(links['doi'])}" target="_blank" rel="noopener">{esc(links['doi'])} &nearr;</a></p>
+      {archive_list}
+    </div>"""
+    else:
+        release_block = """
+    <div class="panel content-block release-panel" id="release-bundle-note" style="margin-top:16px;">
+      <h2>Release bundle v0.1.0</h2>
+      <p>Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution.</p>
+      <p class="small muted" style="margin-bottom:0;">No external archive DOI has been assigned yet. The dataset is published here under CC BY 4.0, and a formal DOI citation will appear here after an archive record is created.</p>
+    </div>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -2632,6 +2718,7 @@ def page_dataset() -> str:
       <strong>License: CC BY 4.0</strong>
       <span>You may share and adapt the data for any purpose with appropriate credit. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Read the license &nearr;</a></span>
     </div>
+    {release_block}
   </div>
 </section>
 

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this dataset, please cite it using the metadata below."
+type: dataset
+title: "Compact Index — U.S. Interstate Health-Profession Licensure Compacts"
+abstract: "Official-source status, dates, fees and exact excerpts for six U.S. interstate health-profession licensure compacts across 50 states and the District of Columbia, plus 25 verified state board endorsement records for California, New York, Florida, Illinois and Massachusetts."
+version: 0.1.0
+date-released: 2026-12-15
+license: CC-BY-4.0
+url: "https://compactindex.org/dataset/"
+keywords:
+  - interstate licensing compacts
+  - health-profession licensure
+  - nursing
+  - psychology
+  - counseling
+  - social work
+  - physical therapy
+  - medicine
+  - open data
+authors:
+  - name: "Compact Index"

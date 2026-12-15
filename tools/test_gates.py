@@ -1041,6 +1041,10 @@ class SiteGateTests(unittest.TestCase):
             "python tools/check_links.py",
             "actions/setup-python@v5",
             "python-version: '3.13'",
+            "python tools/build_release_bundle.py",
+            "python tools/test_release_gates.py",
+            "COMPACT_SAME_AS_URLS",
+            "COMPACT_DATASET_DOI_URL",
             "cloudflare/wrangler-action@v3",
             "pages deploy site/dist --project-name=compact-index",
             "secrets.CLOUDFLARE_API_TOKEN",
@@ -1132,6 +1136,126 @@ class SiteGateTests(unittest.TestCase):
             any(re.search(r"overflow-wrap\s*:\s*break-word", block) for block in note_rules),
             "site.css: .cell-note must explicitly declare overflow-wrap: break-word",
         )
+
+    # 18. Configurable Organization/Dataset sameAs and DOI schema with strict https validation
+    def test_18_configurable_same_as_and_doi_schema(self) -> None:
+        def jsonld_graph(html_text: str) -> list[dict]:
+            nodes: list[dict] = []
+            for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html_text, re.S):
+                payload = json.loads(block)
+                nodes.extend(payload.get("@graph", []))
+            return nodes
+
+        def org_node(html_text: str) -> dict:
+            return next(n for n in jsonld_graph(html_text) if n.get("@type") == "Organization")
+
+        def dataset_node(html_text: str) -> dict:
+            return next(n for n in jsonld_graph(html_text) if n.get("@type") == "Dataset")
+
+        release_note = "Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution"
+        # Default built site: no empty sameAs, no fake DOI, release note present.
+        home_html = (DIST / "index.html").read_text(encoding="utf-8")
+        dataset_html = (DIST / "dataset" / "index.html").read_text(encoding="utf-8")
+        default_org = org_node(home_html)
+        default_ds = dataset_node(dataset_html)
+        self.assertNotIn("sameAs", default_org)
+        self.assertNotIn("sameAs", default_ds)
+        self.assertNotIn("identifier", default_ds)
+        self.assertNotIn("doi.org", home_html)
+        self.assertNotIn("doi.org", dataset_html)
+        self.assertIn(release_note, html_unescape(dataset_html))
+
+        site_dir = str(ROOT / "site")
+        if site_dir not in sys.path:
+            sys.path.insert(0, site_dir)
+        import build as site_build  # type: ignore
+        keys = ("COMPACT_SAME_AS_URLS", "COMPACT_DATASET_DOI_URL")
+        saved = {k: os.environ.get(k) for k in keys}
+        urls = [
+            "https://github.com/compact-index/compact-index/releases/tag/v0.1.0",
+            "https://doi.org/10.5281/zenodo.1234567",
+            "https://huggingface.co/datasets/compact-index/us-interstate-licensure-compacts",
+            "https://www.kaggle.com/datasets/compact-index/us-interstate-licensure-compacts",
+        ]
+        doi = urls[1]
+        try:
+            for k in keys:
+                os.environ.pop(k, None)
+            self.assertIsNone(site_build.valid_entity_url("http://example.org/x"))
+            self.assertIsNone(site_build.valid_entity_url("javascript:alert(1)"))
+            self.assertIsNone(site_build.valid_entity_url("https://imlcc.org/"))
+            self.assertIsNone(site_build.valid_entity_url("https://www.imlcc.org/data"))
+            self.assertIsNone(site_build.valid_entity_url(""))
+            self.assertEqual(site_build.valid_entity_url(urls[0]), urls[0])
+            self.assertIsNone(site_build.valid_doi_url("https://example.org/10.5281/zenodo.1"))
+            self.assertIsNone(site_build.valid_doi_url("http://doi.org/10.5281/zenodo.1234567"))
+            self.assertEqual(site_build.valid_doi_url(doi), doi)
+            # Default in-memory render matches the built default: no sameAs and no DOI identifier.
+            default_dynamic_home = site_build.page_home()
+            default_dynamic_ds = site_build.page_dataset()
+            self.assertNotIn("sameAs", org_node(default_dynamic_home))
+            self.assertNotIn("sameAs", dataset_node(default_dynamic_ds))
+            self.assertNotIn("identifier", dataset_node(default_dynamic_ds))
+            self.assertIn(release_note, html_unescape(default_dynamic_ds))
+
+            # Configured valid https URLs: exact order on Organization.sameAs and Dataset.sameAs.
+            os.environ["COMPACT_SAME_AS_URLS"] = ",".join(urls)
+            os.environ["COMPACT_DATASET_DOI_URL"] = doi
+            configured_home = site_build.page_home()
+            configured_ds_html = site_build.page_dataset()
+            self.assertEqual(org_node(configured_home).get("sameAs"), urls)
+            ds = dataset_node(configured_ds_html)
+            self.assertEqual(ds.get("sameAs"), urls)
+            self.assertEqual(ds.get("identifier"), {"@type": "PropertyValue", "propertyID": "DOI", "value": doi})
+            self.assertIn("Formal citation and archive record", configured_ds_html)
+            self.assertIn(f'href="{doi}" target="_blank" rel="noopener"', configured_ds_html)
+            self.assertNotIn(release_note, html_unescape(configured_ds_html))
+
+            # DOI is also derived from a doi.org item in sameAs when the DOI env var is unset.
+            os.environ.pop("COMPACT_DATASET_DOI_URL", None)
+            ds_from_same_as = dataset_node(site_build.page_dataset())
+            self.assertEqual(ds_from_same_as.get("identifier"), {"@type": "PropertyValue", "propertyID": "DOI", "value": doi})
+
+            # Explicit DOI env var overrides the sameAs DOI.
+            override_doi = "https://doi.org/10.5281/zenodo.7654321"
+            os.environ["COMPACT_DATASET_DOI_URL"] = override_doi
+            ds_override = dataset_node(site_build.page_dataset())
+            self.assertEqual(ds_override.get("identifier"), {"@type": "PropertyValue", "propertyID": "DOI", "value": override_doi})
+
+            # Invalid URLs are rejected and never injected into JSON-LD or HTML.
+            os.environ["COMPACT_SAME_AS_URLS"] = (
+                "http://insecure.example.com/release,javascript:alert(1),https://imlcc.org/,"
+                "https://www.imlcc.org/record,https://valid.example.org/release"
+            )
+            os.environ["COMPACT_DATASET_DOI_URL"] = "http://doi.org/10.5281/zenodo.1234567"
+            filtered_home = site_build.page_home()
+            filtered_ds_html = site_build.page_dataset()
+            self.assertEqual(org_node(filtered_home).get("sameAs"), ["https://valid.example.org/release"])
+            filtered_ds = dataset_node(filtered_ds_html)
+            self.assertEqual(filtered_ds.get("sameAs"), ["https://valid.example.org/release"])
+            self.assertNotIn("identifier", filtered_ds)
+            for bad in ("insecure.example.com", "javascript:alert", "imlcc.org"):
+                self.assertNotIn(bad, filtered_home)
+                self.assertNotIn(bad, filtered_ds_html)
+
+            # All-invalid values fall back to the default release note with no sameAs key.
+            os.environ["COMPACT_SAME_AS_URLS"] = "http://insecure.example.com/x,javascript:alert(1),https://imlcc.org/"
+            os.environ["COMPACT_DATASET_DOI_URL"] = "javascript:alert(1)"
+            clean_home = site_build.page_home()
+            clean_ds_html = site_build.page_dataset()
+            self.assertNotIn("sameAs", org_node(clean_home))
+            self.assertNotIn("sameAs", dataset_node(clean_ds_html))
+            self.assertNotIn("identifier", dataset_node(clean_ds_html))
+            self.assertIn(release_note, html_unescape(clean_ds_html))
+            for bad in ("insecure.example.com", "javascript:alert", "imlcc.org"):
+                self.assertNotIn(bad, clean_home)
+                self.assertNotIn(bad, clean_ds_html)
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 if __name__ == "__main__":

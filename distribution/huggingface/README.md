@@ -1,0 +1,61 @@
+---
+license: cc-by-4.0
+language:
+- en
+pretty_name: "Compact Index — U.S. Interstate Health-Profession Licensure Compacts"
+size_categories:
+- n<1K
+tags:
+- licensure
+- interstate-compacts
+- health-workforce
+- united-states
+- open-data
+configs:
+- config_name: default
+  data_files:
+  - split: compact_states
+    path: compact-states.csv
+  - split: endorsements
+    path: endorsements.csv
+---
+
+# Compact Index — U.S. Interstate Health-Profession Licensure Compacts
+
+Official-source reference data for six U.S. health-profession licensure compacts across the 50 states and the District of Columbia, plus verified state licensing board endorsement records for California, New York, Florida, Illinois and Massachusetts.
+
+## Dataset contents
+
+- `compact-states.csv` and `compact-states.jsonl`: 306 state-by-compact records (six compacts x 51 jurisdictions), each with status, dates, fees where published, a plain-English note, official source URL and exact official excerpt.
+- `endorsements.csv` and `endorsements.json`: 25 verified state board endorsement or single-state licensure records for California (6), New York (6), Florida (3), Illinois (4) and Massachusetts (6).
+- `compacts.json`: six compact profiles with official commission sources, requirements, fees and territory reconciliation.
+- `datapackage.json`: dataset descriptor with license, resource list and field schema.
+
+## Status vocabulary
+
+Every compact-state record uses exactly one of four statuses:
+
+- `active`: the compact is in force and the state issues or accepts compact authority.
+- `implementing`: the legislature has enacted the compact, but the state is not yet issuing or accepting compact authority.
+- `pending_legislation`: a compact bill is pending and the state is not yet a member.
+- `not_member`: the state is not participating in the compact.
+
+Counts outside the 50 states and the District of Columbia (for example Guam, the U.S. Virgin Islands and the Northern Mariana Islands) are reconciled in the compact profile notes so each matrix total matches the official commission count.
+
+## Data discipline
+
+- Official commission and state licensing board sources only.
+- Enacted legislation is never relabeled as active.
+- Unpublished dates or fees are left null and labeled "Not published" rather than estimated.
+- Public exports contain publication-ready fields only; working archive fields are excluded.
+- Dataset currency: December 15, 2026 (version 0.1.0).
+
+## License and attribution
+
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). You may share and adapt the data with appropriate credit. See `LICENSE-CC-BY-4.0.txt` and https://creativecommons.org/licenses/by/4.0/.
+
+## Citation
+
+Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. https://compactindex.org/dataset/
+
+Machine-readable citation metadata is provided in `CITATION.cff`. This dataset is an independent reference and is not affiliated with any compact commission or state licensing board. Always confirm final licensure decisions with the official state board or compact commission.

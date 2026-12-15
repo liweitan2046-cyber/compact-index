@@ -36,6 +36,8 @@ data/
   endorsements.json    25 verified state board endorsement records for CA, NY, FL, IL and MA
   changes.json         verified official milestones (at least 8)
   data-gaps.json       fields not published or access issues, with checked URLs
+distribution/          CC BY 4.0 release templates (license, CITATION.cff, Zenodo, Hugging Face, Kaggle, checklist)
+marketing/             wave1-search-carousel-scripts.md (5-search-flow TikTok/Reels/Shorts script pack)
 site/
   build.py             pure-Python static site builder (372 HTML pages)
   us_map.py            projected 50-state + DC geometry, callouts, mobile tile layout
@@ -47,11 +49,14 @@ tools/
   test_data_gates.py   unittest hard gates, summary table, reverse-failure tests, --ci mode
   test_gates.py        HTML/SVG/table/SEO/content/export/checkout/CI gates + reverse tests
   check_links.py       internal links, assets, anchors and external-link audit
+  build_release_bundle.py  assemble the CC BY 4.0 release bundle + checksums + Zenodo zip
+  test_release_gates.py    release metadata, checksums, bundle hygiene, marketing facts and reverse tests
   capture_screenshots.py  CDP 1440px + 390px screenshots (7 pages, 14 PNGs) and audits
 wrangler.toml          Cloudflare Pages project configuration
 .github/workflows/deploy.yml  CI build, offline gates and guarded Pages deployment
 .tmp/raw/              local untracked archive (65 files + manifest.json)
 .tmp/screenshots/      local untracked 14 PNG screenshots + report.json
+.tmp/release-v0.1.0/   local untracked CC BY 4.0 release bundle (root, zenodo/, huggingface/, kaggle/)
 ```
 
 ## Run
@@ -72,6 +77,16 @@ python tools/test_data_gates.py --ci
 python tools/test_gates.py
 python tools/check_links.py
 python tools/capture_screenshots.py
+
+# Task 04: assemble and verify the CC BY 4.0 release bundle
+python site/build.py
+python tools/build_release_bundle.py
+python tools/verify_quotes.py
+python tools/test_data_gates.py
+python tools/test_data_gates.py --ci
+python tools/test_gates.py
+python tools/test_release_gates.py
+python tools/check_links.py
 ```
 
 The generated site in `site/dist/` is fully static. Serve it locally with any static server, for example:
@@ -124,6 +139,31 @@ Only absolute `https://` URLs with a host and no embedded credentials are accept
 2. `deploy-pages` runs only when `needs.build-and-verify.outputs.deploy_ready == 'true'` (both Cloudflare secrets are configured) and `github.ref == 'refs/heads/main'`. It downloads the built artifact and runs `cloudflare/wrangler-action@v3` with `pages deploy site/dist --project-name=compact-index`, authenticated only through `secrets.CLOUDFLARE_API_TOKEN` and `secrets.CLOUDFLARE_ACCOUNT_ID`. The three optional checkout variables are passed through from repository `vars` or `secrets`.
 
 Configure repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (and optionally repository variables or secrets for the three checkout URLs) in GitHub before enabling automatic deployment. No credentials are stored in the repository, and Task 03 does not trigger any push or deployment.
+
+## CC BY 4.0 release bundle (GitHub Release, Zenodo, Hugging Face, Kaggle)
+
+`python tools/build_release_bundle.py` reads the six cleaned exports from `site/dist/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `endorsements.csv`, `endorsements.json`, `datapackage.json`) plus the templates in `distribution/`, and assembles a local upload-ready bundle in `.tmp/release-v0.1.0/`:
+
+- root: six data files, `LICENSE-CC-BY-4.0.txt`, `CITATION.cff`, `README.md`, `SHA256SUMS.txt`
+- `zenodo/`: `zenodo.json` and `compact-index-dataset-v0.1.0.zip`
+- `huggingface/`: Dataset Card `README.md`, six data files, license
+- `kaggle/`: `dataset-metadata.json`, six data files, license
+
+The script verifies the 306 state-compact rows, 25 endorsement rows and 6 compact profiles, checks every SHA-256 entry and rejects CJK or internal workflow tokens in public copy. Nothing is uploaded automatically. Step-by-step manual publishing instructions (GitHub Release -> Zenodo DOI -> Hugging Face -> Kaggle) are in `distribution/PUBLISHING-CHECKLIST.md`.
+
+## Configurable entity links (Organization / Dataset sameAs and DOI)
+
+`data/site.json` has an `entity_links` block with `same_as: []`, `doi: null`, `same_as_env: "COMPACT_SAME_AS_URLS"` and `doi_env: "COMPACT_DATASET_DOI_URL"`. During `python site/build.py`:
+
+- `COMPACT_SAME_AS_URLS` (comma-separated) or `entity_links.same_as` supplies verified archive URLs (GitHub Release, Zenodo, Hugging Face, Kaggle). Only absolute `https://` URLs with a hostname and no credentials are accepted; `http://`, `javascript:` and impostor domains such as imlcc.org are rejected. Valid URLs are de-duplicated in order and written to the homepage `Organization` JSON-LD `sameAs` and the `/dataset/` `Dataset` JSON-LD `sameAs`.
+- `COMPACT_DATASET_DOI_URL` or `entity_links.doi` (or a valid `https://doi.org/...` item already present in `sameAs`) sets the `Dataset` JSON-LD `identifier` as a `PropertyValue` with `propertyID: "DOI"` and renders a formal citation block on `/dataset/`.
+- With nothing configured (the default local build), no empty `sameAs` array, placeholder link or fake DOI is emitted; `/dataset/` shows "Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution."
+
+`.github/workflows/deploy.yml` passes both variables through from repository variables or secrets, builds the release bundle, and runs `python tools/test_release_gates.py` in `build-and-verify`.
+
+## Wave 1 search-flow scripts
+
+`marketing/wave1-search-carousel-scripts.md` contains five U.S.-English TikTok / Instagram Reels / YouTube Shorts carousel scripts for the highest-intent Wave 1 state-pair queries (NLC California, PSYPACT New York, Counseling Compact, Social Work Compact, and IMLC with Hawaii/Vermont non-SPL). Every count, fee and date is grounded in `data/*.json`; `tools/test_release_gates.py` checks the scripts against the data files. Bilingual operations notes (Chinese) appear only in the final section.
 
 ## Artifacts
 
