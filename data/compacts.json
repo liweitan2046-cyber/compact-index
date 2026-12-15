@@ -1,0 +1,487 @@
+{
+  "data_as_of": "2026-12-15",
+  "compacts": [
+    {
+      "id": 1,
+      "slug": "nlc",
+      "name": "Nurse Licensure Compact",
+      "short_name": "NLC",
+      "profession": "Nursing",
+      "license_types": [
+        "Registered Nurse (RN)",
+        "Licensed Practical/Vocational Nurse (LPN/VN)"
+      ],
+      "official_home_url": "https://nursecompact.com/",
+      "official_map_url": "https://nursecompact.com/map.page",
+      "official_commission_name": "Interstate Commission of Nurse Licensure Compact Administrators (ICNLCA)",
+      "compact_operational_status": "active",
+      "commission_fees": {
+        "application_fee_usd": null,
+        "annual_renewal_usd": null,
+        "privilege_fee_usd": null,
+        "note": "No single national fee is set by the Commission. Licensure fees vary by state and are paid to the state board of nursing; contact the board for application and renewal amounts.",
+        "source_url": "https://nursecompact.com/FAQs.page",
+        "raw_file": "nlc_faq.txt",
+        "verbatim_quote": "Licensure fees vary by state.",
+        "checked_at": "2026-12-15"
+      },
+      "core_requirements": [
+        {
+          "summary": "Be an RN or LPN/VN who lives in a compact state and meets the uniform licensure requirements.",
+          "verbatim_quote": "Registered nurses (RNs) and licensed practical/vocational nurses (LPN/VNs) who live in a compact state and meet the uniform licensure requirements may be eligible for a multistate license.",
+          "source_url": "https://nursecompact.com/how-it-works/applying-for-licensure.page",
+          "raw_file": "nlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Meet the requirements for licensure in the home state of residency.",
+          "verbatim_quote": "Meets the requirements for licensure in the home state (state of residency)",
+          "source_url": "https://nursecompact.com/how-it-works/applying-for-licensure.page",
+          "raw_file": "nlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Pass the NCLEX-RN or NCLEX-PN examination or predecessor exam.",
+          "verbatim_quote": "Has passed an NCLEX-RN or NCLEX-PN Examination or predecessor exam",
+          "source_url": "https://nursecompact.com/how-it-works/applying-for-licensure.page",
+          "raw_file": "nlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Submit to state and federal fingerprint-based criminal background checks.",
+          "verbatim_quote": "Has submitted to state and federal fingerprint-based criminal background checks",
+          "source_url": "https://nursecompact.com/how-it-works/applying-for-licensure.page",
+          "raw_file": "nlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Hold a valid United States Social Security number.",
+          "verbatim_quote": "Has a valid United States Social Security number",
+          "source_url": "https://nursecompact.com/how-it-works/applying-for-licensure.page",
+          "raw_file": "nlc_apply.txt",
+          "checked_at": "2026-12-15"
+        }
+      ],
+      "summary_quote": {
+        "verbatim_quote": "The Nurse Licensure Compact (NLC) increases access to care while maintaining public protection at the state level. Under the NLC, nurses can practice in other NLC states/territories, without obtaining additional licenses.",
+        "source_url": "https://nursecompact.com/about.page",
+        "raw_file": "nlc_about.txt",
+        "checked_at": "2026-12-15"
+      },
+      "territories_note": "Official count: 43 jurisdictions are currently part of the NLC. The 51-jurisdiction matrix contains 40 active states, Massachusetts (awaiting implementation), Michigan and the District of Columbia (pending legislation), and 8 non-member states. Outside the 51-jurisdiction matrix, Guam (partial implementation) and the U.S. Virgin Islands (awaiting implementation) are the other two NLC jurisdictions: 40 active + 1 implementing + 2 territory jurisdictions = 43.",
+      "territory_members": [
+        {
+          "code": "GU",
+          "name": "Guam",
+          "status": "implementing",
+          "special_role": "partial_implementation",
+          "note": "Enacted NLC with partial implementation; compact licenses are not yet available."
+        },
+        {
+          "code": "VI",
+          "name": "U.S. Virgin Islands",
+          "status": "implementing",
+          "special_role": "awaiting_implementation",
+          "note": "NLC enacted; awaiting implementation."
+        }
+      ],
+      "official_member_total": 43,
+      "official_member_basis": "Official NLC homepage: 43 jurisdictions are currently part of the NLC.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": 2,
+      "slug": "psypact",
+      "name": "Psychology Interjurisdictional Compact",
+      "short_name": "PSYPACT",
+      "profession": "Psychology",
+      "license_types": [
+        "Licensed Psychologist (doctoral level)"
+      ],
+      "official_home_url": "https://psypact.gov/",
+      "official_map_url": "https://psypact.gov/page/psypactmap",
+      "official_commission_name": "PSYPACT Commission",
+      "compact_operational_status": "active",
+      "commission_fees": {
+        "application_fee_usd": 40,
+        "annual_renewal_usd": 40,
+        "privilege_fee_usd": null,
+        "note": "The current APIT and TAP application fee is $40 and the annual renewal fee is $40, with a $25 late fee after the renewal date. Effective January 1, 2027, the APIT application fee becomes $200 and renewal $75; the TAP application fee becomes $125 and renewal $50. ASPPB prerequisite certificate fees (E.Passport, IPC) are separate and are not published by PSYPACT.",
+        "source_url": "https://psypact.gov/page/Application_FAQs",
+        "raw_file": "psypact_appfaq.txt",
+        "verbatim_quote": "The initial Authority to Practice Interjurisdictional Telepsychology (APIT®) application fee is $40, and the annual renewal fee is $40.",
+        "checked_at": "2026-12-15"
+      },
+      "core_requirements": [
+        {
+          "summary": "Hold an ASPPB E.Passport for the APIT telepsychology authorization.",
+          "verbatim_quote": "Hold an E. Passport® issued by ASPPB®.",
+          "source_url": "https://psypact.gov/page/telepsychology",
+          "raw_file": "psypact_telepsych.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Hold a doctoral-level graduate degree in psychology.",
+          "verbatim_quote": "Under PSYPACT Rule 2.1(R), a graduate degree is defined as a doctoral degree.",
+          "source_url": "https://psypact.gov/page/telepsychology",
+          "raw_file": "psypact_telepsych.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Hold a full, unrestricted psychology license based on a doctoral degree in at least one participating state.",
+          "verbatim_quote": "Hold a full, unrestricted license to practice psychology based off a doctoral level degree in at least ONE PSYPACT participating state/jurisdiction.",
+          "source_url": "https://psypact.gov/page/telepsychology",
+          "raw_file": "psypact_telepsych.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Have no history of disciplinary action on any psychology license.",
+          "verbatim_quote": "Have no history of disciplinary action listed on any psychology license.",
+          "source_url": "https://psypact.gov/page/telepsychology",
+          "raw_file": "psypact_telepsych.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "For temporary in-person practice (TAP), hold an ASPPB Interjurisdictional Practice Certificate.",
+          "verbatim_quote": "Hold an IPC® issued by ASPPB®.",
+          "source_url": "https://psypact.gov/page/temporarypractice",
+          "raw_file": "psypact_temp.txt",
+          "checked_at": "2026-12-15"
+        }
+      ],
+      "summary_quote": {
+        "verbatim_quote": "The Psychology Interjurisdictional Compact (PSYPACT®) is an interstate compact designed to facilitate the practice of telepsychology and the temporary in-person, face-to-face practice of psychology across state boundaries.",
+        "source_url": "https://psypact.gov/page/About",
+        "raw_file": "psypact_about.txt",
+        "checked_at": "2026-12-15"
+      },
+      "territories_note": "Official map heading reports 47 enacted and 44 effective jurisdictions. The 51-jurisdiction matrix contains 43 active jurisdictions (42 states and DC), 3 enacted-but-not-yet-effective states (Iowa, Louisiana, New York), 1 state with legislation introduced (Massachusetts), and 4 non-member states. The Northern Mariana Islands (CNMI) is an active territory outside the matrix: 43 active + 3 implementing + 1 active territory = 47 enacted; 43 active + 1 active territory = 44 effective. Guam, Puerto Rico, and the U.S. Virgin Islands are listed on the map as non-PSYPACT jurisdictions.",
+      "territory_members": [
+        {
+          "code": "MP",
+          "name": "Northern Mariana Islands (CNMI)",
+          "status": "active",
+          "special_role": null,
+          "note": "Enacted and effective October 24, 2022; active PSYPACT jurisdiction outside the 51-jurisdiction matrix."
+        }
+      ],
+      "official_member_total": 47,
+      "official_member_basis": "Official PSYPACT map: 47 enacted, 44 effective.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": 3,
+      "slug": "counseling",
+      "name": "Counseling Compact",
+      "short_name": "Counseling Compact",
+      "profession": "Professional Counseling",
+      "license_types": [
+        "Licensed Professional Counselor (LPC)",
+        "Licensed Professional Clinical Counselor (LPCC)",
+        "Licensed Mental Health Counselor (LMHC)"
+      ],
+      "official_home_url": "https://counselingcompact.gov/",
+      "official_map_url": "https://counselingcompact.gov/map/",
+      "official_commission_name": "Counseling Compact Commission",
+      "compact_operational_status": "active",
+      "commission_fees": {
+        "application_fee_usd": null,
+        "annual_renewal_usd": null,
+        "privilege_fee_usd": null,
+        "administrative_fee_usd": 30,
+        "live_state_total_fee_range_usd": [
+          30,
+          280
+        ],
+        "note": "Each live state sets its own privilege fee; the Commission adds a $30 administrative fee per privilege. Published totals for the 11 live states range from $30 to $280. No single national privilege fee is published, and fees for states still implementing are not yet listed.",
+        "source_url": "https://counselingcompact.gov/faq-2/",
+        "raw_file": "counseling_faq.txt",
+        "verbatim_quote": "The Commission set the administrative fee at $30 per privilege.",
+        "checked_at": "2026-12-15"
+      },
+      "core_requirements": [
+        {
+          "summary": "Hold an unencumbered license to practice counseling independently at the highest level in a participating state.",
+          "verbatim_quote": "Only licensed professional counselors who hold an unencumbered license to independently diagnose, assess, treat, and practice at the highest level in a participating state may apply for a privilege to practice in the Counseling Compact.",
+          "source_url": "https://counselingcompact.gov/faq-2/",
+          "raw_file": "counseling_faq.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Apply using the professional counseling license from the home state of primary residence.",
+          "verbatim_quote": "To provide counseling services through the compact, professional counselors use the professional counseling license granted by their home state (their primary state of residence) to apply for the privilege to practice in other member states.",
+          "source_url": "https://counselingcompact.gov/faq-2/",
+          "raw_file": "counseling_faq.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Meet the compact minimum education and examination requirements through the member state license.",
+          "verbatim_quote": "For a state to join the Compact, it must currently require that counselors complete a 60-hour degree in counseling or 60 hours of graduate coursework in designated areas. Each member state must also require passage of an examination.",
+          "source_url": "https://counselingcompact.gov/faq-2/",
+          "raw_file": "counseling_faq.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Complete any jurisprudence examination required by the state where the privilege is requested.",
+          "verbatim_quote": "Practitioners do need to complete jurisprudence examinations in each state where they want to apply for a privilege to practice.",
+          "source_url": "https://counselingcompact.gov/faq-2/",
+          "raw_file": "counseling_faq.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Pay the state fee and the Commission administrative fee for each privilege requested.",
+          "verbatim_quote": "You must pay a fee for each compact state you wish to have the privilege to practice in.",
+          "source_url": "https://counselingcompact.gov/faq-2/",
+          "raw_file": "counseling_faq.txt",
+          "checked_at": "2026-12-15"
+        }
+      ],
+      "summary_quote": {
+        "verbatim_quote": "The Counseling Compact is an interstate compact, or a contract among states, allowing professional counselors licensed and residing in a compact member state to practice in other compact member states without need for multiple licenses.",
+        "source_url": "https://counselingcompact.gov/",
+        "raw_file": "counseling_home.txt",
+        "checked_at": "2026-12-15"
+      },
+      "territories_note": "Official Compact Map lists 40 member jurisdictions (39 states and the District of Columbia): 11 live and 29 completing implementation. The 51-jurisdiction matrix contains those same 40 members and 11 non-member states. No U.S. territories are listed as members. 11 active + 29 implementing = 40 members.",
+      "territory_members": [],
+      "official_member_total": 40,
+      "official_member_basis": "Official Compact Map lists 40 member jurisdictions; official news marks Pennsylvania as the 40th member.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": 4,
+      "slug": "social-work",
+      "name": "Social Work Licensure Compact",
+      "short_name": "Social Work Compact",
+      "profession": "Social Work",
+      "license_types": [
+        "Clinical Social Worker (LCSW)",
+        "Master's Social Worker (LMSW)",
+        "Bachelor's Social Worker (LBSW)"
+      ],
+      "official_home_url": "https://swcompact.org/",
+      "official_map_url": "https://swcompact.org/compact-map/",
+      "official_commission_name": "Social Work Licensure Compact Commission",
+      "compact_operational_status": "implementing",
+      "commission_fees": {
+        "application_fee_usd": null,
+        "annual_renewal_usd": null,
+        "privilege_fee_usd": null,
+        "note": "No multistate license fee schedule has been published. The Commission states that multistate licenses are not yet available; the data system is estimated for completion in Spring 2027.",
+        "source_url": "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/",
+        "raw_file": "sw_news_35_states.txt",
+        "verbatim_quote": "While multistate licenses are not yet available",
+        "checked_at": "2026-12-15"
+      },
+      "core_requirements": [
+        {
+          "summary": "Hold or be eligible for an active, unencumbered license in the home state.",
+          "verbatim_quote": "Hold or be eligible for an active, unencumbered license in their home state;",
+          "source_url": "https://swcompact.org/",
+          "raw_file": "sw_home.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Pass a background check conducted by the home state.",
+          "verbatim_quote": "Pass a background check conducted by the home state",
+          "source_url": "https://swcompact.org/",
+          "raw_file": "sw_home.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Pass the category-appropriate Qualifying National Exam.",
+          "verbatim_quote": "Pass Qualifying National Exam",
+          "source_url": "https://swcompact.org/",
+          "raw_file": "sw_home.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Hold an accredited social work degree appropriate to the license category (BSW, MSW, or clinical).",
+          "verbatim_quote": "Accredited BSW degree or higher",
+          "source_url": "https://swcompact.org/",
+          "raw_file": "sw_home.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Pay any applicable fees.",
+          "verbatim_quote": "Pay any applicable fees;",
+          "source_url": "https://swcompact.org/",
+          "raw_file": "sw_home.txt",
+          "checked_at": "2026-12-15"
+        }
+      ],
+      "summary_quote": {
+        "verbatim_quote": "The Social Work Licensure Compact allows social workers who have or are eligible for an active, unencumbered license in the compact member state where they reside to apply for a multistate license.",
+        "source_url": "https://swcompact.org/",
+        "raw_file": "sw_home.txt",
+        "checked_at": "2026-12-15"
+      },
+      "territories_note": "Official news reports 35 states have passed the compact; all 35 are counted as implementing because multistate licenses are not yet available. The 51-jurisdiction matrix also has 4 pending jurisdictions (DC, Massachusetts, Montana, Texas) and 12 not-member states. The official map tracks 5 territories (American Samoa, Guam, Northern Mariana Islands, Puerto Rico, U.S. Virgin Islands), all marked No Active Legislation and none counted as members. 35 implementing + 0 active + 0 territory members = 35.",
+      "territory_members": [],
+      "official_member_total": 35,
+      "official_member_basis": "Official news (July 7, 2026): compact passed in 35 states; licenses not yet available.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": 5,
+      "slug": "pt",
+      "name": "Physical Therapy Compact",
+      "short_name": "PT Compact",
+      "profession": "Physical Therapy",
+      "license_types": [
+        "Physical Therapist (PT)",
+        "Physical Therapist Assistant (PTA)"
+      ],
+      "official_home_url": "https://ptcompact.org/",
+      "official_map_url": "https://ptcompact.org/compact-map/",
+      "official_commission_name": "Physical Therapy Compact Commission",
+      "compact_operational_status": "active",
+      "commission_fees": {
+        "application_fee_usd": null,
+        "annual_renewal_usd": null,
+        "privilege_fee_usd": null,
+        "commission_privilege_fee_usd": 45,
+        "note": "The Commission fee is $45 per compact privilege for both PTs and PTAs. Each state adds its own State CP Fee; published totals for a PT in active states range from $45 to $309. Fees and jurisprudence requirements are state-specific.",
+        "source_url": "https://ptcompact.org/process-and-requirements/",
+        "raw_file": "pt_process.txt",
+        "verbatim_quote": "Each state has different fees and may require passing a jurisprudence exam.",
+        "checked_at": "2026-12-15"
+      },
+      "core_requirements": [
+        {
+          "summary": "Hold a valid PT or PTA license in a compact-member home state.",
+          "verbatim_quote": "Hold a valid PT or PTA license in your home state (must be a compact member).",
+          "source_url": "https://ptcompact.org/process-and-requirements/",
+          "raw_file": "pt_process.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Hold a valid driver's license proving permanent residency in the home state.",
+          "verbatim_quote": "Have a valid driver's license proving permanent residency in your home state.",
+          "source_url": "https://ptcompact.org/process-and-requirements/",
+          "raw_file": "pt_process.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Have no active encumbrances or disciplinary actions in the past two years.",
+          "verbatim_quote": "No active encumbrances or disciplinary actions in the past two years.",
+          "source_url": "https://ptcompact.org/process-and-requirements/",
+          "raw_file": "pt_process.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Pay the applicable state and Commission fees and pass any required state jurisprudence exam.",
+          "verbatim_quote": "Each state has different fees and may require passing a jurisprudence exam.",
+          "source_url": "https://ptcompact.org/process-and-requirements/",
+          "raw_file": "pt_process.txt",
+          "checked_at": "2026-12-15"
+        }
+      ],
+      "summary_quote": {
+        "verbatim_quote": "The Physical Therapy Compact is an agreement between member states to improve access to physical therapy services for the public by increasing the mobility of eligible physical therapy providers to work in multiple states.",
+        "source_url": "https://ptcompact.org/about/",
+        "raw_file": "pt_about.txt",
+        "checked_at": "2026-12-15"
+      },
+      "territories_note": "Official Compact Map lists 38 active member states, 3 states with enacted legislation not yet issuing privileges (Maine, Michigan, Rhode Island), 2 states with introduced legislation (Illinois, Massachusetts), and 10 non-members. The 51-jurisdiction matrix counts 38 active, 3 implementing, 2 pending, and 8 not-member states. The official Non-Members list also includes Puerto Rico and the U.S. Virgin Islands, which are outside the 51-jurisdiction matrix and are not counted as members. 38 active + 3 implementing = 41 enacted jurisdictions.",
+      "territory_members": [],
+      "official_member_total": 41,
+      "official_member_basis": "Official Compact Map: 38 Member States actively issuing + 3 Enacted Legislation not yet issuing.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": 6,
+      "slug": "imlc",
+      "name": "Interstate Medical Licensure Compact",
+      "short_name": "IMLC",
+      "profession": "Medicine",
+      "license_types": [
+        "Doctor of Medicine (MD)",
+        "Doctor of Osteopathic Medicine (DO)"
+      ],
+      "official_home_url": "https://imlcc.com/",
+      "official_map_url": "https://imlcc.com/participating-states/",
+      "official_commission_name": "Interstate Medical Licensure Compact Commission (IMLCC)",
+      "compact_operational_status": "active",
+      "domain_notice": {
+        "verbatim_quote": "NOTICE: The Interstate Medical Licensure Compact Commission (IMLCC) is not affiliated with or associated with imlcc.org. The only official website of the Interstate Medical Licensure Compact Commission is imlcc.com.",
+        "source_url": "https://imlcc.com/",
+        "raw_file": "imlc_home.txt",
+        "checked_at": "2026-12-15"
+      },
+      "commission_fees": {
+        "application_fee_usd": 700,
+        "annual_renewal_usd": null,
+        "privilege_fee_usd": null,
+        "note": "Initial Compact application fee is $700 and is non-refundable. Each state medical board also charges its own licensing fee; the IMLCC publishes an initial state fee table by board, and renewal fees are set by each state board.",
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "The initial cost to participate in the Compact is $700.00 PLUS the cost of a license(s) in any Compact state where a physician wants to practice. All fees are non-refundable.",
+        "checked_at": "2026-12-15"
+      },
+      "core_requirements": [
+        {
+          "summary": "Hold a full, unrestricted medical license in a compact-member state that will serve as the State of Principal Licensure (SPL).",
+          "verbatim_quote": "You must hold a full, unrestricted medical license in a compact-member state that is available to serve as your State of Principal Licensure.",
+          "source_url": "https://imlcc.com/apply/",
+          "raw_file": "imlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Have the SPL as your primary residence, practice at least 25% of your medicine there, or use it as your federal tax residence.",
+          "verbatim_quote": "At least 25% of your practice of medicine occurs in the SPL",
+          "source_url": "https://imlcc.com/apply/",
+          "raw_file": "imlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Complete ACGME- or AOA-accredited graduate medical education.",
+          "verbatim_quote": "Have successfully completed ACGME- or AOA-accredited graduate medical education (GME).",
+          "source_url": "https://imlcc.com/apply/",
+          "raw_file": "imlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Pass each component of USMLE, COMLEX-USA, or an accepted predecessor exam within three attempts per component.",
+          "verbatim_quote": "Have passed each component of the USMLE, COMLEX-USA, or equivalent predecessor exam accepted by the state medical board (such as the FLEX or NBME) in no more than three attempts for each component.",
+          "source_url": "https://imlcc.com/apply/",
+          "raw_file": "imlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Have no history of disciplinary actions or controlled-substance actions on your medical license.",
+          "verbatim_quote": "Not have any history of disciplinary actions toward your medical license.",
+          "source_url": "https://imlcc.com/apply/",
+          "raw_file": "imlc_apply.txt",
+          "checked_at": "2026-12-15"
+        },
+        {
+          "summary": "Complete a background check; fingerprint requirements vary by state.",
+          "verbatim_quote": "A background check is required for all Letter of Qualification applications; however, fingerprint requirements vary from state to state.",
+          "source_url": "https://imlcc.com/apply/",
+          "raw_file": "imlc_apply.txt",
+          "checked_at": "2026-12-15"
+        }
+      ],
+      "summary_quote": {
+        "verbatim_quote": "The Interstate Medical Licensure Compact offers a voluntary, expedited pathway to licensure for qualified physicians who wish to practice in multiple states.",
+        "source_url": "https://imlcc.com/",
+        "raw_file": "imlc_home.txt",
+        "checked_at": "2026-12-15"
+      },
+      "territories_note": "Official banner reports 44 Member States + 2 US Territories (46 total) and 59 licensing boards. The 51-jurisdiction matrix contains 42 active jurisdictions (41 states and DC), 3 implementing states (Alaska, New Mexico, Rhode Island), 1 pending state (New York), and 5 non-member states (California, Massachusetts, Oregon, South Carolina, Virginia). Guam is an active territory outside the matrix: 42 active + 3 implementing + 1 active territory = 46 total. The banner count of 44 Member States corresponds to 41 active states + 3 implementing states, and its 2 territories correspond to DC and Guam.",
+      "territory_members": [
+        {
+          "code": "GU",
+          "name": "Guam",
+          "status": "active",
+          "special_role": null,
+          "note": "Active IMLC member issuing LOQs and licenses; outside the 51-jurisdiction matrix."
+        }
+      ],
+      "official_member_total": 46,
+      "official_member_basis": "Official IMLC homepage: 44 Member States + 2 US Territories.",
+      "checked_at": "2026-12-15"
+    }
+  ]
+}

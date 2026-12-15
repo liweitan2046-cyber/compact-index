@@ -1,0 +1,363 @@
+{
+  "data_as_of": "2026-12-15",
+  "count": 51,
+  "states": [
+    {
+      "code": "AL",
+      "slug": "alabama",
+      "name": "Alabama",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "AK",
+      "slug": "alaska",
+      "name": "Alaska",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "AZ",
+      "slug": "arizona",
+      "name": "Arizona",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "AR",
+      "slug": "arkansas",
+      "name": "Arkansas",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "CA",
+      "slug": "california",
+      "name": "California",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "CO",
+      "slug": "colorado",
+      "name": "Colorado",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "CT",
+      "slug": "connecticut",
+      "name": "Connecticut",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "DE",
+      "slug": "delaware",
+      "name": "Delaware",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "DC",
+      "slug": "district-of-columbia",
+      "name": "District of Columbia",
+      "region": "South",
+      "type": "district"
+    },
+    {
+      "code": "FL",
+      "slug": "florida",
+      "name": "Florida",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "GA",
+      "slug": "georgia",
+      "name": "Georgia",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "HI",
+      "slug": "hawaii",
+      "name": "Hawaii",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "ID",
+      "slug": "idaho",
+      "name": "Idaho",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "IL",
+      "slug": "illinois",
+      "name": "Illinois",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "IN",
+      "slug": "indiana",
+      "name": "Indiana",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "IA",
+      "slug": "iowa",
+      "name": "Iowa",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "KS",
+      "slug": "kansas",
+      "name": "Kansas",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "KY",
+      "slug": "kentucky",
+      "name": "Kentucky",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "LA",
+      "slug": "louisiana",
+      "name": "Louisiana",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "ME",
+      "slug": "maine",
+      "name": "Maine",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "MD",
+      "slug": "maryland",
+      "name": "Maryland",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "MA",
+      "slug": "massachusetts",
+      "name": "Massachusetts",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "MI",
+      "slug": "michigan",
+      "name": "Michigan",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "MN",
+      "slug": "minnesota",
+      "name": "Minnesota",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "MS",
+      "slug": "mississippi",
+      "name": "Mississippi",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "MO",
+      "slug": "missouri",
+      "name": "Missouri",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "MT",
+      "slug": "montana",
+      "name": "Montana",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "NE",
+      "slug": "nebraska",
+      "name": "Nebraska",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "NV",
+      "slug": "nevada",
+      "name": "Nevada",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "NH",
+      "slug": "new-hampshire",
+      "name": "New Hampshire",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "NJ",
+      "slug": "new-jersey",
+      "name": "New Jersey",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "NM",
+      "slug": "new-mexico",
+      "name": "New Mexico",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "NY",
+      "slug": "new-york",
+      "name": "New York",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "NC",
+      "slug": "north-carolina",
+      "name": "North Carolina",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "ND",
+      "slug": "north-dakota",
+      "name": "North Dakota",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "OH",
+      "slug": "ohio",
+      "name": "Ohio",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "OK",
+      "slug": "oklahoma",
+      "name": "Oklahoma",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "OR",
+      "slug": "oregon",
+      "name": "Oregon",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "PA",
+      "slug": "pennsylvania",
+      "name": "Pennsylvania",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "RI",
+      "slug": "rhode-island",
+      "name": "Rhode Island",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "SC",
+      "slug": "south-carolina",
+      "name": "South Carolina",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "SD",
+      "slug": "south-dakota",
+      "name": "South Dakota",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "TN",
+      "slug": "tennessee",
+      "name": "Tennessee",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "TX",
+      "slug": "texas",
+      "name": "Texas",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "UT",
+      "slug": "utah",
+      "name": "Utah",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "VT",
+      "slug": "vermont",
+      "name": "Vermont",
+      "region": "Northeast",
+      "type": "state"
+    },
+    {
+      "code": "VA",
+      "slug": "virginia",
+      "name": "Virginia",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "WA",
+      "slug": "washington",
+      "name": "Washington",
+      "region": "West",
+      "type": "state"
+    },
+    {
+      "code": "WV",
+      "slug": "west-virginia",
+      "name": "West Virginia",
+      "region": "South",
+      "type": "state"
+    },
+    {
+      "code": "WI",
+      "slug": "wisconsin",
+      "name": "Wisconsin",
+      "region": "Midwest",
+      "type": "state"
+    },
+    {
+      "code": "WY",
+      "slug": "wyoming",
+      "name": "Wyoming",
+      "region": "West",
+      "type": "state"
+    }
+  ]
+}

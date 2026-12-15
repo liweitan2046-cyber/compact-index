@@ -1,0 +1,11 @@
+# Local crawler cache and research scratch (kept on disk for offline QA, never committed)
+.tmp/
+site/dist/
+__pycache__/
+*.pyc
+.env*
+.env.*
+node_modules/
+
+# Untracked handoff / planning documents
+docs/HANDOFF-*.md

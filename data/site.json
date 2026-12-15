@@ -1,0 +1,39 @@
+{
+  "brand": "Compact Index",
+  "site_url": "https://compactindex.org",
+  "site_url_is_placeholder": true,
+  "build_version": "v0.1.0",
+  "data_as_of": "2026-12-15",
+  "positioning": {
+    "tagline": "Verified official status of U.S. interstate professional licensure compacts",
+    "audience": "U.S. licensed health professionals evaluating multistate practice",
+    "scope": "Wave 1: six health-profession compacts across the 50 states and the District of Columbia",
+    "language": "en-US",
+    "source_policy": "Every status, date, fee, and requirement is linked to an official commission source and an archived verbatim quote."
+  },
+  "monetization": {
+    "status": "placeholder",
+    "paid_products": [
+      {
+        "id": "state-to-state-playbook",
+        "name": "State-to-State Licensure Playbook",
+        "price_usd": 39,
+        "billing": "one-time",
+        "status": "planned"
+      },
+      {
+        "id": "compact-change-alerts",
+        "name": "Compact Change Alerts",
+        "price_usd": 49,
+        "billing": "annual",
+        "status": "planned"
+      }
+    ],
+    "b2b_data": {
+      "name": "Compact Index API and Webhook",
+      "price_usd_monthly_min": 199,
+      "price_usd_monthly_max": 499,
+      "status": "planned"
+    }
+  }
+}

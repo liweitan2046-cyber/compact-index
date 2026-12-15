@@ -1,0 +1,160 @@
+{
+  "data_as_of": "2026-12-15",
+  "count": 14,
+  "changes": [
+    {
+      "id": "chg-001",
+      "date": "2026-11-20",
+      "compact_slug": "psypact",
+      "title": "New York enacts PSYPACT legislation",
+      "summary": "New York enacted PSYPACT on November 20, 2026; the effective date is still to be determined.",
+      "source_url": "https://psypact.gov/page/psypactmap",
+      "raw_file": "psypact_map_infographic.txt",
+      "verbatim_quote": "New York - NY A06744 (Enacted 11/20/2026, Effective TBD)",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-002",
+      "date": "2026-09-20",
+      "compact_slug": "psypact",
+      "title": "Alaska PSYPACT authorization becomes effective",
+      "summary": "Alaska enacted HB 110 on June 22, 2026, and PSYPACT became effective there on September 20, 2026.",
+      "source_url": "https://psypact.gov/page/psypactmap",
+      "raw_file": "psypact_map_infographic.txt",
+      "verbatim_quote": "Alaska- AK H.B. 110 (Enacted 6/22/2026, Effective 9/20/2026)",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-003",
+      "date": "2026-05-20",
+      "compact_slug": "psypact",
+      "title": "Iowa enacts PSYPACT with a July 2027 effective date",
+      "summary": "Iowa enacted H.F. 2676 on May 20, 2026; practice under PSYPACT is scheduled to begin July 1, 2027.",
+      "source_url": "https://psypact.gov/page/psypactmap",
+      "raw_file": "psypact_map_infographic.txt",
+      "verbatim_quote": "Iowa IA H.F.2676 (Enacted 5/20/2026, Effective 7/1/2027)",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-004",
+      "date": "2026-05-22",
+      "compact_slug": "psypact",
+      "title": "Louisiana enacts PSYPACT with a January 2028 effective date",
+      "summary": "Louisiana enacted H.B. 486 on May 22, 2026; practice under PSYPACT is scheduled to begin January 1, 2028.",
+      "source_url": "https://psypact.gov/page/psypactmap",
+      "raw_file": "psypact_map_infographic.txt",
+      "verbatim_quote": "Louisiana- LA H.B. 486 (Enacted 5/22/2026, Effective 1/01/2028)",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-005",
+      "date": "2026-10-19",
+      "compact_slug": "counseling",
+      "title": "Missouri goes live in the Counseling Compact",
+      "summary": "Missouri began issuing Counseling Compact privileges on October 19, 2026, becoming the eleventh live state.",
+      "source_url": "https://counselingcompact.gov/",
+      "raw_file": "counseling_home.txt",
+      "verbatim_quote": "October 19, 2026, 10:30 a.m. ET: Missouri goes live in the Compact.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-006",
+      "date": "2026-10-01",
+      "compact_slug": "counseling",
+      "title": "Oklahoma becomes the tenth state issuing Counseling Compact privileges",
+      "summary": "Oklahoma began issuing privileges on October 1, 2026, becoming the tenth live Counseling Compact state.",
+      "source_url": "https://counselingcompact.gov/news/",
+      "raw_file": "counseling_news.txt",
+      "verbatim_quote": "Oklahoma has become the tenth state in the nation to begin issuing privileges under the Counseling Compact, marking another significant milestone in expanding access to professional counseling services across state lines.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-007",
+      "date": "2026-07-12",
+      "compact_slug": "counseling",
+      "title": "Pennsylvania becomes the 40th Counseling Compact member",
+      "summary": "Governor Josh Shapiro signed Pennsylvania legislation on July 12, 2026, making Pennsylvania the 40th member jurisdiction.",
+      "source_url": "https://counselingcompact.gov/news/",
+      "raw_file": "counseling_news.txt",
+      "verbatim_quote": "Governor Josh Shapiro signed legislation on July 12, 2026, enacting the Counseling Compact in Pennsylvania, making the Commonwealth the 40th state to join the interstate compact for licensed professional counselors.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-008",
+      "date": "2026-07-07",
+      "compact_slug": "social-work",
+      "title": "Social Work Licensure Compact reaches 35 enacted states",
+      "summary": "As of July 2026, 35 states have passed the Social Work Licensure Compact; Wisconsin, West Virginia, and Alaska were the latest 2026 enactments.",
+      "source_url": "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/",
+      "raw_file": "sw_news_35_states.txt",
+      "verbatim_quote": "As of July 2026, the Social Work Licensure Compact has now passed in 35 states. States having recently adopted the compact during their 2026 legislative sessions so far include: Wisconsin enacted AB 80 on Thursday, April 9th; West Virginia enacted SB 703 on Tuesday, June 9th; and Alaska having enacted HB 110 on Friday July 3rd, 2026.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-009",
+      "date": "2026-07-07",
+      "compact_slug": "social-work",
+      "title": "Social Work Compact data system targeted for completion in Spring 2027",
+      "summary": "The Commission reports that multistate licenses are not yet available and that its data system is estimated for completion in Spring 2027.",
+      "source_url": "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/",
+      "raw_file": "sw_news_35_states.txt",
+      "verbatim_quote": "As of May, the Commission announced its data system partnership with Inspiring Apps, with development currently underway and estimated for completion in Spring 2027.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-010",
+      "date": "2025-10-01",
+      "compact_slug": "nlc",
+      "title": "Connecticut implements the Nurse Licensure Compact",
+      "summary": "The official NLC map implementation table lists Connecticut with an implementation date of October 1, 2025.",
+      "source_url": "https://nursecompact.com/files/NLC_Map.pdf",
+      "raw_file": "nlc_map_pdf.txt",
+      "verbatim_quote": "Connecticut Oct. 1, 2025",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-011",
+      "date": "2025-07-07",
+      "compact_slug": "nlc",
+      "title": "Pennsylvania implements the Nurse Licensure Compact",
+      "summary": "The official NLC map implementation table lists Pennsylvania with an implementation date of July 7, 2025.",
+      "source_url": "https://nursecompact.com/files/NLC_Map.pdf",
+      "raw_file": "nlc_map_pdf.txt",
+      "verbatim_quote": "Pennsylvania July 7, 2025",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-012",
+      "date": "2024-01-31",
+      "compact_slug": "nlc",
+      "title": "Washington implements the Nurse Licensure Compact",
+      "summary": "The official NLC map implementation table lists Washington with an implementation date of January 31, 2024.",
+      "source_url": "https://nursecompact.com/files/NLC_Map.pdf",
+      "raw_file": "nlc_map_pdf.txt",
+      "verbatim_quote": "Washington Jan. 31, 2024",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-013",
+      "date": "2027-01-01",
+      "compact_slug": "imlc",
+      "title": "New Mexico to begin processing IMLC applications on January 1, 2027",
+      "summary": "The IMLCC homepage announces that the New Mexico Medical Board will begin processing IMLCC applications and acting as a State of Principal License on January 1, 2027.",
+      "source_url": "https://imlcc.com/",
+      "raw_file": "imlc_home.txt",
+      "verbatim_quote": "Item #2 - Effective January 1, 2027 - the New Mexico Medical Board will begin processing IMLCC applications for licensure in New Mexico and acting as a State of Principal License for New Mexico licensed physicians.",
+      "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-014",
+      "date": "2026-12-15",
+      "compact_slug": "pt",
+      "title": "PT Compact map snapshot: 38 active, 3 enacted, 2 introduced",
+      "summary": "The official PT Compact Map currently lists 38 states actively issuing and accepting privileges, 3 states with enacted legislation not yet issuing, and 2 states with introduced legislation.",
+      "source_url": "https://ptcompact.org/compact-map/",
+      "raw_file": "pt_map.txt",
+      "verbatim_quote": "38 Member States Actively Issuing and Accepting Compact Privileges",
+      "checked_at": "2026-12-15"
+    }
+  ]
+}

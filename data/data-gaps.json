@@ -1,0 +1,235 @@
+{
+  "data_as_of": "2026-12-15",
+  "count": 18,
+  "gaps": [
+    {
+      "id": "gap-001",
+      "compact_slug": "psypact",
+      "field": "all_psypact_fields",
+      "status": "resolved_with_browser",
+      "issue": "psypact.org redirects to psypact.gov, which returns HTTP 403 to direct HTTP clients from the Cloudflare bot challenge.",
+      "checked_urls": [
+        "https://psypact.org/",
+        "https://psypact.gov/",
+        "https://psypact.gov/page/psypactmap",
+        "https://psypact.gov/page/fees"
+      ],
+      "resolution": "Official pages were read from a real Chrome session over CDP and archived as plain text."
+    },
+    {
+      "id": "gap-002",
+      "compact_slug": "psypact",
+      "field": "compact_states[].status/effective_date/enacted_date",
+      "status": "resolved_with_browser",
+      "issue": "The official PSYPACT Map/States page embeds a Venngage infographic; the state list and dates are not present in the top-level HTML text.",
+      "checked_urls": [
+        "https://psypact.gov/page/psypactmap",
+        "https://infograph.venngage.com/pe/peHiumNqj4U?border=false"
+      ],
+      "resolution": "Rendered embedded infographic text from the official page in Chrome; archived as psypact_map_infographic.txt."
+    },
+    {
+      "id": "gap-003",
+      "compact_slug": "psypact",
+      "field": "commission_fees (ASPPB prerequisite certificate fees)",
+      "status": "documented_null",
+      "issue": "PSYPACT does not publish the E.Passport or IPC certificate fees; its fee page directs applicants to ASPPB.",
+      "checked_urls": [
+        "https://psypact.gov/page/fees",
+        "https://psypact.gov/page/Application_FAQs"
+      ],
+      "resolution": "APIT and TAP PSYPACT Commission fees are recorded; ASPPB certificate fees are excluded and remain outside PSYPACT data."
+    },
+    {
+      "id": "gap-004",
+      "compact_slug": "psypact",
+      "field": "compact_states[].state_fee_usd",
+      "status": "documented_null",
+      "issue": "PSYPACT is a Commission-issued authorization, not a state license, and the official site publishes no state-by-state fee.",
+      "checked_urls": [
+        "https://psypact.gov/page/fees",
+        "https://psypact.gov/page/Application_FAQs"
+      ],
+      "resolution": "state_fee_usd is null for all PSYPACT rows; Commission fees are recorded in compacts.json."
+    },
+    {
+      "id": "gap-005",
+      "compact_slug": "imlc",
+      "field": "official_home_url",
+      "status": "resolved_official_domain",
+      "issue": "imlcc.org resolves to an unrelated online-gambling page; the IMLCC home page states it is not affiliated with imlcc.org.",
+      "checked_urls": [
+        "https://imlcc.org/",
+        "https://www.imlcc.org/",
+        "https://imlcc.com/"
+      ],
+      "resolution": "Used https://imlcc.com/ as the only official site, as stated in the IMLCC notice archived in imlc_home.txt."
+    },
+    {
+      "id": "gap-006",
+      "compact_slug": "imlc",
+      "field": "compact_states[].state_fee_usd",
+      "status": "documented_null",
+      "issue": "The official cost page lists initial licensing fees by individual medical and osteopathic boards (59 boards), including separate MD and DO fees; it does not give one state-level number, and renewal fees are set separately by state boards.",
+      "checked_urls": [
+        "https://imlcc.com/what-does-it-cost/",
+        "https://imlcc.com/apply/"
+      ],
+      "resolution": "The $700 Compact application fee is recorded; state_fee_usd is null for IMLC rows to avoid collapsing separate board fees."
+    },
+    {
+      "id": "gap-007",
+      "compact_slug": "imlc",
+      "field": "official_member_total",
+      "status": "documented_reconciliation",
+      "issue": "The homepage banner reports 44 Member States + 2 US Territories, while map legend categories separately list 39 SPL states plus DC and Guam, 2 non-SPL states (HI, VT), 3 implementing states (AK, NM, RI), and 1 introduced state (NY).",
+      "checked_urls": [
+        "https://imlcc.com/",
+        "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js"
+      ],
+      "resolution": "territories_note reconciles the banner to 46 total: 42 active matrix jurisdictions (41 states + DC), 3 implementing states, and Guam. Five matrix states are not members."
+    },
+    {
+      "id": "gap-008",
+      "compact_slug": "counseling",
+      "field": "compact_states[].effective_date and state_fee_usd for implementing states",
+      "status": "documented_null",
+      "issue": "The official site names 11 live states and says 29 additional members are completing implementation, but publishes no implementation dates or fees for those 29 states.",
+      "checked_urls": [
+        "https://counselingcompact.gov/",
+        "https://counselingcompact.gov/map/",
+        "https://counselingcompact.gov/fees/"
+      ],
+      "resolution": "Dates and state_fee_usd are null for the 29 implementing member states; only published fees for the 11 live states are recorded."
+    },
+    {
+      "id": "gap-009",
+      "compact_slug": "counseling",
+      "field": "compact_states[].status for non-members",
+      "status": "documented_null",
+      "issue": "The official map lists members but does not publish a pending-legislation list for the 11 non-member states.",
+      "checked_urls": [
+        "https://counselingcompact.gov/map/",
+        "https://counselingcompact.gov/news/"
+      ],
+      "resolution": "Non-listed states are classified not_member; none is labeled pending_legislation without an official pending designation."
+    },
+    {
+      "id": "gap-010",
+      "compact_slug": "social-work",
+      "field": "commission_fees and compact_states[].state_fee_usd",
+      "status": "documented_null",
+      "issue": "No fee schedule for the Social Work Licensure Compact multistate license is published; the Commission states multistate licenses are not yet available.",
+      "checked_urls": [
+        "https://swcompact.org/",
+        "https://swcompact.org/compact-commission/",
+        "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/",
+        "https://swcompact.org/wp-sitemap-posts-page-1.xml"
+      ],
+      "resolution": "All fee fields are null and recorded in data-gaps.json."
+    },
+    {
+      "id": "gap-011",
+      "compact_slug": "social-work",
+      "field": "compact_states[].effective_date and enacted_date",
+      "status": "documented_null",
+      "issue": "The official map dataset identifies enacted bills but not enactment dates for most states; the July 2026 news item gives dates only for Wisconsin (April 9), West Virginia (June 9), and Alaska (July 3). No opening date for multistate licenses is published.",
+      "checked_urls": [
+        "https://swcompact.org/compact-map/",
+        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv",
+        "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/"
+      ],
+      "resolution": "Only the three explicit 2026 enactment dates are recorded; all other enactment and effective dates are null."
+    },
+    {
+      "id": "gap-012",
+      "compact_slug": "social-work",
+      "field": "compact_states[].special_role (NM, SC)",
+      "status": "documented_special_case",
+      "issue": "New Mexico and South Carolina are marked \"Enacted, with material changes*\" in the official embedded dataset, but the page does not publish text explaining the asterisk or the specific changes.",
+      "checked_urls": [
+        "https://swcompact.org/compact-map/",
+        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv"
+      ],
+      "resolution": "Both are counted as implementing (included in the official 35-state total) and flagged special_role=\"enacted_with_material_changes\"."
+    },
+    {
+      "id": "gap-013",
+      "compact_slug": "social-work",
+      "field": "compact_states[].status",
+      "status": "resolved_official_map_data",
+      "issue": "The text page \"Alphabetical Listing of Compact Members\" lists 33 jurisdictions, while the July 2026 news item says 35 states have passed the compact.",
+      "checked_urls": [
+        "https://swcompact.org/compact-jurisdictions/",
+        "https://swcompact.org/compact-map/",
+        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv",
+        "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/"
+      ],
+      "resolution": "Used the official embedded Compact Map dataset, which marks 33 states Enacted plus New Mexico and South Carolina as Enacted with material changes (35 total), matching the official news count."
+    },
+    {
+      "id": "gap-014",
+      "compact_slug": "social-work",
+      "field": "source_data_quality",
+      "status": "documented_data_quality",
+      "issue": "The embedded map dataset contains abbreviation errors: Mississippi is coded MI, Nebraska is coded NB, and Connecticut row cites a Massachusetts legislature URL.",
+      "checked_urls": [
+        "https://swcompact.org/compact-map/",
+        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv"
+      ],
+      "resolution": "Matched rows by full state NAME, not ABBREVIATION or bill URL; no bill URL from the map dataset is republished as a citation."
+    },
+    {
+      "id": "gap-015",
+      "compact_slug": "nlc",
+      "field": "commission_fees",
+      "status": "documented_null",
+      "issue": "The NLC publishes no single Commission application or renewal fee; licensure fees are set by each state board of nursing.",
+      "checked_urls": [
+        "https://nursecompact.com/FAQs.page",
+        "https://nursecompact.com/how-it-works/applying-for-licensure.page"
+      ],
+      "resolution": "Fee fields are null and the FAQ statement that licensure fees vary by state is recorded in compacts.json."
+    },
+    {
+      "id": "gap-016",
+      "compact_slug": "nlc",
+      "field": "compact_states[].effective_date for implementing jurisdictions",
+      "status": "documented_null",
+      "issue": "The official NLC map PDF lists TBD implementation dates for Massachusetts, Guam, and the U.S. Virgin Islands, and prints \"Revised: Sept. 6, 2023\" even though its table includes implementation dates through October 2025.",
+      "checked_urls": [
+        "https://nursecompact.com/files/NLC_Map.pdf",
+        "https://nursecompact.com/maps/NewNurseCompactData.txt"
+      ],
+      "resolution": "Only explicit dates printed in the official table are recorded; TBD dates are null. Current statuses come from the live map data file."
+    },
+    {
+      "id": "gap-017",
+      "compact_slug": "pt",
+      "field": "compact_states[].enacted_date/effective_date and fees for non-active states",
+      "status": "documented_null",
+      "issue": "The official PT Compact Map names 3 enacted states (Maine, Michigan, Rhode Island) and 2 states with introduced legislation (Illinois, Massachusetts), but publishes no dates or fees for those states.",
+      "checked_urls": [
+        "https://ptcompact.org/compact-map/",
+        "https://ptcompact.org/process-and-requirements/"
+      ],
+      "resolution": "Dates and state_fee_usd are null for non-active states; fees for the 38 active states come from the official state fee table."
+    },
+    {
+      "id": "gap-018",
+      "compact_slug": "all",
+      "field": "verification_date",
+      "status": "informational",
+      "issue": "All data reflect official pages fetched on 2026-12-15 (UTC fetch timestamps are in .tmp/raw/manifest.json).",
+      "checked_urls": [
+        "https://nursecompact.com/",
+        "https://psypact.gov/",
+        "https://counselingcompact.gov/",
+        "https://swcompact.org/",
+        "https://ptcompact.org/",
+        "https://imlcc.com/"
+      ],
+      "resolution": "Re-run tools/fetch_official.py and tools/verify_quotes.py --live to refresh and re-verify."
+    }
+  ]
+}
