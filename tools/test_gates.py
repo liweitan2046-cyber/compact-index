@@ -145,6 +145,15 @@ def configured_external_hosts(site_json: Path | None = None) -> set[str]:
     return hosts
 
 
+def configured_checkout_urls() -> dict[str, str | None]:
+    """Resolve the three checkout URLs the same way build.py does (env overrides site.json)."""
+    site_dir = str(ROOT / "site")
+    if site_dir not in sys.path:
+        sys.path.insert(0, site_dir)
+    import build as site_build  # type: ignore
+    return site_build.checkout_urls()
+
+
 def is_allowed_external_host(host: str) -> bool:
     host = normalize_host(host)
     if any(host == frag or host.endswith("." + frag) for frag in FORBIDDEN_EXTERNAL_FRAGMENTS):
@@ -642,7 +651,16 @@ class SiteGateTests(unittest.TestCase):
         self.assertNotIn("$49/year", pricing_text)
         self.assertNotIn("$49/yr", pricing_text)
         self.assertNotIn("$49 annual", pricing_text)
-        self.assertIn("Checkout opens soon", pricing_text)
+        checkout = configured_checkout_urls()
+        if all(checkout.get(k) for k in ("playbook", "alerts", "b2b")):
+            self.assertRegex(
+                pricing_text,
+                r'<a[^>]+href="https://[^"]+"[^>]*target="_blank"[^>]*rel="noopener"',
+                "fully configured pricing page must render external checkout links",
+            )
+            self.assertNotIn("<form", pricing_text.lower(), "configured pricing must not contain payment forms")
+        else:
+            self.assertIn("Checkout opens soon", pricing_text)
         self.assertIn("table-scroll", pricing_text)
         self.assertGreaterEqual(max(t["tbody_rows"] for t in self.pages["pricing/index.html"].tables), 5)
         self.assertNotIn("<form", pricing_text.lower(), "pricing preview must not contain payment forms")
@@ -1022,7 +1040,15 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("California Board of Registered Nursing", pricing_text)
         self.assertIn("$350", pricing_text)
         self.assertNotIn("<form", pricing.lower())
-        self.assertIn("Checkout opens soon", pricing_text)
+        checkout = configured_checkout_urls()
+        if all(checkout.get(k) for k in ("playbook", "alerts", "b2b")):
+            self.assertRegex(
+                pricing_text,
+                r'<a[^>]+href="https://[^"]+"[^>]*target="_blank"[^>]*rel="noopener"',
+                "fully configured pricing page must render external checkout links",
+            )
+        else:
+            self.assertIn("Checkout opens soon", pricing_text)
         # dataset + llms advertise endorsements exports
         dataset = (DIST / "dataset/index.html").read_text(encoding="utf-8")
         self.assertIn("endorsements.csv", dataset)
@@ -1199,8 +1225,13 @@ class SiteGateTests(unittest.TestCase):
         self.assertNotIn("Billing preview: Billing preview:", pricing_text)
         self.assertNotRegex(pricing_text, r"Preview terms:\s*Preview terms:")
         self.assertNotRegex(pricing_text, r"Billing preview:\s*Billing preview:")
-        self.assertIn("<strong>Preview terms:</strong> Prices and feature lists are planned", pricing_text)
-        self.assertIn("<strong>Billing preview:</strong> The planned paid tiers", pricing_text)
+        checkout = configured_checkout_urls()
+        if any(checkout.values()):
+            self.assertIn("<strong>Preview terms:</strong> Configured buttons open an external checkout", pricing_text)
+            self.assertIn("<strong>Billing preview:</strong> The planned paid tiers", pricing_text)
+        else:
+            self.assertIn("<strong>Preview terms:</strong> Prices and feature lists are planned", pricing_text)
+            self.assertIn("<strong>Billing preview:</strong> The planned paid tiers", pricing_text)
         self.assertEqual(pricing_text.count("Preview terms:"), 1)
         self.assertEqual(pricing_text.count("Billing preview:"), 1)
 
@@ -1430,12 +1461,23 @@ class SiteGateTests(unittest.TestCase):
                 for bad_host in ("insecure.example.com", "creds.example.com", "imlcc.org", "wikipedia.org"):
                     self.assertNotIn(bad_host, cfg_hosts)
 
-            # End-to-end audit of a temporary dist copy rendered with configured links.
+            # End-to-end audit of a temporary dist built entirely under configured links.
             with tempfile.TemporaryDirectory() as tmp:
                 temp_dist = Path(tmp) / "dist"
-                shutil.copytree(DIST, temp_dist)
-                (temp_dist / "index.html").write_text(home_html, encoding="utf-8")
-                (temp_dist / "dataset" / "index.html").write_text(dataset_html, encoding="utf-8")
+                real_dist = site_build.DIST
+                sitemap_before = list(site_build.SITEMAP_ENTRIES)
+                stats_before = dict(site_build.BUILD_STATS)
+                page_copy_before = dict(site_build.PAGE_COPY)
+                try:
+                    site_build.DIST = temp_dist
+                    site_build.build()
+                finally:
+                    site_build.DIST = real_dist
+                    site_build.SITEMAP_ENTRIES[:] = sitemap_before
+                    site_build.BUILD_STATS.clear()
+                    site_build.BUILD_STATS.update(stats_before)
+                    site_build.PAGE_COPY.clear()
+                    site_build.PAGE_COPY.update(page_copy_before)
                 rc, report = check_links.run_audit(temp_dist, emit=False)
                 self.assertEqual(rc, 0, f"configured temp dist should PASS: {report.get('bad_external')}")
                 self.assertTrue(report["ok"])
