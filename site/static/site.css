@@ -351,7 +351,7 @@ table.data-table td strong { font-weight: 700; }
 .state-cell a { font-weight: 750; text-decoration: none; color: var(--ink); }
 .state-cell a:hover { color: var(--teal); text-decoration: underline; }
 .state-cell small { display: block; font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.07em; margin-top: 1px; }
-.cell-note { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.4; max-width: 300px; }
+.cell-note { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.4; max-width: 300px; white-space: normal; overflow-wrap: break-word; }
 .role-label { display: inline-block; font-size: 11px; font-weight: 800; color: var(--ink-soft); background: #f0ede4; border-radius: 6px; padding: 3px 7px; margin-bottom: 4px; }
 .role-label.role-warn { background: var(--implementing-soft); color: #784f04; }
 .date-cell, .fee-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -716,3 +716,17 @@ table.data-table td strong { font-weight: 700; }
 .sample-steps ol { margin: 0; padding-left: 20px; }
 .sample-steps li { margin: 4px 0; }
 @media (max-width: 720px) { .endorsement-grid { grid-template-columns: 1fr; } }
+
+/* Task 03-fix: desktop table fitting, wrapped notes, and nowrap fee figures */
+.fee-cell .fee-amount { display: block; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.data-table.endorsement-table { table-layout: fixed; min-width: 940px; }
+.endorsement-table th, .endorsement-table td { overflow-wrap: break-word; }
+.endorsement-table th { white-space: normal; }
+.endorsement-table .source-link { white-space: normal; overflow-wrap: break-word; }
+.endorsement-table .cell-note { max-width: none; }
+.endorsement-table .col-compact { width: 14%; }
+.endorsement-table .col-board { width: 20%; }
+.endorsement-table .col-apply { width: 15%; }
+.endorsement-table .col-fee { width: 20%; }
+.endorsement-table .col-fp { width: 17%; }
+.endorsement-table .col-source { width: 14%; }

@@ -1382,8 +1382,8 @@ def page_state(state: dict) -> str:
   <td><strong><a href="/compacts/{ecomp['slug']}/{slug}/" style="text-decoration:none;color:var(--ink);">{esc(ecomp['name'])}</a></strong><small style="display:block;color:var(--muted);font-weight:700;">{esc(ecomp['short_name'])}</small></td>
   <td><a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a></td>
   <td><a class="source-link" href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">Official application page &nearr;</a></td>
-  <td class="fee-cell">{esc(fmt_fee(e.get('application_fee_usd')))}<span class="cell-note">{esc(e['fee_note'])}</span></td>
-  <td class="cell-note">{esc(e['fingerprint_or_background_note'])}</td>
+  <td class="fee-cell"><span class="fee-amount">{esc(fmt_fee(e.get('application_fee_usd')))}</span><span class="cell-note">{esc(e['fee_note'])}</span></td>
+  <td><span class="cell-note">{esc(e['fingerprint_or_background_note'])}</span></td>
   <td><a class="source-link" href="{esc(e['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain(e['evidence']['source_url']))}</span></td>
 </tr>""")
         endorsement_section = f"""
@@ -1398,7 +1398,11 @@ def page_state(state: dict) -> str:
         <span class="table-count"><b>{len(end_rows)}</b> boards</span>
       </div>
       <div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table endorsement-table">
+          <colgroup>
+            <col class="col-compact"><col class="col-board"><col class="col-apply">
+            <col class="col-fee"><col class="col-fp"><col class="col-source">
+          </colgroup>
           <thead><tr><th>Compact</th><th>State licensing board</th><th>Official application</th><th>Application fee</th><th>Fingerprint / background</th><th>Official source</th></tr></thead>
           <tbody>{''.join(end_rows)}</tbody>
         </table>
@@ -2114,13 +2118,13 @@ def page_pricing() -> str:
         preview_note = "Early Access Preview &middot; external checkout links configured"
         hero_payment_pill = "Configured external checkout links"
         preview_terms = "Configured buttons open an external checkout or inquiry page in a new tab with rel=noopener. Disabled buttons marked “Checkout opens soon” are preview placeholders; this site contains no payment form and collects no card data."
-        billing_note = "Billing preview: the planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. Configured buttons link to external checkout or inquiry pages; no card data is collected on this site."
+        billing_note = "The planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. Configured buttons link to external checkout or inquiry pages; no card data is collected on this site."
     else:
         checkout_faq = "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."
         preview_note = "Early Access Preview &middot; paid checkout is not yet open"
         hero_payment_pill = "No payment collected today"
-        preview_terms = "Preview terms: prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information."
-        billing_note = "Billing preview: the planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build."
+        preview_terms = "Prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information."
+        billing_note = "The planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build."
     faqs = [
         ("Is checkout open right now?", checkout_faq),
         ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline and the open dataset remain free to read and use."),

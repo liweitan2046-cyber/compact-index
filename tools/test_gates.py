@@ -1059,6 +1059,80 @@ class SiteGateTests(unittest.TestCase):
             self.assertNotRegex(txt, r"apiToken\s*:\s*['\"]?[A-Za-z0-9_-]{20,}", path.name)
             self.assertNotRegex(txt, r"CLOUDFLARE_API_TOKEN\s*=\s*['\"]?[A-Za-z0-9_-]{20,}", path.name)
 
+    # 17. Regression gates: no raw schema field leaks in public copy, no duplicated pricing
+    # footnote labels, and .cell-note explicitly wraps inside table cells.
+    def test_17_no_schema_field_leaks_pricing_footnotes_and_cell_note_css(self) -> None:
+        schema_names = (
+            "application_fee_usd",
+            "state_fee_usd",
+            "special_role",
+            "compact_slug",
+            "state_code",
+            "data_as_of",
+        )
+        # Non-/dataset/ HTML pages must never show raw schema field names.
+        checked_pages = 0
+        for rel in sorted(self.actual_html):
+            if rel == "dataset/index.html" or rel.startswith("dataset/"):
+                continue
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            for name in schema_names:
+                self.assertNotIn(
+                    name,
+                    raw,
+                    f"{rel}: reader-facing page leaks raw schema field name {name!r}",
+                )
+            checked_pages += 1
+        self.assertGreater(checked_pages, 370)
+
+        # Reader-facing string fields in data/*.json must not leak raw schema names.
+        reader_fields = ("fee_note", "note", "summary", "fingerprint_or_background_note")
+        for path in sorted(DATA_DIR.glob("*.json")):
+            payload = json.loads(path.read_text(encoding="utf-8"))
+
+            def walk(obj: Any, trail: str = "") -> None:
+                if isinstance(obj, dict):
+                    for key, value in obj.items():
+                        if key in reader_fields and isinstance(value, str):
+                            for name in schema_names:
+                                self.assertNotIn(
+                                    name,
+                                    value,
+                                    f"{path.name}{trail}.{key} leaks raw schema name {name!r}: {value!r}",
+                                )
+                        else:
+                            walk(value, f"{trail}.{key}")
+                elif isinstance(obj, list):
+                    for idx, item in enumerate(obj):
+                        walk(item, f"{trail}[{idx}]")
+
+            walk(payload)
+
+        # Pricing page footnotes must not repeat their bold prefixes.
+        pricing = (DIST / "pricing" / "index.html").read_text(encoding="utf-8")
+        pricing_text = html_unescape(pricing)
+        self.assertNotIn("Preview terms: Preview terms:", pricing_text)
+        self.assertNotIn("Billing preview: Billing preview:", pricing_text)
+        self.assertNotRegex(pricing_text, r"Preview terms:\s*Preview terms:")
+        self.assertNotRegex(pricing_text, r"Billing preview:\s*Billing preview:")
+        self.assertIn("<strong>Preview terms:</strong> Prices and feature lists are planned", pricing_text)
+        self.assertIn("<strong>Billing preview:</strong> The planned paid tiers", pricing_text)
+        self.assertEqual(pricing_text.count("Preview terms:"), 1)
+        self.assertEqual(pricing_text.count("Billing preview:"), 1)
+
+        # Shipped stylesheet must explicitly wrap .cell-note even inside .fee-cell nowrap rows.
+        css = (DIST / "assets" / "site.css").read_text(encoding="utf-8")
+        note_rules = re.findall(r"\.cell-note\s*\{([^}]*)\}", css)
+        self.assertTrue(note_rules, "site.css: no .cell-note rule found")
+        self.assertTrue(
+            any(re.search(r"white-space\s*:\s*normal", block) for block in note_rules),
+            "site.css: .cell-note must explicitly declare white-space: normal",
+        )
+        self.assertTrue(
+            any(re.search(r"overflow-wrap\s*:\s*break-word", block) for block in note_rules),
+            "site.css: .cell-note must explicitly declare overflow-wrap: break-word",
+        )
+
 
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")

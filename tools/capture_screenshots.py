@@ -403,11 +403,108 @@ OVERFLOW_JS = r"""
 """
 
 
+TABLE_AUDIT_JS = r"""
+(() => {
+  const tables = Array.from(document.querySelectorAll(".data-table"));
+  const result = {
+    tables: tables.length,
+    cell_notes_checked: 0,
+    cells_checked: 0,
+    cell_note_violations: [],
+    boundary_violations: [],
+    scroll_checks: [],
+    scroll_violations: []
+  };
+  for (const table of tables) {
+    for (const note of Array.from(table.querySelectorAll(".cell-note"))) {
+      result.cell_notes_checked += 1;
+      const ws = getComputedStyle(note).whiteSpace;
+      if (ws !== "normal") {
+        if (result.cell_note_violations.length < 10) {
+          result.cell_note_violations.push({
+            text: String(note.textContent || "").trim().slice(0, 60),
+            whiteSpace: ws
+          });
+        }
+      }
+    }
+    for (const td of Array.from(table.querySelectorAll("td"))) {
+      const tdRect = td.getBoundingClientRect();
+      if (tdRect.width <= 0) continue;
+      result.cells_checked += 1;
+      for (const el of Array.from(td.querySelectorAll("*"))) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        if (r.right > tdRect.right + 2) {
+          if (result.boundary_violations.length < 10) {
+            result.boundary_violations.push({
+              tag: el.tagName.toLowerCase(),
+              cls: String(el.className || "").slice(0, 80),
+              text: String(el.textContent || "").trim().slice(0, 60),
+              right: Math.round(r.right * 10) / 10,
+              td_right: Math.round(tdRect.right * 10) / 10,
+              excess: Math.round((r.right - tdRect.right) * 10) / 10
+            });
+          }
+        }
+      }
+    }
+  }
+  for (const sc of Array.from(document.querySelectorAll(".table-scroll"))) {
+    const sw = sc.scrollWidth, cw = sc.clientWidth;
+    const panel = sc.closest(".table-panel") || sc.parentElement;
+    const heading = panel ? (panel.querySelector("h2, h3") || {}).textContent || "" : "";
+    const item = {
+      heading: String(heading).trim().slice(0, 80),
+      scroll_width: sw,
+      client_width: cw
+    };
+    result.scroll_checks.push(item);
+    if (sw > cw + 1) {
+      if (result.scroll_violations.length < 10) {
+        result.scroll_violations.push(item);
+      }
+    }
+  }
+  return result;
+})()
+"""
+
+
 def png_dimensions(data: bytes) -> tuple[int, int]:
     if len(data) >= 24 and data[:8] == b"\x89PNG\r\n\x1a\n":
         w, h = struct.unpack(">II", data[16:24])
         return w, h
     return 0, 0
+
+
+def validate_table_audit(raw: dict | None, page_name: str) -> dict | None:
+    if not isinstance(raw, dict):
+        return None
+    tables = int(raw.get("tables", 0))
+    if tables <= 0:
+        return None
+    note_bad = raw.get("cell_note_violations") or []
+    boundary_bad = raw.get("boundary_violations") or []
+    scroll_bad = raw.get("scroll_violations") or []
+    scroll_checks = raw.get("scroll_checks") or []
+    entry = {
+        "page": page_name,
+        "viewport": "desktop",
+        "width": 1440,
+        "tables": tables,
+        "cells_checked": int(raw.get("cells_checked", 0)),
+        "cell_notes_checked": int(raw.get("cell_notes_checked", 0)),
+        "cell_note_white_space_normal": len(note_bad) == 0,
+        "cell_note_violations": note_bad,
+        "td_child_inside_boundary": len(boundary_bad) == 0,
+        "boundary_violations": boundary_bad,
+        "table_scroll_within_viewport": len(scroll_bad) == 0,
+        "scroll_checks": scroll_checks,
+        "scroll_violations": scroll_bad,
+        "passed": len(note_bad) == 0 and len(boundary_bad) == 0 and len(scroll_bad) == 0,
+    }
+    return entry
 
 
 def validate_interactions(raw: list[dict]) -> tuple[list[dict], bool]:
@@ -522,6 +619,7 @@ def capture() -> dict:
         "interactions": {},
         "imlc_scenarios": [],
         "style_checks": [],
+        "table_audit": [],
         "summary": {},
     }
     server, thread, base_url = start_server(DIST)
@@ -579,6 +677,11 @@ def capture() -> dict:
                         cdp.evaluate("document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0,0);")
                         time.sleep(0.25)
                         overflow = cdp.evaluate(OVERFLOW_JS)
+                        table_audit = None
+                        if vp_name == "desktop":
+                            table_audit = validate_table_audit(cdp.evaluate(TABLE_AUDIT_JS), page["name"])
+                            if table_audit is not None:
+                                report["table_audit"].append(table_audit)
                         metrics = cdp.call("Page.getLayoutMetrics")
                         css_size = metrics.get("cssContentSize") or metrics.get("contentSize") or {}
                         css_w = int(round(float(css_size.get("width", vp["width"]))))
@@ -615,12 +718,14 @@ def capture() -> dict:
                             "image_height": img_h,
                             "bytes": len(png),
                             "overflow": overflow,
+                            "table_audit_passed": (table_audit["passed"] if table_audit else None),
                             "interactions_passed": (interaction_record["all_passed"] if interaction_record else None),
                         }
                         report["screenshots"].append(entry)
                         print(
                             f"[SHOT] {filename:<30} {img_w}x{img_h}px ({len(png)//1024} KB) "
                             f"overflow={'YES' if overflow.get('overflow') else 'no'} "
+                            f"table_audit={'PASS' if (table_audit and table_audit['passed']) else ('FAIL' if table_audit else 'n/a')} "
                             f"interactions={'PASS' if (interaction_record and interaction_record['all_passed']) else ('FAIL' if interaction_record else 'n/a')}"
                         )
             finally:
@@ -641,11 +746,23 @@ def capture() -> dict:
     style_ok = bool(style_flat) and all(style_flat) and "map_legend_pending" in legend_kinds
     expected_names = [f"{p['name']}_{vp}" for p in PAGES for vp in VIEWPORTS]
     actual_names = [s["name"] for s in shots]
+    table_audits = report["table_audit"]
+    table_audit_ok = (
+        bool(table_audits)
+        and all(a["passed"] for a in table_audits)
+        and any(a["page"] == "state_ca" and a["tables"] > 0 and a["cell_notes_checked"] > 0 for a in table_audits)
+    )
+    table_notes_checked = sum(a["cell_notes_checked"] for a in table_audits)
+    table_cells_checked = sum(a["cells_checked"] for a in table_audits)
     report["summary"] = {
         "screenshots_expected": len(expected_names),
         "screenshots_captured": len(shots),
         "screenshots_complete": sorted(actual_names) == sorted(expected_names),
         "overflow_checks_passed": overflow_ok,
+        "table_audits_run": len(table_audits),
+        "table_cells_checked": table_cells_checked,
+        "table_cell_notes_checked": table_notes_checked,
+        "table_audit_all_passed": table_audit_ok,
         "interaction_runs": len(interactions_flat),
         "interactions_all_passed": interactions_ok,
         "imlc_scenarios_checked": len(imlc_flat),
@@ -653,12 +770,12 @@ def capture() -> dict:
         "style_checks_checked": len(style_flat),
         "style_checks_all_passed": style_ok,
         "style_checks_kinds": sorted(legend_kinds),
-        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and interactions_ok and imlc_ok and style_ok,
+        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and table_audit_ok and interactions_ok and imlc_ok and style_ok,
     }
     report_path = OUT_DIR / "report.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"\nReport: {report_path}")
-    print(f"Screenshots: {report['summary']['screenshots_captured']}/{report['summary']['screenshots_expected']} | overflow clear: {overflow_ok} | interactions: {interactions_ok} | IMLC DOM scenarios: {imlc_ok} ({len(imlc_flat)}) | style checks: {style_ok} ({len(style_flat)})")
+    print(f"Screenshots: {report['summary']['screenshots_captured']}/{report['summary']['screenshots_expected']} | overflow clear: {overflow_ok} | table audit: {table_audit_ok} ({len(table_audits)} pages, {table_notes_checked} notes, {table_cells_checked} cells) | interactions: {interactions_ok} | IMLC DOM scenarios: {imlc_ok} ({len(imlc_flat)}) | style checks: {style_ok} ({len(style_flat)})")
     if not report["summary"]["all_ok"]:
         return {"report": report, "ok": False}
     return {"report": report, "ok": True}

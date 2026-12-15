@@ -573,6 +573,52 @@ class CompactIndexDataGates(unittest.TestCase):
         self.assertGreaterEqual(len(null_fee_records), 1)
 
     # ------------------------------------------------------------------
+    # 12. Reader-facing copy must never leak raw schema field names
+    # ------------------------------------------------------------------
+    def test_12_reader_facing_fields_have_no_raw_schema_names(self) -> None:
+        schema_names = (
+            "application_fee_usd",
+            "state_fee_usd",
+            "special_role",
+            "compact_slug",
+            "state_code",
+            "data_as_of",
+        )
+        reader_fields = ("fee_note", "note", "summary", "fingerprint_or_background_note")
+        checked = 0
+        for path in sorted(DATA_DIR.glob("*.json")):
+            payload = load_json(path)
+
+            def walk(obj, trail):
+                nonlocal checked
+                if isinstance(obj, dict):
+                    for key, value in obj.items():
+                        if key in reader_fields and isinstance(value, str):
+                            checked += 1
+                            for raw_name in schema_names:
+                                self.assertNotIn(
+                                    raw_name,
+                                    value,
+                                    f"{path.name}{trail}.{key} leaks raw field name {raw_name!r}: {value!r}",
+                                )
+                        else:
+                            walk(value, f"{trail}.{key}")
+                elif isinstance(obj, list):
+                    for idx, item in enumerate(obj):
+                        walk(item, f"{trail}[{idx}]")
+
+            walk(payload, "")
+        self.assertGreater(checked, 200)
+        # Regression for the MA PT null-fee wording
+        ma_pt = next(
+            e for e in self.endorsements
+            if e["state_code"] == "MA" and e["compact_slug"] == "pt"
+        )
+        self.assertNotIn("application_fee_usd", ma_pt["fee_note"])
+        self.assertNotIn(" null", ma_pt["fee_note"].lower())
+        self.assertIn("marked not published", ma_pt["fee_note"])
+
+    # ------------------------------------------------------------------
     # 11. Reverse validation: third-party endorsement domain is rejected
     # ------------------------------------------------------------------
     def test_11_reverse_third_party_endorsement_domain_rejected(self) -> None:

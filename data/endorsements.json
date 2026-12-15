@@ -478,7 +478,7 @@
       "board_url": "https://www.mass.gov/orgs/board-of-allied-health-professions",
       "endorsement_url": "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-allied-health-professionals",
       "application_fee_usd": null,
-      "fee_note": "Official fee schedule lists a $121 vendor fee and $100 application and licensure fees for Physical Therapist License by Reciprocity, for a $221 subtotal. No single application-only fee is published, so application_fee_usd is null.",
+      "fee_note": "Official fee schedule lists a $121 vendor fee and $100 application and licensure fees for Physical Therapist License by Reciprocity, for a $221 subtotal. No single application-only fee is published, so the single-fee figure is marked not published.",
       "fingerprint_or_background_note": "Check official board checklist for current background-check requirements.",
       "summary": "Physical therapists licensed in another jurisdiction apply to the Massachusetts Board of Allied Health Professionals for licensure by reciprocity through Professional Credential Services. Pay the $121 vendor fee and $100 application and licensure fees, for a $221 subtotal.",
       "evidence": {
