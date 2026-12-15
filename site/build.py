@@ -2,7 +2,7 @@
 """Compact Index static site builder.
 
 Pure Python (standard library only) generator. Reads data/*.json, renders about
-372 server-side HTML pages into site/dist/, plus static CSS/JS, open-data exports,
+373 server-side HTML pages into site/dist/, plus static CSS/JS, open-data exports,
 Atom feed, sitemap, robots.txt, _headers and llms.txt.
 
 Usage:
@@ -45,6 +45,7 @@ ENDORSEMENTS = ENDORSEMENTS_PAYLOAD["records"]
 
 SITE_URL = SITE["site_url"].rstrip("/")
 BRAND = SITE["brand"]
+SUPPORT_EMAIL = SITE["support_email"]
 DATA_AS_OF = SITE["data_as_of"]
 DATA_AS_OF_LONG = "December 15, 2026"
 
@@ -656,6 +657,7 @@ def site_footer() -> str:
         <a href="/method/">Method &amp; sources</a>
         <a href="/dataset/">Open dataset</a>
         <a href="/pricing/">Pricing preview</a>
+        <a href="/terms/">Terms, Privacy &amp; Refunds</a>
         <a href="/changes/feed.xml">Atom feed</a>
       </div>
       <div class="footer-col">
@@ -671,6 +673,7 @@ def site_footer() -> str:
     <div class="footer-bottom">
       <span>&copy; 2026 Compact Index. Data verified {DATA_AS_OF_LONG}.</span>
       <span>Independent research reference. Always confirm final licensure decisions with the official state board or commission.</span>
+      <span>Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
     </div>
   </div>
 </footer>"""
@@ -987,7 +990,7 @@ def page_home() -> str:
     <div class="cta-band">
       <div>
         <h2>Plan the move before you need it.</h2>
-        <p>The $39 State-to-State Licensure Playbook and $49/year Compact Change Alerts are in early access preview. The full public reference stays free.</p>
+        <p>The $39 State-to-State Licensure Playbook and $99/year Compact Change Alerts are in early access preview. The full public reference stays free.</p>
       </div>
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "See pricing preview", "btn btn-light")}
@@ -1324,7 +1327,7 @@ def page_compact(slug: str) -> str:
     <div class="cta-band">
       <div>
         <h2>Need the state-to-state steps?</h2>
-        <p>The $39 playbook preview maps official applications, fee order and common return reasons. Compact Change Alerts ($49/year) track enactment and launch updates.</p>
+        <p>The $39 playbook preview maps official applications, fee order and common return reasons. Compact Change Alerts ($99/year) track enactment and launch updates.</p>
       </div>
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "Preview pricing", "btn btn-light")}
@@ -1719,7 +1722,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
             steps[1] = f"Official data lists an effective date of {fmt_date(rec['effective_date'])}. Until that date and official launch confirmation, do not rely on compact authority."
         actions = [
             f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Check official launch status &nearr;</a>',
-            cta_link("alerts", "Get Compact Change Alerts — $49/year", "Preview Change Alerts", "btn btn-ghost"),
+            cta_link("alerts", "Get Compact Change Alerts — $99/year", "Preview Change Alerts", "btn btn-ghost"),
         ]
         title = "Enacted — Not Yet Issuing"
         intro = (
@@ -1736,7 +1739,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
         ]
         actions = [
             f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
-            cta_link("alerts", "Get Compact Change Alerts — $49/year", "Preview Change Alerts", "btn btn-ghost"),
+            cta_link("alerts", "Get Compact Change Alerts — $99/year", "Preview Change Alerts", "btn btn-ghost"),
         ]
         title = "Pending Legislation — Not a Member Yet"
         intro = (
@@ -2123,6 +2126,61 @@ def page_changes() -> str:
 # ---------------------------------------------------------------------------
 # Pricing page (early access preview)
 # ---------------------------------------------------------------------------
+def page_terms() -> str:
+    url_path = "/terms/"
+    title = "Terms, Privacy & Refunds | Compact Index"
+    desc = "Compact Index terms of use, independent reference disclaimer, privacy policy and refund policy for digital products and alerts."
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Terms, Privacy & Refunds', None)])}
+    <span class="eyebrow">Policies &amp; support</span>
+    <h1>Terms, Privacy &amp; Refunds.</h1>
+    <p class="lead">Plain-language policies for using Compact Index and for the optional digital products linked from our pricing page. Last updated {DATA_AS_OF_LONG}.</p>
+    <div class="hero-meta">
+      <span class="meta-pill">Independent reference</span>
+      <span class="meta-pill">No accounts, no cookies</span>
+      <span class="meta-pill"><a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <article class="panel content-block legal-block" id="terms-of-use">
+      <h2>1. Terms of Use &amp; Independent Reference Disclaimer</h2>
+      <p>Compact Index is an independent reference website built from official state board and compact commission sources. We are not affiliated with, endorsed by, or operated by any state licensing board or interstate compact commission. Nothing on this site constitutes legal advice or professional licensure advice.</p>
+      <p>Statuses, dates, fees and official excerpts are provided for general information only and may change. Your license eligibility, application decisions and multistate practice authority must be confirmed directly with the official state board or the relevant compact commission before you rely on them or pay any fee.</p>
+    </article>
+
+    <article class="panel content-block legal-block" id="privacy-policy">
+      <h2>2. Privacy Policy</h2>
+      <p>Compact Index is a static website. There are no user accounts, no login and no database. We use Cloudflare Web Analytics, which measures aggregate visits without cookies and without tracking you across other sites.</p>
+      <p>Optional paid checkout is hosted by an external payment provider acting as Merchant of Record. Payment and card details are entered on that provider's checkout and never pass through Compact Index servers. We do not store your card information.</p>
+    </article>
+
+    <article class="panel content-block legal-block" id="refund-policy">
+      <h2>3. Digital Products &amp; Refund Policy</h2>
+      <p><b>$39 State-to-State Licensure Playbook.</b> This is a one-time digital download. If you are dissatisfied with the files or have questions, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number within 14 days of purchase to request a full refund.</p>
+      <p><b>$99/year Compact Change Alerts.</b> This annual subscription can be cancelled at any time through the billing portal to stop the next renewal. If you are not satisfied within 14 days of your first subscription, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number to request a refund of the first charge.</p>
+      <p><b>B2B custom data agreements.</b> Refunds and terms for custom data feeds and webhook agreements follow the signed written agreement for that engagement.</p>
+    </article>
+
+    <article class="panel content-block legal-block" id="contact-support">
+      <h2>4. Contact &amp; Support</h2>
+      <p>Questions about these policies, a product, or a data record? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>. We normally reply within 1–2 business days.</p>
+      <p>Useful pages: <a href="/pricing/">Pricing</a>, <a href="/dataset/">Open dataset</a> and <a href="/method/">Method &amp; sources</a>.</p>
+    </article>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Terms, Privacy & Refunds", url_path)]),
+    ]
+    return render_shell(url_path, title, desc, body, current="terms", jsonld_nodes=nodes)
+
+
 def page_pricing() -> str:
     urls = checkout_urls()
     any_configured = any(urls.values())
@@ -2132,7 +2190,7 @@ def page_pricing() -> str:
         if urls["playbook"] else disabled
     )
     alerts_action = (
-        f'<a class="btn btn-teal" href="{esc(urls["alerts"])}" target="_blank" rel="noopener">Subscribe to Alerts — $49/year &nearr;</a>'
+        f'<a class="btn btn-teal" href="{esc(urls["alerts"])}" target="_blank" rel="noopener">Subscribe to Alerts — $99/year &nearr;</a>'
         if urls["alerts"] else disabled
     )
     b2b_action = (
@@ -2146,7 +2204,7 @@ def page_pricing() -> str:
         ("Practitioner", "State-to-State Playbook", "39", "one-time", "Early access preview",
          ["Everything in Free", "State-to-state application order", "Official fee and document checklist", "Common return-reason warnings", "Worked examples for high-demand state pairs"],
          playbook_action, "featured"),
-        ("Alerts", "Compact Change Alerts", "49", "/year", "Most requested preview",
+        ("Alerts", "Compact Change Alerts", "99", "/year", "Most requested preview",
          ["Everything in Free", "Enactment and effective-date alerts", "Live-launch notifications by state", "Watching two professions included", "Monthly summary of official changes"],
          alerts_action, ""),
         ("B2B data", "Compact Index Data Feed", "199–499", "/month", "Early access preview",
@@ -2184,18 +2242,18 @@ def page_pricing() -> str:
         preview_note = "Early Access Preview &middot; external checkout links configured"
         hero_payment_pill = "Configured external checkout links"
         preview_terms = "Configured buttons open an external checkout or inquiry page in a new tab with rel=noopener. Disabled buttons marked “Checkout opens soon” are preview placeholders; this site contains no payment form and collects no card data."
-        billing_note = "The planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. Configured buttons link to external checkout or inquiry pages; no card data is collected on this site."
+        billing_note = "The planned paid tiers are a one-time $39 playbook, a $99 annual alert subscription and a $199–$499 monthly data feed. Configured buttons link to external checkout or inquiry pages; no card data is collected on this site."
     else:
         checkout_faq = "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."
         preview_note = "Early Access Preview &middot; paid checkout is not yet open"
         hero_payment_pill = "No payment collected today"
         preview_terms = "Prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information."
-        billing_note = "The planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build."
+        billing_note = "The planned paid tiers are a one-time $39 playbook, a $99 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build."
     faqs = [
         ("Is checkout open right now?", checkout_faq),
         ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline and the open dataset remain free to read and use."),
         ("What is in the State-to-State Playbook?", "The planned $39 one-time guide covers the state-to-state application sequence, official fee order, document checklist and common return-reason warnings. It is a practitioner aid, not legal advice."),
-        ("What do Compact Change Alerts track?", "The planned $49/year subscription sends alerts when a tracked compact has an enactment, effective date or live launch. You choose the professions and states you want to watch."),
+        ("What do Compact Change Alerts track?", "The planned $99/year subscription sends alerts when a tracked compact has an enactment, effective date or live launch. You choose the professions and states you want to watch."),
     ]
 
     sample = ENDORSEMENT_BY[("nlc", "CA")]
@@ -2210,7 +2268,7 @@ def page_pricing() -> str:
 
     url_path = "/pricing/"
     title = "Pricing & Early Access Preview | Compact Index"
-    desc = "Compact Index pricing preview: free public reference, $39 State-to-State Licensure Playbook, $49/year Compact Change Alerts and $199–$499/month B2B data feed."
+    desc = "Compact Index pricing preview: free public reference, $39 State-to-State Licensure Playbook, $99/year Compact Change Alerts and $199–$499/month B2B data feed."
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -2220,7 +2278,7 @@ def page_pricing() -> str:
     <p class="lead">The status tables, checker, official excerpts and open dataset stay free. Paid tools are being prepared for practitioners who want a practical action plan and early warning when rules change.</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>$39</b> one-time playbook preview</span>
-      <span class="meta-pill"><b>$49</b>/year alerts preview</span>
+      <span class="meta-pill"><b>$99</b>/year alerts preview</span>
       <span class="meta-pill">{hero_payment_pill}</span>
     </div>
   </div>
@@ -2229,7 +2287,7 @@ def page_pricing() -> str:
 <section class="section section-tight">
   <div class="wrap">
     <div class="pricing-grid">{''.join(card_html)}</div>
-    <p class="table-footnote" style="margin-top:14px;"><strong>Preview terms:</strong> {esc(preview_terms)}</p>
+    <p class="table-footnote" style="margin-top:14px;"><strong>Preview terms:</strong> {esc(preview_terms)} See our <a href="/terms/">Terms, Privacy &amp; Refunds</a> for the full policies and refund terms. Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>.</p>
   </div>
 </section>
 
@@ -2267,7 +2325,7 @@ def page_pricing() -> str:
       </div>
       <div class="table-scroll">
         <table class="data-table compare-table">
-          <thead><tr><th>Feature</th><th>Free</th><th>Playbook ($39)</th><th>Change Alerts ($49/yr)</th><th>Data Feed ($199–$499/mo)</th></tr></thead>
+          <thead><tr><th>Feature</th><th>Free</th><th>Playbook ($39)</th><th>Change Alerts ($99/yr)</th><th>Data Feed ($199–$499/mo)</th></tr></thead>
           <tbody>{compare_html}</tbody>
         </table>
       </div>
@@ -3028,7 +3086,7 @@ def build_llms() -> str:
         "- [Verified changes](https://compactindex.com/changes/): 14 dated official milestones with source quotes.",
         "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 25 verified state board endorsement records and six compact profiles under CC BY 4.0.",
         "- [Method and official sources](https://compactindex.com/method/): Definitions, source list, and limits.",
-        "- [Pricing preview](https://compactindex.com/pricing/): Configurable early-access preview for the $39 State-to-State Playbook, $49/year Compact Change Alerts and $199-$499/month B2B data feed; no on-site payment form.",
+        "- [Pricing preview](https://compactindex.com/pricing/): Configurable early-access preview for the $39 State-to-State Playbook, $99/year Compact Change Alerts and $199-$499/month B2B data feed; no on-site payment form.",
         "",
         "## Compacts",
     ]
@@ -3096,7 +3154,7 @@ def build() -> dict:
     copy_static_assets()
     export_stats = build_exports()
 
-    # 1 + 7 + 52 + 306 + 5 + 1 = 372 HTML pages
+    # 1 + 7 + 52 + 306 + 6 + 1 = 373 HTML pages
     write_page("/", page_home(), priority="1.0", changefreq="daily")
     write_page("/compacts/", page_compacts_index(), priority="0.8")
     for comp in COMPACTS:
@@ -3114,6 +3172,7 @@ def build() -> dict:
     write_page("/pricing/", page_pricing(), priority="0.4")
     write_page("/dataset/", page_dataset(), priority="0.6")
     write_page("/method/", page_method(), priority="0.4")
+    write_page("/terms/", page_terms(), priority="0.3")
     write_page("/404.html", page_404(), indexable=False)
 
     # Machine-readable site files
@@ -3137,7 +3196,7 @@ def main() -> int:
     stats = build()
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
-    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, dataset 1, method 1, 404 1)")
+    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, dataset 1, method 1, terms 1, 404 1)")
     print(f"Sitemap URLs: {stats['sitemap_urls']}")
     print(f"Atom feed entries: {stats['feed_entries']}")
     print("Assets: " + ", ".join(stats["assets"]))

@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Hard gates for the $39 State-to-State Licensure Playbook deliverable.
+
+Pure Python standard library (unittest). Verifies the five files produced by
+tools/build_playbook_product.py: file presence/non-empty, ZIP integrity with
+byte-identical members, full data coverage in the HTML, clean CSV row counts
+and fields, public-text hygiene, and a reverse-failure test on a temporary
+copy (never touching the real deliverable).
+
+Usage:
+    python tools/build_playbook_product.py
+    python tools/test_playbook_gates.py
+"""
+
+from __future__ import annotations
+
+import csv
+import html
+import io
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+BUNDLE_DIR = ROOT / ".tmp" / "playbook-v0.1.0"
+
+sys.path.insert(0, str(ROOT / "tools"))
+import build_playbook_product as playbook  # noqa: E402
+
+HTML_NAME = playbook.HTML_NAME
+ENDORSE_CSV_NAME = playbook.ENDORSE_CSV_NAME
+MATRIX_CSV_NAME = playbook.MATRIX_CSV_NAME
+README_NAME = playbook.README_NAME
+ZIP_NAME = playbook.ZIP_NAME
+CORE_FILES = playbook.CORE_FILES
+ALL_FILES = (*CORE_FILES, ZIP_NAME)
+
+# Built from fragments so the forbidden address never appears literally in source.
+PERSONAL_EMAIL = "liweitan" + "2046" + "@gmail.com"
+
+
+def load_json(name: str) -> Any:
+    return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
+
+
+def scan_disallowed(text: str) -> list[dict[str, str]]:
+    hits: list[dict[str, str]] = []
+    for match in playbook.CJK_RE.finditer(text):
+        hits.append({"kind": "cjk", "match": match.group()})
+    for match in playbook.JARGON_RE.finditer(text):
+        hits.append({"kind": "term", "match": match.group()})
+    for token, kind in (
+        ("compactindex.org", "legacy_domain"),
+        ("imlcc.org", "impostor_domain"),
+        (PERSONAL_EMAIL, "personal_email"),
+    ):
+        if token in text:
+            hits.append({"kind": kind, "match": token})
+    return hits
+
+
+class PlaybookGateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        if not (BUNDLE_DIR / HTML_NAME).exists():
+            raise RuntimeError("playbook bundle is missing; run python tools/build_playbook_product.py first")
+        cls.compacts = load_json("compacts.json")["compacts"]
+        cls.records = load_json("compact-states.json")["records"]
+        cls.endorsements = load_json("endorsements.json")["records"]
+        cls.changes = load_json("changes.json")["changes"]
+        cls.states = load_json("states.json")["states"]
+        cls.html_text = (BUNDLE_DIR / HTML_NAME).read_text(encoding="utf-8")
+        cls.html_unescaped = html.unescape(cls.html_text)
+
+    # 1. Files exist and are non-empty
+    def test_01_all_five_files_exist_and_non_empty(self) -> None:
+        self.assertEqual(len(ALL_FILES), 5)
+        for name in ALL_FILES:
+            path = BUNDLE_DIR / name
+            self.assertTrue(path.is_file(), f"missing {name}")
+            self.assertGreater(path.stat().st_size, 0, f"empty {name}")
+
+    # 2. ZIP integrity and byte-for-byte parity with disk
+    def test_02_zip_members_match_disk_and_crc_ok(self) -> None:
+        zip_path = BUNDLE_DIR / ZIP_NAME
+        with zipfile.ZipFile(zip_path) as zf:
+            self.assertEqual(sorted(zf.namelist()), sorted(CORE_FILES), "ZIP must contain exactly the four core files")
+            self.assertIsNone(zf.testzip(), "ZIP CRC check failed")
+            for name in CORE_FILES:
+                self.assertEqual(zf.read(name), (BUNDLE_DIR / name).read_bytes(), f"ZIP member differs from disk: {name}")
+            for info in zf.infolist():
+                self.assertEqual(info.date_time, (2026, 12, 15, 0, 0, 0), f"non-uniform timestamp: {info.filename}")
+
+    # 3. HTML covers all six compacts, 25 endorsements, 14 changes and key numbers
+    def test_03_html_data_coverage(self) -> None:
+        text = self.html_unescaped
+        for c in self.compacts:
+            self.assertIn(c["name"], text, f"compact name missing: {c['name']}")
+        for e in self.endorsements:
+            self.assertIn(e["board_name"], text, f"board missing: {e['board_name']}")
+            self.assertIn(e["evidence"]["verbatim_quote"], text, f"official quote missing: {e['board_name']}")
+            if e.get("fee_evidence"):
+                self.assertIn(e["fee_evidence"]["verbatim_quote"], text, f"fee quote missing: {e['board_name']}")
+        for ch in self.changes:
+            self.assertIn(ch["title"], text, f"change missing: {ch['title']}")
+        for token in ("$350", "$49", "$294", "$40", "$200", "$30", "$280", "Spring 2027",
+                      "$700", "$674", "$735", "Hawaii", "Vermont", "non-SPL"):
+            self.assertIn(token, text, f"key fact missing from playbook: {token}")
+        for token in ("support@compactindex.com", "https://compactindex.com/"):
+            self.assertIn(token, self.html_text, f"support/site URL missing: {token}")
+        for heading in ("Executive Summary", "Part 1", "Part 2", "Part 3", "Part 4", "Pre-Application Verification Checklist"):
+            self.assertIn(heading, text, f"playbook section missing: {heading}")
+
+    # 4. CSVs have correct row counts and clean, reader-facing fields
+    def test_04_csv_rows_and_clean_fields(self) -> None:
+        with (BUNDLE_DIR / ENDORSE_CSV_NAME).open(encoding="utf-8", newline="") as handle:
+            ereader = csv.DictReader(handle)
+            erows = list(ereader)
+            efields = ereader.fieldnames or []
+        self.assertEqual(len(erows), 25, "endorsement worksheet must have exactly 25 rows")
+        self.assertEqual(len({(r["state_code"], r["compact_slug"]) for r in erows}), 25, "duplicate endorsement pairs")
+        self.assertNotIn("raw_file", efields)
+        self.assertNotIn("evidence_kind", efields)
+        self.assertNotIn("verbatim_quote", efields)
+        self.assertIn("official_quote", efields)
+
+        with (BUNDLE_DIR / MATRIX_CSV_NAME).open(encoding="utf-8", newline="") as handle:
+            mreader = csv.DictReader(handle)
+            mrows = list(mreader)
+            mfields = mreader.fieldnames or []
+        self.assertEqual(len(mrows), 306, "matrix must have exactly 306 rows")
+        self.assertEqual(len({(r["compact_slug"], r["state_code"]) for r in mrows}), 306, "duplicate matrix pairs")
+        for forbidden in ("raw_file", "evidence_kind", "verbatim_quote", "special_role_internal"):
+            self.assertNotIn(forbidden, mfields)
+        self.assertEqual(sorted({r["compact_slug"] for r in mrows}), sorted(c["slug"] for c in self.compacts))
+        self.assertEqual(sorted({r["status"] for r in mrows}), sorted({"active", "implementing", "pending_legislation", "not_member"}))
+
+    # 5. Hygiene scan across all delivered text files
+    def test_05_public_hygiene_scan(self) -> None:
+        for name in CORE_FILES:
+            text = (BUNDLE_DIR / name).read_text(encoding="utf-8")
+            self.assertEqual(scan_disallowed(text), [], f"{name}: disallowed public text")
+        html_text = self.html_text
+        self.assertNotRegex(html_text, r"<link[^>]+href=", "HTML must not reference external stylesheets")
+        self.assertNotRegex(html_text, r"@import", "HTML must not import fonts")
+        self.assertNotRegex(html_text, r"<script[^>]+src=", "HTML must not load external scripts")
+        self.assertIn("@media print", html_text, "HTML must include print styles")
+        self.assertNotIn("<script", html_text.lower(), "HTML must be free of scripts for offline use")
+
+    # 6. Reverse-failure test: an injected raw_file token in a temp copy must be rejected
+    def test_06_reverse_hygiene_detects_injection_in_temp_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            src = BUNDLE_DIR / MATRIX_CSV_NAME
+            dst = scratch / MATRIX_CSV_NAME
+            shutil.copyfile(src, dst)
+            original = dst.read_text(encoding="utf-8")
+            dst.write_text(original + '\n{"raw_file": "injected.txt"}\n', encoding="utf-8")
+            violations = scan_disallowed(dst.read_text(encoding="utf-8"))
+            self.assertTrue(violations, "injected raw_file token must be detected")
+            self.assertTrue(any(v["kind"] == "term" and v["match"].lower() == "raw_file" for v in violations))
+            # A second injection: legacy domain must also be flagged.
+            dst.write_text(original + "\ncompactindex.org\n", encoding="utf-8")
+            violations = scan_disallowed(dst.read_text(encoding="utf-8"))
+            self.assertTrue(any(v["kind"] == "legacy_domain" for v in violations))
+        # Real bundle untouched.
+        self.assertEqual(scan_disallowed(src.read_text(encoding="utf-8")), [])
+        self.assertIsNone(zipfile.ZipFile(BUNDLE_DIR / ZIP_NAME).testzip())
+
+
+if __name__ == "__main__":
+    print(f"Playbook deliverable gates — bundle: {BUNDLE_DIR}")
+    unittest.main(verbosity=2)

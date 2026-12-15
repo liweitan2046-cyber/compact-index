@@ -32,12 +32,16 @@ jobs:
         run: python site/build.py
       - name: Build CC BY 4.0 release bundle
         run: python tools/build_release_bundle.py
+      - name: Build $39 Playbook digital deliverable bundle
+        run: python tools/build_playbook_product.py
       - name: Run offline data gates in CI mode
         run: python tools/test_data_gates.py --ci
       - name: Run static site gates
         run: python tools/test_gates.py
       - name: Run release and marketing gates
         run: python tools/test_release_gates.py
+      - name: Run Playbook deliverable gates
+        run: python tools/test_playbook_gates.py
       - name: Check internal links and assets
         run: python tools/check_links.py
       - name: Check deploy configuration

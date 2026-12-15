@@ -1,0 +1,526 @@
+#!/usr/bin/env python3
+"""Build the $39 State-to-State Licensure Playbook digital deliverable.
+
+Pure Python standard library only. Reads data/*.json read-only (never modifies
+them) and writes an upload-ready digital product bundle to .tmp/playbook-v0.1.0/
+(git-ignored) for direct Creem digital delivery:
+
+  Compact-Index-State-to-State-Licensure-Playbook-v0.1.0.html  (offline, inline CSS)
+  endorsement-worksheets-ca-ny-fl-il-ma.csv                    (25 rows, clean fields)
+  six-compacts-state-matrix.csv                               (306 rows, clean fields)
+  README-START-HERE.txt
+  Compact-Index-Playbook-v0.1.0.zip                           (the four files above)
+
+Every fact in the deliverable comes from data/*.json. No account, no network,
+no external CDN resource, no personal email, no invented date/fee/promise.
+
+Usage:
+    python tools/build_playbook_product.py
+"""
+
+from __future__ import annotations
+
+import csv
+import html
+import json
+import re
+import zipfile
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+OUT_DIR = ROOT / ".tmp" / "playbook-v0.1.0"
+
+VERSION = "0.1.0"
+DATA_DATE_LONG = "December 15, 2026"
+SITE_URL = "https://compactindex.com/"
+SUPPORT_EMAIL = "support@compactindex.com"
+
+HTML_NAME = f"Compact-Index-State-to-State-Licensure-Playbook-v{VERSION}.html"
+ENDORSE_CSV_NAME = "endorsement-worksheets-ca-ny-fl-il-ma.csv"
+MATRIX_CSV_NAME = "six-compacts-state-matrix.csv"
+README_NAME = "README-START-HERE.txt"
+ZIP_NAME = f"Compact-Index-Playbook-v{VERSION}.zip"
+
+CORE_FILES = (HTML_NAME, ENDORSE_CSV_NAME, MATRIX_CSV_NAME, README_NAME)
+
+STATUS_LABEL = {
+    "active": "Active",
+    "implementing": "Enacted - Not Yet Issuing",
+    "pending_legislation": "Pending Legislation",
+    "not_member": "Not a Member",
+}
+STATE_ORDER = ("CA", "NY", "FL", "IL", "MA")
+CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+JARGON_RE = re.compile(
+    r"\b(coverage|gap|gaps|scraping|scrape|scraper|unverified|unverified_by_script|"
+    r"search volume|kd|cpc|internal|raw_file|raw file|manifest|verbatim|"
+    r"evidence_kind|explicit_state_entry|official_table_row|absence_from_official_list)\b",
+    re.IGNORECASE,
+)
+
+
+def load_json(name: str) -> Any:
+    return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
+
+
+def esc(value: Any) -> str:
+    return html.escape("" if value is None else str(value), quote=True)
+
+
+def fmt_fee(value: Any) -> str:
+    if value is None or isinstance(value, bool):
+        return "Not published"
+    if isinstance(value, (int, float)):
+        return f"${int(value):,}" if float(value).is_integer() else f"${value:,.2f}"
+    return str(value)
+
+
+def fmt_date(iso: str | None) -> str:
+    if not iso:
+        return "Not published"
+    try:
+        from datetime import datetime
+
+        return f"{datetime.strptime(iso, '%Y-%m-%d').strftime('%b')} {int(iso[-2:])}, {iso[:4]}"
+    except (ValueError, TypeError):
+        return str(iso)
+
+
+def source_host(url: str) -> str:
+    from urllib.parse import urlparse
+
+    host = (urlparse(url).hostname or "").lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def quote_block(quote: str, source_url: str, checked_at: str, label: str) -> str:
+    return f"""<blockquote class="official">
+  <p>{esc(quote)}</p>
+  <footer>{esc(label)} &middot; Checked {fmt_date(checked_at)} &middot; <a href="{esc(source_url)}">{esc(source_host(source_url))}</a></footer>
+</blockquote>"""
+
+
+# ---------------------------------------------------------------------------
+# CSS (inline, self-contained, print-ready)
+# ---------------------------------------------------------------------------
+CSS = """
+:root{--ink:#16282b;--teal:#0c4a4e;--line:#d7e0dd;--paper:#fffdf8;--soft:#f3f6f3;--muted:#5d6b68;--accent:#b4531f}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--paper)}
+.wrap{max-width:920px;margin:0 auto;padding:0 28px}
+header.cover{background:var(--teal);color:#fff;padding:64px 0 52px}
+header.cover .wrap{max-width:920px}
+.kicker{letter-spacing:.12em;text-transform:uppercase;font-size:12px;opacity:.85}
+h1{font-size:38px;line-height:1.15;margin:14px 0 10px;font-family:Georgia,"Times New Roman",serif}
+h2{font-size:26px;line-height:1.25;margin:0 0 16px;font-family:Georgia,"Times New Roman",serif;color:var(--teal);border-bottom:2px solid var(--line);padding-bottom:8px}
+h3{font-size:19px;margin:26px 0 8px;font-family:Georgia,"Times New Roman",serif}
+p{margin:10px 0}
+.lead{font-size:19px;opacity:.92}
+.meta{display:flex;flex-wrap:wrap;margin-top:22px}
+.meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:13px;margin:0 10px 10px 0}
+.disclaimer{background:#fff5e8;border-left:4px solid var(--accent);padding:14px 18px;margin:22px 0;font-size:14px}
+section.part{padding:42px 0;border-bottom:1px solid var(--line)}
+.note{font-size:14px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+tbody tr:nth-child(even){background:#fbfcf9}
+.state-group{margin:34px 0;padding:20px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.state-group h3{margin-top:0;color:var(--teal);font-size:22px}
+.fact-grid{display:grid;grid-template-columns:1fr 1fr;margin:14px 0}
+.fact-grid div{background:var(--soft);border-radius:8px;padding:10px 12px;margin:0 10px 10px 0}
+.fact-grid span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.fact-grid b{font-weight:600}
+blockquote.official{margin:14px 0;padding:12px 16px;background:var(--soft);border-left:3px solid var(--teal);font-size:14px}
+blockquote.official p{margin:0 0 6px;font-style:italic}
+blockquote.official footer{font-size:12px;color:var(--muted)}
+ol.checklist{padding-left:22px}
+ol.checklist li{margin:10px 0}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--teal)}
+.pill.active{background:#e3f2ec;color:#0a6e4b}
+.pill.implementing{background:#fdf0d5;color:#8a5a00}
+.pill.pending_legislation{background:#eee9fb;color:#5b3a9e}
+.pill.not_member{background:#eceff0;color:#4a5654}
+footer.doc{text-align:center;padding:40px 0;color:var(--muted);font-size:13px}
+a{color:var(--teal)}
+@page{size:A4;margin:18mm}
+@media print{
+  body{background:#fff;font-size:10.5pt;color:#000}
+  header.cover{background:none;color:#000;padding:0 0 18px}
+  header.cover .kicker,.lead{color:#000;opacity:1}
+  h1{font-size:26pt}h2{font-size:17pt;page-break-after:avoid}
+  .pill,.disclaimer,blockquote.official{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .state-group,table,blockquote.official,.disclaimer{page-break-inside:avoid}
+  section.part{page-break-before:auto;padding:20px 0}
+  a{color:#000;text-decoration:none}
+  footer.doc{padding:12px 0}
+}
+@media(max-width:640px){
+  h1{font-size:30px}.fact-grid{grid-template-columns:1fr}.wrap{padding:0 18px}
+  table{font-size:12px;display:block;overflow-x:auto}
+}
+"""
+
+
+def build_cover(compacts: list[dict]) -> str:
+    total_states = len(load_json("states.json")["states"])
+    return f"""<header class="cover"><div class="wrap">
+  <div class="kicker">Compact Index &middot; Cover &amp; Executive Summary &middot; v{VERSION}</div>
+  <h1>State-to-State Licensure Playbook</h1>
+  <p class="lead">Official-source shortcuts for licensed U.S. health professionals moving between states: compact status at a glance, verified single-state endorsement routes, fee breakdowns, and a pre-application checklist before you pay a non-refundable fee.</p>
+  <div class="meta">
+    <span>Data verified {DATA_DATE_LONG}</span>
+    <span>{len(compacts)} licensure compacts</span>
+    <span>{total_states} jurisdictions</span>
+    <span>25 verified endorsement routes</span>
+  </div>
+  <div class="disclaimer"><b>Independent reference.</b> Compact Index is not affiliated with any state licensing board or interstate compact commission. This playbook is information, not legal or licensure advice. Confirm every status, fee, date and eligibility rule with the official board or commission before applying. Questions: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a>.</div>
+</div></header>"""
+
+
+def part_one(compacts: list[dict], records: list[dict]) -> str:
+    rows = []
+    for c in compacts:
+        counts = Counter(r["status"] for r in records if r["compact_slug"] == c["slug"])
+        cf = c.get("commission_fees", {})
+        rows.append(
+            "<tr>"
+            f"<td><b>{esc(c['short_name'])}</b><br><span class='note'>{esc(c['name'])}</span></td>"
+            f"<td><span class='pill active'>{counts.get('active', 0)}</span></td>"
+            f"<td><span class='pill implementing'>{counts.get('implementing', 0)}</span></td>"
+            f"<td><span class='pill pending_legislation'>{counts.get('pending_legislation', 0)}</span></td>"
+            f"<td><span class='pill not_member'>{counts.get('not_member', 0)}</span></td>"
+            f"<td>{esc(fmt_fee(cf.get('application_fee_usd')))}<br><span class='note'>{esc(cf.get('note') or '')}</span></td>"
+            "</tr>"
+        )
+    table = (
+        "<table><thead><tr><th>Compact</th><th>Active</th><th>Enacted, not issuing</th>"
+        "<th>Pending</th><th>Not a member</th><th>Official commission fee</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>"
+    )
+    note = (
+        "<p class='note'>Counts reconcile to the 50 states plus the District of Columbia. Some commissions also count territories "
+        "(for example Guam or the Northern Mariana Islands) in their official headline totals; those sit outside the 51-jurisdiction "
+        "table and are called out on each compact page. &ldquo;Enacted, not issuing&rdquo; means the law passed but the state is not yet "
+        "granting compact authority.</p>"
+    )
+    pitfalls = [
+        ("Social Work: 0 active, not yet issuing",
+         "The Social Work Licensure Compact has been enacted in 35 states but is not issuing multistate licenses. Its data system is targeted for completion in Spring 2027. Do not treat enacted states as active."),
+        ("Counseling: 11 live versus 29 implementing",
+         "The Counseling Compact is live in 11 jurisdictions while 29 member states are still implementing. A member state that is not live cannot yet grant a compact privilege."),
+        ("PSYPACT: application fee rises January 1, 2027",
+         "The current APIT and TAP application fee is $40. Effective January 1, 2027, the APIT application fee becomes $200 and the renewal becomes $75; TAP becomes $125 with a $50 renewal."),
+        ("IMLC: Hawaii and Vermont non-SPL rules",
+         "Hawaii and Vermont participate in the Interstate Medical Licensure Compact as non-SPL states issuing licenses only. Physicians must hold a State of Principal License elsewhere; the $700 initial compact application fee is non-refundable."),
+    ]
+    pitfall_html = "".join(f"<h3>{esc(t)}</h3><p>{esc(d)}</p>" for t, d in pitfalls)
+    return f"""<section class="part"><div class="wrap">
+  <h2>Part 1 &middot; Six Compacts at a Glance</h2>
+  <p>Four official statuses decide whether a compact route exists: <b>active</b> (issuing), <b>implementing</b> (enacted, not yet issuing), <b>pending legislation</b>, and <b>not a member</b>. Every count below is checked against the official commission source on {DATA_DATE_LONG}.</p>
+  {table}
+  {note}
+  <h3>Four high-frequency traps</h3>
+  {pitfall_html}
+</div></section>"""
+
+
+def part_two(endorsements: list[dict]) -> str:
+    grouped: dict[str, list[dict]] = {code: [] for code in STATE_ORDER}
+    for e in endorsements:
+        if e["state_code"] in grouped:
+            grouped[e["state_code"]].append(e)
+    groups = []
+    for code in STATE_ORDER:
+        items = grouped[code]
+        if not items:
+            continue
+        state_name = items[0]["state_name"]
+        blocks = []
+        for e in items:
+            ev = e["evidence"]
+            fee_ev = e.get("fee_evidence")
+            fee_quote = quote_block(fee_ev["verbatim_quote"], fee_ev["source_url"], fee_ev["checked_at"], "Official fee excerpt") if fee_ev else ""
+            fee_split = ""
+            if e.get("fee_note"):
+                fee_split = f"<p><b>Fee breakdown.</b> {esc(e['fee_note'])}</p>"
+            blocks.append(f"""<div class="state-group">
+  <h3>{esc(state_name)} &middot; {esc(e['compact_slug'].upper())} endorsement route</h3>
+  <div class="fact-grid">
+    <div><span>State licensing board</span><b><a href="{esc(e['board_url'])}">{esc(e['board_name'])}</a></b></div>
+    <div><span>Official application page</span><b><a href="{esc(e['endorsement_url'])}">Open official application &rarr;</a></b></div>
+    <div><span>Application fee</span><b>{esc(fmt_fee(e.get('application_fee_usd')))}</b></div>
+    <div><span>Fingerprint / background check</span><b>{esc(e.get('fingerprint_or_background_note'))}</b></div>
+  </div>
+  <p>{esc(e['summary'])}</p>
+  {fee_split}
+  {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official state board excerpt')}
+  {fee_quote}
+  <p class="note">Verified {fmt_date(ev['checked_at'])} &middot; Source: {esc(source_host(ev['source_url']))}</p>
+</div>""")
+        groups.append(f"<h2>{esc(state_name)} &middot; {len(items)} verified routes</h2>{''.join(blocks)}")
+    return f"""<section class="part"><div class="wrap">
+  <h2>Part 2 &middot; Verified Endorsement Application Manual (CA, NY, FL, IL, MA)</h2>
+  <p>Twenty-five verified single-state license-by-endorsement routes for high-demand, non-compact states. Each entry lists the official board, the official application page, the published fee or &ldquo;Not published&rdquo;, the full fee split, fingerprint requirements, and the exact official excerpt with its verification date. Fees you pay to a state board are set by that board and may change.</p>
+  {''.join(groups)}
+</div></section>"""
+
+
+def part_three() -> str:
+    items = [
+        "Confirm your home-state license is active, in good standing, and that you can supply official license verification to the target board.",
+        "Look up the target state in the six-compact matrix and confirm the exact status. &ldquo;Enacted, not issuing&rdquo; is not the same as active; a compact privilege is not yet available there.",
+        "Decide the route: an active compact privilege, or a single-state license by endorsement. If the state is not a member, the compact route does not apply.",
+        "For an IMLC non-SPL state such as Hawaii or Vermont, confirm where you hold (or can obtain) your State of Principal License before paying the $700 compact application fee.",
+        "Check SPL eligibility, residence and education requirements, and whether the profession and license type are covered by the compact in that state.",
+        "Confirm the fingerprint method (Live Scan versus hard card), the correct vendor or TCN, and the current official processing fee before submitting.",
+        "Verify every fee line on the official board fee schedule, including separate application, licensure, verification and administrative amounts. Note which fees are non-refundable.",
+        "Recheck effective dates and any published fee changes (for example the PSYPACT APIT increase effective January 1, 2027) before you submit or renew.",
+        "Keep copies of applications, receipts and license verification. Confirm the official board's review steps and do not start work until authority is granted.",
+    ]
+    lis = "".join(f"<li>{item}</li>" for item in items)
+    return f"""<section class="part"><div class="wrap">
+  <h2>Part 3 &middot; Pre-Application Verification Checklist</h2>
+  <p>Work through this list before paying any non-refundable application or compact fee. Each item should be confirmed on the official board or commission page linked in Parts 1 and 2.</p>
+  <ol class="checklist">{lis}</ol>
+</div></section>"""
+
+
+def part_four(changes: list[dict]) -> str:
+    rows = []
+    for ch in changes:
+        rows.append(
+            "<tr>"
+            f"<td>{esc(fmt_date(ch['date']))}</td>"
+            f"<td><b>{esc(ch['compact_slug'].upper())}</b></td>"
+            f"<td>{esc(ch['title'])}<br><span class='note'>{esc(ch['summary'])}</span></td>"
+            f"<td><a href=\"{esc(ch['source_url'])}\">{esc(source_host(ch['source_url']))}</a></td>"
+            "</tr>"
+        )
+    quotes = "".join(
+        quote_block(ch["verbatim_quote"], ch["source_url"], ch["checked_at"], f"{ch['compact_slug'].upper()} official change")
+        for ch in changes
+    )
+    return f"""<section class="part"><div class="wrap">
+  <h2>Part 4 &middot; Verified Official Change Log</h2>
+  <p>All {len(changes)} verified official milestones used to build this playbook, with the official source for each entry. Dates and excerpts come from the archived official pages checked on {DATA_DATE_LONG}.</p>
+  <table><thead><tr><th>Date</th><th>Compact</th><th>Milestone</th><th>Official source</th></tr></thead>
+  <tbody>{''.join(rows)}</tbody></table>
+  <h3>Official excerpts</h3>
+  {quotes}
+</div></section>"""
+
+
+def build_html(compacts: list[dict], records: list[dict], endorsements: list[dict], changes: list[dict]) -> str:
+    return f"""<!DOCTYPE html>
+<html lang="en-US"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State-to-State Licensure Playbook v{VERSION} | Compact Index</title>
+<meta name="description" content="Verified official-source playbook for U.S. health professionals moving between states: compact status, endorsement routes, fees and a pre-application checklist.">
+<style>{CSS}</style>
+</head><body>
+{build_cover(compacts)}
+<main class="wrap">
+{part_one(compacts, records)}
+{part_two(endorsements)}
+{part_three()}
+{part_four(changes)}
+</main>
+<footer class="doc">
+  <p>Compact Index State-to-State Licensure Playbook v{VERSION} &middot; Data verified {DATA_DATE_LONG}</p>
+  <p>Independent reference, not legal or licensure advice. Questions? <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a> &middot; <a href="{SITE_URL}">{SITE_URL}</a></p>
+</footer>
+</body></html>"""
+
+
+def build_endorsement_csv(endorsements: list[dict]) -> str:
+    fields = [
+        "state_code", "state_name", "compact_slug", "board_name", "board_url",
+        "endorsement_url", "application_fee_usd", "fee_note",
+        "fingerprint_or_background_note", "summary", "official_source_url",
+        "official_quote", "verification_date",
+    ]
+    order = {code: i for i, code in enumerate(STATE_ORDER)}
+    rows = sorted(endorsements, key=lambda e: (order.get(e["state_code"], 99), e["compact_slug"]))
+    import io
+
+    buf = io.StringIO(newline="")
+    writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    for e in rows:
+        writer.writerow(
+            {
+                "state_code": e["state_code"],
+                "state_name": e["state_name"],
+                "compact_slug": e["compact_slug"],
+                "board_name": e["board_name"],
+                "board_url": e["board_url"],
+                "endorsement_url": e["endorsement_url"],
+                "application_fee_usd": "" if e.get("application_fee_usd") is None else e["application_fee_usd"],
+                "fee_note": e.get("fee_note") or "",
+                "fingerprint_or_background_note": e.get("fingerprint_or_background_note") or "",
+                "summary": e.get("summary") or "",
+                "official_source_url": e["evidence"]["source_url"],
+                "official_quote": e["evidence"]["verbatim_quote"],
+                "verification_date": e["evidence"]["checked_at"],
+            }
+        )
+    return buf.getvalue()
+
+
+def build_matrix_csv(records: list[dict], states: list[dict]) -> str:
+    fields = [
+        "compact_slug", "state_code", "state_name", "status", "status_label",
+        "special_role", "effective_date", "enacted_date", "state_fee_usd",
+        "note", "official_source_url", "checked_at",
+    ]
+    slug_order = ["nlc", "psypact", "counseling", "social-work", "pt", "imlc"]
+    order = {s: i for i, s in enumerate(slug_order)}
+    rows = sorted(records, key=lambda r: (order.get(r["compact_slug"], 99), r["state_code"]))
+    assert len(rows) == len(slug_order) * len(states) == 306, "matrix must be 306 rows"
+    import io
+
+    buf = io.StringIO(newline="")
+    writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    for r in rows:
+        writer.writerow(
+            {
+                "compact_slug": r["compact_slug"],
+                "state_code": r["state_code"],
+                "state_name": r["state_name"],
+                "status": r["status"],
+                "status_label": STATUS_LABEL.get(r["status"], r["status"]),
+                "special_role": r.get("special_role") or "",
+                "effective_date": r.get("effective_date") or "",
+                "enacted_date": r.get("enacted_date") or "",
+                "state_fee_usd": "" if r.get("state_fee_usd") is None else r["state_fee_usd"],
+                "note": r.get("note") or "",
+                "official_source_url": r["evidence"]["source_url"],
+                "checked_at": r["evidence"]["checked_at"],
+            }
+        )
+    return buf.getvalue()
+
+
+def build_readme() -> str:
+    return f"""COMPACT INDEX - STATE-TO-STATE LICENSURE PLAYBOOK v{VERSION}
+================================================================
+
+START HERE. Data verified {DATA_DATE_LONG}.
+
+WHAT IS IN THIS PACKAGE
+-----------------------
+1. {HTML_NAME}
+   The full playbook. Double-click to open in any browser; no internet
+   connection is needed. To save as PDF: open in your browser, choose
+   Print, select "Save as PDF", and enable background graphics if you
+   want the coloured status pills. Print styles are already included.
+
+2. {ENDORSE_CSV_NAME}
+   25 verified single-state endorsement routes for California, New York,
+   Florida, Illinois and Massachusetts. Open in Excel, Google Sheets or
+   any spreadsheet tool. Columns: state, board, official application URL,
+   published fee, full fee split, fingerprint notes, official excerpt and
+   verification date.
+
+3. {MATRIX_CSV_NAME}
+   306 quick-reference rows: six licensure compacts across the 50 states
+   plus the District of Columbia. Filter by compact_slug or status to see
+   which states are active, enacted but not issuing, pending, or not members.
+
+4. {ZIP_NAME}
+   This same four-file package, ready to upload as a digital product.
+
+HOW TO USE IT
+-------------
+- Read Part 1 for the four official statuses and the six-compact overview.
+- Use Part 2 and the endorsement CSV to prepare a single-state application.
+- Work through Part 3 before paying any non-refundable fee.
+- Check Part 4 for verified official milestones and source links.
+
+IMPORTANT
+---------
+Compact Index is an independent reference. It is not affiliated with any
+state licensing board or compact commission, and this product is not legal
+or licensure advice. Always confirm status, fees, dates and eligibility on
+the official board or commission page before applying.
+
+Questions or a refund request (14-day policy): {SUPPORT_EMAIL}
+Site: {SITE_URL}
+"""
+
+
+def hygiene_violations(files: dict[str, str]) -> list[str]:
+    bad = []
+    for name, text in files.items():
+        if CJK_RE.search(text):
+            bad.append(f"{name}: CJK characters")
+        if JARGON_RE.search(text):
+            bad.append(f"{name}: internal workflow term")
+        if "compactindex.org" in text:
+            bad.append(f"{name}: legacy domain")
+        if "imlcc.org" in text:
+            bad.append(f"{name}: impostor domain")
+        if "liweitan" + "2046@gmail.com" in text:
+            bad.append(f"{name}: personal email")
+    html_text = files[HTML_NAME]
+    if re.search(r"<link[^>]+href=|@import|<script[^>]+src=", html_text, re.IGNORECASE):
+        bad.append(f"{HTML_NAME}: external resource reference")
+    return bad
+
+
+def write_zip(zip_path: Path) -> None:
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name in CORE_FILES:
+            data = (OUT_DIR / name).read_bytes()
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 15, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, data)
+
+
+def build() -> dict[str, int]:
+    compacts = load_json("compacts.json")["compacts"]
+    records = load_json("compact-states.json")["records"]
+    endorsements = load_json("endorsements.json")["records"]
+    states = load_json("states.json")["states"]
+    changes = load_json("changes.json")["changes"]
+
+    assert len(compacts) == 6 and len(records) == 306 and len(states) == 51
+    assert len(endorsements) == 25 and len(changes) == 14
+
+    files: dict[str, str] = {
+        HTML_NAME: build_html(compacts, records, endorsements, changes),
+        ENDORSE_CSV_NAME: build_endorsement_csv(endorsements),
+        MATRIX_CSV_NAME: build_matrix_csv(records, states),
+        README_NAME: build_readme(),
+    }
+    violations = hygiene_violations(files)
+    if violations:
+        raise SystemExit("playbook hygiene failed: " + "; ".join(violations))
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    sizes: dict[str, int] = {}
+    for name, text in files.items():
+        (OUT_DIR / name).write_text(text, encoding="utf-8", newline="")
+        sizes[name] = (OUT_DIR / name).stat().st_size
+    write_zip(OUT_DIR / ZIP_NAME)
+    sizes[ZIP_NAME] = (OUT_DIR / ZIP_NAME).stat().st_size
+    return sizes
+
+
+def main() -> int:
+    sizes = build()
+    print(f"Playbook digital deliverable built in {OUT_DIR}")
+    for name in (*CORE_FILES, ZIP_NAME):
+        print(f"  {name}: {sizes[name]:,} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

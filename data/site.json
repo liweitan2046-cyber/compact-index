@@ -1,5 +1,6 @@
 {
   "brand": "Compact Index",
+  "support_email": "support@compactindex.com",
   "site_url": "https://compactindex.com",
   "site_url_is_placeholder": true,
   "build_version": "v0.1.0",
@@ -38,7 +39,7 @@
       {
         "id": "compact-change-alerts",
         "name": "Compact Change Alerts",
-        "price_usd": 49,
+        "price_usd": 99,
         "billing": "annual",
         "status": "planned",
         "checkout_url": null,

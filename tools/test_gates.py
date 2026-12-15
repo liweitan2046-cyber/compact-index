@@ -55,6 +55,8 @@ FORBIDDEN = re.compile(
     re.IGNORECASE,
 )
 CJK = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+# Built from fragments so the forbidden address never appears literally in source.
+PERSONAL_EMAIL = "liweitan" + "2046" + "@gmail.com"
 PUBLIC_EXTERNAL_HOSTS = {
     "compactindex.com", "nursecompact.com", "psypact.gov", "counselingcompact.gov",
     "swcompact.org", "ptcompact.org", "imlcc.com", "creativecommons.org",
@@ -512,6 +514,7 @@ def expected_rels() -> set[str]:
         "pricing/index.html",
         "dataset/index.html",
         "method/index.html",
+        "terms/index.html",
     }
     for c in COMPACTS:
         rels.add(f"compacts/{c['slug']}/index.html")
@@ -534,8 +537,8 @@ class SiteGateTests(unittest.TestCase):
 
     # 1. Routes, counts, files
     def test_01_route_matrix_and_required_files(self) -> None:
-        self.assertEqual(len(self.rels), 372)
-        self.assertEqual(len(self.actual_html), 372)
+        self.assertEqual(len(self.rels), 373)
+        self.assertEqual(len(self.actual_html), 373)
         self.assertEqual(set(self.actual_html), self.rels)
         # exact component counts
         self.assertEqual(sum(1 for r in self.acts if r.startswith("compacts/") and r.count("/") == 3 and r.endswith("/index.html") and r.split("/")[1] in COMPACT_BY_SLUG), 306)
@@ -585,8 +588,8 @@ class SiteGateTests(unittest.TestCase):
                 url_match = re.match(r"^compacts/([^/]+)/([^/]+)/index\.html$", rel)
                 if url_match and url_match.group(2) not in COMPACT_BY_SLUG and url_match.group(2) != "index.html":
                     pass
-        self.assertEqual(len(set(titles)), 372, "all HTML titles must be unique")
-        self.assertEqual(len(set(descs)), 372, "all meta descriptions must be unique")
+        self.assertEqual(len(set(titles)), 373, "all HTML titles must be unique")
+        self.assertEqual(len(set(descs)), 373, "all meta descriptions must be unique")
         self.assertEqual(len(self.actual_html), len(self.pages))
         # Required schema page types
         self.assertTrue({"WebSite", "Organization", "FAQPage"} <= type_map["index.html"])
@@ -633,8 +636,12 @@ class SiteGateTests(unittest.TestCase):
         pricing_text = (DIST / "pricing/index.html").read_text(encoding="utf-8")
         self.assertIn("Early Access Preview", pricing_text)
         self.assertIn("$39", pricing_text)
-        self.assertIn("$49", pricing_text)
+        self.assertIn("$99", pricing_text)
+        self.assertIn("$99/year", pricing_text)
         self.assertIn("$199", pricing_text)
+        self.assertNotIn("$49/year", pricing_text)
+        self.assertNotIn("$49/yr", pricing_text)
+        self.assertNotIn("$49 annual", pricing_text)
         self.assertIn("Checkout opens soon", pricing_text)
         self.assertIn("table-scroll", pricing_text)
         self.assertGreaterEqual(max(t["tbody_rows"] for t in self.pages["pricing/index.html"].tables), 5)
@@ -689,8 +696,8 @@ class SiteGateTests(unittest.TestCase):
         tree = ET.parse(DIST / "sitemap.xml")
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text or "" for el in tree.findall(".//s:url/s:loc", ns)]
-        self.assertEqual(len(locs), 371)
-        self.assertEqual(len(set(locs)), 371)
+        self.assertEqual(len(locs), 372)
+        self.assertEqual(len(set(locs)), 372)
         canonical_rels = self.rels - {"404.html"}
         expected_locs = {SITE_URL + "/" + ("" if rel == "index.html" else rel[:-len("index.html")]) for rel in canonical_rels}
         self.assertEqual(set(locs), expected_locs)
@@ -721,6 +728,10 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("https://compactindex.com/dataset/", llms)
         self.assertIn("CC BY 4.0", llms)
         self.assertIn("imlcc.com", llms)
+        self.assertIn("$99/year", llms)
+        self.assertNotIn("$49/year", llms)
+        self.assertNotIn("$49/yr", llms)
+        self.assertNotIn("$49 annual", llms)
         for c in COMPACTS:
             self.assertIn(f"https://compactindex.com/compacts/{c['slug']}/", llms)
 
@@ -1475,6 +1486,42 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn("Formal citation and archive record", real_dataset)
         else:
             self.assertIn("Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution", real_dataset)
+
+    # 20. Terms page, site-wide footer support entry and zero personal email leaks
+    def test_20_terms_page_footer_support_and_no_personal_email(self) -> None:
+        terms_path = DIST / "terms" / "index.html"
+        self.assertTrue(terms_path.is_file(), "/terms/ page missing")
+        terms = html_unescape(terms_path.read_text(encoding="utf-8"))
+        for heading in (
+            "Terms of Use", "Independent Reference Disclaimer", "Privacy Policy",
+            "Digital Products", "Refund Policy", "Contact", "Support",
+        ):
+            self.assertIn(heading, terms, f"/terms/ missing section heading: {heading}")
+        self.assertIn("mailto:support@compactindex.com", terms)
+        self.assertIn("$39", terms)
+        self.assertIn("$99/year", terms)
+        self.assertIn("14 days", terms)
+        self.assertNotIn("$49/year", terms)
+        self.assertNotRegex(terms, r"\bcompactindex\.org\b")
+        # Terms page is in the route set, sitemap and has unique contract metadata.
+        self.assertIn("terms/index.html", self.rels)
+        self.assertIn("terms/index.html", self.actual_html)
+        sitemap_text = (DIST / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn(SITE_URL + "/terms/", sitemap_text)
+        # Footer exposes a clear /terms/ link and the support address on every HTML page.
+        for rel in self.actual_html:
+            page_text = html_unescape((DIST / rel).read_text(encoding="utf-8"))
+            self.assertIn('href="/terms/"', page_text, f"{rel}: footer /terms/ link missing")
+            self.assertIn("mailto:support@compactindex.com", page_text, f"{rel}: support email missing")
+            self.assertNotIn(PERSONAL_EMAIL, page_text, f"{rel}: personal gmail leaked")
+        # Pricing page terms area links through to /terms/ and the support address.
+        pricing = html_unescape((DIST / "pricing" / "index.html").read_text(encoding="utf-8"))
+        self.assertIn('href="/terms/"', pricing)
+        self.assertIn("mailto:support@compactindex.com", pricing)
+        self.assertNotIn(PERSONAL_EMAIL, pricing)
+        # Repo-level source must not carry the personal address anywhere public.
+        for src in sorted(list(ROOT.glob("site/*.py")) + list((ROOT / "tools").glob("*.py")) + list((ROOT / "data").glob("*.json"))):
+            self.assertNotIn(PERSONAL_EMAIL, src.read_text(encoding="utf-8"), f"{src.name}: personal gmail leaked in source")
 
 
 if __name__ == "__main__":
