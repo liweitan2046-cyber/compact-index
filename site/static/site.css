@@ -221,7 +221,7 @@ main { display: block; }
 .stacked-bar span { display: block; height: 100%; }
 .seg-active { background: var(--active); }
 .seg-implementing { background: var(--implementing); }
-.seg-pending { background: var(--pending); }
+.seg-pending_legislation { background: var(--pending); }
 .seg-not_member { background: var(--not-member); }
 
 /* Latest changes */
@@ -296,7 +296,7 @@ main { display: block; }
 .legend-swatch { width: 11px; height: 11px; border-radius: 3px; flex: none; border: 1px solid rgba(16,40,42,0.12); }
 .sw-active { background: var(--active); }
 .sw-implementing { background: var(--implementing); }
-.sw-pending { background: var(--pending); }
+.sw-pending_legislation { background: var(--pending); }
 .sw-not_member { background: var(--not-member); }
 .map-frame { background: #eef4f0; border: 1px solid #d6e3dd; border-radius: 16px; padding: 6px 8px 2px; overflow: hidden; }
 .map-frame svg.us-map { display: block; width: 100%; height: auto; }

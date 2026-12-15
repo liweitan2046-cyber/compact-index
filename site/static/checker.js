@@ -35,8 +35,14 @@
 
   function articleShort(compact) {
     var label = compact.short_name;
-    if (label === "NLC" || label === "IMLC") return "an " + label;
+    if (label === "NLC" || label === "IMLC" || "AEIOU".indexOf(label.charAt(0).toUpperCase()) !== -1) return "an " + label;
     return "a " + label;
+  }
+
+  function articleShortCap(compact) {
+    var label = compact.short_name;
+    if (label === "NLC" || label === "IMLC" || "AEIOU".indexOf(label.charAt(0).toUpperCase()) !== -1) return "An " + label;
+    return "A " + label;
   }
 
   function unitLabel(slug) {
@@ -67,6 +73,16 @@
       };
     }
 
+    if (compact.slug === "imlc" && h.status === "active" && h.special_role === "non_spl_member") {
+      return {
+        type: "no",
+        verdict: "No — " + h.name + " cannot serve as State of Principal License (non-SPL IMLC state)",
+        copy: h.name + " is an active IMLC non-SPL member state. It issues " + h.name + " licenses only through the IMLC compact and cannot accept a Letter of Qualification (LOQ) application as a State of Principal License (SPL). You need a qualifying license in another SPL-eligible IMLC state to obtain an LOQ before requesting licenses in other IMLC states.",
+        note: "A non-SPL IMLC member state can receive and issue licenses through the IMLC, but it cannot serve as a physician's State of Principal License.",
+        links: links.concat([compactLink])
+      };
+    }
+
     if (h.status === "active" && t.status === "active") {
       var copyYes;
       if (compact.slug === "nlc") {
@@ -79,6 +95,9 @@
         copyYes = "Purchase a PT Compact privilege for " + t.name + " through the PT Compact portal using your active " + h.name + " license.";
       } else if (compact.slug === "imlc") {
         copyYes = "Use your active " + h.name + " license as your State of Principal License to apply for an IMLC Letter of Qualification, then obtain a separate " + t.name + " license through the expedited pathway.";
+        if (t.special_role === "non_spl_member") {
+          copyYes += " " + t.name + " is a non-SPL IMLC member state: it can receive and issue licenses through the IMLC, but it cannot serve as a State of Principal License.";
+        }
       } else {
         copyYes = "Apply for the compact " + unit + " through your " + h.name + " licensing board before practicing in " + t.name + ".";
       }
@@ -113,7 +132,7 @@
       return {
         type: "no",
         verdict: "No — " + t.name + " is not " + aShort + " state",
-        copy: "A " + compact.short_name + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Apply to the " + t.name + " licensing board for a single-state license by endorsement instead.",
+        copy: articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Apply to the " + t.name + " licensing board for a single-state license by endorsement instead.",
         note: "Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls licensure by endorsement.",
         links: links.concat([{ label: "Preview the State-to-State Playbook", href: "/pricing/" }])
       };

@@ -71,16 +71,7 @@ class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
     def handle_error(self, request, client_address):
         # Chrome closes keep-alive sockets abruptly at session end; ignore those resets.
-        import sys as _sys
-        exc = _sys.exc_info()[1]
-        if isinstance(exc, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
-            return
-        super().handle_error(request, client_address)
-
-    def handle_error(self, request, client_address):
-        # Chrome closes keep-alive sockets abruptly at session end; ignore those resets.
-        import sys as _sys
-        exc = _sys.exc_info()[1]
+        exc = sys.exc_info()[1]
         if isinstance(exc, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
             return
         super().handle_error(request, client_address)
@@ -293,6 +284,86 @@ INTERACTION_JS = r"""
 })()
 """
 
+IMLC_SCENARIO_JS = r"""
+(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const form = document.querySelector("[data-checker]");
+  if (!form) return { error: "no checker form" };
+  const cSel = form.querySelector("[data-checker-compact]");
+  const hSel = form.querySelector("[data-checker-home]");
+  const tSel = form.querySelector("[data-checker-target]");
+  const box = form.querySelector("[data-checker-result]");
+  if (!cSel || !hSel || !tSel || !box) return { error: "missing checker controls" };
+  const scenarios = [
+    { id: "imlc-hi-tx", compact: "imlc", home: "HI", target: "TX" },
+    { id: "imlc-tx-hi", compact: "imlc", home: "TX", target: "HI" }
+  ];
+  const results = [];
+  for (const sc of scenarios) {
+    cSel.value = sc.compact;
+    hSel.value = sc.home;
+    tSel.value = sc.target;
+    form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    await sleep(140);
+    results.push({
+      id: sc.id,
+      compact: cSel.value,
+      home: hSel.value,
+      target: tSel.value,
+      type: box.getAttribute("data-result-type") || "",
+      verdict: (box.querySelector(".result-verdict") || {}).innerText || "",
+      copy: (box.querySelector(".result-copy") || {}).innerText || "",
+      note: (box.querySelector(".result-note") || {}).innerText || "",
+      links: Array.from(box.querySelectorAll("a")).map(a => a.getAttribute("href"))
+    });
+  }
+  const first = document.querySelector('[data-preset="tx-ca-nursing"]');
+  if (first) first.click();
+  await sleep(100);
+  document.documentElement.style.scrollBehavior = "auto";
+  window.scrollTo(0, 0);
+  await sleep(60);
+  return { results };
+})()
+"""
+
+STYLE_CHECK_JS = r"""
+(() => {
+  function parseColor(bg) {
+    const m = String(bg || "").match(/rgba?\(([^)]+)\)/i);
+    if (!m) return null;
+    const parts = m[1].split(",").map(x => parseFloat(x.trim()));
+    if (parts.length < 3 || parts.some(x => Number.isNaN(x))) return null;
+    const a = parts.length >= 4 ? parts[3] : 1;
+    return { r: parts[0], g: parts[1], b: parts[2], a: a, raw: bg };
+  }
+  const checks = [];
+  const legend = document.querySelector('.map-legend [class*="sw-pending"]');
+  if (legend) {
+    const cs = getComputedStyle(legend);
+    checks.push({
+      kind: "map_legend_pending",
+      selector: '.map-legend .sw-pending_legislation',
+      className: String(legend.className || ""),
+      backgroundColor: cs.backgroundColor,
+      color: parseColor(cs.backgroundColor)
+    });
+  }
+  const seg = document.querySelector('.stacked-bar [class*="seg-pending"]');
+  if (seg) {
+    const cs = getComputedStyle(seg);
+    checks.push({
+      kind: "home_bar_pending",
+      selector: '.stacked-bar .seg-pending_legislation',
+      className: String(seg.className || ""),
+      backgroundColor: cs.backgroundColor,
+      color: parseColor(cs.backgroundColor)
+    });
+  }
+  return checks;
+})()
+"""
+
 OVERFLOW_JS = r"""
 (() => {
   const doc = document.documentElement;
@@ -360,6 +431,85 @@ def validate_interactions(raw: list[dict]) -> tuple[list[dict], bool]:
     return checked, all_ok
 
 
+EXPECTED_IMLC_SCENARIOS = {
+    "imlc-hi-tx": {
+        "type_not": "yes",
+        "terms": ["hawaii", "non-spl", "cannot serve as state of principal license", "letter of qualification"],
+        "links": ["/compacts/imlc/hawaii/", "/compacts/imlc/texas/", "/compacts/imlc/"],
+    },
+    "imlc-tx-hi": {
+        "type": "yes",
+        "terms": ["hawaii", "non-spl", "cannot serve as a state of principal license", "state of principal license"],
+        "links": ["/compacts/imlc/texas/", "/compacts/imlc/hawaii/", "/compacts/imlc/"],
+    },
+}
+
+
+def validate_imlc_scenarios(raw: list[dict]) -> tuple[list[dict], bool]:
+    checked = []
+    all_ok = True
+    for item in raw:
+        sid = item.get("id", "")
+        exp = EXPECTED_IMLC_SCENARIOS.get(sid, {})
+        text = " ".join(str(item.get(k, "")) for k in ("verdict", "copy", "note"))
+        lower = text.lower()
+        terms_ok = all(term.lower() in lower for term in exp.get("terms", []))
+        if "type_not" in exp:
+            type_ok = item.get("type") != exp["type_not"] and item.get("type") in ("no", "not-yet")
+            expected_type = "not yes (no / not-yet)"
+        else:
+            type_ok = item.get("type") == exp.get("type")
+            expected_type = exp.get("type")
+        links = item.get("links") or []
+        links_ok = all(link in links for link in exp.get("links", []))
+        ok = bool(exp) and type_ok and terms_ok and links_ok
+        all_ok = all_ok and ok
+        checked.append(
+            {
+                "scenario": sid,
+                "type": item.get("type"),
+                "expected_type": expected_type,
+                "verdict": item.get("verdict"),
+                "copy": item.get("copy"),
+                "note": item.get("note"),
+                "links": links,
+                "terms_ok": terms_ok,
+                "links_ok": links_ok,
+                "passed": ok,
+            }
+        )
+    return checked, all_ok and len(raw) == len(EXPECTED_IMLC_SCENARIOS)
+
+
+def validate_style_checks(raw_checks: list[dict]) -> tuple[list[dict], bool]:
+    checked = []
+    all_ok = True
+    for item in raw_checks or []:
+        color = item.get("color") or {}
+        r = float(color.get("r", 0))
+        g = float(color.get("g", 0))
+        b = float(color.get("b", 0))
+        a = float(color.get("a", 0))
+        non_transparent = a > 0
+        not_white = not (r >= 245 and g >= 245 and b >= 245)
+        is_pending_purple = abs(r - 79) <= 1 and abs(g - 70) <= 1 and abs(b - 229) <= 1 and a == 1
+        ok = non_transparent and not_white and is_pending_purple
+        all_ok = all_ok and ok
+        checked.append(
+            {
+                "kind": item.get("kind"),
+                "selector": item.get("selector"),
+                "className": item.get("className"),
+                "backgroundColor": item.get("backgroundColor"),
+                "non_transparent": non_transparent,
+                "not_white": not_white,
+                "is_pending_purple": is_pending_purple,
+                "passed": ok,
+            }
+        )
+    return checked, all_ok
+
+
 def capture() -> dict:
     if not (DIST / "index.html").exists():
         raise RuntimeError("site/dist/index.html is missing. Run python site/build.py first.")
@@ -369,6 +519,8 @@ def capture() -> dict:
         "output_dir": str(OUT_DIR.resolve()),
         "screenshots": [],
         "interactions": {},
+        "imlc_scenarios": [],
+        "style_checks": [],
         "summary": {},
     }
     server, thread, base_url = start_server(DIST)
@@ -381,16 +533,46 @@ def capture() -> dict:
                     for page in PAGES:
                         url = base_url + page["path"]
                         cdp.navigate(url, page["path"], wait_checker=page["interactive"])
+                        style_checked, style_ok = validate_style_checks(cdp.evaluate(STYLE_CHECK_JS) or [])
+                        if style_checked:
+                            report["style_checks"].append(
+                                {"page": page["name"], "viewport": vp_name, "checks": style_checked, "passed": style_ok}
+                            )
                         interaction_record = None
                         if page["interactive"]:
                             raw = cdp.evaluate(INTERACTION_JS, await_promise=True, by_value=True)
                             if not isinstance(raw, dict) or "results" not in raw:
                                 raise RuntimeError(f"Interaction script failed on {page['name']}: {raw}")
                             checked, ok = validate_interactions(raw["results"])
-                            interaction_record = {"preset_checks": checked, "all_passed": ok, "ready": raw.get("ready")}
+                            imlc_raw = cdp.evaluate(IMLC_SCENARIO_JS, await_promise=True, by_value=True)
+                            if not isinstance(imlc_raw, dict) or "results" not in imlc_raw:
+                                raise RuntimeError(f"IMLC scenario script failed on {page['name']}: {imlc_raw}")
+                            imlc_checked, imlc_ok = validate_imlc_scenarios(imlc_raw["results"])
+                            for item in imlc_checked:
+                                entry = {"page": page["name"], "viewport": vp_name}
+                                entry.update(item)
+                                report["imlc_scenarios"].append(entry)
+                            interaction_record = {
+                                "preset_checks": checked,
+                                "imlc_checks": imlc_checked,
+                                "all_passed": ok and imlc_ok,
+                                "ready": raw.get("ready"),
+                            }
                             report["interactions"].setdefault(page["name"], {})[vp_name] = {
-                                "passed": ok,
+                                "passed": ok and imlc_ok,
                                 "checks": [{"preset": c["preset"], "type": c["result_type"], "verdict": c["verdict"], "passed": c["passed"]} for c in checked],
+                                "imlc_passed": imlc_ok,
+                                "imlc_scenarios": [
+                                    {
+                                        "scenario": c["scenario"],
+                                        "type": c["type"],
+                                        "expected_type": c["expected_type"],
+                                        "verdict": c["verdict"],
+                                        "links": c["links"],
+                                        "passed": c["passed"],
+                                    }
+                                    for c in imlc_checked
+                                ],
                             }
                         # Always reset scroll before measuring/capturing so sticky headers render once at the top.
                         cdp.evaluate("document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0,0);")
@@ -451,6 +633,11 @@ def capture() -> dict:
     overflow_ok = all(not s["overflow"].get("overflow") for s in shots)
     interactions_flat = [v["passed"] for page in report["interactions"].values() for v in page.values()]
     interactions_ok = all(interactions_flat) if interactions_flat else False
+    imlc_flat = [s["passed"] for s in report["imlc_scenarios"]]
+    imlc_ok = bool(imlc_flat) and all(imlc_flat) and len(imlc_flat) == len(EXPECTED_IMLC_SCENARIOS) * sum(1 for p in PAGES if p["interactive"]) * len(VIEWPORTS)
+    style_flat = [c["passed"] for block in report["style_checks"] for c in block["checks"]]
+    legend_kinds = {c["kind"] for block in report["style_checks"] for c in block["checks"]}
+    style_ok = bool(style_flat) and all(style_flat) and "map_legend_pending" in legend_kinds
     expected_names = [f"{p['name']}_{vp}" for p in PAGES for vp in VIEWPORTS]
     actual_names = [s["name"] for s in shots]
     report["summary"] = {
@@ -460,12 +647,17 @@ def capture() -> dict:
         "overflow_checks_passed": overflow_ok,
         "interaction_runs": len(interactions_flat),
         "interactions_all_passed": interactions_ok,
-        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and interactions_ok,
+        "imlc_scenarios_checked": len(imlc_flat),
+        "imlc_scenarios_all_passed": imlc_ok,
+        "style_checks_checked": len(style_flat),
+        "style_checks_all_passed": style_ok,
+        "style_checks_kinds": sorted(legend_kinds),
+        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and interactions_ok and imlc_ok and style_ok,
     }
     report_path = OUT_DIR / "report.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"\nReport: {report_path}")
-    print(f"Screenshots: {report['summary']['screenshots_captured']}/{report['summary']['screenshots_expected']} | overflow clear: {overflow_ok} | interactions: {interactions_ok}")
+    print(f"Screenshots: {report['summary']['screenshots_captured']}/{report['summary']['screenshots_expected']} | overflow clear: {overflow_ok} | interactions: {interactions_ok} | IMLC DOM scenarios: {imlc_ok} ({len(imlc_flat)}) | style checks: {style_ok} ({len(style_flat)})")
     if not report["summary"]["all_ok"]:
         return {"report": report, "ok": False}
     return {"report": report, "ok": True}

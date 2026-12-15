@@ -149,12 +149,20 @@ def plural(n: int, one: str, many: str | None = None) -> str:
     return one if n == 1 else (many or one + "s")
 
 
+VOWEL_SOUND_SHORT_NAMES = {"NLC", "IMLC"}
+
+
+def _takes_an(comp: dict) -> bool:
+    name = comp["short_name"]
+    return name in VOWEL_SOUND_SHORT_NAMES or name[:1].upper() in "AEIOU"
+
+
 def article_short(comp: dict) -> str:
-    return ("an " if comp["short_name"][0] in "AEIOU" else "a ") + comp["short_name"]
+    return ("an " if _takes_an(comp) else "a ") + comp["short_name"]
 
 
 def article_short_cap(comp: dict) -> str:
-    return ("An " if comp["short_name"][0] in "AEIOU" else "A ") + comp["short_name"]
+    return ("An " if _takes_an(comp) else "A ") + comp["short_name"]
 
 
 def source_domain(url: str) -> str:
@@ -249,6 +257,13 @@ def bluf_detail(comp: dict, rec: dict, state: dict) -> str:
         if slug == "pt":
             return f"Yes — {state['name']} is an active PT Compact state as of December 15, 2026. Compact privileges are issued and accepted here."
         if slug == "imlc":
+            if rec.get("special_role") == "non_spl_member":
+                return (
+                    f"Yes — {state['name']} is an active IMLC non-SPL member state as of December 15, 2026. "
+                    f"{state['name']} issues state licenses only through the IMLC and cannot serve as your State of Principal License (SPL) "
+                    "to accept a Letter of Qualification (LOQ) application. A physician must first hold a license in another active SPL state, "
+                    "obtain an LOQ through that SPL, and then request a license in this state through the IMLC pathway."
+                )
             return f"Yes — {state['name']} is an active IMLC member state as of December 15, 2026. The state processes applications and issues licenses through the expedited pathway."
         return f"Yes — {state['name']} is active in the {comp['name']} as of December 15, 2026."
     if status == "implementing":
@@ -1439,8 +1454,9 @@ def detail_what_it_means(comp: dict, rec: dict, state: dict) -> str:
         elif slug == "imlc":
             if rec.get("special_role") == "non_spl_member":
                 text = (
-                    f"{name} is an active IMLC member state that issues licenses only as a non-SPL state. A physician must hold a "
-                    "State of Principal License in another active IMLC state before requesting a license in this state through the compact."
+                    f"{name} is an active IMLC non-SPL member state. It issues licenses only through the IMLC and cannot serve as a "
+                    "State of Principal License (SPL) or accept a Letter of Qualification (LOQ) application. A physician must first hold "
+                    "a license in another active SPL state, obtain an LOQ through that SPL, and then request a license in this state through the IMLC pathway."
                 )
             else:
                 text = (
@@ -1537,36 +1553,55 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
         ]
         title = "Pending Legislation — Not a Member Yet"
         intro = (
-            f"A {comp['short_name']} bill is pending in {name}, but the state is not a member. Pending legislation does not create compact practice authority."
+            f"{article_short_cap(comp)} bill is pending in {name}, but the state is not a member. Pending legislation does not create compact practice authority."
         )
         box_cls = "pending"
         mark = "i"
     else:
-        if slug == "nlc":
-            action_text = "Apply for an NLC multistate license through your home-state board of nursing if you live in an active NLC state."
-        elif slug == "psypact":
-            action_text = "Apply to the PSYPACT Commission for an APIT (telepsychology) or TAP (temporary in-person) authorization using a qualifying home-state license."
-        elif slug == "counseling":
-            action_text = "Apply for a privilege to practice through CompactConnect using a qualifying home-state license."
-        elif slug == "pt":
-            action_text = "Purchase a PT Compact privilege for this state through the PT Compact portal and pass any required state jurisprudence exam."
-        elif slug == "imlc":
-            action_text = "Apply for a Letter of Qualification through your State of Principal License, then obtain the individual state license through the IMLC pathway."
+        if slug == "imlc" and rec.get("special_role") == "non_spl_member":
+            steps = [
+                f"Confirm a qualifying license in another active IMLC State of Principal License (SPL) state. {name} cannot serve as your SPL or accept a Letter of Qualification (LOQ) application.",
+                "Obtain a Letter of Qualification (LOQ) from the IMLC through that SPL state.",
+                f"Use the LOQ to request a {name} license through the IMLC expedited pathway. {name} issues licenses only through the compact.",
+            ]
+            actions = [
+                f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official IMLC site &nearr;</a>',
+                '<a class="btn btn-ghost" href="/tools/checker/">Check another state pair &rarr;</a>',
+            ]
+            title = "Practice Pathway — IMLC Non-SPL Member (Licenses Only)"
+            intro = (
+                f"{name} is an active IMLC non-SPL member state that issues licenses only through the compact. "
+                f"{name} cannot serve as a State of Principal License (SPL) or accept an LOQ application. A physician must first hold a "
+                "license in another active SPL state and obtain a Letter of Qualification through that SPL before requesting a license in this state."
+            )
+            box_cls = "active"
+            mark = "✓"
         else:
-            action_text = "Apply for the compact authorization through the official commission or state board."
-        steps = [
-            action_text,
-            "Check the official commission page for state-specific requirements, fees and any jurisprudence exam before applying.",
-            "Verify your credential or privilege with the official state board or commission before providing services.",
-        ]
-        actions = [
-            f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Apply at the official site &nearr;</a>',
-            '<a class="btn btn-ghost" href="/tools/checker/">Check another state pair &rarr;</a>',
-        ]
-        title = f"Practice Pathway — {comp['short_name']} Active"
-        intro = f"{name} is active in the {comp['name']}. Compact authority is available subject to the compact's eligibility rules and any state-specific requirements."
-        box_cls = "active"
-        mark = "✓"
+            if slug == "nlc":
+                action_text = "Apply for an NLC multistate license through your home-state board of nursing if you live in an active NLC state."
+            elif slug == "psypact":
+                action_text = "Apply to the PSYPACT Commission for an APIT (telepsychology) or TAP (temporary in-person) authorization using a qualifying home-state license."
+            elif slug == "counseling":
+                action_text = "Apply for a privilege to practice through CompactConnect using a qualifying home-state license."
+            elif slug == "pt":
+                action_text = "Purchase a PT Compact privilege for this state through the PT Compact portal and pass any required state jurisprudence exam."
+            elif slug == "imlc":
+                action_text = "Apply for a Letter of Qualification through your State of Principal License, then obtain the individual state license through the IMLC pathway."
+            else:
+                action_text = "Apply for the compact authorization through the official commission or state board."
+            steps = [
+                action_text,
+                "Check the official commission page for state-specific requirements, fees and any jurisprudence exam before applying.",
+                "Verify your credential or privilege with the official state board or commission before providing services.",
+            ]
+            actions = [
+                f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Apply at the official site &nearr;</a>',
+                '<a class="btn btn-ghost" href="/tools/checker/">Check another state pair &rarr;</a>',
+            ]
+            title = f"Practice Pathway — {comp['short_name']} Active"
+            intro = f"{name} is active in the {comp['name']}. Compact authority is available subject to the compact's eligibility rules and any state-specific requirements."
+            box_cls = "active"
+            mark = "✓"
 
     steps_html = "".join(f"<li>{esc(s)}</li>" for s in steps)
     return f"""
@@ -1587,7 +1622,7 @@ def page_detail(comp: dict, state: dict) -> str:
     ans = bluf_detail(comp, rec, state)
     h1 = f"Is {state['name']} {article_short(comp)} state?"
     url_path = f"/compacts/{slug}/{state['slug']}/"
-    title = f"Is {state['name']} {article_short_cap(comp)} State? {STATUS_SHORT[status]} (2026) | Compact Index"
+    title = f"Is {state['name']} {article_short(comp)} state? {STATUS_SHORT[status]} (2026) | Compact Index"
     desc = f"{ans} Status, dates, fees, official excerpt and license-by-endorsement guidance for {state['name']} and the {comp['name']}."
     # Keep meta description under ~165 where possible.
     if len(desc) > 170:

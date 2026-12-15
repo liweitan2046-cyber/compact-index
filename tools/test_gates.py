@@ -772,6 +772,95 @@ class SiteGateTests(unittest.TestCase):
             validate_content_text(tmp.read_text(encoding="utf-8"), "index.html")
         validate_content_text((DIST / "index.html").read_text(encoding="utf-8"), "index.html")
 
+    # 11. Article grammar before NLC/IMLC + exact NLC detail question wording
+    def test_11_no_wrong_indefinite_article_before_nlc_imlc(self) -> None:
+        pattern = re.compile(r"\b[Aa]\s+(?:NLC|IMLC)\b")
+        suffixes = {".html", ".js", ".txt", ".xml"}
+        hits: list[tuple[str, str, str]] = []
+        scanned = 0
+        for path in sorted(DIST.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in suffixes:
+                continue
+            scanned += 1
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for m in pattern.finditer(text):
+                rel = str(path.relative_to(DIST)).replace("\\", "/")
+                ctx = text[max(0, m.start() - 40):m.end() + 50].replace("\n", " ")
+                hits.append((rel, m.group(0), ctx))
+        self.assertGreater(scanned, 370)
+        self.assertEqual(hits, [], f"wrong indefinite article before NLC/IMLC: {hits[:8]}")
+        for st in STATES:
+            rel = f"compacts/nlc/{st['slug']}/index.html"
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            expected = f"Is {st['name']} an NLC state?"
+            self.assertIn(f"<title>{expected} ", raw, rel)
+            self.assertIn(f"<h1>{expected}</h1>", raw, rel)
+            self.assertIn(f'content="{expected} ', raw, rel)
+            self.assertIn(f'"name":"{expected}"', raw, rel)
+
+    # 12. IMLC non-SPL states (Hawaii, Vermont) guidance and checker guard
+    def test_12_imlc_non_spl_states_guidance(self) -> None:
+        js = (DIST / "assets/checker.js").read_text(encoding="utf-8")
+        self.assertIn('special_role === "non_spl_member"', js)
+        self.assertIn("cannot serve as State of Principal License", js)
+        self.assertIn("cannot serve as a State of Principal License", js)
+        for slug in ("hawaii", "vermont"):
+            rel = f"compacts/imlc/{slug}/index.html"
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            page = self.pages[rel]
+            self.assertNotIn("processes applications and issues licenses", raw, rel)
+            self.assertIn("non-SPL", raw, rel)
+            self.assertIn("licenses only", raw.lower(), rel)
+            self.assertIn("cannot serve as", raw, rel)
+            self.assertIn("State of Principal License", raw, rel)
+            self.assertIn("Practice Pathway — IMLC Non-SPL Member (Licenses Only)", raw, rel)
+            self.assertIn("non-SPL", page.metas.get("description", ""), f"{rel}: meta description")
+            self.assertIn("non-SPL", "".join(page.jsonld_raw), f"{rel}: JSON-LD")
+        # Active SPL-eligible IMLC states still use the standard active pathway wording.
+        active_spl = next(
+            r for r in RECORDS
+            if r["compact_slug"] == "imlc" and r["status"] == "active" and r.get("special_role") != "non_spl_member"
+        )
+        raw = (DIST / f"compacts/imlc/{active_spl['state_slug']}/index.html").read_text(encoding="utf-8")
+        self.assertIn(f"Practice Pathway — IMLC Active", raw)
+        self.assertNotIn("Practice Pathway — IMLC Non-SPL Member (Licenses Only)", raw)
+
+    # 13. Status sw-*/seg-* classes in HTML all resolve to background colors in CSS
+    def test_13_status_color_classes_css_parity(self) -> None:
+        css = (DIST / "assets/site.css").read_text(encoding="utf-8")
+        flat_css = re.sub(r"\s+", " ", css)
+        self.assertRegex(flat_css, r"--pending:\s*#4f46e5")
+        expected = {
+            "sw-active", "sw-implementing", "sw-pending_legislation", "sw-not_member",
+            "seg-active", "seg-implementing", "seg-pending_legislation", "seg-not_member",
+        }
+        used_sw_seg: set[str] = set()
+        for rel in ("index.html", "compacts/nlc/index.html", "compacts/social-work/index.html"):
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            for m in re.finditer(r'class="([^"]*)"', raw):
+                for cls in m.group(1).split():
+                    if cls.startswith(("sw-", "seg-")):
+                        used_sw_seg.add(cls)
+        self.assertTrue(expected <= used_sw_seg, f"missing status sw/seg classes in HTML: {sorted(expected - used_sw_seg)}")
+        for cls in sorted(used_sw_seg):
+            rule = re.search(r"\." + re.escape(cls) + r"\s*\{([^}]*)\}", css)
+            self.assertIsNotNone(rule, f"CSS missing rule for .{cls}")
+            body = rule.group(1)
+            self.assertRegex(body, r"background(?:-color)?\s*:", f".{cls} has no background definition")
+            if cls.endswith("pending_legislation"):
+                self.assertIn("var(--pending)", body, f".{cls} must use var(--pending)")
+        # No status-prefixed class token used in generated HTML may be missing from CSS.
+        prefixes = ("sw-", "seg-", "s-", "c-", "badge-", "status-")
+        all_used: set[str] = set()
+        for path in DIST.rglob("*.html"):
+            raw = path.read_text(encoding="utf-8")
+            for m in re.finditer(r'class="([^"]*)"', raw):
+                for cls in m.group(1).split():
+                    if cls.startswith(prefixes):
+                        all_used.add(cls)
+        missing = [cls for cls in sorted(all_used) if not re.search(r"\." + re.escape(cls) + r"(?![\w-])", css)]
+        self.assertEqual(missing, [], f"HTML status classes without CSS definitions: {missing}")
+
 
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")
