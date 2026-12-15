@@ -1222,17 +1222,9 @@ class SiteGateTests(unittest.TestCase):
             return next(n for n in jsonld_graph(html_text) if n.get("@type") == "Dataset")
 
         release_note = "Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution"
-        # Default built site: no empty sameAs, no fake DOI, release note present.
-        home_html = (DIST / "index.html").read_text(encoding="utf-8")
-        dataset_html = (DIST / "dataset" / "index.html").read_text(encoding="utf-8")
-        default_org = org_node(home_html)
-        default_ds = dataset_node(dataset_html)
-        self.assertNotIn("sameAs", default_org)
-        self.assertNotIn("sameAs", default_ds)
-        self.assertNotIn("identifier", default_ds)
-        self.assertNotIn("doi.org", home_html)
-        self.assertNotIn("doi.org", dataset_html)
-        self.assertIn(release_note, html_unescape(dataset_html))
+        # Note: site/dist may be built with real sameAs/DOI config in CI (GitHub
+        # Variables), so default-state assertions are done against an explicit
+        # dynamic render below that pops the relevant env keys, not against DIST.
 
         site_dir = str(ROOT / "site")
         if site_dir not in sys.path:
@@ -1469,13 +1461,20 @@ class SiteGateTests(unittest.TestCase):
                 else:
                     os.environ[key] = value
 
-        # Real site/dist stayed untouched and in its default unconfigured state.
+        # Real site/dist stayed untouched by this test (byte-for-byte identical).
         for rel, expected in real_before.items():
             self.assertEqual((DIST / rel).read_bytes(), expected, f"real site/dist/{rel} was modified")
         real_dataset = (DIST / "dataset" / "index.html").read_text(encoding="utf-8")
-        for leaked in ("github.com/compact-index/compact-index", "huggingface.co", "checkout.example.com", "unlisted-example.org", doi):
+        # Test-only values must never leak into the real dist regardless of config state.
+        for leaked in ("github.com/compact-index/compact-index", "checkout.example.com", "unlisted-example.org", doi):
             self.assertNotIn(leaked, real_dataset)
-        self.assertIn("Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution", real_dataset)
+        # The real dist may be built either unconfigured (default local build) or
+        # configured (CI with GitHub Variables). Assert the matching expected state.
+        if '"sameAs"' in real_dataset:
+            self.assertNotIn("Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution", real_dataset)
+            self.assertIn("Formal citation and archive record", real_dataset)
+        else:
+            self.assertIn("Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution", real_dataset)
 
 
 if __name__ == "__main__":
