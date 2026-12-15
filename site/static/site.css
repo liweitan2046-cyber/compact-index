@@ -698,3 +698,21 @@ table.data-table td strong { font-weight: 700; }
 }
 .pathway-badge-row { display: flex; align-items: center; margin-bottom: 8px; }
 .pathway-badge-row { display: flex; align-items: center; margin-bottom: 8px; }
+
+/* Task 03: verified state board endorsement records and playbook sample */
+.endorsement-data { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.endorsement-data h3 { font-family: var(--font-sans); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal-dark); margin: 0 0 10px; }
+.endorsement-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 10px 0 12px; }
+.endorsement-grid > div > span { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.endorsement-grid > div > b { font-size: 14px; line-height: 1.45; color: var(--ink); }
+.endorsement-grid > div p { margin: 6px 0 0; }
+.endorsement-summary { margin: 8px 0 12px; }
+.endorsement-data .quote-block { margin-top: 10px; }
+.playbook-sample { border-left: 4px solid var(--teal); }
+.playbook-sample h2 { margin-bottom: 8px; }
+.playbook-sample-grid { margin-top: 16px; }
+.sample-steps { margin: 14px 0 16px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.sample-steps h3 { font-family: var(--font-sans); font-size: 14px; margin: 0 0 8px; }
+.sample-steps ol { margin: 0; padding-left: 20px; }
+.sample-steps li { margin: 4px 0; }
+@media (max-width: 720px) { .endorsement-grid { grid-template-columns: 1fr; } }

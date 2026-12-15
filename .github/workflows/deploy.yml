@@ -1,0 +1,82 @@
+name: Build, Verify, and Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy_ready: ${{ steps.deploy_config.outputs.ready }}
+    env:
+      COMPACT_CHECKOUT_PLAYBOOK_URL: ${{ vars.COMPACT_CHECKOUT_PLAYBOOK_URL || secrets.COMPACT_CHECKOUT_PLAYBOOK_URL }}
+      COMPACT_CHECKOUT_ALERTS_URL: ${{ vars.COMPACT_CHECKOUT_ALERTS_URL || secrets.COMPACT_CHECKOUT_ALERTS_URL }}
+      COMPACT_B2B_INQUIRY_URL: ${{ vars.COMPACT_B2B_INQUIRY_URL || secrets.COMPACT_B2B_INQUIRY_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip curl_cffi beautifulsoup4 lxml pypdf
+      - name: Build static site
+        run: python site/build.py
+      - name: Run offline data gates in CI mode
+        run: python tools/test_data_gates.py --ci
+      - name: Run static site gates
+        run: python tools/test_gates.py
+      - name: Check internal links and assets
+        run: python tools/check_links.py
+      - name: Check deploy configuration
+        id: deploy_config
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: site/dist
+          if-no-files-found: error
+
+  deploy-pages:
+    needs: build-and-verify
+    if: needs.build-and-verify.outputs.deploy_ready == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      COMPACT_CHECKOUT_PLAYBOOK_URL: ${{ vars.COMPACT_CHECKOUT_PLAYBOOK_URL || secrets.COMPACT_CHECKOUT_PLAYBOOK_URL }}
+      COMPACT_CHECKOUT_ALERTS_URL: ${{ vars.COMPACT_CHECKOUT_ALERTS_URL || secrets.COMPACT_CHECKOUT_ALERTS_URL }}
+      COMPACT_B2B_INQUIRY_URL: ${{ vars.COMPACT_B2B_INQUIRY_URL || secrets.COMPACT_B2B_INQUIRY_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download built site
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: site/dist
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        env:
+          COMPACT_CHECKOUT_PLAYBOOK_URL: ${{ vars.COMPACT_CHECKOUT_PLAYBOOK_URL || secrets.COMPACT_CHECKOUT_PLAYBOOK_URL }}
+          COMPACT_CHECKOUT_ALERTS_URL: ${{ vars.COMPACT_CHECKOUT_ALERTS_URL || secrets.COMPACT_CHECKOUT_ALERTS_URL }}
+          COMPACT_B2B_INQUIRY_URL: ${{ vars.COMPACT_B2B_INQUIRY_URL || secrets.COMPACT_B2B_INQUIRY_URL }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site/dist --project-name=compact-index

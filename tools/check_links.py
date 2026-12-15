@@ -15,6 +15,7 @@ disallowed external links are all zero.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -36,7 +37,39 @@ OFFICIAL_HOSTS = {
     "swcompact.org": "Social Work Compact",
     "ptcompact.org": "PT Compact",
     "imlcc.com": "IMLC",
+    "rn.ca.gov": "CA BRN",
+    "bbs.ca.gov": "CA BBS",
+    "psychology.ca.gov": "CA Psychology",
+    "ptbc.ca.gov": "CA PTBC",
+    "mbc.ca.gov": "CA MBC",
+    "op.nysed.gov": "NYSED",
+    "floridasmentalhealthprofessions.gov": "FL Mental Health",
+    "floridasphysicaltherapy.gov": "FL PT",
+    "idfpr.illinois.gov": "IL IDFPR",
+    "mass.gov": "MA Mass.gov",
 }
+CHECKOUT_ENV_VARS = (
+    "COMPACT_CHECKOUT_PLAYBOOK_URL",
+    "COMPACT_CHECKOUT_ALERTS_URL",
+    "COMPACT_B2B_INQUIRY_URL",
+)
+
+
+def _checkout_hosts() -> set[str]:
+    hosts: set[str] = set()
+    for var in CHECKOUT_ENV_VARS:
+        value = os.environ.get(var, "").strip()
+        if not value:
+            continue
+        parsed = urlparse(value)
+        if parsed.scheme.lower() == "https" and parsed.hostname:
+            host = parsed.hostname.lower()
+            if host.startswith("www."):
+                host = host[4:]
+            hosts.add(host)
+    return hosts
+
+
 ALLOWED_EXTERNAL_HOSTS = set(OFFICIAL_HOSTS) | {"creativecommons.org"}
 FORBIDDEN_HOST_FRAGMENTS = (
     "imlcc.org", "wikipedia.org", "reddit.com", "facebook.com", "twitter.com",
@@ -94,6 +127,10 @@ def main() -> int:
     if not (DIST / "index.html").exists():
         print("ERROR: site/dist is missing. Run python site/build.py first.", file=sys.stderr)
         return 2
+    checkout_hosts = _checkout_hosts()
+    for host in checkout_hosts:
+        OFFICIAL_HOSTS.setdefault(host, "Checkout")
+    ALLOWED_EXTERNAL_HOSTS.update(checkout_hosts)
     html_files = sorted(DIST.rglob("*.html"))
     rels = [str(p.relative_to(DIST)).replace("\\", "/") for p in html_files]
     parsed: dict[str, LinkParser] = {}

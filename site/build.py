@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import html
 import json
+import os
 import shutil
 import sys
 from collections import Counter
@@ -38,6 +39,8 @@ STATES = json.loads((DATA_DIR / "states.json").read_text(encoding="utf-8"))["sta
 COMPACTS = json.loads((DATA_DIR / "compacts.json").read_text(encoding="utf-8"))["compacts"]
 RECORDS = json.loads((DATA_DIR / "compact-states.json").read_text(encoding="utf-8"))["records"]
 CHANGES = json.loads((DATA_DIR / "changes.json").read_text(encoding="utf-8"))["changes"]
+ENDORSEMENTS_PAYLOAD = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))
+ENDORSEMENTS = ENDORSEMENTS_PAYLOAD["records"]
 
 SITE_URL = SITE["site_url"].rstrip("/")
 BRAND = SITE["brand"]
@@ -48,6 +51,7 @@ STATE_BY_CODE = {s["code"]: s for s in STATES}
 STATE_BY_SLUG = {s["slug"]: s for s in STATES}
 COMPACT_BY_SLUG = {c["slug"]: c for c in COMPACTS}
 RECORD_BY = {(r["compact_slug"], r["state_code"]): r for r in RECORDS}
+ENDORSEMENT_BY = {(e["compact_slug"], e["state_code"]): e for e in ENDORSEMENTS}
 COMPACT_ORDER = [c["slug"] for c in COMPACTS]
 
 STATUS_ORDER = ("active", "implementing", "pending_legislation", "not_member")
@@ -163,6 +167,80 @@ def article_short(comp: dict) -> str:
 
 def article_short_cap(comp: dict) -> str:
     return ("An " if _takes_an(comp) else "A ") + comp["short_name"]
+
+
+def valid_checkout_url(value: object) -> str | None:
+    """Accept only absolute https:// checkout or inquiry URLs."""
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        return None
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() != "https" or not parsed.netloc:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    return raw
+
+
+def _resolve_monetization_url(env_name: str, config_value: object) -> str | None:
+    env_value = os.environ.get(env_name)
+    if env_value is not None and env_value.strip():
+        return valid_checkout_url(env_value)
+    return valid_checkout_url(config_value)
+
+
+def checkout_urls() -> dict[str, str | None]:
+    mon = SITE.get("monetization", {})
+    products = {p.get("id"): p for p in mon.get("paid_products", [])}
+    b2b = mon.get("b2b_data", {})
+    return {
+        "playbook": _resolve_monetization_url(
+            "COMPACT_CHECKOUT_PLAYBOOK_URL",
+            products.get("state-to-state-playbook", {}).get("checkout_url"),
+        ),
+        "alerts": _resolve_monetization_url(
+            "COMPACT_CHECKOUT_ALERTS_URL",
+            products.get("compact-change-alerts", {}).get("checkout_url"),
+        ),
+        "b2b": _resolve_monetization_url(
+            "COMPACT_B2B_INQUIRY_URL",
+            b2b.get("inquiry_url"),
+        ),
+    }
+
+
+def cta_link(kind: str, external_label: str, fallback_label: str, cls: str, fallback_href: str = "/pricing/") -> str:
+    url = checkout_urls().get(kind)
+    if url:
+        return f'<a class="{cls}" href="{esc(url)}" target="_blank" rel="noopener">{esc(external_label)} &nearr;</a>'
+    return f'<a class="{cls}" href="{fallback_href}">{esc(fallback_label)} &rarr;</a>'
+
+
+def endorsement_panel(e: dict) -> str:
+    fee_display = fmt_fee(e.get("application_fee_usd"))
+    ev = e["evidence"]
+    fee_html = ""
+    fee_ev = e.get("fee_evidence")
+    if fee_ev:
+        fee_html = quote_block(
+            fee_ev["verbatim_quote"], fee_ev["source_url"], fee_ev["checked_at"],
+            "Official fee excerpt", small=True,
+        )
+    return f"""
+<div class="endorsement-data" id="endorsement-data">
+  <h3>Verified state licensing board and endorsement fees</h3>
+  <div class="endorsement-grid">
+    <div><span>State licensing board</span><b><a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a></b></div>
+    <div><span>Official application entry</span><b><a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">Official state licensing page &nearr;</a></b></div>
+    <div><span>Verified application fee</span><b>{esc(fee_display)}</b><p class="small muted">{esc(e['fee_note'])}</p></div>
+    <div><span>Fingerprint / background check</span><b>{esc(e['fingerprint_or_background_note'])}</b></div>
+  </div>
+  <p class="small muted endorsement-summary">{esc(e['summary'])}</p>
+  {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official state board excerpt', small=True)}
+  {fee_html}
+</div>"""
 
 
 def source_domain(url: str) -> str:
@@ -846,7 +924,7 @@ def page_home() -> str:
         <p>The $39 State-to-State Licensure Playbook and $49/year Compact Change Alerts are in early access preview. The full public reference stays free.</p>
       </div>
       <div class="cta-actions">
-        <a class="btn btn-light" href="/pricing/">See pricing preview &rarr;</a>
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing preview", "btn btn-light")}
         <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/dataset/">Browse open data</a>
       </div>
     </div>
@@ -1183,7 +1261,7 @@ def page_compact(slug: str) -> str:
         <p>The $39 playbook preview maps official applications, fee order and common return reasons. Compact Change Alerts ($49/year) track enactment and launch updates.</p>
       </div>
       <div class="cta-actions">
-        <a class="btn btn-light" href="/pricing/">Preview pricing &rarr;</a>
+        {cta_link("playbook", "Get the Playbook — $39", "Preview pricing", "btn btn-light")}
         <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/tools/checker/">Open the checker</a>
       </div>
     </div>
@@ -1293,6 +1371,44 @@ def page_state(state: dict) -> str:
         inner = "<ul>" + "".join(items) + "</ul>" if items else '<p class="small muted" style="margin:0;">None among the six Wave 1 compacts.</p>'
         glance.append(f'<div class="glance-box"><h3>{esc(STATUS_LABEL[status])} &middot; {c.get(status, 0)}</h3>{inner}</div>')
 
+    end_records = [e for e in ENDORSEMENTS if e["state_code"] == code]
+    endorsement_section = ""
+    if end_records:
+        end_rows = []
+        for e in end_records:
+            ecomp = COMPACT_BY_SLUG[e["compact_slug"]]
+            end_rows.append(f"""
+<tr>
+  <td><strong><a href="/compacts/{ecomp['slug']}/{slug}/" style="text-decoration:none;color:var(--ink);">{esc(ecomp['name'])}</a></strong><small style="display:block;color:var(--muted);font-weight:700;">{esc(ecomp['short_name'])}</small></td>
+  <td><a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a></td>
+  <td><a class="source-link" href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">Official application page &nearr;</a></td>
+  <td class="fee-cell">{esc(fmt_fee(e.get('application_fee_usd')))}<span class="cell-note">{esc(e['fee_note'])}</span></td>
+  <td class="cell-note">{esc(e['fingerprint_or_background_note'])}</td>
+  <td><a class="source-link" href="{esc(e['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain(e['evidence']['source_url']))}</span></td>
+</tr>""")
+        endorsement_section = f"""
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div>
+          <h2>Verified state licensing boards &amp; endorsement fees</h2>
+          <p>Official state board names, application entry points and verified fees for {esc(state['name'])}'s non-active compact records. This static table works without JavaScript.</p>
+        </div>
+        <span class="table-count"><b>{len(end_rows)}</b> boards</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Compact</th><th>State licensing board</th><th>Official application</th><th>Application fee</th><th>Fingerprint / background</th><th>Official source</th></tr></thead>
+          <tbody>{''.join(end_rows)}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee notes:</strong> each fee was checked on the official state board page on {DATA_AS_OF_LONG}. “Not published” means the archived official page does not state a single application fee; read the linked board instructions before applying.</p>
+    </div>
+  </div>
+</section>
+"""
+
     qas = [
         (f"Which licensure compacts is {state['name']} active in?", bluf),
         (
@@ -1336,7 +1452,7 @@ def page_state(state: dict) -> str:
     </div>
   </div>
 </section>
-
+{endorsement_section}
 <section class="section section-rule" style="padding-top:20px;">
   <div class="wrap">
     <div class="section-head">
@@ -1504,6 +1620,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
     status = rec["status"]
     name = state["name"]
     official = comp["official_home_url"]
+    end = ENDORSEMENT_BY.get((slug, state["code"]))
     actions = []
     if status == "not_member":
         steps = [
@@ -1513,7 +1630,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
         ]
         actions = [
             f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
-            '<a class="btn btn-ghost" href="/pricing/">Preview the $39 playbook &rarr;</a>',
+            cta_link("playbook", "Get the Playbook — $39", "Preview the $39 playbook", "btn btn-ghost"),
         ]
         title = "License by Endorsement Path"
         intro = (
@@ -1532,7 +1649,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
             steps[1] = f"Official data lists an effective date of {fmt_date(rec['effective_date'])}. Until that date and official launch confirmation, do not rely on compact authority."
         actions = [
             f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Check official launch status &nearr;</a>',
-            '<a class="btn btn-ghost" href="/pricing/">Preview Change Alerts &rarr;</a>',
+            cta_link("alerts", "Get Compact Change Alerts — $49/year", "Preview Change Alerts", "btn btn-ghost"),
         ]
         title = "Enacted — Not Yet Issuing"
         intro = (
@@ -1549,7 +1666,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
         ]
         actions = [
             f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
-            '<a class="btn btn-ghost" href="/pricing/">Preview Change Alerts &rarr;</a>',
+            cta_link("alerts", "Get Compact Change Alerts — $49/year", "Preview Change Alerts", "btn btn-ghost"),
         ]
         title = "Pending Legislation — Not a Member Yet"
         intro = (
@@ -1603,16 +1720,24 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
             box_cls = "active"
             mark = "✓"
 
+    if end and status == "implementing":
+        title = "Current Single-State Licensure Path — Enacted, Not Yet Issuing"
+        intro += " Until compact authority is available, use the verified state licensing board path below."
+    elif end and status == "pending_legislation":
+        title = "Current Single-State Licensure Path — Pending Legislation"
+        intro += " The state licensing board below remains the current path to a single-state license."
+
     steps_html = "".join(f"<li>{esc(s)}</li>" for s in steps)
+    endorsement_html = endorsement_panel(end) if end else ""
     return f"""
 <div class="pathway-box {box_cls}">
   <div class="pathway-badge-row"><span class="badge badge-{rec['status']} badge-lg">{esc(STATUS_LABEL[rec['status']])}</span></div>
   <h2>{esc(title)}</h2>
   <p>{esc(intro)}</p>
   <ol class="pathway-steps">{steps_html}</ol>
+  {endorsement_html}
   <div class="pathway-actions">{''.join(actions)}</div>
 </div>"""
-
 
 def page_detail(comp: dict, state: dict) -> str:
     slug = comp["slug"]
@@ -1929,19 +2054,34 @@ def page_changes() -> str:
 # Pricing page (early access preview)
 # ---------------------------------------------------------------------------
 def page_pricing() -> str:
+    urls = checkout_urls()
+    any_configured = any(urls.values())
+    disabled = '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>'
+    playbook_action = (
+        f'<a class="btn btn-teal" href="{esc(urls["playbook"])}" target="_blank" rel="noopener">Get the Playbook — $39 &nearr;</a>'
+        if urls["playbook"] else disabled
+    )
+    alerts_action = (
+        f'<a class="btn btn-teal" href="{esc(urls["alerts"])}" target="_blank" rel="noopener">Subscribe to Alerts — $49/year &nearr;</a>'
+        if urls["alerts"] else disabled
+    )
+    b2b_action = (
+        f'<a class="btn btn-teal" href="{esc(urls["b2b"])}" target="_blank" rel="noopener">Request B2B data access &nearr;</a>'
+        if urls["b2b"] else disabled
+    )
     cards = [
         ("Free", "Public reference", "0", "", "No account needed",
          ["All 51-jurisdiction status tables", "Interactive practice checker", "Official excerpts and source links", "Verified changes timeline", "Open dataset downloads"],
          '<a class="btn btn-teal" href="/tools/checker/">Open the free checker &rarr;</a>', ""),
         ("Practitioner", "State-to-State Playbook", "39", "one-time", "Early access preview",
          ["Everything in Free", "State-to-state application order", "Official fee and document checklist", "Common return-reason warnings", "Worked examples for high-demand state pairs"],
-         '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>', "featured"),
+         playbook_action, "featured"),
         ("Alerts", "Compact Change Alerts", "49", "/year", "Most requested preview",
          ["Everything in Free", "Enactment and effective-date alerts", "Live-launch notifications by state", "Watching two professions included", "Monthly summary of official changes"],
-         '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>', ""),
+         alerts_action, ""),
         ("B2B data", "Compact Index Data Feed", "199–499", "/month", "Early access preview",
          ["Structured JSON and CSV access", "Change events for your systems", "Webhook notifications planned", "Six Wave 1 compacts included", "Tiered by seats and update frequency"],
-         '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>', ""),
+         b2b_action, ""),
     ]
     card_html = []
     for tag, name, price, unit, note, feats, action, cls in cards:
@@ -1969,12 +2109,35 @@ def page_pricing() -> str:
     compare_html = "".join(
         f"<tr><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td><td>{e}</td></tr>" for a, b, c, d, e in compare_rows
     )
+    if any_configured:
+        checkout_faq = "Configured buttons open an external checkout or inquiry page in a new tab. Compact Index does not host a payment form and does not collect card data on this site."
+        preview_note = "Early Access Preview &middot; external checkout links configured"
+        hero_payment_pill = "Configured external checkout links"
+        preview_terms = "Configured buttons open an external checkout or inquiry page in a new tab with rel=noopener. Disabled buttons marked “Checkout opens soon” are preview placeholders; this site contains no payment form and collects no card data."
+        billing_note = "Billing preview: the planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. Configured buttons link to external checkout or inquiry pages; no card data is collected on this site."
+    else:
+        checkout_faq = "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."
+        preview_note = "Early Access Preview &middot; paid checkout is not yet open"
+        hero_payment_pill = "No payment collected today"
+        preview_terms = "Preview terms: prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information."
+        billing_note = "Billing preview: the planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build."
     faqs = [
-        ("Is checkout open right now?", "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."),
+        ("Is checkout open right now?", checkout_faq),
         ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline and the open dataset remain free to read and use."),
         ("What is in the State-to-State Playbook?", "The planned $39 one-time guide covers the state-to-state application sequence, official fee order, document checklist and common return-reason warnings. It is a practitioner aid, not legal advice."),
         ("What do Compact Change Alerts track?", "The planned $49/year subscription sends alerts when a tracked compact has an enactment, effective date or live launch. You choose the professions and states you want to watch."),
     ]
+
+    sample = ENDORSEMENT_BY[("nlc", "CA")]
+    sample_ev = sample["evidence"]
+    sample_fee_ev = sample.get("fee_evidence")
+    sample_fee_quote = ""
+    if sample_fee_ev:
+        sample_fee_quote = quote_block(
+            sample_fee_ev["verbatim_quote"], sample_fee_ev["source_url"], sample_fee_ev["checked_at"],
+            "Official fee schedule excerpt", small=True,
+        )
+
     url_path = "/pricing/"
     title = "Pricing & Early Access Preview | Compact Index"
     desc = "Compact Index pricing preview: free public reference, $39 State-to-State Licensure Playbook, $49/year Compact Change Alerts and $199–$499/month B2B data feed."
@@ -1982,13 +2145,13 @@ def page_pricing() -> str:
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Pricing', None)])}
-    <span class="preview-note">Early Access Preview &middot; paid checkout is not yet open</span>
+    <span class="preview-note">{preview_note}</span>
     <h1>Pay for the shortcut, not the public facts.</h1>
     <p class="lead">The status tables, checker, official excerpts and open dataset stay free. Paid tools are being prepared for practitioners who want a practical action plan and early warning when rules change.</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>$39</b> one-time playbook preview</span>
       <span class="meta-pill"><b>$49</b>/year alerts preview</span>
-      <span class="meta-pill">No payment collected today</span>
+      <span class="meta-pill">{hero_payment_pill}</span>
     </div>
   </div>
 </section>
@@ -1996,7 +2159,33 @@ def page_pricing() -> str:
 <section class="section section-tight">
   <div class="wrap">
     <div class="pricing-grid">{''.join(card_html)}</div>
-    <p class="table-footnote" style="margin-top:14px;"><strong>Preview terms:</strong> prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information.</p>
+    <p class="table-footnote" style="margin-top:14px;"><strong>Preview terms:</strong> {esc(preview_terms)}</p>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="panel content-block playbook-sample">
+      <span class="eyebrow">Live verified sample &middot; included in the playbook</span>
+      <h2>Inside the $39 State-to-State Playbook — Live Verified Sample (TX -> CA Nursing)</h2>
+      <p>This sample uses a verified state licensing record from the open dataset: a Texas-licensed registered nurse moving to California. California is not an NLC state, so the path is a California single-state license by endorsement from the {esc(sample['board_name'])}.</p>
+      <div class="endorsement-grid playbook-sample-grid">
+        <div><span>State licensing board</span><b><a href="{esc(sample['board_url'])}" target="_blank" rel="noopener">{esc(sample['board_name'])} &nearr;</a></b></div>
+        <div><span>Official application entry</span><b><a href="{esc(sample['endorsement_url'])}" target="_blank" rel="noopener">California RN Licensure by Endorsement &nearr;</a></b></div>
+        <div><span>Verified application fee</span><b>{esc(fmt_fee(sample['application_fee_usd']))}</b><p class="small muted">{esc(sample['fee_note'])}</p></div>
+        <div><span>Fingerprint / background check</span><b>{esc(sample['fingerprint_or_background_note'])}</b></div>
+      </div>
+      <div class="sample-steps">
+        <h3>What the playbook turns this into</h3>
+        <ol>
+          <li>Confirm the Texas RN license is active and in good standing, then request license verification for the California application.</li>
+          <li>Prepare the California endorsement application, arrange nursing education records, and pay the verified $350 application fee.</li>
+          <li>Complete Live Scan or hard-card fingerprinting, keep the receipt, and track the Board's stated review steps before starting work.</li>
+        </ol>
+      </div>
+      {quote_block(sample_ev['verbatim_quote'], sample_ev['source_url'], sample_ev['checked_at'], 'Official California Board of Registered Nursing excerpt', small=True)}
+      {sample_fee_quote}
+    </div>
   </div>
 </section>
 
@@ -2012,7 +2201,7 @@ def page_pricing() -> str:
           <tbody>{compare_html}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Billing preview:</strong> the planned paid tiers are a one-time $39 playbook, a $49 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build.</p>
+      <p class="table-footnote"><strong>Billing preview:</strong> {esc(billing_note)}</p>
     </div>
   </div>
 </section>
@@ -2056,6 +2245,26 @@ PUBLIC_FIELDS = [
     ("checked_at", "date", "Date the official source was checked (2026-12-15)."),
 ]
 
+ENDORSEMENT_PUBLIC_FIELDS = [
+    ("state_code", "string", "Two-letter state code for the licensing board record."),
+    ("state_slug", "string", "URL slug for the state."),
+    ("state_name", "string", "State name."),
+    ("compact_slug", "string", "Compact identifier: nlc, psypact, counseling, social-work, pt or imlc."),
+    ("board_name", "string", "Official state licensing board name."),
+    ("board_url", "url", "Official state licensing board home page."),
+    ("endorsement_url", "url", "Official state board application or fee page."),
+    ("application_fee_usd", "number|null", "Official application or endorsement fee in U.S. dollars; null when no single fee is published."),
+    ("fee_note", "string", "Plain-English explanation of the fee or the reason it is null."),
+    ("fingerprint_or_background_note", "string", "Plain-English fingerprint or background-check note from the official page."),
+    ("summary", "string", "Short practitioner-facing summary of the state endorsement route."),
+    ("source_url", "url", "Official state board source URL supporting the record."),
+    ("official_quote", "string", "Exact archived official state board excerpt."),
+    ("checked_at", "date", "Date the official state page was checked (2026-12-15)."),
+    ("fee_source_url", "url|null", "Official fee page URL when a separate fee excerpt is used."),
+    ("fee_official_quote", "string|null", "Exact archived official fee excerpt when separately recorded."),
+    ("fee_checked_at", "date|null", "Date the separate fee page was checked."),
+]
+
 EXPORT_STATS: dict[str, int] = {}
 
 
@@ -2078,6 +2287,29 @@ def public_record(rec: dict) -> dict:
         "source_url": rec["evidence"]["source_url"],
         "official_quote": rec["evidence"]["verbatim_quote"],
         "checked_at": rec["evidence"]["checked_at"],
+    }
+
+
+def public_endorsement(e: dict) -> dict:
+    fee_ev = e.get("fee_evidence") or {}
+    return {
+        "state_code": e["state_code"],
+        "state_slug": e["state_slug"],
+        "state_name": e["state_name"],
+        "compact_slug": e["compact_slug"],
+        "board_name": e["board_name"],
+        "board_url": e["board_url"],
+        "endorsement_url": e["endorsement_url"],
+        "application_fee_usd": e.get("application_fee_usd"),
+        "fee_note": e["fee_note"],
+        "fingerprint_or_background_note": e["fingerprint_or_background_note"],
+        "summary": e["summary"],
+        "source_url": e["evidence"]["source_url"],
+        "official_quote": e["evidence"]["verbatim_quote"],
+        "checked_at": e["evidence"]["checked_at"],
+        "fee_source_url": fee_ev.get("source_url"),
+        "fee_official_quote": fee_ev.get("verbatim_quote"),
+        "fee_checked_at": fee_ev.get("checked_at"),
     }
 
 
@@ -2199,6 +2431,25 @@ def build_exports() -> dict:
     }
     (data_out / "checker.json").write_text(json.dumps(checker_payload, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
 
+    # endorsements.csv and endorsements.json (public cleaned state board data)
+    pub_endorsements = [public_endorsement(e) for e in ENDORSEMENTS]
+    end_csv_path = data_out / "endorsements.csv"
+    with end_csv_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=[f[0] for f in ENDORSEMENT_PUBLIC_FIELDS], lineterminator="\n")
+        writer.writeheader()
+        for r in pub_endorsements:
+            writer.writerow({k: ("" if v is None else v) for k, v in r.items()})
+    end_json_payload = {
+        "name": "Compact Index — Verified state board endorsement records",
+        "version": SITE["build_version"],
+        "data_as_of": DATA_AS_OF,
+        "license": "CC BY 4.0",
+        "count": len(pub_endorsements),
+        "records": pub_endorsements,
+    }
+    end_json_path = data_out / "endorsements.json"
+    end_json_path.write_text(json.dumps(end_json_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
     # datapackage.json
     def size_of(p: Path) -> int:
         return p.stat().st_size
@@ -2240,6 +2491,24 @@ def build_exports() -> dict:
             "bytes": size_of(data_out / "checker.json"),
             "description": "Lean records used by the public practice checker.",
         },
+        {
+            "name": "endorsements",
+            "path": "endorsements.csv",
+            "url": SITE_URL + "/assets/data/endorsements.csv",
+            "format": "csv",
+            "mediatype": "text/csv",
+            "bytes": size_of(end_csv_path),
+            "description": "25 verified state board endorsement records for CA, NY, FL, IL and MA.",
+        },
+        {
+            "name": "endorsements-json",
+            "path": "endorsements.json",
+            "url": SITE_URL + "/assets/data/endorsements.json",
+            "format": "json",
+            "mediatype": "application/json",
+            "bytes": size_of(end_json_path),
+            "description": "The same 25 verified state board endorsement records as JSON.",
+        },
     ]
     datapackage = {
         "name": "compact-index-us-licensure-compacts",
@@ -2254,7 +2523,10 @@ def build_exports() -> dict:
         "schema": {
             "fields": [
                 {"name": name, "type": typ, "description": desc} for name, typ, desc in PUBLIC_FIELDS
-            ]
+            ],
+            "endorsement_fields": [
+                {"name": name, "type": typ, "description": desc} for name, typ, desc in ENDORSEMENT_PUBLIC_FIELDS
+            ],
         },
     }
     dp_path = data_out / "datapackage.json"
@@ -2273,6 +2545,8 @@ def page_dataset() -> str:
         ("compact-states.jsonl", "JSONL", "The same 306 records, one JSON object per line."),
         ("compacts.json", "JSON", "Six compact profiles: counts, fees, requirements, official quotes and territory notes."),
         ("checker.json", "JSON", "Lean dataset used by the public practice checker."),
+        ("endorsements.csv", "CSV", "25 verified state board endorsement records for California, New York, Florida, Illinois and Massachusetts."),
+        ("endorsements.json", "JSON", "The same 25 verified state board endorsement records as JSON."),
         ("datapackage.json", "JSON", "Dataset descriptor with license, resource list and field schema."),
     ]
     file_cards = []
@@ -2288,14 +2562,19 @@ def page_dataset() -> str:
     fields_html = "".join(
         f"<tr><td><code>{esc(n)}</code></td><td>{esc(t)}</td><td>{esc(d)}</td></tr>" for n, t, d in PUBLIC_FIELDS
     )
+    end_fields_html = "".join(
+        f"<tr><td><code>{esc(n)}</code></td><td>{esc(t)}</td><td>{esc(d)}</td></tr>"
+        for n, t, d in ENDORSEMENT_PUBLIC_FIELDS
+    )
     stats = {
         "records": len(RECORDS),
         "jurisdictions": len(STATES),
         "compacts": len(COMPACTS),
+        "endorsements": len(ENDORSEMENTS),
     }
     url_path = "/dataset/"
     title = "Open Dataset: U.S. Interstate Licensure Compacts (CC BY 4.0) | Compact Index"
-    desc = "Download the Compact Index open dataset: 306 verified state-compact records across six U.S. health licensure compacts, published under CC BY 4.0."
+    desc = "Download the Compact Index open dataset: 306 state-compact records and 25 verified state board endorsement records for CA, NY, FL, IL and MA, published under CC BY 4.0."
     distributions = [
         {
             "@type": "DataDownload",
@@ -2309,7 +2588,7 @@ def page_dataset() -> str:
         "@type": "Dataset",
         "@id": SITE_URL + url_path + "#dataset",
         "name": "Compact Index — U.S. interstate health-profession licensure compacts",
-        "description": "Verified official status, dates, fees and quotes for six U.S. interstate health-profession licensure compacts across 50 states and the District of Columbia.",
+        "description": "Verified official status, dates, fees and quotes for six U.S. interstate health-profession licensure compacts across 50 states and the District of Columbia, plus 25 verified state board endorsement records.",
         "url": SITE_URL + url_path,
         "version": SITE["build_version"],
         "license": "https://creativecommons.org/licenses/by/4.0/",
@@ -2331,6 +2610,7 @@ def page_dataset() -> str:
     <p class="lead">The entire Compact Index reference is downloadable as clean, publication-ready data: {stats['records']} state-compact records across {stats['compacts']} compacts and {stats['jurisdictions']} jurisdictions, with official source URLs and exact quotes.</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>{stats['records']}</b> records</span>
+      <span class="meta-pill"><b>{stats['endorsements']}</b> state board records</span>
       <span class="meta-pill"><b>{stats['compacts']}</b> compacts</span>
       <span class="meta-pill"><b>CC BY 4.0</b></span>
       <span class="meta-pill">Checked <b>{DATA_AS_OF_LONG}</b></span>
@@ -2365,6 +2645,24 @@ def page_dataset() -> str:
         </table>
       </div>
       <p class="table-footnote"><strong>Nulls:</strong> a null date or fee means the official source does not publish that value for the record. Dates use ISO format (YYYY-MM-DD); fees are in U.S. dollars.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>State board endorsement fields</h2><p>The endorsements exports cover {stats['endorsements']} verified state board records for California, New York, Florida, Illinois and Massachusetts.</p></div>
+        <span class="table-count"><b>{len(ENDORSEMENT_PUBLIC_FIELDS)}</b> fields</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table compact-table">
+          <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>{end_fields_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Public exports:</strong> working archive fields are excluded. A null application fee means the official state board page does not publish a single application amount; read fee_note and the linked official page before applying.</p>
     </div>
   </div>
 </section>
@@ -2623,7 +2921,7 @@ def build_llms() -> str:
     lines = [
         "# Compact Index",
         "",
-        "> Independent, official-source reference for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia. Data verified December 15, 2026.",
+        "> Independent, official-source reference for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 25 verified state board endorsement records for California, New York, Florida, Illinois and Massachusetts. Data verified December 15, 2026.",
         "",
         "Compact Index reports one of four statuses for each state-compact pair: active, implementing (enacted but not yet issuing), pending legislation, or not a member. Every record links to the official commission source and the exact official excerpt used.",
         "",
@@ -2633,9 +2931,9 @@ def build_llms() -> str:
         "- [All states](https://compactindex.org/states/): Directory of the 50 states and the District of Columbia across the six Wave 1 compacts.",
         "- [Practice checker](https://compactindex.org/tools/checker/): Full checker with six one-click examples.",
         "- [Verified changes](https://compactindex.org/changes/): 14 dated official milestones with source quotes.",
-        "- [Open dataset](https://compactindex.org/dataset/): 306 verified state-compact records and six compact profiles under CC BY 4.0.",
+        "- [Open dataset](https://compactindex.org/dataset/): 306 verified state-compact records, 25 verified state board endorsement records and six compact profiles under CC BY 4.0.",
         "- [Method and official sources](https://compactindex.org/method/): Definitions, source list, and limits.",
-        "- [Pricing preview](https://compactindex.org/pricing/): Early access preview; paid checkout is not open.",
+        "- [Pricing preview](https://compactindex.org/pricing/): Configurable early-access preview for the $39 State-to-State Playbook, $49/year Compact Change Alerts and $199-$499/month B2B data feed; no on-site payment form.",
         "",
         "## Compacts",
     ]
@@ -2661,8 +2959,14 @@ def build_llms() -> str:
         "- [compact-states.jsonl](https://compactindex.org/assets/data/compact-states.jsonl): 306 records as newline-delimited JSON.",
         "- [compacts.json](https://compactindex.org/assets/data/compacts.json): six compact profiles with counts, fees, requirements, and official quotes.",
         "- [checker.json](https://compactindex.org/assets/data/checker.json): lean data used by the practice checker.",
+        "- [endorsements.csv](https://compactindex.org/assets/data/endorsements.csv): 25 verified state board endorsement records for CA, NY, FL, IL and MA.",
+        "- [endorsements.json](https://compactindex.org/assets/data/endorsements.json): the same 25 state board endorsement records as JSON.",
         "- [datapackage.json](https://compactindex.org/assets/data/datapackage.json): license, resource list, and field schema.",
         "- [Atom feed](https://compactindex.org/changes/feed.xml): verified changes timeline.",
+        "",
+        "## Verified state board endorsement records",
+        "- The endorsements files list official state licensing board names, application URLs, verified application fees (or null where no single fee is published), fingerprint or background notes, exact official excerpts and checked dates for 25 non-active state-compact pairs in California, New York, Florida, Illinois and Massachusetts.",
+        "- State profile tables: https://compactindex.org/states/california/ , https://compactindex.org/states/new-york/ , https://compactindex.org/states/florida/ , https://compactindex.org/states/illinois/ , https://compactindex.org/states/massachusetts/",
         "",
         "## Important distinctions",
         "- Active means the state is issuing or accepting compact authority. Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting authority. Enacted is not the same as active.",

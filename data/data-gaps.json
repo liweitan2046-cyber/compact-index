@@ -1,6 +1,6 @@
 {
   "data_as_of": "2026-12-15",
-  "count": 18,
+  "count": 20,
   "gaps": [
     {
       "id": "gap-001",
@@ -230,6 +230,30 @@
         "https://imlcc.com/"
       ],
       "resolution": "Re-run tools/fetch_official.py and tools/verify_quotes.py --live to refresh and re-verify."
+    },
+    {
+      "id": "gap-019",
+      "compact_slug": "endorsement-il",
+      "field": "endorsements[IL:pt].application_fee_usd",
+      "status": "documented_null",
+      "issue": "The official IDFPR Physical Therapy qualifications for licensure sheet (effective 03/2026) does not publish an application fee, and the archived IDFPR physical therapy page does not list a dollar amount.",
+      "checked_urls": [
+        "https://idfpr.illinois.gov/content/dam/soi/en/web/idfpr/core/dpr/070-qualifications-for-licensure.pdf",
+        "https://idfpr.illinois.gov/profs/pt.html"
+      ],
+      "resolution": "application_fee_usd is null for the Illinois physical therapist endorsement record; fee_note directs readers to confirm the current fee in the IDFPR CORE application before submitting."
+    },
+    {
+      "id": "gap-020",
+      "compact_slug": "endorsement-ma",
+      "field": "endorsements[MA:pt].application_fee_usd",
+      "status": "documented_null",
+      "issue": "The official Massachusetts fee schedule separates the Professional Credential Services vendor fee ($121) from the combined application and licensure fees ($100) for Physical Therapist License by Reciprocity ($221 subtotal). No single application-only fee is published.",
+      "checked_urls": [
+        "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-allied-health-professionals",
+        "https://www.mass.gov/how-to/apply-for-a-license-from-the-board-of-allied-health-professionals"
+      ],
+      "resolution": "application_fee_usd is null for the Massachusetts physical therapist reciprocity record; fee_note records both fee components and the $221 subtotal."
     }
   ]
 }

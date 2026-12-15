@@ -29,10 +29,11 @@ The brand domain `https://compactindex.org` is a placeholder (`site_url_is_place
 
 ```text
 data/
-  site.json            site metadata and placeholder monetization config
+  site.json            site metadata and configurable monetization setup
   states.json          50 states + District of Columbia
   compacts.json        six compacts, fees, requirements, quotes, territory reconciliation
   compact-states.json  6 x 51 = 306 state-compact records
+  endorsements.json    25 verified state board endorsement records for CA, NY, FL, IL and MA
   changes.json         verified official milestones (at least 8)
   data-gaps.json       fields not published or access issues, with checked URLs
 site/
@@ -43,12 +44,14 @@ site/
 tools/
   fetch_official.py    fetch + archive official text into .tmp/raw/ + manifest.json
   verify_quotes.py     offline / --live verbatim quote verifier
-  test_data_gates.py   unittest hard gates, summary table, reverse-failure tests
-  test_gates.py        HTML/SVG/table/SEO/content/export gates + reverse tests
+  test_data_gates.py   unittest hard gates, summary table, reverse-failure tests, --ci mode
+  test_gates.py        HTML/SVG/table/SEO/content/export/checkout/CI gates + reverse tests
   check_links.py       internal links, assets, anchors and external-link audit
-  capture_screenshots.py  CDP 1440px + 390px screenshots and interaction audit
-.tmp/raw/              local untracked archive (36 files + manifest.json)
-.tmp/screenshots/      local untracked 12 PNG screenshots + report.json
+  capture_screenshots.py  CDP 1440px + 390px screenshots (7 pages, 14 PNGs) and audits
+wrangler.toml          Cloudflare Pages project configuration
+.github/workflows/deploy.yml  CI build, offline gates and guarded Pages deployment
+.tmp/raw/              local untracked archive (65 files + manifest.json)
+.tmp/screenshots/      local untracked 14 PNG screenshots + report.json
 ```
 
 ## Run
@@ -61,10 +64,11 @@ python tools/fetch_official.py
 python tools/verify_quotes.py
 python tools/test_data_gates.py
 
-# Task 02: build and verify the static site
+# Task 02/03: build and verify the static site
 python site/build.py
 python tools/verify_quotes.py
 python tools/test_data_gates.py
+python tools/test_data_gates.py --ci
 python tools/test_gates.py
 python tools/check_links.py
 python tools/capture_screenshots.py
@@ -76,11 +80,11 @@ The generated site in `site/dist/` is fully static. Serve it locally with any st
 python -m http.server 8000 --directory site/dist
 ```
 
-Pages: home (1), compact library (1 + 6), state directory (1 + 51), state-compact records (306), checker, changes, pricing, dataset, method (5) and 404 — 372 HTML pages total. `sitemap.xml` lists the 371 canonical pages; `changes/feed.xml` is a valid Atom feed with 14 entries. Open-data exports live under `/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `checker.json`, `datapackage.json`) under CC BY 4.0.
+Pages: home (1), compact library (1 + 6), state directory (1 + 51), state-compact records (306), checker, changes, pricing, dataset, method (5) and 404 — 372 HTML pages total. `sitemap.xml` lists the 371 canonical pages; `changes/feed.xml` is a valid Atom feed with 14 entries. Open-data exports live under `/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `checker.json`, `endorsements.csv`, `endorsements.json`, `datapackage.json`) under CC BY 4.0.
 
 ### Screenshots and browser audit
 
-`tools/capture_screenshots.py` starts a temporary local server for `site/dist/`, drives Chrome over CDP, captures full-page screenshots at 1440x900 and at 390x844 mobile emulation (deviceScaleFactor 2, mobile=true) for six key pages, checks horizontal overflow, exercises all six checker presets on the home and checker pages, and writes `.tmp/screenshots/report.json`. It uses a local Chrome/Edge instance and a dedicated Chrome profile under `.tmp/`; no Node.js is required.
+`tools/capture_screenshots.py` starts a temporary local server for `site/dist/`, drives Chrome over CDP, captures full-page screenshots at 1440x900 and at 390x844 mobile emulation (deviceScaleFactor 2, mobile=true) for seven key pages (including `/pricing/`), checks horizontal overflow, exercises all six checker presets plus the IMLC non-SPL DOM scenarios on the home and checker pages, checks Pending legend and bar computed colors, and writes `.tmp/screenshots/report.json`. It uses a local Chrome/Edge instance and a dedicated Chrome profile under `.tmp/`; no Node.js is required.
 
 ### Live quote re-check
 
@@ -95,6 +99,31 @@ python tools/verify_quotes.py --live
 - `psypact.org` redirects to `psypact.gov`; the archived official domain is `psypact.gov`.
 - `counselingcompact.org` redirects to `counselingcompact.gov`; the archived official domain is `counselingcompact.gov`.
 - `imlcc.org` is not the Interstate Medical Licensure Compact Commission. The official site is `imlcc.com`; the IMLCC home page explicitly states it is not affiliated with `imlcc.org`.
+
+## State board endorsement data (CA, NY, FL, IL, MA)
+
+`data/endorsements.json` holds exactly 25 verified state board endorsement or single-state licensure records covering every non-active compact pair in California (6), New York (6), Florida (3), Illinois (4) and Massachusetts (6). Each record includes the official state licensing board name and homepage, the official application or fee page URL, a verified application fee (or `null` with a plain-English `fee_note` when no single fee is published), a fingerprint or background-check note, a short practitioner summary, and an exact archived official excerpt. Records whose fees come from a separate official fee page also carry `fee_evidence`.
+
+All state board sources are archived into `.tmp/raw/endorse_*.txt` and registered in `.tmp/raw/manifest.json`; `tools/verify_quotes.py` verifies every endorsement excerpt against the archive, and `tools/test_data_gates.py` enforces the exact 25-pair matrix, official state-domain whitelist, schema, language rules and reverse-failure checks. The public cleaned exports are `site/dist/assets/data/endorsements.csv` and `endorsements.json` (internal archive fields are removed). These records also render on the 25 detail pages, the five state profile pages as static tables, and in the `/pricing/` live sample card for TX -> CA Nursing.
+
+## Configurable checkout links
+
+`data/site.json` defaults to `mode: "configurable_preview"` with `checkout_url: null` and `inquiry_url: null`; no payment form is rendered anywhere. During `python site/build.py`, these optional environment variables inject external `https://` links:
+
+- `COMPACT_CHECKOUT_PLAYBOOK_URL` — $39 State-to-State Licensure Playbook checkout URL
+- `COMPACT_CHECKOUT_ALERTS_URL` — $49/year Compact Change Alerts checkout URL
+- `COMPACT_B2B_INQUIRY_URL` — B2B data feed inquiry URL
+
+Only absolute `https://` URLs with a host and no embedded credentials are accepted; `http://`, `javascript:` and malformed values are ignored and the build falls back to disabled preview buttons labelled “Checkout opens soon”. When configured, `/pricing/` and site CTA buttons render external links with `target="_blank" rel="noopener"`.
+
+## Cloudflare Pages CI deployment
+
+`wrangler.toml` sets `name = "compact-index"`, `compatibility_date = "2026-12-15"` and `pages_build_output_dir = "site/dist"`. `.github/workflows/deploy.yml` runs on pushes to `main` and on manual `workflow_dispatch`:
+
+1. `build-and-verify` checks out the repo, installs Python 3.13 and lightweight fetch dependencies, runs `python site/build.py`, then `python tools/test_data_gates.py --ci`, `python tools/test_gates.py` and `python tools/check_links.py`, and uploads `site/dist` as an artifact.
+2. `deploy-pages` runs only when `needs.build-and-verify.outputs.deploy_ready == 'true'` (both Cloudflare secrets are configured) and `github.ref == 'refs/heads/main'`. It downloads the built artifact and runs `cloudflare/wrangler-action@v3` with `pages deploy site/dist --project-name=compact-index`, authenticated only through `secrets.CLOUDFLARE_API_TOKEN` and `secrets.CLOUDFLARE_ACCOUNT_ID`. The three optional checkout variables are passed through from repository `vars` or `secrets`.
+
+Configure repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (and optionally repository variables or secrets for the three checkout URLs) in GitHub before enabling automatic deployment. No credentials are stored in the repository, and Task 03 does not trigger any push or deployment.
 
 ## Artifacts
 

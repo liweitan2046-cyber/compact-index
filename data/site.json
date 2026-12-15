@@ -12,28 +12,40 @@
     "source_policy": "Every status, date, fee, and requirement is linked to an official commission source and an archived verbatim quote."
   },
   "monetization": {
-    "status": "placeholder",
+    "status": "configurable_preview",
+    "mode": "configurable_preview",
+    "env_vars": {
+      "state_to_state_playbook": "COMPACT_CHECKOUT_PLAYBOOK_URL",
+      "compact_change_alerts": "COMPACT_CHECKOUT_ALERTS_URL",
+      "b2b_data_feed": "COMPACT_B2B_INQUIRY_URL"
+    },
     "paid_products": [
       {
         "id": "state-to-state-playbook",
         "name": "State-to-State Licensure Playbook",
         "price_usd": 39,
         "billing": "one-time",
-        "status": "planned"
+        "status": "planned",
+        "checkout_url": null,
+        "checkout_env": "COMPACT_CHECKOUT_PLAYBOOK_URL"
       },
       {
         "id": "compact-change-alerts",
         "name": "Compact Change Alerts",
         "price_usd": 49,
         "billing": "annual",
-        "status": "planned"
+        "status": "planned",
+        "checkout_url": null,
+        "checkout_env": "COMPACT_CHECKOUT_ALERTS_URL"
       }
     ],
     "b2b_data": {
       "name": "Compact Index API and Webhook",
       "price_usd_monthly_min": 199,
       "price_usd_monthly_max": 499,
-      "status": "planned"
+      "status": "planned",
+      "inquiry_url": null,
+      "inquiry_env": "COMPACT_B2B_INQUIRY_URL"
     }
   }
 }

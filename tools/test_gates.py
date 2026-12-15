@@ -13,8 +13,10 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -56,11 +58,39 @@ CJK = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 PUBLIC_EXTERNAL_HOSTS = {
     "compactindex.org", "nursecompact.com", "psypact.gov", "counselingcompact.gov",
     "swcompact.org", "ptcompact.org", "imlcc.com", "creativecommons.org",
+    "rn.ca.gov", "bbs.ca.gov", "psychology.ca.gov", "ptbc.ca.gov", "mbc.ca.gov",
+    "op.nysed.gov", "floridasmentalhealthprofessions.gov", "floridasphysicaltherapy.gov",
+    "idfpr.illinois.gov", "mass.gov",
 }
+CHECKOUT_ENV_VARS = (
+    "COMPACT_CHECKOUT_PLAYBOOK_URL",
+    "COMPACT_CHECKOUT_ALERTS_URL",
+    "COMPACT_B2B_INQUIRY_URL",
+)
+
+
+def configured_checkout_hosts() -> set[str]:
+    hosts: set[str] = set()
+    for var in CHECKOUT_ENV_VARS:
+        value = os.environ.get(var, "").strip()
+        if not value:
+            continue
+        parsed = urlparse(value)
+        if parsed.scheme.lower() == "https" and parsed.hostname:
+            host = parsed.hostname.lower()
+            if host.startswith("www."):
+                host = host[4:]
+            hosts.add(host)
+    return hosts
 
 
 class GateError(AssertionError):
     pass
+
+
+def html_unescape(text: str) -> str:
+    import html as _html
+    return _html.unescape(text)
 
 
 # ---------------------------------------------------------------------------
@@ -450,6 +480,7 @@ class SiteGateTests(unittest.TestCase):
             "assets/site.css", "assets/checker.js", "assets/favicon.svg",
             "assets/data/compact-states.csv", "assets/data/compact-states.jsonl",
             "assets/data/compacts.json", "assets/data/checker.json", "assets/data/datapackage.json",
+            "assets/data/endorsements.csv", "assets/data/endorsements.json",
         ):
             path = DIST / rel
             self.assertTrue(path.exists(), f"missing {rel}")
@@ -661,7 +692,7 @@ class SiteGateTests(unittest.TestCase):
                         host = host[4:]
                     external_hosts[host] += 1
                     self.assertEqual(parsed.scheme, "https", f"{rel}: non-https external link {href}")
-                    self.assertIn(host, PUBLIC_EXTERNAL_HOSTS, f"{rel}: disallowed external host {host} ({href})")
+                    self.assertIn(host, PUBLIC_EXTERNAL_HOSTS | configured_checkout_hosts(), f"{rel}: disallowed external host {host} ({href})")
                     self.assertNotEqual(host, "imlcc.org", f"{rel}: link to impostor imlcc.org")
         self.assertGreater(external_hosts["imlcc.com"], 0)
         self.assertGreater(external_hosts["creativecommons.org"], 0)
@@ -702,13 +733,25 @@ class SiteGateTests(unittest.TestCase):
         comp_payload = json.loads((data_dir / "compacts.json").read_text(encoding="utf-8"))
         self.assertEqual(len(comp_payload["compacts"]), 6)
         self.assertEqual(comp_payload["license"], "CC BY 4.0")
+        # endorsements exports
+        end_rows = list(csv.DictReader(io.StringIO((data_dir / "endorsements.csv").read_text(encoding="utf-8"))))
+        self.assertEqual(len(end_rows), 25)
+        self.assertEqual(len({(r["state_code"], r["compact_slug"]) for r in end_rows}), 25)
+        self.assertEqual(list(end_rows[0].keys())[:8], ["state_code", "state_slug", "state_name", "compact_slug", "board_name", "board_url", "endorsement_url", "application_fee_usd"])
+        end_json = json.loads((data_dir / "endorsements.json").read_text(encoding="utf-8"))
+        self.assertEqual(end_json["count"], 25)
+        self.assertEqual(len(end_json["records"]), 25)
+        self.assertEqual({(r["state_code"], r["compact_slug"]) for r in end_json["records"]}, {(r["state_code"], r["compact_slug"]) for r in end_rows})
+        self.assertTrue(any(r["application_fee_usd"] is None for r in end_json["records"]))
+        self.assertTrue(any(isinstance(r["application_fee_usd"], (int, float)) for r in end_json["records"]))
         # datapackage.json
         dp = json.loads((data_dir / "datapackage.json").read_text(encoding="utf-8"))
         self.assertIn("CC-BY-4.0", [l["name"] for l in dp["licenses"]])
-        self.assertEqual({r["path"] for r in dp["resources"]}, {"compact-states.csv", "compact-states.jsonl", "compacts.json", "checker.json"})
+        self.assertEqual({r["path"] for r in dp["resources"]}, {"compact-states.csv", "compact-states.jsonl", "compacts.json", "checker.json", "endorsements.csv", "endorsements.json"})
         self.assertEqual(len(dp["schema"]["fields"]), 16)
+        self.assertGreaterEqual(len(dp["schema"].get("endorsement_fields", [])), 12)
         # Forbidden keys / values in public exports
-        for name in ("compact-states.jsonl", "compacts.json", "checker.json", "datapackage.json"):
+        for name in ("compact-states.jsonl", "compacts.json", "checker.json", "endorsements.json", "datapackage.json"):
             payload = json.loads((data_dir / name).read_text(encoding="utf-8").splitlines()[0]) if name.endswith(".jsonl") else json.loads((data_dir / name).read_text(encoding="utf-8"))
             def walk_keys(obj: Any, trail: str = "") -> None:
                 if isinstance(obj, dict):
@@ -720,7 +763,7 @@ class SiteGateTests(unittest.TestCase):
                         walk_keys(v, f"{trail}[{i}]")
             walk_keys(payload)
         # export samples must not repeat internal status tokens
-        for name in ("compact-states.csv", "compact-states.jsonl", "compacts.json", "checker.json", "datapackage.json"):
+        for name in ("compact-states.csv", "compact-states.jsonl", "compacts.json", "checker.json", "endorsements.csv", "endorsements.json", "datapackage.json"):
             txt = (data_dir / name).read_text(encoding="utf-8")
             for token in ("absence_from_official_list", "explicit_state_entry", "official_table_row", "raw_file", "evidence_kind"):
                 self.assertNotIn(token, txt, f"{name}: contains {token}")
@@ -860,6 +903,161 @@ class SiteGateTests(unittest.TestCase):
                         all_used.add(cls)
         missing = [cls for cls in sorted(all_used) if not re.search(r"\." + re.escape(cls) + r"(?![\w-])", css)]
         self.assertEqual(missing, [], f"HTML status classes without CSS definitions: {missing}")
+
+    # 14. Endorsement rendering on 25 detail pages, 5 state pages, and exports
+    def test_14_endorsement_rendering_state_tables_and_pricing_sample(self) -> None:
+        records = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+        self.assertEqual(len(records), 25)
+        for e in records:
+            rel = f"compacts/{e['compact_slug']}/{e['state_slug']}/index.html"
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            text = html_unescape(raw)
+            self.assertIn("Verified state licensing board and endorsement fees", raw, rel)
+            self.assertIn(e["board_name"], text, rel)
+            self.assertIn(e["board_url"], text, rel)
+            self.assertIn(e["endorsement_url"], text, rel)
+            self.assertIn(e["fee_note"], text, rel)
+            self.assertIn(e["fingerprint_or_background_note"], text, rel)
+            self.assertIn(e["summary"], text, rel)
+            self.assertIn(e["evidence"]["verbatim_quote"], text, rel)
+            self.assertIn(e["evidence"]["source_url"], text, rel)
+            if e["application_fee_usd"] is None:
+                self.assertIn("Not published", text, rel)
+            rec = RECORD_BY[(e["compact_slug"], e["state_code"])]
+            if rec["status"] == "not_member":
+                self.assertIn("License by Endorsement Path", text, rel)
+            else:
+                self.assertIn("Current Single-State Licensure Path", text, rel)
+        per_state = {"california": 6, "new-york": 6, "florida": 3, "illinois": 4, "massachusetts": 6}
+        for slug, count in per_state.items():
+            raw = (DIST / f"states/{slug}/index.html").read_text(encoding="utf-8")
+            self.assertIn("Verified state licensing boards &amp; endorsement fees", raw, slug)
+            self.assertEqual(raw.count("Official application page"), count + 0, slug)
+            self.assertIn("Not published" if slug in ("illinois", "massachusetts") else "$", raw, slug)
+            self.assertEqual(raw.count("<tfoot"), 0, slug)
+        # default pricing page: sample card + static preview; no payment form
+        pricing = (DIST / "pricing/index.html").read_text(encoding="utf-8")
+        pricing_text = html_unescape(pricing)
+        self.assertIn("Inside the $39 State-to-State Playbook — Live Verified Sample (TX -> CA Nursing)", pricing_text)
+        self.assertIn("California Board of Registered Nursing", pricing_text)
+        self.assertIn("$350", pricing_text)
+        self.assertNotIn("<form", pricing.lower())
+        self.assertIn("Checkout opens soon", pricing_text)
+        # dataset + llms advertise endorsements exports
+        dataset = (DIST / "dataset/index.html").read_text(encoding="utf-8")
+        self.assertIn("endorsements.csv", dataset)
+        self.assertIn("endorsements.json", dataset)
+        llms = (DIST / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn("endorsements.csv", llms)
+        self.assertIn("endorsements.json", llms)
+        self.assertIn("25 verified state board endorsement records", llms)
+
+    # 15. Configurable checkout links: https accepted, http/javascript rejected, preview fallback
+    def test_15_configurable_checkout_links(self) -> None:
+        site_dir = str(ROOT / "site")
+        if site_dir not in sys.path:
+            sys.path.insert(0, site_dir)
+        import build as site_build  # type: ignore
+        keys = ("COMPACT_CHECKOUT_PLAYBOOK_URL", "COMPACT_CHECKOUT_ALERTS_URL", "COMPACT_B2B_INQUIRY_URL")
+        saved = {k: os.environ.get(k) for k in keys}
+        try:
+            for k in keys:
+                os.environ.pop(k, None)
+            html0 = site_build.page_pricing()
+            self.assertNotIn("<form", html0.lower())
+            self.assertIn("Checkout opens soon", html0)
+            self.assertIn("aria-disabled=\"true\"", html0)
+            # invalid protocols are rejected
+            self.assertIsNone(site_build.valid_checkout_url("http://pay.example.com/playbook"))
+            self.assertIsNone(site_build.valid_checkout_url("javascript:alert(1)"))
+            self.assertIsNone(site_build.valid_checkout_url("ftp://pay.example.com/x"))
+            self.assertIsNone(site_build.valid_checkout_url("https://user:pass@pay.example.com/x"))
+            valid = "https://checkout.example.com/playbook?src=compactindex"
+            os.environ["COMPACT_CHECKOUT_PLAYBOOK_URL"] = valid
+            os.environ["COMPACT_CHECKOUT_ALERTS_URL"] = "https://alerts.example.com/subscribe"
+            os.environ["COMPACT_B2B_INQUIRY_URL"] = "https://data.example.com/contact"
+            html1 = site_build.page_pricing()
+            self.assertIn(f'href="{valid}" target="_blank" rel="noopener"', html1)
+            self.assertIn('href="https://alerts.example.com/subscribe" target="_blank" rel="noopener"', html1)
+            self.assertIn('href="https://data.example.com/contact" target="_blank" rel="noopener"', html1)
+            self.assertNotIn("<form", html1.lower())
+            home_html = site_build.page_home()
+            self.assertIn(f'href="{valid}" target="_blank" rel="noopener"', home_html)
+            # invalid env values are rejected and fall back to preview state
+            os.environ["COMPACT_CHECKOUT_PLAYBOOK_URL"] = "http://insecure.example.com/pay"
+            os.environ["COMPACT_CHECKOUT_ALERTS_URL"] = "javascript:alert(1)"
+            os.environ["COMPACT_B2B_INQUIRY_URL"] = "http://insecure.example.com/b2b"
+            html2 = site_build.page_pricing()
+            self.assertNotIn("insecure.example.com", html2)
+            self.assertNotIn("javascript:alert", html2)
+            self.assertIn("Checkout opens soon", html2)
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    # 16. Cloudflare Pages CI configuration: wrangler.toml + workflow YAML, no plaintext secrets
+    def test_16_wrangler_and_cloudflare_pages_workflow(self) -> None:
+        wrangler_path = ROOT / "wrangler.toml"
+        workflow_path = ROOT / ".github" / "workflows" / "deploy.yml"
+        self.assertTrue(wrangler_path.is_file(), "wrangler.toml missing")
+        self.assertTrue(workflow_path.is_file(), ".github/workflows/deploy.yml missing")
+        try:
+            import tomllib
+            w = tomllib.loads(wrangler_path.read_text(encoding="utf-8"))
+        except ImportError:  # pragma: no cover
+            w = {}
+            for line in wrangler_path.read_text(encoding="utf-8").splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    w[k.strip()] = v.strip().strip('"')
+        self.assertEqual(w.get("name"), "compact-index")
+        self.assertEqual(w.get("compatibility_date"), "2026-12-15")
+        self.assertEqual(w.get("pages_build_output_dir"), "site/dist")
+        yml = workflow_path.read_text(encoding="utf-8")
+        self.assertNotIn("\t", yml, "workflow YAML must not contain tab indentation")
+        try:
+            import yaml  # type: ignore
+            data = yaml.safe_load(yml)
+            self.assertIsInstance(data, dict)
+            triggers = data.get(True) if True in data else data.get("on")
+            self.assertIn("push", triggers or {})
+            self.assertIn("workflow_dispatch", triggers or {})
+            jobs = data.get("jobs", {})
+            self.assertIn("build-and-verify", jobs)
+            self.assertIn("deploy-pages", jobs)
+            build_job = jobs["build-and-verify"]
+            deploy_job = jobs["deploy-pages"]
+            self.assertIn("needs", deploy_job)
+            self.assertIn("wrangler", str(deploy_job))
+        except ImportError:
+            build_job = deploy_job = {}
+        for needle in (
+            "python site/build.py",
+            "python tools/test_data_gates.py --ci",
+            "python tools/test_gates.py",
+            "python tools/check_links.py",
+            "actions/setup-python@v5",
+            "python-version: '3.13'",
+            "cloudflare/wrangler-action@v3",
+            "pages deploy site/dist --project-name=compact-index",
+            "secrets.CLOUDFLARE_API_TOKEN",
+            "secrets.CLOUDFLARE_ACCOUNT_ID",
+            "refs/heads/main",
+            "COMPACT_CHECKOUT_PLAYBOOK_URL",
+            "COMPACT_CHECKOUT_ALERTS_URL",
+            "COMPACT_B2B_INQUIRY_URL",
+        ):
+            self.assertIn(needle, yml, f"workflow missing {needle}")
+        self.assertIn("needs: build-and-verify", yml)
+        self.assertIn("workflow_dispatch", yml)
+        # No plaintext credentials or token-like values in config files
+        for path in (wrangler_path, workflow_path):
+            txt = path.read_text(encoding="utf-8")
+            self.assertNotRegex(txt, r"apiToken\s*:\s*['\"]?[A-Za-z0-9_-]{20,}", path.name)
+            self.assertNotRegex(txt, r"CLOUDFLARE_API_TOKEN\s*=\s*['\"]?[A-Za-z0-9_-]{20,}", path.name)
 
 
 if __name__ == "__main__":

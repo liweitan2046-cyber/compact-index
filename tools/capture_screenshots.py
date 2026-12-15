@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Capture 12 full-page screenshots and audit layout/interactions via Chrome CDP.
+"""Capture 14 full-page screenshots and audit layout/interactions via Chrome CDP.
 
-For six core pages, capture a 1440x900 desktop screenshot and a 390x844 mobile
+For seven core pages, capture a 1440x900 desktop screenshot and a 390x844 mobile
 emulation screenshot (deviceScaleFactor=2, mobile=True), all full-page. The
 script also checks horizontal overflow inside the browser, exercises every
 1-click preset on the home and checker pages, and writes
@@ -42,6 +42,7 @@ PAGES = [
     {"name": "compact_social_work", "path": "/compacts/social-work/", "interactive": False},
     {"name": "detail_nlc_ca", "path": "/compacts/nlc/california/", "interactive": False},
     {"name": "state_ca", "path": "/states/california/", "interactive": False},
+    {"name": "pricing", "path": "/pricing/", "interactive": False},
     {"name": "checker", "path": "/tools/checker/", "interactive": True},
 ]
 

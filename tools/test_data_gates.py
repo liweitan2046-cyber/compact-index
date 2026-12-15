@@ -36,6 +36,24 @@ import fetch_official  # noqa: E402  (source catalog for manifest sanity)
 VALID_STATUSES = ("active", "implementing", "pending_legislation", "not_member")
 VALID_EVIDENCE_KINDS = ("explicit_state_entry", "official_table_row", "absence_from_official_list")
 COMPACT_ORDER = ("nlc", "psypact", "counseling", "social-work", "pt", "imlc")
+CI_MODE = False
+ENDORSEMENT_STATES = ("CA", "NY", "FL", "IL", "MA")
+EXPECTED_ENDORSEMENT_PAIRS = {
+    ("nlc", "CA"), ("psypact", "CA"), ("counseling", "CA"), ("social-work", "CA"), ("pt", "CA"), ("imlc", "CA"),
+    ("nlc", "NY"), ("psypact", "NY"), ("counseling", "NY"), ("social-work", "NY"), ("pt", "NY"), ("imlc", "NY"),
+    ("counseling", "FL"), ("social-work", "FL"), ("pt", "FL"),
+    ("nlc", "IL"), ("counseling", "IL"), ("social-work", "IL"), ("pt", "IL"),
+    ("nlc", "MA"), ("psypact", "MA"), ("counseling", "MA"), ("social-work", "MA"), ("pt", "MA"), ("imlc", "MA"),
+}
+ENDORSEMENT_DOMAINS = {
+    "rn.ca.gov", "bbs.ca.gov", "psychology.ca.gov", "ptbc.ca.gov", "mbc.ca.gov",
+    "op.nysed.gov", "floridasmentalhealthprofessions.gov", "floridasphysicaltherapy.gov",
+    "idfpr.illinois.gov", "mass.gov",
+}
+ENDORSEMENT_FORBIDDEN_DOMAINS = (
+    "imlcc.org", "wikipedia.org", "reddit.com", "indeed.com", "glassdoor.com",
+    "facebook.com", "youtube.com", "linkedin.com", "medium.com",
+)
 ALLOWED_DOMAINS = {
     "nlc": {"nursecompact.com", "www.nursecompact.com"},
     "psypact": {"psypact.gov", "www.psypact.gov"},
@@ -97,6 +115,27 @@ def validate_url_for_compact(url: str, compact_slug: str) -> None:
         )
 
 
+def _bare_host(url: str) -> str:
+    parsed = urlparse(url or "")
+    if parsed.scheme.lower() != "https":
+        raise DataGateError(f"URL is not https: {url!r}")
+    if parsed.username or parsed.password:
+        raise DataGateError(f"URL contains credentials: {url!r}")
+    host = (parsed.hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host
+
+
+def validate_endorsement_url(url: str) -> None:
+    host = _bare_host(url)
+    if host not in ENDORSEMENT_DOMAINS:
+        raise DataGateError(f"State board URL host {host!r} is not in the official state board whitelist: {url!r}")
+    for bad in ENDORSEMENT_FORBIDDEN_DOMAINS:
+        if host == bad or host.endswith("." + bad):
+            raise DataGateError(f"Third-party domain used for state board source: {url!r}")
+
+
 def quote_holders_in_compact(comp: dict[str, Any]):
     """Yield (label, holder_dict) for every dict carrying a verbatim_quote."""
     for key in ("summary_quote", "commission_fees", "domain_notice"):
@@ -143,13 +182,20 @@ class CompactIndexDataGates(unittest.TestCase):
         cls.matrix_payload = load_json(DATA_DIR / "compact-states.json")
         cls.changes_payload = load_json(DATA_DIR / "changes.json")
         cls.gaps_payload = load_json(DATA_DIR / "data-gaps.json")
-        cls.manifest_payload = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-        cls.manifest = cls.manifest_payload.get("files", {})
+        cls.endorsements_payload = load_json(DATA_DIR / "endorsements.json")
+        cls.raw_available = RAW_DIR.exists() and MANIFEST_PATH.exists()
+        if cls.raw_available:
+            cls.manifest_payload = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+            cls.manifest = cls.manifest_payload.get("files", {})
+        else:
+            cls.manifest_payload = {}
+            cls.manifest = {}
         cls.states = cls.states_payload["states"]
         cls.compacts = cls.compacts_payload["compacts"]
         cls.records = cls.matrix_payload["records"]
         cls.changes = cls.changes_payload["changes"]
         cls.gaps = cls.gaps_payload["gaps"]
+        cls.endorsements = cls.endorsements_payload["records"]
 
     # ------------------------------------------------------------------
     # 0. Site metadata and file shape
@@ -162,7 +208,11 @@ class CompactIndexDataGates(unittest.TestCase):
         self.assertEqual(self.site["data_as_of"], "2026-12-15")
         self.assertIn("positioning", self.site)
         self.assertIn("monetization", self.site)
-        self.assertEqual(self.site["monetization"]["status"], "placeholder")
+        self.assertEqual(self.site["monetization"]["status"], "configurable_preview")
+        self.assertEqual(self.site["monetization"]["mode"], "configurable_preview")
+        for prod in self.site["monetization"]["paid_products"]:
+            self.assertIn("checkout_url", prod)
+        self.assertIn("inquiry_url", self.site["monetization"]["b2b_data"])
         self.assertEqual(self.states_payload["count"], 51)
         self.assertEqual(self.matrix_payload["count"], 306)
         self.assertEqual(self.matrix_payload["data_as_of"], "2026-12-15")
@@ -256,7 +306,10 @@ class CompactIndexDataGates(unittest.TestCase):
         # Manifest canonical URLs must also be official; final_url may be an embedded renderer.
         for raw_file, meta in self.manifest.items():
             self.assertIn("url", meta, raw_file)
-            validate_url_for_compact(meta["url"], meta["compact"])
+            if raw_file.startswith("endorse_"):
+                validate_endorsement_url(meta["url"])
+            else:
+                validate_url_for_compact(meta["url"], meta["compact"])
         # Explicitly forbid the known impostor IMLC domain and common second-hand domains.
         all_urls = []
         for c in self.compacts:
@@ -275,33 +328,37 @@ class CompactIndexDataGates(unittest.TestCase):
     # 4. Verbatim quote gate + manifest/raw integrity
     # ------------------------------------------------------------------
     def test_04_verbatim_quotes_and_raw_manifest(self) -> None:
-        report = verify_quotes.verify_all(data_dir=DATA_DIR, raw_dir=RAW_DIR, manifest_path=MANIFEST_PATH)
-        self.assertTrue(report["manifest_ok"], "manifest.json missing or empty")
-        self.assertGreater(report["total"], 0)
-        self.assertEqual(report["mismatched"], 0, f"quote mismatches: {report['failures'][:5]}")
-        self.assertEqual(report["matched"], report["total"])
-        self.assertGreaterEqual(report["files"]["compact-states.json"], 306, "one or more state rows lack a verbatim quote")
-        self.assertGreaterEqual(report["files"]["compacts.json"], 35, "too few compact-level quotes verified")
-        self.assertGreaterEqual(report["files"]["changes.json"], 8, "changes log needs at least 8 verified quotes")
-        self.assertEqual(report["raw_file_count"], len(fetch_official.SOURCES))
-        # Every raw file must exist in manifest, be at least 200 chars, and carry a matching SHA-256.
-        referenced = set()
-        for p in sorted(DATA_DIR.glob("*.json")):
-            payload = load_json(p)
-            for _, holder in verify_quotes.iter_quotes(payload):
-                referenced.add(holder["raw_file"])
-        for raw_file in sorted(referenced):
-            self.assertIn(raw_file, self.manifest, f"{raw_file} not in manifest")
-            path = RAW_DIR / raw_file
-            self.assertTrue(path.exists(), f"missing raw archive {raw_file}")
-            text = path.read_bytes().decode("utf-8")
-            self.assertGreaterEqual(len(text.strip()), 200, f"{raw_file} is shorter than 200 chars")
-            meta = self.manifest[raw_file]
-            self.assertEqual(meta["text_length"], len(text), f"{raw_file}: manifest text_length mismatch")
-            self.assertEqual(meta["sha256"], __import__("hashlib").sha256(text.encode("utf-8")).hexdigest(), f"{raw_file}: sha256 mismatch")
-        for raw_file, meta in self.manifest.items():
-            self.assertTrue((RAW_DIR / raw_file).exists(), f"manifest lists missing file {raw_file}")
-            self.assertGreaterEqual(meta["text_length"], 200, f"{raw_file} manifest length < 200")
+        if self.raw_available:
+            report = verify_quotes.verify_all(data_dir=DATA_DIR, raw_dir=RAW_DIR, manifest_path=MANIFEST_PATH)
+            self.assertTrue(report["manifest_ok"], "manifest.json missing or empty")
+            self.assertGreater(report["total"], 0)
+            self.assertEqual(report["mismatched"], 0, f"quote mismatches: {report['failures'][:5]}")
+            self.assertEqual(report["matched"], report["total"])
+            self.assertGreaterEqual(report["files"]["compact-states.json"], 306, "one or more state rows lack a verbatim quote")
+            self.assertGreaterEqual(report["files"]["compacts.json"], 35, "too few compact-level quotes verified")
+            self.assertGreaterEqual(report["files"]["changes.json"], 8, "changes log needs at least 8 verified quotes")
+            self.assertGreaterEqual(report["files"]["endorsements.json"], 25, "state board endorsement records lack verbatim quotes")
+            self.assertEqual(report["raw_file_count"], len(fetch_official.SOURCES))
+            # Every raw file must exist in manifest, be at least 200 chars, and carry a matching SHA-256.
+            referenced = set()
+            for p in sorted(DATA_DIR.glob("*.json")):
+                payload = load_json(p)
+                for _, holder in verify_quotes.iter_quotes(payload):
+                    referenced.add(holder["raw_file"])
+            for raw_file in sorted(referenced):
+                self.assertIn(raw_file, self.manifest, f"{raw_file} not in manifest")
+                path = RAW_DIR / raw_file
+                self.assertTrue(path.exists(), f"missing raw archive {raw_file}")
+                text = path.read_bytes().decode("utf-8")
+                self.assertGreaterEqual(len(text.strip()), 200, f"{raw_file} is shorter than 200 chars")
+                meta = self.manifest[raw_file]
+                self.assertEqual(meta["text_length"], len(text), f"{raw_file}: manifest text_length mismatch")
+                self.assertEqual(meta["sha256"], __import__("hashlib").sha256(text.encode("utf-8")).hexdigest(), f"{raw_file}: sha256 mismatch")
+            for raw_file, meta in self.manifest.items():
+                self.assertTrue((RAW_DIR / raw_file).exists(), f"manifest lists missing file {raw_file}")
+                self.assertGreaterEqual(meta["text_length"], 200, f"{raw_file} manifest length < 200")
+        elif not CI_MODE:
+            self.fail("raw archive missing; run tools/fetch_official.py or use --ci in a clean environment")
         # changes.json and gaps metadata
         self.assertGreaterEqual(len(self.changes), 8)
         self.assertEqual(len({c["id"] for c in self.changes}), len(self.changes))
@@ -413,6 +470,10 @@ class CompactIndexDataGates(unittest.TestCase):
     # 8. Reverse validation: tampered quote must make verify_quotes.py fail
     # ------------------------------------------------------------------
     def test_08_reverse_tampered_quote_exits_nonzero(self) -> None:
+        if not self.raw_available:
+            if CI_MODE:
+                self.skipTest("raw archive unavailable in --ci mode; quote reverse test requires archived sources")
+            self.fail("raw archive missing for quote reverse test")
         with tempfile.TemporaryDirectory() as tmp:
             tmp_data = Path(tmp) / "data"
             shutil.copytree(DATA_DIR, tmp_data)
@@ -439,6 +500,92 @@ class CompactIndexDataGates(unittest.TestCase):
         self.assertEqual(report["matched"], report["total"])
 
 
+    # ------------------------------------------------------------------
+    # 9. Verified state board endorsement records: exact 25 pairs and schema
+    # ------------------------------------------------------------------
+    def test_09_endorsement_records_25_integrity(self) -> None:
+        payload = self.endorsements_payload
+        self.assertEqual(payload["data_as_of"], "2026-12-15")
+        self.assertEqual(payload["count"], 25)
+        self.assertEqual(len(self.endorsements), 25)
+        pairs = [(e["compact_slug"], e["state_code"]) for e in self.endorsements]
+        self.assertEqual(len(set(pairs)), 25, "duplicate state-compact endorsement pair")
+        self.assertEqual(set(pairs), EXPECTED_ENDORSEMENT_PAIRS)
+        per_state = Counter(e["state_code"] for e in self.endorsements)
+        self.assertEqual(dict(per_state), {"CA": 6, "NY": 6, "FL": 3, "IL": 4, "MA": 6})
+        states_by_code = {s["code"]: s for s in self.states}
+        active = {(r["compact_slug"], r["state_code"]) for r in self.records if r["status"] == "active"}
+        self.assertFalse(set(pairs) & active, "active state-compact pair must not appear in endorsements")
+        for i, e in enumerate(self.endorsements):
+            ctx = f"endorsement #{i} {e.get('state_code')}/{e.get('compact_slug')}"
+            for key in ("state_code", "state_slug", "state_name", "compact_slug", "board_name", "board_url", "endorsement_url", "fee_note", "fingerprint_or_background_note", "summary", "evidence"):
+                self.assertIn(key, e, f"{ctx}: missing {key}")
+            self.assertIn("application_fee_usd", e, f"{ctx}: missing application_fee_usd")
+            self.assertEqual(e["state_slug"], states_by_code[e["state_code"]]["slug"], ctx)
+            self.assertEqual(e["state_name"], states_by_code[e["state_code"]]["name"], ctx)
+            self.assertIn(e["compact_slug"], COMPACT_ORDER, ctx)
+            self.assertTrue(isinstance(e["board_name"], str) and e["board_name"].strip(), ctx)
+            fee = e["application_fee_usd"]
+            self.assertTrue(fee is None or (isinstance(fee, (int, float)) and not isinstance(fee, bool) and fee > 0), f"{ctx}: fee={fee!r}")
+            for key in ("fee_note", "fingerprint_or_background_note", "summary"):
+                self.assertTrue(isinstance(e[key], str) and e[key].strip(), f"{ctx}: empty {key}")
+            ev = e["evidence"]
+            for key in ("source_url", "raw_file", "verbatim_quote", "checked_at"):
+                self.assertTrue(ev.get(key), f"{ctx}: evidence missing {key}")
+            self.assertEqual(ev["checked_at"], "2026-12-15", ctx)
+            self.assertTrue(ev["raw_file"].startswith("endorse_"), f"{ctx}: evidence raw_file must be an endorsement archive")
+            if e.get("fee_evidence"):
+                fe = e["fee_evidence"]
+                for key in ("source_url", "raw_file", "verbatim_quote", "checked_at"):
+                    self.assertTrue(fe.get(key), f"{ctx}: fee_evidence missing {key}")
+                self.assertEqual(fe["checked_at"], "2026-12-15", ctx)
+
+    # ------------------------------------------------------------------
+    # 10. State board official domain whitelist + clean English copy
+    # ------------------------------------------------------------------
+    def test_10_endorsement_domains_and_language(self) -> None:
+        for i, e in enumerate(self.endorsements):
+            ctx = f"endorsement #{i} {e['state_code']}/{e['compact_slug']}"
+            validate_endorsement_url(e["board_url"])
+            validate_endorsement_url(e["endorsement_url"])
+            validate_endorsement_url(e["evidence"]["source_url"])
+            if e.get("fee_evidence"):
+                validate_endorsement_url(e["fee_evidence"]["source_url"])
+            for url in [e["board_url"], e["endorsement_url"], e["evidence"]["source_url"]] + ([e["fee_evidence"]["source_url"]] if e.get("fee_evidence") else []):
+                host = (urlparse(url).hostname or "").lower()
+                if host.startswith("www."):
+                    host = host[4:]
+                self.assertIn(host, ENDORSEMENT_DOMAINS, f"{ctx}: unapproved host {host!r}")
+                for bad in ENDORSEMENT_FORBIDDEN_DOMAINS:
+                    self.assertFalse(host == bad or host.endswith("." + bad), f"{ctx}: forbidden domain {host}")
+            for field in ("fee_note", "fingerprint_or_background_note", "summary", "board_name"):
+                text = e[field]
+                self.assertIsInstance(text, str, ctx)
+                self.assertTrue(text.strip(), f"{ctx}: empty {field}")
+                self.assertIsNone(CJK_RE.search(text), f"CJK in {ctx}.{field}")
+                self.assertIsNone(FORBIDDEN_TERMS_RE.search(text), f"internal jargon in {ctx}.{field}: {text!r}")
+        # gaps keep original entries and add documented null-fee notes
+        self.assertGreaterEqual(len(self.gaps), 19)
+        ids = {g["id"] for g in self.gaps}
+        for expected in ("gap-001", "gap-018", "gap-019", "gap-020"):
+            self.assertIn(expected, ids)
+        null_fee_records = [e for e in self.endorsements if e["application_fee_usd"] is None]
+        self.assertGreaterEqual(len(null_fee_records), 1)
+
+    # ------------------------------------------------------------------
+    # 11. Reverse validation: third-party endorsement domain is rejected
+    # ------------------------------------------------------------------
+    def test_11_reverse_third_party_endorsement_domain_rejected(self) -> None:
+        validate_endorsement_url("https://www.rn.ca.gov/applicants/lic-end.shtml")
+        with self.assertRaises(DataGateError):
+            validate_endorsement_url("https://www.indeed.com/career-advice/nursing-license")
+        with self.assertRaises(DataGateError):
+            validate_endorsement_url("http://www.rn.ca.gov/applicants/lic-end.shtml")
+        with self.assertRaises(DataGateError):
+            validate_endorsement_url("https://imlcc.org/")
+        validate_endorsement_url("https://www.rn.ca.gov/applicants/lic-end.shtml")
+
+
 def fetch_official_states() -> list[str]:
     """Canonical 50 state codes + DC (kept local so the gate does not trust data/states.json)."""
     return """AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY
@@ -446,8 +593,15 @@ def fetch_official_states() -> list[str]:
 
 
 if __name__ == "__main__":
-    print("Compact Index hard data gates")
+    import argparse
+
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--ci", action="store_true")
+    args, _ = parser.parse_known_args()
+    CI_MODE = bool(args.ci)
+    argv = [sys.argv[0]] + [a for a in sys.argv[1:] if a != "--ci"]
+    print("Compact Index hard data gates" + (" (CI mode)" if CI_MODE else ""))
     print(f"Data dir: {DATA_DIR}")
     print(f"Raw archive: {RAW_DIR}")
     print(f"Manifest: {MANIFEST_PATH}")
-    unittest.main(verbosity=2)
+    unittest.main(argv=argv, verbosity=2)

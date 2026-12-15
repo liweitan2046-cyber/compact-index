@@ -120,6 +120,50 @@ SOURCES: list[dict[str, Any]] = [
         "method": "http",
         "note": "State-by-state status data loaded by the official IMLC participation map.",
     },
+
+    # -----------------------------------------------------------------------
+    # Task 03: official state board licensure-by-endorsement / single-state
+    # licensure pages for high-demand non-active states (CA, NY, FL, IL, MA).
+    # Only official state government and state board domains are used.
+    # -----------------------------------------------------------------------
+    # California
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_nlc.txt", "url": "https://www.rn.ca.gov/applicants/lic-end.shtml", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_nlc_fee.txt", "url": "https://www.rn.ca.gov/consumers/fees.shtml", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_psypact.txt", "url": "https://psychology.ca.gov/applicants/out_of_state_app.html", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_psypact_fee.txt", "url": "https://psychology.ca.gov/applicants/feeschedule_2026.html", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_counseling.txt", "url": "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf", "kind": "pdf", "method": "http"},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_social-work.txt", "url": "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf", "kind": "pdf", "method": "http"},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_bbs_fee.txt", "url": "https://www.bbs.ca.gov/pdf/publications/fee_reduction_faqs.pdf", "kind": "pdf", "method": "http", "note": "Official BBS temporary fee reduction FAQ effective July 1, 2026; shared by the California counseling and social work endorsement records."},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_pt.txt", "url": "https://ptbc.ca.gov/applicants/endorsement/fees.shtml", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ca", "raw_file": "endorse_ca_imlc.txt", "url": "https://www.mbc.ca.gov/Licensing/Physicians-and-Surgeons/Apply/Physicians-and-Surgeons-License/Fees.aspx", "kind": "html", "method": "http"},
+
+    # New York (NYSED pages use a certificate chain that needs a real browser session)
+    {"compact": "endorsement-ny", "raw_file": "endorse_ny_nlc.txt", "url": "https://www.op.nysed.gov/professions/registered-professional-nursing/endorsement-nursing-licenses", "kind": "html", "method": "cdp"},
+    {"compact": "endorsement-ny", "raw_file": "endorse_ny_psypact.txt", "url": "https://www.op.nysed.gov/professions/psychology/license-requirements", "kind": "html", "method": "cdp"},
+    {"compact": "endorsement-ny", "raw_file": "endorse_ny_counseling.txt", "url": "https://www.op.nysed.gov/professions/mental-health-counselors/license-requirements", "kind": "html", "method": "cdp"},
+    {"compact": "endorsement-ny", "raw_file": "endorse_ny_social-work.txt", "url": "https://www.op.nysed.gov/professions/licensed-clinical-social-worker/license-requirements", "kind": "html", "method": "cdp"},
+    {"compact": "endorsement-ny", "raw_file": "endorse_ny_pt.txt", "url": "https://www.op.nysed.gov/professions/physical-therapists/license-requirements", "kind": "html", "method": "cdp"},
+    {"compact": "endorsement-ny", "raw_file": "endorse_ny_imlc.txt", "url": "https://www.op.nysed.gov/professions/physicians/license-requirements", "kind": "html", "method": "cdp"},
+
+    # Florida
+    {"compact": "endorsement-fl", "raw_file": "endorse_fl_counseling.txt", "url": "https://floridasmentalhealthprofessions.gov/licensed-mental-health-counselor/", "kind": "html", "method": "http"},
+    {"compact": "endorsement-fl", "raw_file": "endorse_fl_social-work.txt", "url": "https://floridasmentalhealthprofessions.gov/licensed-clinical-social-worker/", "kind": "html", "method": "http"},
+    {"compact": "endorsement-fl", "raw_file": "endorse_fl_pt.txt", "url": "https://floridasphysicaltherapy.gov/physical-therapist/", "kind": "html", "method": "http"},
+
+    # Illinois
+    {"compact": "endorsement-il", "raw_file": "endorse_il_nlc.txt", "url": "https://idfpr.illinois.gov/content/dam/soi/en/web/idfpr/forms/online/-041-registered-nurse-user-guide.pdf", "kind": "pdf", "method": "http"},
+    {"compact": "endorsement-il", "raw_file": "endorse_il_counseling.txt", "url": "https://idfpr.illinois.gov/content/dam/soi/en/web/idfpr/renewals/apply/forms/pc.pdf", "kind": "pdf", "method": "http"},
+    {"compact": "endorsement-il", "raw_file": "endorse_il_social-work.txt", "url": "https://idfpr.illinois.gov/content/dam/soi/en/web/idfpr/renewals/apply/forms/sw.pdf", "kind": "pdf", "method": "http"},
+    {"compact": "endorsement-il", "raw_file": "endorse_il_pt.txt", "url": "https://idfpr.illinois.gov/content/dam/soi/en/web/idfpr/core/dpr/070-qualifications-for-licensure.pdf", "kind": "pdf", "method": "http"},
+
+    # Massachusetts
+    {"compact": "endorsement-ma", "raw_file": "endorse_ma_nlc.txt", "url": "https://www.mass.gov/how-to/apply-for-a-nursing-license-by-reciprocity", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ma", "raw_file": "endorse_ma_psypact.txt", "url": "https://www.mass.gov/doc/py-board-application-checklist-and-forms-2022-update/download", "kind": "pdf", "method": "http"},
+    {"compact": "endorsement-ma", "raw_file": "endorse_ma_psypact_fee.txt", "url": "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-psychologists", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ma", "raw_file": "endorse_ma_counseling.txt", "url": "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-allied-mental-health", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ma", "raw_file": "endorse_ma_social-work.txt", "url": "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-social-workers", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ma", "raw_file": "endorse_ma_pt.txt", "url": "https://www.mass.gov/info-details/fees-and-license-renewal-schedules-for-allied-health-professionals", "kind": "html", "method": "http"},
+    {"compact": "endorsement-ma", "raw_file": "endorse_ma_imlc.txt", "url": "https://www.mass.gov/how-to/apply-for-my-physician-full-license", "kind": "html", "method": "http"},
 ]
 
 USER_AGENT = (
