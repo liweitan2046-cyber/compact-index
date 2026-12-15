@@ -202,7 +202,7 @@ class CompactIndexDataGates(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_00_site_metadata_and_payload_shapes(self) -> None:
         self.assertEqual(self.site["brand"], "Compact Index")
-        self.assertEqual(self.site["site_url"], "https://compactindex.org")
+        self.assertEqual(self.site["site_url"], "https://compactindex.com")
         self.assertIs(self.site["site_url_is_placeholder"], True)
         self.assertEqual(self.site["build_version"], "v0.1.0")
         self.assertEqual(self.site["data_as_of"], "2026-12-15")

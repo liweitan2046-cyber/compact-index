@@ -44,18 +44,18 @@ Five short-form scripts for the highest-intent Wave 1 search questions in U.S. h
 - Voiceover: "All applicants must submit fingerprints by Live Scan or a fingerprint card. The official fee schedule lists a $49 manual fingerprint card processing fee only when you submit a fingerprint card. Live Scan processing fees are paid at the Live Scan site."
 
 **Slide 7 — Call to action (0:39–0:44)**
-- On-screen: "Check your exact state pair free → compactindex.org/tools/checker/"
+- On-screen: "Check your exact state pair free → compactindex.com/tools/checker/"
 - Voiceover: "Run your state pair in the free checker and open the California NLC record for the official board link and fee excerpt."
 
 ### Caption & Search Keywords
-Got a Texas RN license and planning a move to California? The Nurse Licensure Compact does not carry you into California. California is not an NLC state, so the path is an RN license by endorsement from the California Board of Registered Nursing. The official fee schedule lists a $350 RN Endorsement Application fee, and every applicant must complete fingerprints. Watch the difference between the $49 manual fingerprint card processing fee and Live Scan fees paid at the Live Scan site. Check your exact pair before you pay anything: compactindex.org/tools/checker/ and compactindex.org/compacts/nlc/california/
+Got a Texas RN license and planning a move to California? The Nurse Licensure Compact does not carry you into California. California is not an NLC state, so the path is an RN license by endorsement from the California Board of Registered Nursing. The official fee schedule lists a $350 RN Endorsement Application fee, and every applicant must complete fingerprints. Watch the difference between the $49 manual fingerprint card processing fee and Live Scan fees paid at the Live Scan site. Check your exact pair before you pay anything: compactindex.com/tools/checker/ and compactindex.com/compacts/nlc/california/
 
 Hashtags: #NurseLicensureCompact #NLC #RN #RegisteredNurse #NursingLicense #CaliforniaRN #NurseRelocation #TravelNurse #NurseLife #HealthcareCareers
 
 Search keywords: nurse licensure compact california, texas rn to california, california rn endorsement fee, california board of registered nursing, live scan fingerprint card rn
 
 ### Pinned Comment CTA
-"Check your exact state pair free: compactindex.org/tools/checker/ — California NLC record and official board fee source: compactindex.org/compacts/nlc/california/ All data checked December 15, 2026. Always confirm final steps with the California Board of Registered Nursing."
+"Check your exact state pair free: compactindex.com/tools/checker/ — California NLC record and official board fee source: compactindex.com/compacts/nlc/california/ All data checked December 15, 2026. Always confirm final steps with the California Board of Registered Nursing."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -105,18 +105,18 @@ Search keywords: nurse licensure compact california, texas rn to california, cal
 - Voiceover: "Right now the PSYPACT APIT application fee is $40 and annual renewal is $40, with a $25 late fee after the renewal date. Effective January 1, 2027, the APIT application fee becomes $200 and renewal $75. ASPPB prerequisite certificate fees are separate."
 
 **Slide 7 — Call to action (0:40–0:45)**
-- On-screen: "New York PSYPACT record → compactindex.org/compacts/psypact/new-york/"
+- On-screen: "New York PSYPACT record → compactindex.com/compacts/psypact/new-york/"
 - Voiceover: "Open the New York record for the exact status and official links, and check the pricing page for the state-to-state playbook."
 
 ### Caption & Search Keywords
-New York enacted PSYPACT on November 20, 2026 — but the effective date is still to be determined. That matters for a psychologist thinking about New York to Florida practice: Florida is active, New York is still implementing. If you need a New York license, NYSED's Board for Psychology lists a $294 licensure fee (limited permit $70, if applicable). Also put the PSYPACT fee change on your calendar: the APIT application fee is $40 now, and on January 1, 2027 it becomes $200 with renewal at $75. Full New York record: compactindex.org/compacts/psypact/new-york/ Playbook preview: compactindex.org/pricing/
+New York enacted PSYPACT on November 20, 2026 — but the effective date is still to be determined. That matters for a psychologist thinking about New York to Florida practice: Florida is active, New York is still implementing. If you need a New York license, NYSED's Board for Psychology lists a $294 licensure fee (limited permit $70, if applicable). Also put the PSYPACT fee change on your calendar: the APIT application fee is $40 now, and on January 1, 2027 it becomes $200 with renewal at $75. Full New York record: compactindex.com/compacts/psypact/new-york/ Playbook preview: compactindex.com/pricing/
 
 Hashtags: #PSYPACT #Psychology #Psychologist #Telehealth #Telepsychology #NewYorkPsychologist #FloridaPsychologist #Licensure #MentalHealth
 
 Search keywords: psypact new york effective date, new york to florida psychologist, psypact 2027 fee increase, new york psychology license endorsement
 
 ### Pinned Comment CTA
-"New York PSYPACT status and official source: compactindex.org/compacts/psypact/new-york/ — pricing preview: compactindex.org/pricing/ Data checked December 15, 2026. Confirm final licensure decisions with PSYPACT and the New York State Education Department."
+"New York PSYPACT status and official source: compactindex.com/compacts/psypact/new-york/ — pricing preview: compactindex.com/pricing/ Data checked December 15, 2026. Confirm final licensure decisions with PSYPACT and the New York State Education Department."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -162,18 +162,18 @@ Search keywords: psypact new york effective date, new york to florida psychologi
 - Voiceover: "Do not assume that because your state passed the Counseling Compact you can practice in another member state today. Check whether the destination state is actively issuing privileges."
 
 **Slide 6 — Call to action (0:31–0:37)**
-- On-screen: "Check your state pair free → compactindex.org/tools/checker/"
+- On-screen: "Check your state pair free → compactindex.com/tools/checker/"
 - Voiceover: "Run your pair in the checker and open the Counseling Compact page for the 11-live-versus-29-implementing breakdown."
 
 ### Caption & Search Keywords
-The Counseling Compact has 40 member jurisdictions, but only 11 are live and issuing privileges right now; 29 are still completing implementation. If you are a Texas LPC looking at Colorado, notice two things: Texas is not on the member map, and Colorado is still implementing. On fees, the Commission adds a $30 administrative fee per privilege, and published totals for the 11 live states range from $30 to $280. Check the status before you plan a move or pay a fee: compactindex.org/compacts/counseling/ and compactindex.org/tools/checker/
+The Counseling Compact has 40 member jurisdictions, but only 11 are live and issuing privileges right now; 29 are still completing implementation. If you are a Texas LPC looking at Colorado, notice two things: Texas is not on the member map, and Colorado is still implementing. On fees, the Commission adds a $30 administrative fee per privilege, and published totals for the 11 live states range from $30 to $280. Check the status before you plan a move or pay a fee: compactindex.com/compacts/counseling/ and compactindex.com/tools/checker/
 
 Hashtags: #CounselingCompact #LPC #LPCC #LMHC #ProfessionalCounselor #MentalHealthCounselor #Therapist #Licensure #PrivatePractice
 
 Search keywords: counseling compact active states, counseling compact fee, texas to colorado counselor license, counseling compact colorado, counseling compact 11 live states
 
 ### Pinned Comment CTA
-"See the 11 active versus 29 implementing split and the official fee links: compactindex.org/compacts/counseling/ Check your state pair: compactindex.org/tools/checker/ Data checked December 15, 2026. Confirm final decisions with the Counseling Compact Commission and your state board."
+"See the 11 active versus 29 implementing split and the official fee links: compactindex.com/compacts/counseling/ Check your state pair: compactindex.com/tools/checker/ Data checked December 15, 2026. Confirm final decisions with the Counseling Compact Commission and your state board."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -219,18 +219,18 @@ Search keywords: counseling compact active states, counseling compact fee, texas
 - Voiceover: "Florida's board lists a $100 non-refundable application fee for clinical social workers (plus a $75 initial licensure fee and $5 unlicensed activity fee, $180 total). Illinois lists a $200 license application fee for an LSW or LCSW endorsed from another state."
 
 **Slide 6 — Call to action (0:34–0:41)**
-- On-screen: "Track the Social Work Compact status → compactindex.org/compacts/social-work/"
+- On-screen: "Track the Social Work Compact status → compactindex.com/compacts/social-work/"
 - Voiceover: "Follow the official status updates on the Social Work Compact page, and see the playbook preview for planning the move early."
 
 ### Caption & Search Keywords
-Do not pay for a Social Work Compact multistate license that does not exist yet. Thirty-five states have passed the compact, but the status count is 0 active and 35 implementing, and the Commission estimates the data system for completion in Spring 2027. Until then, state licensure is the real path. Examples: California LCSW application fee $125 (reduced fee July 1, 2026–June 30, 2030), Florida clinical social worker application fee $100 (total $180 with the $75 initial licensure and $5 unlicensed activity fees), and Illinois LSW/LCSW endorsement application fee $200. Track status: compactindex.org/compacts/social-work/ Playbook preview: compactindex.org/pricing/
+Do not pay for a Social Work Compact multistate license that does not exist yet. Thirty-five states have passed the compact, but the status count is 0 active and 35 implementing, and the Commission estimates the data system for completion in Spring 2027. Until then, state licensure is the real path. Examples: California LCSW application fee $125 (reduced fee July 1, 2026–June 30, 2030), Florida clinical social worker application fee $100 (total $180 with the $75 initial licensure and $5 unlicensed activity fees), and Illinois LSW/LCSW endorsement application fee $200. Track status: compactindex.com/compacts/social-work/ Playbook preview: compactindex.com/pricing/
 
 Hashtags: #SocialWork #SocialWorker #LCSW #LMSW #SocialWorkCompact #Licensure #SocialWorkLicense #Therapy #MentalHealth
 
 Search keywords: social work licensure compact active states, social work compact 35 states, social work compact spring 2027, lcsw endorsement fee california florida illinois
 
 ### Pinned Comment CTA
-"Official status and source links: compactindex.org/compacts/social-work/ Planning ahead: compactindex.org/pricing/ Data checked December 15, 2026. The compact is not issuing multistate licenses yet; confirm state licensure steps with the state board."
+"Official status and source links: compactindex.com/compacts/social-work/ Planning ahead: compactindex.com/pricing/ Data checked December 15, 2026. The compact is not issuing multistate licenses yet; confirm state licensure steps with the state board."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -277,18 +277,18 @@ Search keywords: social work licensure compact active states, social work compac
 - Voiceover: "Hawaii and Vermont are active IMLC members that issue licenses only as non-SPL states. You must hold your State of Principal Licensure somewhere else, so neither state can serve as your SPL."
 
 **Slide 6 — Call to action (0:37–0:43)**
-- On-screen: "Check Hawaii's non-SPL record → compactindex.org/compacts/imlc/hawaii/"
+- On-screen: "Check Hawaii's non-SPL record → compactindex.com/compacts/imlc/hawaii/"
 - Voiceover: "See the Hawaii record and the full IMLC map for every active, implementing, pending and non-member state."
 
 ### Caption & Search Keywords
-Comparing the IMLC with a single-state physician license? Start with the real numbers. The IMLC initial application fee is $700 (non-refundable) plus state board licensing fees, with 44 Member States plus 2 U.S. Territories (46 total) reported by the Commission and 42 active in the 50-state plus DC matrix. California is not an IMLC member: Medical Board of California application fee $674 (includes the $49 fingerprint-processing fee) plus a separate $1,176 initial license fee. New York has only pending IMLC legislation, and the NYSED Board for Medicine lists a $735 licensure fee. One more trap: Hawaii and Vermont are active members but non-SPL only, so they issue licenses and cannot be your State of Principal Licensure. Full map: compactindex.org/compacts/imlc/ Hawaii record: compactindex.org/compacts/imlc/hawaii/
+Comparing the IMLC with a single-state physician license? Start with the real numbers. The IMLC initial application fee is $700 (non-refundable) plus state board licensing fees, with 44 Member States plus 2 U.S. Territories (46 total) reported by the Commission and 42 active in the 50-state plus DC matrix. California is not an IMLC member: Medical Board of California application fee $674 (includes the $49 fingerprint-processing fee) plus a separate $1,176 initial license fee. New York has only pending IMLC legislation, and the NYSED Board for Medicine lists a $735 licensure fee. One more trap: Hawaii and Vermont are active members but non-SPL only, so they issue licenses and cannot be your State of Principal Licensure. Full map: compactindex.com/compacts/imlc/ Hawaii record: compactindex.com/compacts/imlc/hawaii/
 
 Hashtags: #IMLC #Physician #Doctor #MedicalLicense #IMLCC #PhysicianLicensure #MedStudent #Residency #HealthCare
 
 Search keywords: imlc cost $700, imlc vs california medical license, new york imlc status, imlc non-spl states, hawaii imlc, vermont imlc spl, california medical license endorsement fee
 
 ### Pinned Comment CTA
-"IMLC map overview: compactindex.org/compacts/imlc/ Hawaii non-SPL record: compactindex.org/compacts/imlc/hawaii/ Data checked December 15, 2026. Confirm your SPL and licensure path with the IMLCC and each state medical board."
+"IMLC map overview: compactindex.com/compacts/imlc/ Hawaii non-SPL record: compactindex.com/compacts/imlc/hawaii/ Data checked December 15, 2026. Confirm your SPL and licensure path with the IMLCC and each state medical board."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.

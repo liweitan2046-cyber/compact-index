@@ -41,8 +41,8 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "site" / "dist"
 SITE_JSON = ROOT / "data" / "site.json"
-SITE_URL = "https://compactindex.org"
-OWN_HOST = "compactindex.org"
+SITE_URL = "https://compactindex.com"
+OWN_HOST = "compactindex.com"
 
 OFFICIAL_HOSTS = {
     "nursecompact.com": "NLC",

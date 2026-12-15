@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "site" / "dist"
 DATA_DIR = ROOT / "data"
 
-SITE_URL = "https://compactindex.org"
+SITE_URL = "https://compactindex.com"
 STATUSES = ("active", "implementing", "pending_legislation", "not_member")
 
 STATES = json.loads((DATA_DIR / "states.json").read_text(encoding="utf-8"))["states"]
@@ -56,7 +56,7 @@ FORBIDDEN = re.compile(
 )
 CJK = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 PUBLIC_EXTERNAL_HOSTS = {
-    "compactindex.org", "nursecompact.com", "psypact.gov", "counselingcompact.gov",
+    "compactindex.com", "nursecompact.com", "psypact.gov", "counselingcompact.gov",
     "swcompact.org", "ptcompact.org", "imlcc.com", "creativecommons.org",
     "rn.ca.gov", "bbs.ca.gov", "psychology.ca.gov", "ptbc.ca.gov", "mbc.ca.gov",
     "op.nysed.gov", "floridasmentalhealthprofessions.gov", "floridasphysicaltherapy.gov",
@@ -718,11 +718,11 @@ class SiteGateTests(unittest.TestCase):
         # llms.txt
         llms = (DIST / "llms.txt").read_text(encoding="utf-8")
         self.assertIn("# Compact Index", llms)
-        self.assertIn("https://compactindex.org/dataset/", llms)
+        self.assertIn("https://compactindex.com/dataset/", llms)
         self.assertIn("CC BY 4.0", llms)
         self.assertIn("imlcc.com", llms)
         for c in COMPACTS:
-            self.assertIn(f"https://compactindex.org/compacts/{c['slug']}/", llms)
+            self.assertIn(f"https://compactindex.com/compacts/{c['slug']}/", llms)
 
     # 6. Content discipline scan + external links
     def test_06_zero_cjk_jargon_or_impostor_domains(self) -> None:

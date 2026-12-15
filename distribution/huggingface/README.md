@@ -56,6 +56,6 @@ Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). You m
 
 ## Citation
 
-Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. https://compactindex.org/dataset/
+Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. https://compactindex.com/dataset/
 
 Machine-readable citation metadata is provided in `CITATION.cff`. This dataset is an independent reference and is not affiliated with any compact commission or state licensing board. Always confirm final licensure decisions with the official state board or compact commission.

@@ -13,7 +13,7 @@ Wave 1 covers six health-profession compacts across the 50 states and the Distri
 | `pt` | Physical Therapy Compact | https://ptcompact.org/ |
 | `imlc` | Interstate Medical Licensure Compact | https://imlcc.com/ |
 
-The brand domain `https://compactindex.org` is a placeholder (`site_url_is_placeholder: true`) until the MVP is accepted.
+The brand domain `https://compactindex.com` is a placeholder (`site_url_is_placeholder: true`) until the MVP is accepted.
 
 ## Data discipline
 

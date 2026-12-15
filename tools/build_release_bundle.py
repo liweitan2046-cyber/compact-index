@@ -131,7 +131,7 @@ Counts outside the 50 states and the District of Columbia (for example Guam, the
 
 ## Citation
 
-Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v{RELEASE_VERSION}) [Data set]. https://compactindex.org/dataset/
+Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v{RELEASE_VERSION}) [Data set]. https://compactindex.com/dataset/
 
 ## License and attribution
 

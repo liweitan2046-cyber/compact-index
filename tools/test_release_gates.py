@@ -183,7 +183,7 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertEqual(paths, ["compact-states.csv", "endorsements.csv"])
         for term in ("active", "implementing", "pending_legislation", "not_member", "CC BY 4.0", "CITATION.cff"):
             self.assertIn(term, hf_text)
-        self.assertIn("https://compactindex.org/dataset/", hf_text)
+        self.assertIn("https://compactindex.com/dataset/", hf_text)
 
         # Publishing checklist order and entity-link instructions
         checklist = (DISTRIBUTION / "PUBLISHING-CHECKLIST.md").read_text(encoding="utf-8")

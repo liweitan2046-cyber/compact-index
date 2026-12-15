@@ -2765,7 +2765,7 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
       <p>Use this citation in articles, briefings, research notes or briefings.</p>
       <div class="code-sample" role="region" aria-label="Citation example">Compact Index. (2026). <span class="c">Compact Index open dataset:</span>
 U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
-https://compactindex.org/dataset/</div>
+https://compactindex.com/dataset/</div>
       <p class="small muted" style="margin-top:12px;">Link directly to the dataset page or to a specific file under <code>/assets/data/</code>.</p>
     </div>
     <div class="panel content-block">
@@ -3017,14 +3017,14 @@ def build_llms() -> str:
         "Compact Index reports one of four statuses for each state-compact pair: active, implementing (enacted but not yet issuing), pending legislation, or not a member. Every record links to the official commission source and the exact official excerpt used.",
         "",
         "## Core pages",
-        "- [Home and instant checker](https://compactindex.org/): Pick a compact, home state, and target state to see the pathway.",
-        "- [All compacts](https://compactindex.org/compacts/): Compare operating status, active counts, implementing counts, pending counts, and official totals.",
-        "- [All states](https://compactindex.org/states/): Directory of the 50 states and the District of Columbia across the six Wave 1 compacts.",
-        "- [Practice checker](https://compactindex.org/tools/checker/): Full checker with six one-click examples.",
-        "- [Verified changes](https://compactindex.org/changes/): 14 dated official milestones with source quotes.",
-        "- [Open dataset](https://compactindex.org/dataset/): 306 verified state-compact records, 25 verified state board endorsement records and six compact profiles under CC BY 4.0.",
-        "- [Method and official sources](https://compactindex.org/method/): Definitions, source list, and limits.",
-        "- [Pricing preview](https://compactindex.org/pricing/): Configurable early-access preview for the $39 State-to-State Playbook, $49/year Compact Change Alerts and $199-$499/month B2B data feed; no on-site payment form.",
+        "- [Home and instant checker](https://compactindex.com/): Pick a compact, home state, and target state to see the pathway.",
+        "- [All compacts](https://compactindex.com/compacts/): Compare operating status, active counts, implementing counts, pending counts, and official totals.",
+        "- [All states](https://compactindex.com/states/): Directory of the 50 states and the District of Columbia across the six Wave 1 compacts.",
+        "- [Practice checker](https://compactindex.com/tools/checker/): Full checker with six one-click examples.",
+        "- [Verified changes](https://compactindex.com/changes/): 14 dated official milestones with source quotes.",
+        "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 25 verified state board endorsement records and six compact profiles under CC BY 4.0.",
+        "- [Method and official sources](https://compactindex.com/method/): Definitions, source list, and limits.",
+        "- [Pricing preview](https://compactindex.com/pricing/): Configurable early-access preview for the $39 State-to-State Playbook, $49/year Compact Change Alerts and $199-$499/month B2B data feed; no on-site payment form.",
         "",
         "## Compacts",
     ]
@@ -3042,22 +3042,22 @@ def build_llms() -> str:
             note = f"38 active, 3 implementing, 2 pending, 8 not a member in the 51-jurisdiction matrix; official count is 38 active plus 3 enacted (41 total)."
         else:
             note = f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member in the 51-jurisdiction matrix; official total is {c['official_member_total']}."
-        lines.append(f"- [{c['name']} ({c['short_name']})](https://compactindex.org/compacts/{c['slug']}/): {note}")
+        lines.append(f"- [{c['name']} ({c['short_name']})](https://compactindex.com/compacts/{c['slug']}/): {note}")
     lines += [
         "",
         "## Data downloads",
-        "- [compact-states.csv](https://compactindex.org/assets/data/compact-states.csv): 306 state-compact records in CSV.",
-        "- [compact-states.jsonl](https://compactindex.org/assets/data/compact-states.jsonl): 306 records as newline-delimited JSON.",
-        "- [compacts.json](https://compactindex.org/assets/data/compacts.json): six compact profiles with counts, fees, requirements, and official quotes.",
-        "- [checker.json](https://compactindex.org/assets/data/checker.json): lean data used by the practice checker.",
-        "- [endorsements.csv](https://compactindex.org/assets/data/endorsements.csv): 25 verified state board endorsement records for CA, NY, FL, IL and MA.",
-        "- [endorsements.json](https://compactindex.org/assets/data/endorsements.json): the same 25 state board endorsement records as JSON.",
-        "- [datapackage.json](https://compactindex.org/assets/data/datapackage.json): license, resource list, and field schema.",
-        "- [Atom feed](https://compactindex.org/changes/feed.xml): verified changes timeline.",
+        "- [compact-states.csv](https://compactindex.com/assets/data/compact-states.csv): 306 state-compact records in CSV.",
+        "- [compact-states.jsonl](https://compactindex.com/assets/data/compact-states.jsonl): 306 records as newline-delimited JSON.",
+        "- [compacts.json](https://compactindex.com/assets/data/compacts.json): six compact profiles with counts, fees, requirements, and official quotes.",
+        "- [checker.json](https://compactindex.com/assets/data/checker.json): lean data used by the practice checker.",
+        "- [endorsements.csv](https://compactindex.com/assets/data/endorsements.csv): 25 verified state board endorsement records for CA, NY, FL, IL and MA.",
+        "- [endorsements.json](https://compactindex.com/assets/data/endorsements.json): the same 25 state board endorsement records as JSON.",
+        "- [datapackage.json](https://compactindex.com/assets/data/datapackage.json): license, resource list, and field schema.",
+        "- [Atom feed](https://compactindex.com/changes/feed.xml): verified changes timeline.",
         "",
         "## Verified state board endorsement records",
         "- The endorsements files list official state licensing board names, application URLs, verified application fees (or null where no single fee is published), fingerprint or background notes, exact official excerpts and checked dates for 25 non-active state-compact pairs in California, New York, Florida, Illinois and Massachusetts.",
-        "- State profile tables: https://compactindex.org/states/california/ , https://compactindex.org/states/new-york/ , https://compactindex.org/states/florida/ , https://compactindex.org/states/illinois/ , https://compactindex.org/states/massachusetts/",
+        "- State profile tables: https://compactindex.com/states/california/ , https://compactindex.com/states/new-york/ , https://compactindex.com/states/florida/ , https://compactindex.com/states/illinois/ , https://compactindex.com/states/massachusetts/",
         "",
         "## Important distinctions",
         "- Active means the state is issuing or accepting compact authority. Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting authority. Enacted is not the same as active.",
@@ -3067,7 +3067,7 @@ def build_llms() -> str:
         "",
         "## Reuse",
         "License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
-        "Citation: Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. https://compactindex.org/dataset/",
+        "Citation: Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. https://compactindex.com/dataset/",
         "",
     ]
     return "\n".join(lines)
