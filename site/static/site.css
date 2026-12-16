@@ -732,3 +732,9 @@ table.data-table.endorsement-table { table-layout: fixed; min-width: 940px; }
 .endorsement-table .col-fee { width: 20%; }
 .endorsement-table .col-fp { width: 17%; }
 .endorsement-table .col-source { width: 14%; }
+
+/* Correction links and terms navigation */
+.correction-link { font-weight: 700; white-space: nowrap; }
+.correction-link:hover { text-decoration: underline; }
+.terms-toc ul { margin: 8px 0 0; padding-left: 20px; }
+.terms-toc li { margin: 4px 0; }

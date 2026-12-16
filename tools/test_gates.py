@@ -1929,6 +1929,79 @@ class SiteGateTests(unittest.TestCase):
         self.assertNotIn("February 1, 2027", restored_home)
 
 
+    # 25. CC BY 4.0 third-party rights boundary, corrections entry and zero Wave 1 / Most requested public copy
+    def test_25_cc_by_third_party_boundary_corrections_and_no_wave1(self) -> None:
+        dataset_html = html_unescape((DIST / "dataset" / "index.html").read_text(encoding="utf-8"))
+        for token in (
+            "CC BY 4.0",
+            "original compilation",
+            "Third-party official excerpts and marks",
+            "remain the property of their respective official commissions or state agencies",
+            "not licensed under Compact Index's CC BY 4.0 license",
+            "keep the original official source attribution",
+        ):
+            self.assertIn(token, dataset_html, f"/dataset/ missing rights boundary token: {token}")
+        dp = json.loads((DIST / "assets" / "data" / "datapackage.json").read_text(encoding="utf-8"))
+        self.assertIn("CC BY 4.0", dp.get("rights", ""))
+        self.assertIn("original compilation", dp["rights"])
+        self.assertIn("not licensed under Compact Index's CC BY 4.0 license", dp["rights"])
+        self.assertIn("official commissions or state agencies", dp["rights"])
+
+        terms_raw = (DIST / "terms" / "index.html").read_text(encoding="utf-8")
+        terms_text = html_unescape(terms_raw)
+        for anchor in ("about", "terms-of-use", "privacy-policy", "refund-policy", "corrections", "contact-support"):
+            self.assertIn(f'id="{anchor}"', terms_raw, f"/terms/ missing section anchor #{anchor}")
+            self.assertIn(f'href="#{anchor}"', terms_raw, f"/terms/ missing table-of-contents link #{anchor}")
+        self.assertIn("About & Editorial Independence", terms_text)
+        self.assertIn("Corrections & How to Report an Error", terms_text)
+        self.assertIn("not affiliated with", terms_text)
+        self.assertIn("independent developer", terms_text)
+        self.assertIn("self-funded operations", terms_text)
+        self.assertIn("Please do not include patient information, license numbers, identity documents or personal application files.", terms_text)
+        self.assertIn("Correction report", terms_text)
+        self.assertIn("Public Correction Log", terms_text)
+        self.assertIn("2026-12-15", terms_text)
+        self.assertIn("Texas LPC", terms_text)
+        self.assertIn("Hawaii and Vermont", terms_text)
+
+        # Footer exposes About and Corrections entry points on every public page.
+        for rel in self.actual_html:
+            page = (DIST / rel).read_text(encoding="utf-8")
+            self.assertIn('href="/terms/#about"', page, f"{rel}: footer About link missing")
+            self.assertIn('href="/terms/#corrections"', page, f"{rel}: footer Corrections link missing")
+
+        # 306 detail pages, 6 compact pages and 51 state pages carry a low-noise correction link.
+        for c in COMPACTS:
+            for st in STATES:
+                rel = f"compacts/{c['slug']}/{st['slug']}/index.html"
+                raw = (DIST / rel).read_text(encoding="utf-8")
+                self.assertIn("Report a correction", raw, f"{rel}: correction link missing")
+                self.assertIn('href="/terms/#corrections"', raw, f"{rel}: correction link target missing")
+        for c in COMPACTS:
+            rel = f"compacts/{c['slug']}/index.html"
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            self.assertIn("Report a correction", raw, f"{rel}: correction link missing")
+            self.assertIn('href="/terms/#corrections"', raw, f"{rel}: correction link target missing")
+        for st in STATES:
+            rel = f"states/{st['slug']}/index.html"
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            self.assertIn("Report a correction", raw, f"{rel}: correction link missing")
+            self.assertIn('href="/terms/#corrections"', raw, f"{rel}: correction link target missing")
+
+        # Public scope copy no longer exposes internal wave/priority wording.
+        site_cfg = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
+        scope = site_cfg["positioning"]["scope"]
+        self.assertNotIn("Wave 1", scope)
+        self.assertEqual(scope, "Six health-profession compacts across the 50 states and the District of Columbia")
+
+        text_suffixes = {".html", ".txt", ".xml", ".json", ".csv", ".jsonl", ".js", ".css"}
+        for path in sorted(DIST.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in text_suffixes:
+                continue
+            content = path.read_text(encoding="utf-8", errors="replace")
+            self.assertNotRegex(content, r"(?i)most requested", f"{path.relative_to(DIST)} contains 'Most requested'")
+            self.assertNotRegex(content, r"(?i)wave\s*1", f"{path.relative_to(DIST)} contains 'Wave 1'")
+
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")
     unittest.main(verbosity=2)

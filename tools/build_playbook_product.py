@@ -358,6 +358,7 @@ def build_html(compacts: list[dict], records: list[dict], endorsements: list[dic
 {part_four(changes)}
 </main>
 <footer class="doc">
+  <p><b>Rights and attribution.</b> Compact Index's original compilation (record structure, notes, summaries and checklists) is licensed under CC BY 4.0. Official excerpts, official documents, and commission or state board names and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license; when reusing official excerpts, keep the original official source attribution and follow that agency's terms of use.</p>
   <p>Compact Index State-to-State Licensure Playbook v{VERSION} &middot; Data verified {DATA_DATE_LONG}</p>
   <p>Independent reference, not legal or licensure advice. Questions? <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a> &middot; <a href="{SITE_URL}">{SITE_URL}</a></p>
 </footer>
@@ -482,6 +483,16 @@ Compact Index is an independent reference. It is not affiliated with any
 state licensing board or compact commission, and this product is not legal
 or licensure advice. Always confirm status, fees, dates and eligibility on
 the official board or commission page before applying.
+
+RIGHTS AND ATTRIBUTION
+----------------------
+Compact Index's original compilation (record structure, notes, summaries
+and checklists) is licensed under CC BY 4.0. Official excerpts, official
+documents, and commission or state board names and marks remain the
+property of their respective official commissions or state agencies and
+are not licensed under Compact Index's CC BY 4.0 license. When reusing
+official excerpts, keep the original official source attribution and
+follow that agency's terms of use.
 
 Questions or a refund request (14-day policy): {SUPPORT_EMAIL}
 Site: {SITE_URL}

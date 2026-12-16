@@ -52,7 +52,9 @@ Counts outside the 50 states and the District of Columbia (for example Guam, the
 
 ## License and attribution
 
-Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). You may share and adapt the data with appropriate credit. See `LICENSE-CC-BY-4.0.txt` and https://creativecommons.org/licenses/by/4.0/.
+Compact Index's original compilation (record structure, status classification, notes, summaries and documentation) is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). You may share and adapt that original compilation with appropriate credit. See `LICENSE-CC-BY-4.0.txt` and https://creativecommons.org/licenses/by/4.0/.
+
+Third-party official excerpts, official documents, and commission or state board names and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license. When reusing official excerpts, keep the original official source attribution and follow that agency's terms of use.
 
 ## Citation
 

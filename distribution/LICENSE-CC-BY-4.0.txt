@@ -28,10 +28,19 @@ Attribution notice for this dataset:
 (v0.1.0)" by Compact Index, licensed under CC BY 4.0.
 Suggested citation: see CITATION.cff.
 
-Official source attribution:
+Official source attribution and third-party rights:
 Status, fee, date and requirement records are derived from official U.S.
 compact commission publications and official state licensing board pages
 listed in the dataset source URLs. Compact Index is an independent
 reference and is not affiliated with any compact commission or state
 licensing board. Official commission and board names are used only to
 identify the public sources.
+
+Third-party official excerpts and official documents remain the property
+of their respective official commissions or state agencies. CC BY 4.0
+applies only to Compact Index's original compilation (record structure,
+status classification, notes, summaries and documentation). Official
+excerpts, official documents, and commission or state board names and marks
+are not licensed under Compact Index's CC BY 4.0 license; when reusing
+official excerpts, keep the original official source attribution and follow
+that agency's terms of use.

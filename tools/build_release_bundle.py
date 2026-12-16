@@ -135,7 +135,9 @@ Compact Index. (2026). Compact Index open dataset: U.S. interstate health-profes
 
 ## License and attribution
 
-Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). You may share and adapt the data for any purpose with appropriate credit. See `LICENSE-CC-BY-4.0.txt` or https://creativecommons.org/licenses/by/4.0/.
+Compact Index's original compilation (record structure, status classification, notes, summaries and documentation) is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). You may share and adapt that original compilation with appropriate credit. See `LICENSE-CC-BY-4.0.txt` or https://creativecommons.org/licenses/by/4.0/.
+
+Third-party official excerpts, official documents, and commission or state board names and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license. When reusing official excerpts, keep the original official source attribution and follow that agency's terms of use.
 
 Compact Index is an independent reference and is not affiliated with any compact commission or state licensing board. Always confirm final licensure decisions with the official state board or compact commission.
 """

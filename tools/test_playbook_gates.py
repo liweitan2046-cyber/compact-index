@@ -134,6 +134,30 @@ class PlaybookGateTests(unittest.TestCase):
         self.assertIn("independent traditional application pathway", text)
         for heading in ("Executive Summary", "Part 1", "Part 2", "Part 3", "Part 4", "Pre-Application Verification Checklist"):
             self.assertIn(heading, text, f"playbook section missing: {heading}")
+        # CC BY 4.0 scope boundary and third-party official excerpt ownership.
+        for token in (
+            "Rights and attribution",
+            "original compilation",
+            "official excerpts",
+            "remain the property of their respective official commissions or state agencies",
+            "not licensed under Compact Index's CC BY 4.0 license",
+        ):
+            self.assertIn(token, text, f"playbook HTML missing rights boundary token: {token}")
+        readme_text = re.sub(r"\s+", " ", (BUNDLE_DIR / README_NAME).read_text(encoding="utf-8"))
+        for token in (
+            "RIGHTS AND ATTRIBUTION",
+            "original compilation",
+            "official excerpts",
+            "remain the property of their respective official commissions or state agencies",
+            "not licensed under Compact Index's CC BY 4.0 license",
+        ):
+            self.assertIn(token, readme_text, f"README-START-HERE missing rights boundary token: {token}")
+        for name in ALL_FILES:
+            if name.endswith(".zip"):
+                continue
+            body = (BUNDLE_DIR / name).read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?i)most requested", f"{name}: contains Most requested")
+            self.assertNotRegex(body, r"(?i)wave\s*1", f"{name}: contains Wave 1")
 
     # 4. CSVs have correct row counts and clean, reader-facing fields
     def test_04_csv_rows_and_clean_fields(self) -> None:

@@ -409,9 +409,9 @@ def bluf_state(state: dict) -> str:
     c = Counter(r["status"] for r in rows)
     active_names = [COMPACT_BY_SLUG[r["compact_slug"]]["short_name"] for r in rows if r["status"] == "active"]
     if active_names:
-        active_text = f"active in {len(active_names)} of six Wave 1 compacts ({', '.join(active_names)})"
+        active_text = f"active in {len(active_names)} of six health-profession compacts ({', '.join(active_names)})"
     else:
-        active_text = "not active in any of the six Wave 1 compacts"
+        active_text = "not active in any of the six health-profession compacts"
     return (
         f"As of {fmt_date_long()}, {state['name']} is {active_text}. It is implementing in {c.get('implementing', 0)}, "
         f"has pending legislation in {c.get('pending_legislation', 0)}, and is not a member in {c.get('not_member', 0)}."
@@ -695,11 +695,13 @@ def site_footer() -> str:
         <a href="/method/">Method &amp; sources</a>
         <a href="/dataset/">Open dataset</a>
         <a href="/pricing/">Pricing preview</a>
+        <a href="/terms/#about">About</a>
+        <a href="/terms/#corrections">Corrections</a>
         <a href="/terms/">Terms, Privacy &amp; Refunds</a>
         <a href="/changes/feed.xml">Atom feed</a>
       </div>
       <div class="footer-col">
-        <h3>Wave 1 compacts</h3>
+        <h3>Health-profession compacts</h3>
         <a href="/compacts/nlc/">NLC — Nursing</a>
         <a href="/compacts/psypact/">PSYPACT — Psychology</a>
         <a href="/compacts/counseling/">Counseling Compact</a>
@@ -973,7 +975,7 @@ def page_home() -> str:
   <div class="wrap">
     <div class="section-head">
       <div>
-        <span class="eyebrow">Wave 1 compact library</span>
+        <span class="eyebrow">Compact library</span>
         <h2>Six compacts, zero guesswork.</h2>
         <p>Counts cover the 50 states and DC. Official totals may also include territories, shown on each compact page.</p>
       </div>
@@ -1097,7 +1099,7 @@ def page_compacts_index() -> str:
     {breadcrumbs([('Home', '/'), ('Compacts', None)])}
     <span class="eyebrow">Compact library</span>
     <h1>Six compacts. One verified standard.</h1>
-    <p class="lead">Wave 1 covers the health-profession compacts that matter most for cross-state practice. Compare operating status, counts, official totals and territory notes at a glance, then open a compact for its 51-jurisdiction map and full table.</p>
+    <p class="lead">Compact Index covers the six health-profession compacts that matter for cross-state practice. Compare operating status, counts, official totals and territory notes at a glance, then open a compact for its 51-jurisdiction map and full table.</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>306</b> state-compact records</span>
       <span class="meta-pill">Verified <b>{fmt_date_long()}</b></span>
@@ -1173,6 +1175,10 @@ def fee_boxes(comp: dict) -> str:
     return "".join(html_parts)
 
 
+def correction_link() -> str:
+    return '<a class="correction-link" href="/terms/#corrections">Report a correction</a>'
+
+
 def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Official source excerpt", *, small: bool = False, code: bool = False) -> str:
     cls = "quote-block" + (" small" if small else "") + (" code-quote" if code else "")
     return f"""
@@ -1182,6 +1188,7 @@ def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Offi
     <span>{esc(label)}</span>
     <span>Checked {fmt_date(checked_at)}</span>
     <a href="{esc(source_url)}" target="_blank" rel="noopener">{esc(source_domain(source_url))} &nearr;</a>
+    {correction_link()}
   </div>
 </div>"""
 
@@ -1266,7 +1273,7 @@ def page_compact(slug: str) -> str:
 <section class="page-hero compact-tone">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Compacts', '/compacts/'), (comp['name'], None)])}
-    <span class="eyebrow">{esc(comp['profession'])} compact &middot; Wave 1</span>
+    <span class="eyebrow">{esc(comp['profession'])} compact &middot; Verified reference</span>
     <h1>{esc(comp['name'])} <span style="color:var(--teal);">({esc(comp['short_name'])})</span></h1>
     <p class="lead">{esc(bluf)}</p>
     <div class="hero-meta">
@@ -1321,7 +1328,7 @@ def page_compact(slug: str) -> str:
           <tbody>{''.join(trs)}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>How to read this table:</strong> “Not published” means the official source checked on {fmt_date_long()} does not state that field for this state. “Enacted — Not Yet Issuing” means legislation has passed but compact authority is not yet available. State fees are shown only when the commission publishes a state-specific amount; territory accounting appears below the fee section.</p>
+      <p class="table-footnote"><strong>How to read this table:</strong> “Not published” means the official source checked on {fmt_date_long()} does not state that field for this state. “Enacted — Not Yet Issuing” means legislation has passed but compact authority is not yet available. State fees are shown only when the commission publishes a state-specific amount; territory accounting appears below the fee section. {correction_link()}</p>
     </div>
   </div>
 </section>
@@ -1410,7 +1417,7 @@ def page_states_index() -> str:
     {breadcrumbs([('Home', '/'), ('States', None)])}
     <span class="eyebrow">State directory</span>
     <h1>Every state, every compact, one table.</h1>
-    <p class="lead">See how each of the 50 states and the District of Columbia stands across nursing, psychology, counseling, social work, physical therapy and medicine. Active counts cover the six Wave 1 compacts.</p>
+    <p class="lead">See how each of the 50 states and the District of Columbia stands across nursing, psychology, counseling, social work, physical therapy and medicine. Active counts cover the six health-profession compacts.</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>51</b> jurisdictions</span>
       <span class="meta-pill"><b>6</b> compacts</span>
@@ -1475,7 +1482,7 @@ def page_state(state: dict) -> str:
             if recs[cs]["status"] == status:
                 comp = COMPACT_BY_SLUG[cs]
                 items.append(f'<li><a href="/compacts/{cs}/{slug}/">{esc(comp["name"])}</a>{status_badge(status, short=True)}</li>')
-        inner = "<ul>" + "".join(items) + "</ul>" if items else '<p class="small muted" style="margin:0;">None among the six Wave 1 compacts.</p>'
+        inner = "<ul>" + "".join(items) + "</ul>" if items else '<p class="small muted" style="margin:0;">None among the six health-profession compacts.</p>'
         glance.append(f'<div class="glance-box"><h3>{esc(STATUS_LABEL[status])} &middot; {c.get(status, 0)}</h3>{inner}</div>')
 
     end_records = [e for e in ENDORSEMENTS if e["state_code"] == code]
@@ -1519,7 +1526,7 @@ def page_state(state: dict) -> str:
           <tbody>{''.join(end_rows)}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Fee notes:</strong> each fee was checked on the official state board page on {fmt_date_long()}. “Not published” means the archived official page does not state a single application fee; read the linked board instructions before applying.</p>
+      <p class="table-footnote"><strong>Fee notes:</strong> each fee was checked on the official state board page on {fmt_date_long()}. “Not published” means the archived official page does not state a single application fee; read the linked board instructions before applying. {correction_link()}</p>
     </div>
   </div>
 </section>
@@ -1564,7 +1571,7 @@ def page_state(state: dict) -> str:
           <tbody>{''.join(rows)}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Reading the statuses:</strong> “Enacted — Not Yet Issuing” is not active practice authority. “Not published” means the official source does not state that date or fee for this state. For a non-member record, the detailed page explains the state board's independent application requirements.</p>
+      <p class="table-footnote"><strong>Reading the statuses:</strong> “Enacted — Not Yet Issuing” is not active practice authority. “Not published” means the official source does not state that date or fee for this state. For a non-member record, the detailed page explains the state board's independent application requirements. {correction_link()}</p>
     </div>
   </div>
 </section>
@@ -1581,7 +1588,7 @@ def page_state(state: dict) -> str:
         <a class="chip-link" href="/tools/checker/">Check a state pair &rarr;</a>
         <a class="chip-link" href="/compacts/">Browse compacts</a>
       </div>
-      <span class="small muted">Verified {fmt_date_long()}</span>
+      <span class="small muted">Verified {fmt_date_long()} &middot; {correction_link()}</span>
     </div>
   </div>
 </section>
@@ -2002,14 +2009,14 @@ def page_detail(comp: dict, state: dict) -> str:
           {detail_what_it_means(comp, rec, state)}
           <h3>Official source excerpt</h3>
           {quote_html}
-          <p class="small muted" style="margin:12px 0 0;">Official source checked {fmt_date(evd['checked_at'])}. Status reflects the official participant list as of {fmt_date_long()}.</p>
+          <p class="small muted" style="margin:12px 0 0;">Official source checked {fmt_date(evd['checked_at'])}. Status reflects the official participant list as of {fmt_date_long()}. {correction_link()}</p>
         </article>
 
         {detail_pathway(comp, rec, state)}
 
         <article class="panel detail-card">
           <h2>Other compacts in {esc(state['name'])}</h2>
-          <p class="small muted" style="margin-bottom:12px;">Jump sideways to the same state across the other five Wave 1 compacts.</p>
+          <p class="small muted" style="margin-bottom:12px;">Jump sideways to the same state across the other five health-profession compacts.</p>
           <div class="other-compacts">{''.join(other_cards)}</div>
           <div class="related-row">
             <div class="related-links">
@@ -2296,7 +2303,19 @@ def page_changes() -> str:
 def page_terms() -> str:
     url_path = "/terms/"
     title = "Terms, Privacy & Refunds | Compact Index"
-    desc = "Compact Index terms of use, independent reference disclaimer, privacy policy and refund policy for digital products and alerts."
+    desc = "Compact Index terms of use, about and editorial independence, corrections process, privacy policy and refund policy for digital products and alerts."
+    toc = """
+    <nav class="panel content-block terms-toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#about">About &amp; Editorial Independence</a></li>
+        <li><a href="#terms-of-use">Terms of Use &amp; Disclaimer</a></li>
+        <li><a href="#privacy-policy">Privacy Policy</a></li>
+        <li><a href="#refund-policy">Digital Products &amp; Refund Policy</a></li>
+        <li><a href="#corrections">Corrections &amp; How to Report an Error</a></li>
+        <li><a href="#contact-support">Contact &amp; Support</a></li>
+      </ul>
+    </nav>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -2314,28 +2333,48 @@ def page_terms() -> str:
 
 <section class="section section-tight">
   <div class="wrap">
+    {toc}
+
+    <article class="panel content-block legal-block" id="about">
+      <h2>About &amp; Editorial Independence</h2>
+      <p>Compact Index is an official-source reference website maintained by an independent developer. It is not affiliated with, endorsed by, or operated by any state licensing board or interstate compact commission. We do not retain a licensed attorney or a licensed practitioner to review individual records case by case, and nothing here is legal advice or a licensure approval.</p>
+      <p>Every status, date, fee and requirement is checked against official public commission or state board pages by manual and script-assisted review, and each record shows the date it was checked with a link to the exact source. Corrections are logged publicly below. Funding comes from self-funded operations and optional paid digital guide products; we do not sell personal data.</p>
+    </article>
+
     <article class="panel content-block legal-block" id="terms-of-use">
-      <h2>1. Terms of Use &amp; Independent Reference Disclaimer</h2>
+      <h2>Terms of Use &amp; Independent Reference Disclaimer</h2>
       <p>Compact Index is an independent reference website built from official state board and compact commission sources. We are not affiliated with, endorsed by, or operated by any state licensing board or interstate compact commission. Nothing on this site constitutes legal advice or professional licensure advice.</p>
       <p>Statuses, dates, fees and official excerpts are provided for general information only and may change. Your license eligibility, application decisions and multistate practice authority must be confirmed directly with the official state board or the relevant compact commission before you rely on them or pay any fee.</p>
+      <p>Compact Index's original compilation &mdash; record structure, status classification, notes, summaries and documentation &mdash; is licensed under CC BY 4.0. Official excerpts, official documents, and commission or state board names and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license; when reusing them, keep the original official source attribution and follow that agency's terms of use.</p>
     </article>
 
     <article class="panel content-block legal-block" id="privacy-policy">
-      <h2>2. Privacy Policy</h2>
+      <h2>Privacy Policy</h2>
       <p>Compact Index is a static website. There are no user accounts, no login and no database. We use Cloudflare Web Analytics, which measures aggregate visits without cookies and without tracking you across other sites.</p>
       <p>Optional paid checkout is hosted by an external payment provider acting as Merchant of Record. Payment and card details are entered on that provider's checkout and never pass through Compact Index servers. We do not store your card information.</p>
     </article>
 
     <article class="panel content-block legal-block" id="refund-policy">
-      <h2>3. Digital Products &amp; Refund Policy</h2>
+      <h2>Digital Products &amp; Refund Policy</h2>
       <p><b>$39 State-to-State Licensure Playbook.</b> This is a one-time digital download. If you are dissatisfied with the files or have questions, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number within 14 days of purchase to request a full refund.</p>
       <p><b>$99/year Compact Change Alerts.</b> This annual subscription can be cancelled at any time through the billing portal to stop the next renewal. If you are not satisfied within 14 days of your first subscription, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number to request a refund of the first charge.</p>
       <p><b>B2B custom data agreements.</b> Refunds and terms for custom data feeds and webhook agreements follow the signed written agreement for that engagement.</p>
     </article>
 
+    <article class="panel content-block legal-block" id="corrections">
+      <h2>Corrections &amp; How to Report an Error</h2>
+      <p>Found a status, date, fee, name or quote that looks wrong? Email <a href="mailto:{esc(SUPPORT_EMAIL)}?subject=Correction%20report%20-%20Compact%20Index">{esc(SUPPORT_EMAIL)}</a> with the subject line &ldquo;Correction report&rdquo; and include the page URL, a short description of the issue and a link to the official source you checked.</p>
+      <p><b>Please do not include patient information, license numbers, identity documents or personal application files.</b> A page URL, the wording at issue and an official source link are all we need.</p>
+      <p>We review reported errors against the archived official source and update the record with a new checked date when a correction is warranted.</p>
+      <h3>Public Correction Log</h3>
+      <ul class="correction-log">
+        <li><b>{DATA_AS_OF}</b> &mdash; Corrected the Texas LPC (counseling) record to state that Texas does not offer licensure by endorsement and to point readers to the Texas BHEC application requirements for applicants licensed in another jurisdiction; removed generic endorsement language from non-member pages without archived state board evidence; and clarified that within the IMLC, Hawaii and Vermont can issue a license but cannot serve as a State of Principal License.</li>
+      </ul>
+    </article>
+
     <article class="panel content-block legal-block" id="contact-support">
-      <h2>4. Contact &amp; Support</h2>
-      <p>Questions about these policies, a product, or a data record? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>. We normally reply within 1–2 business days.</p>
+      <h2>Contact &amp; Support</h2>
+      <p>Questions about these policies, a product, or a data record? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>. We normally reply within 1&ndash;2 business days.</p>
       <p>Useful pages: <a href="/pricing/">Pricing</a>, <a href="/dataset/">Open dataset</a> and <a href="/method/">Method &amp; sources</a>.</p>
     </article>
   </div>
@@ -2346,7 +2385,6 @@ def page_terms() -> str:
         breadcrumb_node(url_path, [("Home", "/"), ("Terms, Privacy & Refunds", url_path)]),
     ]
     return render_shell(url_path, title, desc, body, current="terms", jsonld_nodes=nodes)
-
 
 def page_pricing() -> str:
     urls = checkout_urls()
@@ -2371,11 +2409,11 @@ def page_pricing() -> str:
         ("Practitioner", "State-to-State Playbook", "39", "one-time", "Early access preview",
          ["Everything in Free", "State-to-state application order", "Official fee and document checklist", "Common return-reason warnings", "Worked examples for high-demand state pairs"],
          playbook_action, "featured"),
-        ("Alerts", "Compact Change Alerts", "99", "/year", "Most requested preview",
+        ("Alerts", "Compact Change Alerts", "99", "/year", "Annual monitoring preview",
          ["Everything in Free", "Enactment and effective-date alerts", "Live-launch notifications by state", "Watching two professions included", "Monthly summary of official changes"],
          alerts_action, ""),
         ("B2B data", "Compact Index Data Feed", "199–499", "/month", "Early access preview",
-         ["Structured JSON and CSV access", "Change events for your systems", "Webhook notifications planned", "Six Wave 1 compacts included", "Tiered by seats and update frequency"],
+         ["Structured JSON and CSV access", "Change events for your systems", "Webhook notifications planned", "Six health-profession compacts included", "Tiered by seats and update frequency"],
          b2b_action, ""),
     ]
     card_html = []
@@ -2804,6 +2842,14 @@ def build_exports() -> dict:
             "description": "The same 26 verified state board licensing records as JSON.",
         },
     ]
+    rights_statement = (
+        "CC BY 4.0 covers Compact Index's original compilation: record structure, status classification, "
+        "notes, summaries and documentation. Third-party official excerpts, official documents, and "
+        "commission or state board names and marks remain the property of their respective official "
+        "commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license; "
+        "when reusing official excerpts, keep the original official source attribution and follow that "
+        "agency's terms of use."
+    )
     datapackage = {
         "name": "compact-index-us-licensure-compacts",
         "title": "Compact Index — U.S. interstate health-profession licensure compacts",
@@ -2812,6 +2858,7 @@ def build_exports() -> dict:
         "created": DATA_AS_OF,
         "homepage": SITE_URL + "/dataset/",
         "licenses": [{"name": "CC-BY-4.0", "title": "Creative Commons Attribution 4.0 International", "path": "https://creativecommons.org/licenses/by/4.0/"}],
+        "rights": rights_statement,
         "sources": [{"title": c["official_commission_name"], "path": c["official_home_url"]} for c in COMPACTS],
         "resources": resources,
         "schema": {
@@ -2951,7 +2998,11 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
     <div class="file-grid">{''.join(file_cards)}</div>
     <div class="license-strip">
       <strong>License: CC BY 4.0</strong>
-      <span>You may share and adapt the data for any purpose with appropriate credit. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Read the license &nearr;</a></span>
+      <span>You may share and adapt Compact Index's original compilation &mdash; record structure, status classification, notes, summaries and documentation &mdash; for any purpose with appropriate credit. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Read the license &nearr;</a></span>
+    </div>
+    <div class="panel content-block rights-panel" id="third-party-rights" style="margin-top:16px;">
+      <h2>Third-party official excerpts and marks</h2>
+      <p>CC BY 4.0 applies only to Compact Index's original compilation: record structure, status classification, notes, summaries and documentation. Official excerpts, official documents, and commission or state board names and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license. When reusing an official excerpt, keep the original official source attribution and follow that agency's terms of use.</p>
     </div>
     {release_block}
   </div>
@@ -3276,7 +3327,7 @@ def build_llms() -> str:
         "## Core pages",
         "- [Home and instant checker](https://compactindex.com/): Pick a compact, home state, and target state to see the pathway.",
         "- [All compacts](https://compactindex.com/compacts/): Compare operating status, active counts, implementing counts, pending counts, and official totals.",
-        "- [All states](https://compactindex.com/states/): Directory of the 50 states and the District of Columbia across the six Wave 1 compacts.",
+        "- [All states](https://compactindex.com/states/): Directory of the 50 states and the District of Columbia across the six health-profession compacts.",
         "- [Practice checker](https://compactindex.com/tools/checker/): Full checker with six one-click examples.",
         f"- [Verified changes](https://compactindex.com/changes/): {len(CHANGES)} dated official milestones with source quotes.",
         "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 26 verified state board licensing records and six compact profiles under CC BY 4.0.",

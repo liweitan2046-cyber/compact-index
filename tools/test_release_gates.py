@@ -201,6 +201,28 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertIn(needle, checklist)
         self.assertIn("Never invent a DOI", checklist)
 
+        # CC BY 4.0 boundary: original compilation only; third-party excerpts and marks stay with the official bodies.
+        for label, raw_text in (
+            ("LICENSE-CC-BY-4.0.txt", license_text),
+            ("huggingface/README.md", hf_text),
+            ("bundle README.md", (BUNDLE_DIR / "README.md").read_text(encoding="utf-8") if (BUNDLE_DIR / "README.md").is_file() else bundle.root_readme(bundle.load_release_counts())),
+        ):
+            text = re.sub(r"\s+", " ", raw_text)
+            self.assertIn("original compilation", text, f"{label}: missing original-compilation scope")
+            self.assertIn("Third-party official excerpts", text, f"{label}: missing third-party rights boundary")
+            self.assertIn("remain the property of their respective official commissions or state agencies", text, f"{label}: missing official ownership wording")
+            self.assertIn("not licensed under Compact Index's CC BY 4.0 license", text, f"{label}: missing license-scope exclusion")
+        # Public release templates and generated bundle never expose internal program labels.
+        for root in (DISTRIBUTION, BUNDLE_DIR):
+            if not root.is_dir():
+                continue
+            for path in sorted(root.rglob("*")):
+                if not path.is_file():
+                    continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+                self.assertNotRegex(text, r"(?i)most requested", f"{path}: contains Most requested")
+                self.assertNotRegex(text, r"(?i)wave\s*1", f"{path}: contains Wave 1")
+
     # ------------------------------------------------------------------
     # 2. .tmp/release-v0.1.0/ structure, counts, checksums, zip
     # ------------------------------------------------------------------
