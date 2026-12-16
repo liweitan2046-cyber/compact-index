@@ -12,3 +12,7 @@ docs/HANDOFF-*.md
 
 AUDIT-REPORT-*.md
 OPERATIONS-AND-ISSUES-PLAN.md
+.workbuddy-ai/
+docs/SEARCH-BASELINE-*.md
+docs/T07-2-CRAWLER-AUDIT-*.md
+
