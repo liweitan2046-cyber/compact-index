@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Capture 14 full-page screenshots and audit layout/interactions via Chrome CDP.
+"""Capture 16 full-page screenshots and audit layout/interactions via Chrome CDP.
 
-For seven core pages, capture a 1440x900 desktop screenshot and a 390x844 mobile
+For eight core pages, capture a 1440x900 desktop screenshot and a 390x844 mobile
 emulation screenshot (deviceScaleFactor=2, mobile=True), all full-page. The
 script also checks horizontal overflow inside the browser, exercises every
 1-click preset on the home and checker pages, and writes
@@ -41,6 +41,7 @@ PAGES = [
     {"name": "compact_nlc", "path": "/compacts/nlc/", "interactive": False},
     {"name": "compact_social_work", "path": "/compacts/social-work/", "interactive": False},
     {"name": "detail_nlc_ca", "path": "/compacts/nlc/california/", "interactive": False},
+    {"name": "detail_counseling_tx", "path": "/compacts/counseling/texas/", "interactive": False},
     {"name": "state_ca", "path": "/states/california/", "interactive": False},
     {"name": "pricing", "path": "/pricing/", "interactive": False},
     {"name": "checker", "path": "/tools/checker/", "interactive": True},
@@ -54,8 +55,8 @@ VIEWPORTS = {
 EXPECTED_PRESETS = {
     "tx-ca-nursing": {"type": "no", "terms": ["California", "not an NLC state"]},
     "ny-fl-psypact": {"type": "not-yet", "terms": ["New York", "not yet effective"]},
-    "tx-co-counseling": {"type": "no", "terms": ["Texas", "not a member", "Colorado", "still implementing"]},
-    "tx-fl-pt": {"type": "no", "terms": ["Florida", "not a PT Compact state"]},
+    "tx-co-counseling": {"type": "no", "terms": ["Texas does not offer licensure by endorsement for LPCs", "not a member", "Colorado has enacted the compact but is not yet issuing"]},
+    "tx-fl-nursing": {"type": "yes", "terms": ["Texas", "Florida", "compact pathway available", "multistate license"]},
     "ca-tx-medicine": {"type": "no", "terms": ["California", "not a member of IMLC"]},
     "oh-fl-social-work": {"type": "no", "terms": ["Florida", "not a member", "Ohio", "not yet issuing"]},
 }
@@ -403,6 +404,32 @@ OVERFLOW_JS = r"""
 """
 
 
+HOME_MOBILE_METRICS_JS = r"""
+(() => {
+  const form = document.querySelector("[data-checker]");
+  const h1 = document.querySelector("h1");
+  const submit = form ? form.querySelector('button[type="submit"]') : null;
+  const rect = (el) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { top: Math.round(r.top * 10) / 10, bottom: Math.round(r.bottom * 10) / 10, height: Math.round(r.height * 10) / 10 };
+  };
+  const submitRect = rect(submit);
+  const formRect = rect(form);
+  return {
+    viewport_height: window.innerHeight,
+    scroll_y: Math.round(window.scrollY || 0),
+    h1: rect(h1),
+    checker_form: formRect,
+    checker_form_top: formRect ? formRect.top : null,
+    submit: submitRect,
+    submit_bottom: submitRect ? submitRect.bottom : null,
+    first_screen_ok: !!(submitRect && submitRect.bottom <= window.innerHeight)
+  };
+})()
+"""
+
+
 TABLE_AUDIT_JS = r"""
 (() => {
   const tables = Array.from(document.querySelectorAll(".data-table"));
@@ -537,7 +564,7 @@ EXPECTED_IMLC_SCENARIOS = {
     },
     "imlc-tx-hi": {
         "type": "yes",
-        "terms": ["hawaii", "non-spl", "cannot serve as a state of principal license", "state of principal license"],
+        "terms": ["hawaii", "cannot serve as your state of principal license", "state of principal license", "letter of qualification"],
         "links": ["/compacts/imlc/texas/", "/compacts/imlc/hawaii/", "/compacts/imlc/"],
     },
 }
@@ -637,6 +664,10 @@ def capture() -> dict:
                             report["style_checks"].append(
                                 {"page": page["name"], "viewport": vp_name, "checks": style_checked, "passed": style_ok}
                             )
+                        home_mobile_metrics = None
+                        if page["name"] == "home" and vp_name == "mobile":
+                            home_mobile_metrics = cdp.evaluate(HOME_MOBILE_METRICS_JS)
+                            report["home_mobile_metrics"] = home_mobile_metrics
                         interaction_record = None
                         if page["interactive"]:
                             raw = cdp.evaluate(INTERACTION_JS, await_promise=True, by_value=True)
@@ -720,6 +751,7 @@ def capture() -> dict:
                             "overflow": overflow,
                             "table_audit_passed": (table_audit["passed"] if table_audit else None),
                             "interactions_passed": (interaction_record["all_passed"] if interaction_record else None),
+                            "home_mobile_metrics": home_mobile_metrics,
                         }
                         report["screenshots"].append(entry)
                         print(
@@ -754,6 +786,8 @@ def capture() -> dict:
     )
     table_notes_checked = sum(a["cell_notes_checked"] for a in table_audits)
     table_cells_checked = sum(a["cells_checked"] for a in table_audits)
+    home_metrics = report.get("home_mobile_metrics") or {}
+    home_first_screen_ok = bool(home_metrics.get("first_screen_ok"))
     report["summary"] = {
         "screenshots_expected": len(expected_names),
         "screenshots_captured": len(shots),
@@ -770,12 +804,15 @@ def capture() -> dict:
         "style_checks_checked": len(style_flat),
         "style_checks_all_passed": style_ok,
         "style_checks_kinds": sorted(legend_kinds),
-        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and table_audit_ok and interactions_ok and imlc_ok and style_ok,
+        "home_mobile_checker_form_top": home_metrics.get("checker_form_top"),
+        "home_mobile_submit_bottom": home_metrics.get("submit_bottom"),
+        "home_mobile_first_screen_ok": home_first_screen_ok,
+        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and table_audit_ok and interactions_ok and imlc_ok and style_ok and home_first_screen_ok,
     }
     report_path = OUT_DIR / "report.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"\nReport: {report_path}")
-    print(f"Screenshots: {report['summary']['screenshots_captured']}/{report['summary']['screenshots_expected']} | overflow clear: {overflow_ok} | table audit: {table_audit_ok} ({len(table_audits)} pages, {table_notes_checked} notes, {table_cells_checked} cells) | interactions: {interactions_ok} | IMLC DOM scenarios: {imlc_ok} ({len(imlc_flat)}) | style checks: {style_ok} ({len(style_flat)})")
+    print(f"Screenshots: {report['summary']['screenshots_captured']}/{report['summary']['screenshots_expected']} | overflow clear: {overflow_ok} | table audit: {table_audit_ok} ({len(table_audits)} pages, {table_notes_checked} notes, {table_cells_checked} cells) | interactions: {interactions_ok} | IMLC DOM scenarios: {imlc_ok} ({len(imlc_flat)}) | style checks: {style_ok} ({len(style_flat)}) | home 390 first screen: {home_first_screen_ok} (form top {home_metrics.get('checker_form_top')}, submit bottom {home_metrics.get('submit_bottom')})")
     if not report["summary"]["all_ok"]:
         return {"report": report, "ok": False}
     return {"report": report, "ok": True}

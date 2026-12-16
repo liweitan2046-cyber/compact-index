@@ -682,18 +682,21 @@ class SiteGateTests(unittest.TestCase):
         pricing_text = (DIST / "pricing/index.html").read_text(encoding="utf-8")
         self.assertIn("Early Access Preview", pricing_text)
         self.assertIn("$39", pricing_text)
-        self.assertIn("$99", pricing_text)
-        self.assertIn("$99/year", pricing_text)
         self.assertIn("$199", pricing_text)
+        self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy.", pricing_text)
+        self.assertIn("Supported Scope &amp; Exclusions", pricing_text)
+        self.assertIn("Executable Action Checklist", pricing_text)
+        self.assertNotIn("$99/year", pricing_text)
+        self.assertNotIn("Subscribe to Alerts", pricing_text)
         self.assertNotIn("$49/year", pricing_text)
         self.assertNotIn("$49/yr", pricing_text)
         self.assertNotIn("$49 annual", pricing_text)
         checkout = configured_checkout_urls()
-        if all(checkout.get(k) for k in ("playbook", "alerts", "b2b")):
+        if checkout.get("playbook"):
             self.assertRegex(
                 pricing_text,
                 r'<a[^>]+href="https://[^"]+"[^>]*target="_blank"[^>]*rel="noopener"',
-                "fully configured pricing page must render external checkout links",
+                "configured pricing page must render external checkout links",
             )
             self.assertNotIn("<form", pricing_text.lower(), "configured pricing must not contain payment forms")
         else:
@@ -837,7 +840,9 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("https://compactindex.com/dataset/", llms)
         self.assertIn("CC BY 4.0", llms)
         self.assertIn("imlcc.com", llms)
-        self.assertIn("$99/year", llms)
+        self.assertIn("$39", llms)
+        self.assertIn("Atom feed", llms)
+        self.assertNotIn("$99/year", llms)
         self.assertNotIn("$49/year", llms)
         self.assertNotIn("$49/yr", llms)
         self.assertNotIn("$49 annual", llms)
@@ -1160,19 +1165,20 @@ class SiteGateTests(unittest.TestCase):
             self.assertEqual(raw.count("Official application page"), count + 0, slug)
             self.assertIn("Not published" if slug in ("illinois", "massachusetts", "texas") else "$", raw, slug)
             self.assertEqual(raw.count("<tfoot"), 0, slug)
-        # default pricing page: sample card + static preview; no payment form
+        # default pricing page: free 1-row executable checklist sample + focused $39 Playbook; no payment form
         pricing = (DIST / "pricing/index.html").read_text(encoding="utf-8")
         pricing_text = html_unescape(pricing)
-        self.assertIn("Inside the $39 State-to-State Playbook — Live Verified Sample (TX -> CA Nursing)", pricing_text)
+        self.assertIn("One real checklist row, fully expanded.", pricing_text)
+        self.assertIn("Fingerprint Submission — California RN Endorsement", pricing_text)
         self.assertIn("California Board of Registered Nursing", pricing_text)
         self.assertIn("$350", pricing_text)
         self.assertNotIn("<form", pricing.lower())
         checkout = configured_checkout_urls()
-        if all(checkout.get(k) for k in ("playbook", "alerts", "b2b")):
+        if checkout.get("playbook"):
             self.assertRegex(
                 pricing_text,
                 r'<a[^>]+href="https://[^"]+"[^>]*target="_blank"[^>]*rel="noopener"',
-                "fully configured pricing page must render external checkout links",
+                "configured pricing page must render external checkout links",
             )
         else:
             self.assertIn("Checkout opens soon", pricing_text)
@@ -1213,7 +1219,9 @@ class SiteGateTests(unittest.TestCase):
             os.environ["COMPACT_B2B_INQUIRY_URL"] = "https://data.example.com/contact"
             html1 = site_build.page_pricing()
             self.assertIn(f'href="{valid}" target="_blank" rel="noopener"', html1)
-            self.assertIn('href="https://alerts.example.com/subscribe" target="_blank" rel="noopener"', html1)
+            self.assertNotIn('href="https://alerts.example.com/subscribe"', html1)
+            self.assertNotIn("Subscribe to Alerts", html1)
+            self.assertEqual(site_build.checkout_urls()["alerts"], "https://alerts.example.com/subscribe")
             self.assertIn('href="https://data.example.com/contact" target="_blank" rel="noopener"', html1)
             self.assertNotIn("<form", html1.lower())
             home_html = site_build.page_home()
@@ -1357,10 +1365,9 @@ class SiteGateTests(unittest.TestCase):
         checkout = configured_checkout_urls()
         if any(checkout.values()):
             self.assertIn("<strong>Preview terms:</strong> Configured buttons open an external checkout", pricing_text)
-            self.assertIn("<strong>Billing preview:</strong> The planned paid tiers", pricing_text)
         else:
             self.assertIn("<strong>Preview terms:</strong> Prices and feature lists are planned", pricing_text)
-            self.assertIn("<strong>Billing preview:</strong> The planned paid tiers", pricing_text)
+        self.assertIn("<strong>Billing preview:</strong> The only planned paid product at launch is the $39 one-time Playbook", pricing_text)
         self.assertEqual(pricing_text.count("Preview terms:"), 1)
         self.assertEqual(pricing_text.count("Billing preview:"), 1)
 
@@ -2001,6 +2008,101 @@ class SiteGateTests(unittest.TestCase):
             content = path.read_text(encoding="utf-8", errors="replace")
             self.assertNotRegex(content, r"(?i)most requested", f"{path.relative_to(DIST)} contains 'Most requested'")
             self.assertNotRegex(content, r"(?i)wave\s*1", f"{path.relative_to(DIST)} contains 'Wave 1'")
+    # 26. T06-4 pricing funnel upgrade, free checklist sample, preset mix and Playbook delivery alignment
+    def test_26_pricing_funnel_free_checklist_sample_and_preset_mix(self) -> None:
+        pricing_raw = (DIST / "pricing" / "index.html").read_text(encoding="utf-8")
+        pricing = html_unescape(pricing_raw)
+        # Focused single paid product + free reference, no 4-card subscription mix.
+        self.assertNotIn("pricing-grid", pricing_raw)
+        self.assertIn("pricing-focus", pricing_raw)
+        self.assertIn("Public Reference", pricing)
+        self.assertIn("State-to-State Licensure Playbook", pricing)
+        self.assertIn("$39", pricing)
+        self.assertNotIn("pricing-grid", pricing_raw)
+        self.assertNotIn("Compact Change Alerts", pricing)
+        self.assertNotIn("Subscribe to Alerts", pricing)
+        self.assertNotIn("$99/year", pricing)
+        self.assertNotIn("<form", pricing_raw.lower())
+        # Required disclaimer and refund link beside the purchase action.
+        self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy.", pricing)
+        self.assertIn('href="/terms/#refund-policy"', pricing_raw)
+        # Supported scope and explicit exclusions.
+        self.assertIn("Supported Scope & Exclusions", pricing)
+        for token in (
+            "Supported scope",
+            "Explicit exclusions",
+            "international nursing education",
+            "first-time exam candidates",
+            "LVNs and APRNs",
+            "Not a filing, agency or representation service",
+            "State board fees are separate",
+            "identity documents",
+        ):
+            self.assertIn(token, pricing, f"/pricing/ missing scope/exclusion token: {token}")
+        # Free 5-column executable checklist sample, one full real row.
+        self.assertIn("Free sample", pricing)
+        self.assertIn("no email required", pricing)
+        for col in ("Task", "Owner", "Prerequisite", "Proof of Completion", "Verify Before Paying"):
+            self.assertIn(col, pricing_raw, f"checklist header missing {col}")
+        self.assertIn("Fingerprint Submission — California RN Endorsement", pricing)
+        self.assertIn("Live Scan", pricing)
+        self.assertIn("$49", pricing)
+        self.assertIn("$350", pricing)
+        self.assertIn("$350 + $49 = $399", pricing)
+        self.assertIn("not a universal total", pricing.lower())
+        self.assertIn("Verify Application Category", pricing)
+        self.assertIn("License &amp; Education" if False else "License & Education Verification", pricing)
+        self.assertIn("Post-Submission Tracking", pricing)
+        # Checklist table is inside .table-scroll for narrow screens.
+        table_panel = pricing_raw[pricing_raw.find("checklist-table") - 600 : pricing_raw.find("checklist-table") + 200]
+        self.assertIn("table-scroll", table_panel)
+        # Free change tracking + Atom; no auto-renewing plan marketed.
+        self.assertIn("Change tracking &middot; free" if False else "Change tracking · free", pricing)
+        self.assertIn('href="/changes/"', pricing_raw)
+        self.assertIn('href="/changes/feed.xml"', pricing_raw)
+        self.assertIn("No auto-renewing alert subscription is being sold at launch", pricing)
+        # Team pilot section with env or mailto fallback.
+        self.assertIn("For teams", pricing)
+        self.assertIn("$199–$499", pricing)
+        self.assertIn("mailto:support@compactindex.com?subject=Team%20Data%20Feed%20Inquiry", pricing_raw)
+        # Compare table is 3 tiers and aligned to cards.
+        self.assertIn("Compare the options", pricing)
+        self.assertIn("<th>Free</th><th>Playbook ($39 one-time)</th><th>Team Pilot ($199–$499/mo)</th>", pricing_raw)
+        self.assertIn("5-column executable action checklist", pricing)
+        self.assertIn("Team-ready monthly official change table", pricing)
+        self.assertIn("Status", pricing)
+        # Terms Alerts wording scoped to the future only.
+        terms = html_unescape((DIST / "terms" / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("$99/year Compact Change Alerts (only if offered in the future)", terms)
+        self.assertIn("No annual alert subscription is on sale at launch", terms)
+        # Home presets include one real active-to-active yes example with explicit Example labels.
+        home_raw = (DIST / "index.html").read_text(encoding="utf-8")
+        checker_raw = (DIST / "tools" / "checker" / "index.html").read_text(encoding="utf-8")
+        for raw in (home_raw, checker_raw):
+            self.assertIn('data-preset="tx-fl-nursing"', raw)
+            self.assertNotIn("tx-fl-pt", raw)
+            self.assertEqual(raw.count("data-preset="), 6)
+            self.assertIn("TX → FL Nursing", html_unescape(raw))
+            self.assertIn("Example:", html_unescape(raw))
+        # The home page keeps core counts once and no duplicated metrics strip.
+        home_text = html_unescape(home_raw)
+        self.assertNotIn("metrics-strip", home_raw)
+        self.assertNotIn("Compacts tracked", home_text)
+        self.assertNotIn("Verified records", home_text)
+        self.assertEqual(home_text.count("verified state-compact records"), 1)
+        self.assertEqual(home_text.count(">14</b> verified changes"), 1)
+        self.assertEqual(home_text.count(">6</b> compacts"), 1)
+        self.assertEqual(home_text.count(">51</b> U.S. jurisdictions"), 1)
+        # Preset states really produce the intended checker result (TX -> FL NLC yes).
+        checker = json.loads((DIST / "assets" / "data" / "checker.json").read_text(encoding="utf-8"))
+        comp = next(c for c in checker["compacts"] if c["slug"] == "nlc")
+        recs = {(r["compact_slug"], r["state_code"]): r for r in checker["records"]}
+        tx_nlc = dict(recs[("nlc", "TX")], code="TX", name="Texas")
+        fl_nlc = dict(recs[("nlc", "FL")], code="FL", name="Florida")
+        res = simulate_checker_result(comp, tx_nlc, fl_nlc)
+        self.assertEqual(res["type"], "yes")
+        self.assertIn('id: "tx-fl-nursing"', (DIST / "assets" / "checker.js").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")

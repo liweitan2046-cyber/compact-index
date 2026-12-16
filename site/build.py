@@ -821,12 +821,12 @@ def checker_form(prefix: str = "home") -> str:
         for s in sorted(STATES, key=lambda x: x["name"])
     )
     presets = [
-        ("tx-ca-nursing", "TX → CA Nursing"),
-        ("ny-fl-psypact", "NY → FL PSYPACT"),
-        ("tx-co-counseling", "TX → CO Counseling"),
-        ("tx-fl-pt", "TX → FL PT"),
-        ("ca-tx-medicine", "CA → TX Medicine"),
-        ("oh-fl-social-work", "OH → FL Social Work"),
+        ("tx-ca-nursing", "Example: TX → CA Nursing"),
+        ("ny-fl-psypact", "Example: NY → FL PSYPACT"),
+        ("tx-co-counseling", "Example: TX → CO Counseling"),
+        ("tx-fl-nursing", "Example: TX → FL Nursing"),
+        ("ca-tx-medicine", "Example: CA → TX Medicine"),
+        ("oh-fl-social-work", "Example: OH → FL Social Work"),
     ]
     preset_buttons = "".join(
         f'<button type="button" class="preset-btn" data-preset="{pid}" aria-pressed="false">{label}</button>'
@@ -942,12 +942,6 @@ def page_home() -> str:
       <span class="hero-kicker"><span class="dot"></span> Independent &middot; Official-source licensure data</span>
       <h1>Know where your license can <em>actually</em> practice.</h1>
       <p>Six sprawling interstate licensure compacts, reduced to one verified view. Check a state pair, read the exact official rule, and see the difference between enacted law and real practice authority.</p>
-      <div class="hero-trust">
-        <span><b>6</b> compacts tracked</span>
-        <span><b>51</b> U.S. jurisdictions</span>
-        <span><b>306</b> verified state records</span>
-        <span>Checked <b>{fmt_date_long()}</b></span>
-      </div>
     </div>
     <div class="checker-card">
       <div class="checker-card-head">
@@ -962,15 +956,6 @@ def page_home() -> str:
   </div>
 </section>
 
-<section class="metrics-strip" aria-label="Compact Index at a glance">
-  <div class="wrap metrics-grid">
-    <div class="metric"><div class="metric-value">6</div><div class="metric-label">Compacts tracked</div><div class="metric-note">Nursing, psychology, counseling, social work, PT and medicine.</div></div>
-    <div class="metric"><div class="metric-value">51</div><div class="metric-label">U.S. jurisdictions</div><div class="metric-note">All 50 states plus the District of Columbia.</div></div>
-    <div class="metric"><div class="metric-value">{total_records}</div><div class="metric-label">Verified records</div><div class="metric-note">Every state-compact pair tied to an official source and exact quote.</div></div>
-    <div class="metric"><div class="metric-value">{total_changes}</div><div class="metric-label">Verified changes</div><div class="metric-note">Dated milestones and official status updates.</div></div>
-  </div>
-</section>
-
 <section class="section">
   <div class="wrap">
     <div class="section-head">
@@ -981,6 +966,7 @@ def page_home() -> str:
       </div>
       <a class="link-more" href="/compacts/">Compare all six &rarr;</a>
     </div>
+    <p class="library-stats"><b>6</b> compacts &middot; <b>51</b> U.S. jurisdictions &middot; <b>{total_records}</b> verified state-compact records &middot; <b>{total_changes}</b> verified changes &middot; checked <b>{fmt_date_long()}</b></p>
     <div class="cards-3">{''.join(cards)}</div>
   </div>
 </section>
@@ -1030,7 +1016,7 @@ def page_home() -> str:
     <div class="cta-band">
       <div>
         <h2>Plan the move before you need it.</h2>
-        <p>The $39 State-to-State Licensure Playbook and $99/year Compact Change Alerts are in early access preview. The full public reference stays free.</p>
+        <p>The $39 State-to-State Licensure Playbook is in early access preview. Change tracking stays free through the verified changes page and Atom feed.</p>
       </div>
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "See pricing preview", "btn btn-light")}
@@ -1372,7 +1358,7 @@ def page_compact(slug: str) -> str:
     <div class="cta-band">
       <div>
         <h2>Need the state-to-state steps?</h2>
-        <p>The $39 playbook preview maps official applications, fee order and common return reasons. Compact Change Alerts ($99/year) track enactment and launch updates.</p>
+        <p>The $39 playbook preview maps official applications, fee order and common return reasons. Free official changes and launch updates are tracked on the verified changes page and Atom feed.</p>
       </div>
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "Preview pricing", "btn btn-light")}
@@ -1809,7 +1795,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
             steps[1] = f"Official data lists an effective date of {fmt_date(rec['effective_date'])}. Until that date and official launch confirmation, do not rely on compact authority."
         actions = [
             f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Check official launch status &nearr;</a>',
-            cta_link("alerts", "Get Compact Change Alerts — $99/year", "Preview Change Alerts", "btn btn-ghost"),
+            '<a class="btn btn-ghost" href="/changes/feed.xml">Follow verified changes (Atom) &rarr;</a>',
         ]
         title = "Enacted — Not Yet Issuing"
         intro = (
@@ -2066,7 +2052,7 @@ def page_checker() -> str:
         ("TX → CA Nursing", "NLC", "No — California is not an NLC state.", "/compacts/nlc/california/"),
         ("NY → FL PSYPACT", "PSYPACT", "Not yet — New York has enacted PSYPACT, but it is not yet effective.", "/compacts/psypact/new-york/"),
         ("TX → CO Counseling", "Counseling", "No — Texas does not offer licensure by endorsement for LPCs, and Colorado is still implementing.", "/compacts/counseling/colorado/"),
-        ("TX → FL PT", "PT Compact", "No — Florida is not a PT Compact state.", "/compacts/pt/florida/"),
+        ("TX → FL Nursing", "NLC", "Yes — both Texas and Florida are active NLC states; verify your multistate license and primary residence.", "/compacts/nlc/florida/"),
         ("CA → TX Medicine", "IMLC", "No — California is not an IMLC member and cannot serve as a State of Principal License.", "/compacts/imlc/california/"),
         ("OH → FL Social Work", "Social Work", "No pathway yet — Florida is not a member and Ohio is not yet issuing.", "/compacts/social-work/ohio/"),
     ]
@@ -2357,7 +2343,7 @@ def page_terms() -> str:
     <article class="panel content-block legal-block" id="refund-policy">
       <h2>Digital Products &amp; Refund Policy</h2>
       <p><b>$39 State-to-State Licensure Playbook.</b> This is a one-time digital download. If you are dissatisfied with the files or have questions, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number within 14 days of purchase to request a full refund.</p>
-      <p><b>$99/year Compact Change Alerts.</b> This annual subscription can be cancelled at any time through the billing portal to stop the next renewal. If you are not satisfied within 14 days of your first subscription, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number to request a refund of the first charge.</p>
+      <p><b>$99/year Compact Change Alerts (only if offered in the future).</b> No annual alert subscription is on sale at launch; change tracking is free through the verified changes page and Atom feed. If an annual alert plan opens in the future, it can be cancelled at any time through the billing portal to stop the next renewal, and if you are not satisfied within 14 days of your first subscription you may email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number to request a refund of the first charge.</p>
       <p><b>B2B custom data agreements.</b> Refunds and terms for custom data feeds and webhook agreements follow the signed written agreement for that engagement.</p>
     </article>
 
@@ -2394,73 +2380,11 @@ def page_pricing() -> str:
         f'<a class="btn btn-teal" href="{esc(urls["playbook"])}" target="_blank" rel="noopener">Get the Playbook — $39 &nearr;</a>'
         if urls["playbook"] else disabled
     )
-    alerts_action = (
-        f'<a class="btn btn-teal" href="{esc(urls["alerts"])}" target="_blank" rel="noopener">Subscribe to Alerts — $99/year &nearr;</a>'
-        if urls["alerts"] else disabled
-    )
-    b2b_action = (
-        f'<a class="btn btn-teal" href="{esc(urls["b2b"])}" target="_blank" rel="noopener">Request B2B data access &nearr;</a>'
-        if urls["b2b"] else disabled
-    )
-    cards = [
-        ("Free", "Public reference", "0", "", "No account needed",
-         ["All 51-jurisdiction status tables", "Interactive practice checker", "Official excerpts and source links", "Verified changes timeline", "Open dataset downloads"],
-         '<a class="btn btn-teal" href="/tools/checker/">Open the free checker &rarr;</a>', ""),
-        ("Practitioner", "State-to-State Playbook", "39", "one-time", "Early access preview",
-         ["Everything in Free", "State-to-state application order", "Official fee and document checklist", "Common return-reason warnings", "Worked examples for high-demand state pairs"],
-         playbook_action, "featured"),
-        ("Alerts", "Compact Change Alerts", "99", "/year", "Annual monitoring preview",
-         ["Everything in Free", "Enactment and effective-date alerts", "Live-launch notifications by state", "Watching two professions included", "Monthly summary of official changes"],
-         alerts_action, ""),
-        ("B2B data", "Compact Index Data Feed", "199–499", "/month", "Early access preview",
-         ["Structured JSON and CSV access", "Change events for your systems", "Webhook notifications planned", "Six health-profession compacts included", "Tiered by seats and update frequency"],
-         b2b_action, ""),
-    ]
-    card_html = []
-    for tag, name, price, unit, note, feats, action, cls in cards:
-        price_suffix = f"<small>{esc(unit)}</small>" if unit else ""
-        feats_html = "".join(f"<li>{esc(x)}</li>" for x in feats)
-        card_html.append(f"""
-<article class="card price-card {cls}">
-  <div class="plan-tag">{esc(tag)}</div>
-  <h2>{esc(name)}</h2>
-  <div class="price">${esc(price)} {price_suffix}</div>
-  <div class="price-note">{esc(note)}</div>
-  <ul>{feats_html}</ul>
-  <div class="price-action">{action}</div>
-</article>""")
-
-    compare_rows = [
-        ("51-jurisdiction status tables", "Included", "Included", "Included", "Included"),
-        ("Interactive practice checker", "Included", "Included", "Included", "Included"),
-        ("Official excerpts and source links", "Included", "Included", "Included", "Included"),
-        ("State-to-state application order &amp; fee checklist", "—", "Included", "Included", "Included"),
-        ("Enactment &amp; launch alerts", "—", "—", "Included", "Included"),
-        ("Webhook and structured feed access", "—", "—", "—", "Included"),
-        ("Status", "Live", "Early access preview", "Early access preview", "Early access preview"),
-    ]
-    compare_html = "".join(
-        f"<tr><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td><td>{e}</td></tr>" for a, b, c, d, e in compare_rows
-    )
-    if any_configured:
-        checkout_faq = "Configured buttons open an external checkout or inquiry page in a new tab. Compact Index does not host a payment form and does not collect card data on this site."
-        preview_note = "Early Access Preview &middot; external checkout links configured"
-        hero_payment_pill = "Configured external checkout links"
-        preview_terms = "Configured buttons open an external checkout or inquiry page in a new tab with rel=noopener. Disabled buttons marked “Checkout opens soon” are preview placeholders; this site contains no payment form and collects no card data."
-        billing_note = "The planned paid tiers are a one-time $39 playbook, a $99 annual alert subscription and a $199–$499 monthly data feed. Configured buttons link to external checkout or inquiry pages; no card data is collected on this site."
+    b2b_subject = "mailto:" + SUPPORT_EMAIL + "?subject=Team%20Data%20Feed%20Inquiry"
+    if urls["b2b"]:
+        b2b_action = f'<a class="btn btn-ghost" href="{esc(urls["b2b"])}" target="_blank" rel="noopener">Request Team Pilot access &nearr;</a>'
     else:
-        checkout_faq = "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."
-        preview_note = "Early Access Preview &middot; paid checkout is not yet open"
-        hero_payment_pill = "No payment collected today"
-        preview_terms = "Prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information."
-        billing_note = "The planned paid tiers are a one-time $39 playbook, a $99 annual alert subscription and a $199–$499 monthly data feed. No tier is on sale in this build."
-    faqs = [
-        ("Is checkout open right now?", checkout_faq),
-        ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline and the open dataset remain free to read and use."),
-        ("What is in the State-to-State Playbook?", "The planned $39 one-time guide covers the state-to-state application sequence, official fee order, document checklist and common return-reason warnings. It is a practitioner aid, not legal advice."),
-        ("What do Compact Change Alerts track?", "The planned $99/year subscription sends alerts when a tracked compact has an enactment, effective date or live launch. You choose the professions and states you want to watch."),
-    ]
-
+        b2b_action = f'<a class="btn btn-ghost" href="{esc(b2b_subject)}">Contact us about a team pilot &rarr;</a>'
     sample = ENDORSEMENT_BY[("nlc", "CA")]
     sample_ev = sample["evidence"]
     sample_fee_ev = sample.get("fee_evidence")
@@ -2470,20 +2394,91 @@ def page_pricing() -> str:
             sample_fee_ev["verbatim_quote"], sample_fee_ev["source_url"], sample_fee_ev["checked_at"],
             "Official fee schedule excerpt", small=True,
         )
-
+    if any_configured:
+        preview_note = "Early Access Preview &middot; external checkout links configured"
+        hero_payment_pill = "Configured external checkout links"
+        preview_terms = "Configured buttons open an external checkout or inquiry page in a new tab with rel=noopener. Disabled buttons marked “Checkout opens soon” are preview placeholders; this site contains no payment form and collects no card data."
+        billing_note = "The only planned paid product at launch is the $39 one-time Playbook; change tracking stays free through the verified changes page and Atom feed, and no annual subscription is offered at launch. Team data pilots start at $199–$499 per month by inquiry."
+    else:
+        preview_note = "Early Access Preview &middot; paid checkout is not yet open"
+        hero_payment_pill = "No payment collected today"
+        preview_terms = "Prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information."
+        billing_note = "The only planned paid product at launch is the $39 one-time Playbook; change tracking stays free through the verified changes page and Atom feed, and no annual subscription is offered at launch. Team data pilots start at $199–$499 per month by inquiry."
+    faqs = [
+        ("Is checkout open right now?", (
+            "Configured buttons open an external checkout or inquiry page in a new tab. Compact Index does not host a payment form and does not collect card data on this site."
+            if any_configured else
+            "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."
+        )),
+        ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline, the Atom change feed and the open dataset remain free to read and use."),
+        ("Is there a subscription?", "No. At launch the only paid product is the $39 one-time State-to-State Licensure Playbook. Change tracking is free through the verified changes page and Atom feed; no auto-renewing subscription is on sale."),
+        ("What does the $39 Playbook include?", "The one-time guide expands the live Texas-to-California RN endorsement sample into a 5-column executable action checklist, a conditional fee breakdown, official state board links, verification dates and a pre-application checklist. It is a practitioner aid, not legal advice."),
+        ("Who is the Playbook not for?", "It is not a filing or representation service, does not assess individual eligibility and does not pay state fees. International nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route."),
+    ]
+    checklist_rows = [
+        (
+            "<b>Fingerprint Submission — California RN Endorsement</b><br>Choose Live Scan or a hard fingerprint card; keep the receipt in your application file.",
+            "Applicant (RN)",
+            "California BRN fingerprint instructions for this application; photo identification for a Live Scan appointment, or a completed fingerprint card.",
+            "Live Scan request/response receipt showing the transaction details; or the card-submission receipt plus the $49 manual fingerprint card processing payment record.",
+            "Confirm the current California BRN fee schedule before paying: the RN endorsement application fee is $350. The $49 manual fingerprint card processing fee applies only when you submit a hard card; Live Scan fees are paid at the Live Scan site. Do not budget $350 + $49 = $399 as a universal total.",
+        ),
+        (
+            "<b>Verify Application Category</b><br>Confirm the endorsement route before starting the application.",
+            "Applicant (RN)",
+            "Active RN license in another U.S. state, district or territory; nursing education completed in the United States.",
+            "Dated note recording the official BRN application page and the selected RN endorsement category.",
+            "Confirm on the official California BRN site that you are applying for RN licensure by endorsement — not the first-time exam, LVN or APRN pathway.",
+        ),
+        (
+            "<b>License &amp; Education Verification</b><br>Arrange official verification through the accepted channels.",
+            "Applicant requests; prior state board and nursing school send records",
+            "Active license record and official nursing education records.",
+            "Verification receipt or school acknowledgment showing records sent directly to the California BRN.",
+            "Check BRN instructions for accepted verification methods and current fees; do not pay a third-party service until you confirm it meets the requirement.",
+        ),
+        (
+            "<b>Post-Submission Tracking</b><br>Keep a dated log after the application and fees are submitted.",
+            "Applicant (RN)",
+            "Submitted application, fee payment receipt and fingerprint record.",
+            "Application confirmation plus dated status notes from official BRN channels.",
+            "Track status only through official California BRN channels and confirm current posted timelines; ignore unofficial approval promises.",
+        ),
+    ]
+    checklist_html = "".join(
+        f"<tr><td>{task}</td><td>{esc(owner)}</td><td>{esc(prereq)}</td><td>{esc(proof)}</td><td>{esc(verify)}</td></tr>"
+        for task, owner, prereq, proof, verify in checklist_rows
+    )
+    compare_rows = [
+        ("51-jurisdiction status tables", "Included", "Included", "Included"),
+        ("Interactive practice checker", "Included", "Included", "Included"),
+        ("Official excerpts and source links", "Included", "Included", "Included"),
+        ("Verified changes and Atom feed", "Included", "Included", "Included"),
+        ("5-column executable action checklist", "1-row sample", "Included", "Custom"),
+        ("Supported Scope &amp; Exclusions", "Public summary", "Included", "Included"),
+        ("Team-ready monthly official change table", "—", "—", "Included"),
+        ("Status", "Live", "One-time guide preview", "Pilot by inquiry"),
+    ]
+    compare_html = "".join(
+        f"<tr><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td></tr>" for a, b, c, d in compare_rows
+    )
+    disclaimer_line = (
+        'Board fees are separate. This guide does not determine eligibility or guarantee approval. '
+        '14-day refund policy.'
+    )
     url_path = "/pricing/"
-    title = "Pricing & Early Access Preview | Compact Index"
-    desc = "Compact Index pricing preview: free public reference, $39 State-to-State Licensure Playbook, $99/year Compact Change Alerts and $199–$499/month B2B data feed."
+    title = "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index"
+    desc = "Free official-source licensure reference plus the $39 one-time State-to-State Licensure Playbook. No subscription at launch; free change tracking and Atom feed; team pilots from $199/month."
     body = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Pricing', None)])}
     <span class="preview-note">{preview_note}</span>
-    <h1>Pay for the shortcut, not the public facts.</h1>
-    <p class="lead">The status tables, checker, official excerpts and open dataset stay free. Paid tools are being prepared for practitioners who want a practical action plan and early warning when rules change.</p>
+    <h1>One $39 playbook. Public facts stay free.</h1>
+    <p class="lead">The 51-jurisdiction status tables, practice checker, official excerpts, verified changes, Atom feed and open dataset stay free. At launch the only paid product is the $39 one-time State-to-State Licensure Playbook.</p>
     <div class="hero-meta">
-      <span class="meta-pill"><b>$39</b> one-time playbook preview</span>
-      <span class="meta-pill"><b>$99</b>/year alerts preview</span>
+      <span class="meta-pill"><b>$39</b> one-time playbook</span>
+      <span class="meta-pill"><b>$0</b> public reference and change feed</span>
       <span class="meta-pill">{hero_payment_pill}</span>
     </div>
   </div>
@@ -2491,46 +2486,134 @@ def page_pricing() -> str:
 
 <section class="section section-tight">
   <div class="wrap">
-    <div class="pricing-grid">{''.join(card_html)}</div>
+    <div class="pricing-focus">
+      <article class="card price-card">
+        <div class="plan-tag">Free public reference</div>
+        <h2>Public Reference</h2>
+        <div class="price">$0</div>
+        <div class="price-note">No account needed</div>
+        <ul>
+          <li>306 verified state-compact records across 51 jurisdictions</li>
+          <li>Interactive practice checker</li>
+          <li>Official excerpts and source links</li>
+          <li>Verified changes timeline and free Atom feed</li>
+          <li>Open dataset downloads under CC BY 4.0</li>
+          <li>Free 1-row executable checklist sample below</li>
+        </ul>
+        <div class="price-action"><a class="btn btn-ghost" href="/tools/checker/">Open the free checker &rarr;</a></div>
+      </article>
+
+      <article class="card price-card featured">
+        <div class="plan-tag">Practitioner &middot; one-time &middot; no subscription</div>
+        <h2>State-to-State Licensure Playbook</h2>
+        <div class="price">$39 <small>one-time</small></div>
+        <div class="price-note">California RN endorsement live sample plus reusable checklists for the other state routes covered in the guide.</div>
+        <ul>
+          <li>Everything in Free</li>
+          <li>5-column Executable Action Checklist (Task, Owner, Prerequisite, Proof of Completion, Verify Before Paying)</li>
+          <li>Conditional fee breakdown for California RN and other state records</li>
+          <li>Official state board links, source excerpts and verification dates</li>
+          <li>Supported Scope &amp; Exclusions stated up front</li>
+          <li>Pre-application checklist before paying any non-refundable state fee</li>
+        </ul>
+        <div class="price-action">
+          {playbook_action}
+          <p class="purchase-disclaimer">{disclaimer_line} <a href="/terms/#refund-policy">Read the refund policy</a>.</p>
+        </div>
+      </article>
+    </div>
     <p class="table-footnote" style="margin-top:14px;"><strong>Preview terms:</strong> {esc(preview_terms)} See our <a href="/terms/">Terms, Privacy &amp; Refunds</a> for the full policies and refund terms. Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>.</p>
   </div>
 </section>
 
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="supported-scope">
   <div class="wrap">
-    <div class="panel content-block playbook-sample">
-      <span class="eyebrow">Live verified sample &middot; included in the playbook</span>
-      <h2>Inside the $39 State-to-State Playbook — Live Verified Sample (TX -> CA Nursing)</h2>
-      <p>This sample uses a verified state licensing record from the open dataset: a Texas-licensed registered nurse moving to California. California is not an NLC state, so the path is a California single-state license by endorsement from the {esc(sample['board_name'])}.</p>
-      <div class="endorsement-grid playbook-sample-grid">
-        <div><span>State licensing board</span><b><a href="{esc(sample['board_url'])}" target="_blank" rel="noopener">{esc(sample['board_name'])} &nearr;</a></b></div>
-        <div><span>Official application entry</span><b><a href="{esc(sample['endorsement_url'])}" target="_blank" rel="noopener">California RN Licensure by Endorsement &nearr;</a></b></div>
-        <div><span>Verified application fee</span><b>{esc(fmt_fee(sample['application_fee_usd']))}</b><p class="small muted">{esc(sample['fee_note'])}</p></div>
-        <div><span>Fingerprint / background check</span><b>{esc(sample['fingerprint_or_background_note'])}</b></div>
+    <div class="panel content-block scope-panel">
+      <span class="eyebrow">Before you buy</span>
+      <h2>Supported Scope &amp; Exclusions</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>Supported scope</h3>
+          <ul>
+            <li>U.S.-trained practitioners who already hold an active license in another state and need a practical state-to-state application plan.</li>
+            <li>The live sample walks through the California RN endorsement route from the official California Board of Registered Nursing source; the same checklist structure applies to the other single-state routes covered in the guide.</li>
+            <li>Readers who want official links, documented fee order, records to keep and a verification column before paying.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Explicit exclusions</h3>
+          <ul>
+            <li>Applicants with international nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route; this guide does not cover those paths.</li>
+            <li>Not a filing, agency or representation service; we do not submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>State board fees are separate and paid directly to the official board or its vendor.</li>
+            <li>We never ask you to email identity documents, license scans, transcripts, patient information or personal application files.</li>
+          </ul>
+        </div>
       </div>
-      <div class="sample-steps">
-        <h3>What the playbook turns this into</h3>
-        <ol>
-          <li>Confirm the Texas RN license is active and in good standing, then request license verification for the California application.</li>
-          <li>Prepare the California endorsement application, arrange nursing education records, and pay the verified $350 application fee.</li>
-          <li>Complete Live Scan or hard-card fingerprinting, keep the receipt, and track the Board's stated review steps before starting work.</li>
-        </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="free-checklist-sample">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Free sample &middot; no email required</span>
+        <h2>One real checklist row, fully expanded.</h2>
+        <p>One complete task from the 5-column Executable Action Checklist is shown in full on this page. The remaining rows show the same structure included in the $39 guide.</p>
       </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">California RN Endorsement — executable checklist sample</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
+        <span class="table-count"><b>4</b> rows preview</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checklist-table">
+          <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+          <tbody>{checklist_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee note:</strong> the official California fee schedule lists a $350 RN endorsement application fee. The $49 manual fingerprint card processing fee applies only when submitting fingerprint cards; Live Scan processing fees are paid at the Live Scan site. $350 + $49 = $399 is not a universal total. Verify current amounts on the official California BRN fee schedule before paying.</p>
+    </div>
+    <div class="sample-source-row">
       {quote_block(sample_ev['verbatim_quote'], sample_ev['source_url'], sample_ev['checked_at'], 'Official California Board of Registered Nursing excerpt', small=True)}
       {sample_fee_quote}
     </div>
   </div>
 </section>
 
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="change-tracking">
+  <div class="wrap two-col">
+    <div class="panel content-block">
+      <span class="eyebrow">Change tracking &middot; free</span>
+      <h2>Track official changes without a subscription.</h2>
+      <p>Enactments, effective dates and live launches are published on the free <a href="/changes/">verified changes timeline</a>, each with its official source quote. Follow the same updates through the <a href="/changes/feed.xml">Atom feed</a> in any feed reader.</p>
+      <p>No auto-renewing alert subscription is being sold at launch. If a monitoring plan opens in the future, its terms and refund rules will be published here before any billing starts.</p>
+      <div class="pathway-actions">
+        <a class="btn btn-ghost btn-sm" href="/changes/">Open verified changes &rarr;</a>
+        <a class="btn btn-ghost btn-sm" href="/changes/feed.xml">Atom feed &nearr;</a>
+      </div>
+    </div>
+    <div class="panel content-block" id="for-teams">
+      <span class="eyebrow">For teams &middot; light entry</span>
+      <h2>Team data pilot.</h2>
+      <p>For medical workforce and telehealth compliance teams that want a monthly official-change table across the six tracked compacts. Pilot pricing starts at $199–$499 per month depending on seats and update frequency.</p>
+      <p class="small muted">Structured JSON and CSV output, official source links and change events for your systems. No webhook or uptime commitment is promised at pilot stage.</p>
+      <div class="pathway-actions">{b2b_action}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
   <div class="wrap">
     <div class="table-panel">
       <div class="table-wrap-head">
-        <div><h2>Compare the tiers</h2><p>What each tier includes today or is planned to include at launch.</p></div>
+        <div><h2>Compare the options</h2><p>What stays free, what the $39 one-time guide adds, and what a team pilot covers.</p></div>
       </div>
       <div class="table-scroll">
         <table class="data-table compare-table">
-          <thead><tr><th>Feature</th><th>Free</th><th>Playbook ($39)</th><th>Change Alerts ($99/yr)</th><th>Data Feed ($199–$499/mo)</th></tr></thead>
+          <thead><tr><th>Feature</th><th>Free</th><th>Playbook ($39 one-time)</th><th>Team Pilot ($199–$499/mo)</th></tr></thead>
           <tbody>{compare_html}</tbody>
         </table>
       </div>
@@ -2554,7 +2637,6 @@ def page_pricing() -> str:
         faq_node(url_path, faqs),
     ]
     return render_shell(url_path, title, desc, body, current="pricing", jsonld_nodes=nodes)
-
 
 # ---------------------------------------------------------------------------
 # Dataset exports + dataset page
@@ -3332,7 +3414,7 @@ def build_llms() -> str:
         f"- [Verified changes](https://compactindex.com/changes/): {len(CHANGES)} dated official milestones with source quotes.",
         "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 26 verified state board licensing records and six compact profiles under CC BY 4.0.",
         "- [Method and official sources](https://compactindex.com/method/): Definitions, source list, and limits.",
-        "- [Pricing preview](https://compactindex.com/pricing/): Configurable early-access preview for the $39 State-to-State Playbook, $99/year Compact Change Alerts and $199-$499/month B2B data feed; no on-site payment form.",
+        "- [Pricing preview](https://compactindex.com/pricing/): The $39 one-time State-to-State Playbook, free change tracking through the changes page and Atom feed, and team data pilots from $199-$499 per month; no on-site payment form.",
         "",
         "## Compacts",
     ]

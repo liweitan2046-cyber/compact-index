@@ -134,6 +134,38 @@ class PlaybookGateTests(unittest.TestCase):
         self.assertIn("independent traditional application pathway", text)
         for heading in ("Executive Summary", "Part 1", "Part 2", "Part 3", "Part 4", "Pre-Application Verification Checklist"):
             self.assertIn(heading, text, f"playbook section missing: {heading}")
+        # T06-4 executable checklist, scope boundaries, conditional fee breakdown, corrections and rights.
+        for heading in (
+            "Executable 5-Column Action Checklist",
+            "Supported Scope & Exclusions",
+            "Conditional Fee Breakdown — California RN Endorsement",
+            "Texas LPC",
+            "No Licensure by Endorsement Notice",
+            "Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License.",
+            "Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License.",
+            "Scheduled — not yet confirmed",
+            "Rights and attribution",
+            "third-party",
+        ):
+            self.assertIn(heading, text, f"playbook HTML missing T06-4 token: {heading}")
+        for col in ("Task", "Owner", "Prerequisite", "Proof of Completion", "Verify Before Paying"):
+            self.assertIn(col, text, f"5-column checklist header missing: {col}")
+        for token in (
+            "Fingerprint Submission — California RN Endorsement",
+            "Live Scan",
+            "$350 RN endorsement application fee",
+            "$49 manual fingerprint card processing fee",
+            "Not a universal $399 total",
+            "international nursing education",
+            "first-time exam candidates",
+            "LVNs and APRNs",
+            "Not a filing, agency or representation service",
+            "identity documents",
+            "Non-Member State Self-Check",
+        ):
+            self.assertIn(token, text, f"playbook HTML missing checklist/scope token: {token}")
+        self.assertIn("colored status pills", (BUNDLE_DIR / README_NAME).read_text(encoding="utf-8"))
+        self.assertNotIn("coloured", (BUNDLE_DIR / README_NAME).read_text(encoding="utf-8"))
         # CC BY 4.0 scope boundary and third-party official excerpt ownership.
         for token in (
             "Rights and attribution",
@@ -150,8 +182,15 @@ class PlaybookGateTests(unittest.TestCase):
             "official excerpts",
             "remain the property of their respective official commissions or state agencies",
             "not licensed under Compact Index's CC BY 4.0 license",
+            "Executable 5-Column Action Checklist",
+            "Supported Scope & Exclusions",
+            "Conditional Fee Breakdown",
+            "colored status pills",
         ):
-            self.assertIn(token, readme_text, f"README-START-HERE missing rights boundary token: {token}")
+            self.assertIn(token, readme_text, f"README-START-HERE missing token: {token}")
+        raw_readme = (BUNDLE_DIR / README_NAME).read_text(encoding="utf-8")
+        self.assertNotIn(".zip", raw_readme, "README inside the ZIP must not self-reference the .zip")
+        self.assertNotIn("coloured", raw_readme)
         for name in ALL_FILES:
             if name.endswith(".zip"):
                 continue

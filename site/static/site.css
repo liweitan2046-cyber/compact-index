@@ -738,3 +738,107 @@ table.data-table.endorsement-table { table-layout: fixed; min-width: 940px; }
 .correction-link:hover { text-decoration: underline; }
 .terms-toc ul { margin: 8px 0 0; padding-left: 20px; }
 .terms-toc li { margin: 4px 0; }
+
+/* T06-4: focused pricing, free checklist sample, and compact mobile home hero */
+.pricing-focus { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); gap: 18px; align-items: stretch; }
+.pricing-focus .price-card { padding: 26px; }
+.purchase-disclaimer { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+.purchase-disclaimer a { font-weight: 700; }
+.scope-panel { border-left: 4px solid var(--teal); }
+.scope-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 26px; margin-top: 10px; }
+.scope-grid h3 { font-family: var(--font-sans); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--teal-dark); margin: 0 0 6px; }
+.scope-grid ul { margin: 0; padding-left: 20px; }
+.scope-grid li { margin: 5px 0; }
+.checklist-table th:nth-child(1), .checklist-table td:nth-child(1) { width: 19%; }
+.checklist-table th:nth-child(2), .checklist-table td:nth-child(2) { width: 13%; }
+.checklist-table th:nth-child(3), .checklist-table td:nth-child(3) { width: 16%; }
+.checklist-table th:nth-child(4), .checklist-table td:nth-child(4) { width: 19%; }
+.checklist-table th:nth-child(5), .checklist-table td:nth-child(5) { width: 33%; }
+.checklist-table td { vertical-align: top; overflow-wrap: break-word; }
+.sample-source-row { margin-top: 14px; }
+.library-stats { margin: -4px 0 18px; font-size: 13px; color: var(--muted); }
+.library-stats b { color: var(--ink); }
+@media (max-width: 980px) {
+  .pricing-focus { grid-template-columns: 1fr; }
+  .scope-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .topline .wrap { min-height: 22px; padding-top: 2px; padding-bottom: 2px; font-size: 10.5px; gap: 6px; }
+  .nav-wrap { flex-direction: row; align-items: center; padding: 7px 0; gap: 10px; }
+  .nav-wrap .brand { flex: 0 0 auto; }
+  .main-nav { width: auto; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; gap: 1px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .main-nav a { white-space: nowrap; padding: 5px 6px; font-size: 11px; }
+  .hero-home { padding: 18px 0 34px; }
+  .hero-grid { gap: 14px; }
+  .hero-kicker { display: none; }
+  .hero-copy h1 { font-size: 32px; line-height: 1.05; margin-bottom: 9px; }
+  .hero-copy p { font-size: 13.5px; line-height: 1.42; margin: 0; }
+  .checker-card { padding: 14px 12px; border-radius: 16px; }
+  .checker-card-head { margin-bottom: 10px; }
+  .checker-card-head h2 { font-size: 20px; }
+  .checker-card-head p { font-size: 11.5px; margin-top: 2px; }
+  .checker-form { gap: 8px; }
+  .field { gap: 3px; }
+  .field select { height: 40px; }
+  .form-note { font-size: 11px; margin-top: 0; }
+  .url-actions .btn { white-space: normal; text-align: center; }
+}
+@media (max-width: 390px) {
+  .hero-copy h1 { font-size: 30px; }
+  .checker-card { padding: 12px 10px; }
+  .preset-row { margin-top: 10px; }
+  .checker-result { padding: 12px; margin-top: 12px; }
+}
+
+/* T06-4: focused pricing, free checklist sample, and compact mobile home hero */
+.pricing-focus { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); gap: 18px; align-items: stretch; }
+.pricing-focus .price-card { padding: 26px; }
+.purchase-disclaimer { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+.purchase-disclaimer a { font-weight: 700; }
+.scope-panel { border-left: 4px solid var(--teal); }
+.scope-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 26px; margin-top: 10px; }
+.scope-grid h3 { font-family: var(--font-sans); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--teal-dark); margin: 0 0 6px; }
+.scope-grid ul { margin: 0; padding-left: 20px; }
+.scope-grid li { margin: 5px 0; }
+.checklist-table th:nth-child(1), .checklist-table td:nth-child(1) { width: 19%; }
+.checklist-table th:nth-child(2), .checklist-table td:nth-child(2) { width: 13%; }
+.checklist-table th:nth-child(3), .checklist-table td:nth-child(3) { width: 16%; }
+.checklist-table th:nth-child(4), .checklist-table td:nth-child(4) { width: 19%; }
+.checklist-table th:nth-child(5), .checklist-table td:nth-child(5) { width: 33%; }
+.checklist-table td { vertical-align: top; overflow-wrap: break-word; }
+.sample-source-row { margin-top: 14px; }
+.library-stats { margin: -4px 0 18px; font-size: 13px; color: var(--muted); }
+.library-stats b { color: var(--ink); }
+@media (max-width: 980px) {
+  .pricing-focus { grid-template-columns: 1fr; }
+  .scope-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .topline .wrap { min-height: 22px; padding-top: 2px; padding-bottom: 2px; font-size: 10.5px; gap: 6px; }
+  .nav-wrap { flex-direction: row; align-items: center; padding: 7px 0; gap: 10px; }
+  .nav-wrap .brand { flex: 0 0 auto; }
+  .main-nav { width: auto; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; gap: 1px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .main-nav a { white-space: nowrap; padding: 5px 6px; font-size: 11px; }
+  .hero-home { padding: 18px 0 34px; }
+  .hero-grid { gap: 14px; }
+  .hero-kicker { display: none; }
+  .hero-copy h1 { font-size: 32px; line-height: 1.05; margin-bottom: 9px; }
+  .hero-copy p { font-size: 13.5px; line-height: 1.42; margin: 0; }
+  .checker-card { padding: 14px 12px; border-radius: 16px; }
+  .checker-card-head { margin-bottom: 10px; }
+  .checker-card-head h2 { font-size: 20px; }
+  .checker-card-head p { font-size: 11.5px; margin-top: 2px; }
+  .checker-form { gap: 8px; }
+  .field { gap: 3px; }
+  .field select { height: 40px; }
+  .form-note { font-size: 11px; margin-top: 0; }
+  .url-actions .btn { white-space: normal; text-align: center; }
+}
+@media (max-width: 390px) {
+  .hero-copy h1 { font-size: 30px; }
+  .checker-card { padding: 12px 10px; }
+  .preset-row { margin-top: 10px; }
+  .checker-result { padding: 12px; margin-top: 12px; }
+}

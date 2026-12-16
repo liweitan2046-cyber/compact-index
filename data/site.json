@@ -32,7 +32,7 @@
         "name": "State-to-State Licensure Playbook",
         "price_usd": 39,
         "billing": "one-time",
-        "status": "planned",
+        "status": "early_access_preview",
         "checkout_url": null,
         "checkout_env": "COMPACT_CHECKOUT_PLAYBOOK_URL"
       },
@@ -41,16 +41,16 @@
         "name": "Compact Change Alerts",
         "price_usd": 99,
         "billing": "annual",
-        "status": "planned",
+        "status": "not_offered_at_launch",
         "checkout_url": null,
         "checkout_env": "COMPACT_CHECKOUT_ALERTS_URL"
       }
     ],
     "b2b_data": {
-      "name": "Compact Index API and Webhook",
+      "name": "Team Data Pilot",
       "price_usd_monthly_min": 199,
       "price_usd_monthly_max": 499,
-      "status": "planned",
+      "status": "pilot_by_inquiry",
       "inquiry_url": null,
       "inquiry_env": "COMPACT_B2B_INQUIRY_URL"
     }

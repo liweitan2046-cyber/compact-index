@@ -132,6 +132,8 @@ tbody tr:nth-child(even){background:#fbfcf9}
 .state-group h3{margin-top:0;color:var(--teal);font-size:22px}
 .fact-grid{display:grid;grid-template-columns:1fr 1fr;margin:14px 0}
 .fact-grid div{background:var(--soft);border-radius:8px;padding:10px 12px;margin:0 10px 10px 0}
+.fact-grid ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.fact-grid li{margin:4px 0}
 .fact-grid span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .fact-grid b{font-weight:600}
 blockquote.official{margin:14px 0;padding:12px 16px;background:var(--soft);border-left:3px solid var(--teal);font-size:14px}
@@ -296,6 +298,94 @@ def part_two(endorsements: list[dict]) -> str:
   {no_end_html}
 </div></section>"""
 
+def scope_section() -> str:
+    include = [
+        "U.S.-trained practitioners who already hold an active license in another state and want a practical state-to-state application plan.",
+        "The California RN endorsement walkthrough built from the official California Board of Registered Nursing source, plus the 25 verified single-state routes in Part 2.",
+        "Readers who want official links, documented fee order, records to keep and a verification column before paying.",
+    ]
+    exclude = [
+        "Applicants with international nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route; this guide does not cover those paths.",
+        "Not a filing, agency or representation service; we do not submit applications, assess individual eligibility, or promise approval, approval rates or processing times.",
+        "State board fees are separate and paid directly to the official board or its vendor.",
+        "We never ask you to email identity documents, license scans, transcripts, patient information or personal application files.",
+    ]
+    inc = "".join(f"<li>{esc(x)}</li>" for x in include)
+    exc = "".join(f"<li>{esc(x)}</li>" for x in exclude)
+    return f"""<section class="part" id="supported-scope"><div class="wrap">
+  <h2>Supported Scope &amp; Exclusions</h2>
+  <div class="fact-grid">
+    <div><span>Supported scope</span><ul>{inc}</ul></div>
+    <div><span>Explicit exclusions</span><ul>{exc}</ul></div>
+  </div>
+</div></section>"""
+
+
+def action_checklist_section() -> str:
+    rows = [
+        (
+            "Fingerprint Submission — California RN Endorsement",
+            "Applicant (RN)",
+            "California BRN fingerprint instructions for this application; photo identification for a Live Scan appointment, or a completed fingerprint card.",
+            "Live Scan request/response receipt showing transaction details; or card-submission receipt plus the $49 manual fingerprint card processing payment record.",
+            "Confirm the current California BRN fee schedule before paying: $350 RN endorsement application fee. The $49 manual fingerprint card processing fee applies only when submitting a hard card; Live Scan fees are paid at the Live Scan site. Do not budget $350 + $49 = $399 as a universal total.",
+        ),
+        (
+            "Verify Application Category",
+            "Applicant (RN)",
+            "Active RN license in another U.S. state, district or territory; nursing education completed in the United States.",
+            "Dated note recording the official BRN application page and the selected RN endorsement category.",
+            "Confirm on the official California BRN site that you are applying for RN licensure by endorsement — not the first-time exam, LVN or APRN pathway.",
+        ),
+        (
+            "License &amp; Education Verification",
+            "Applicant requests; prior state board and nursing school send records",
+            "Active license record and official nursing education records.",
+            "Verification receipt or school acknowledgment showing records sent directly to the California BRN.",
+            "Check BRN instructions for accepted verification methods and current fees; do not pay a third-party service until you confirm it meets the requirement.",
+        ),
+        (
+            "Submit Application &amp; Pay State Fee",
+            "Applicant (RN)",
+            "Completed California RN endorsement application, license and education verification, fingerprint plan.",
+            "Application submission confirmation and official payment receipt for the $350 RN endorsement application fee.",
+            "Pay only through the official California BRN application channel and confirm the current fee on the official fee schedule before submitting.",
+        ),
+        (
+            "Post-Submission Tracking",
+            "Applicant (RN)",
+            "Submitted application, fee receipt and fingerprint record.",
+            "Application confirmation plus dated status notes from official BRN channels.",
+            "Track status only through official California BRN channels and confirm current posted timelines; ignore unofficial approval promises.",
+        ),
+        (
+            "Non-Member State Self-Check (generic route)",
+            "Applicant (RN or licensed practitioner)",
+            "Target state and profession; official state licensing board page.",
+            "Dated notes recording the state board status, application category, official fee source and required documents.",
+            "Verify whether the state offers licensure by endorsement at all; some states, such as Texas LPC counseling, explicitly state they do not offer licensure by endorsement. Confirm every fee and requirement on the official state board page before paying.",
+        ),
+    ]
+    body = "".join(
+        f"<tr><td><b>{task}</b></td><td>{esc(owner)}</td><td>{esc(prereq)}</td><td>{esc(proof)}</td><td>{esc(verify)}</td></tr>"
+        for task, owner, prereq, proof, verify in rows
+    )
+    return f"""<section class="part" id="action-checklist"><div class="wrap">
+  <h2>Executable 5-Column Action Checklist</h2>
+  <p>Every row names the task, the owner, the prerequisite, the proof of completion to keep, and what to verify on the official source before paying. Columns: Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying.</p>
+  <table>
+    <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+    <tbody>{body}</tbody>
+  </table>
+  <h3>Conditional Fee Breakdown — California RN Endorsement</h3>
+  <ul>
+    <li><b>$350 RN endorsement application fee</b> — required for an RN licensed in another state, district or U.S. territory applying to the California Board of Registered Nursing.</li>
+    <li><b>$49 manual fingerprint card processing fee</b> — applies only when submitting fingerprint cards; Live Scan processing fees are paid separately at the Live Scan site.</li>
+    <li><b>Not a universal $399 total</b> — $350 + $49 = $399 applies only to applicants using a hard fingerprint card. Verify the current fee schedule on the official California BRN page before paying.</li>
+  </ul>
+</div></section>"""
+
+
 def part_three() -> str:
     items = [
         "Confirm your home-state license is active, in good standing, and that you can supply official license verification to the target board.",
@@ -319,11 +409,16 @@ def part_three() -> str:
 def part_four(changes: list[dict]) -> str:
     rows = []
     for ch in changes:
+        scheduled = ch["date"] > "2026-12-15"
+        scheduled_tag = (
+            " <span class='pill pending_legislation'>Scheduled — not yet confirmed</span>"
+            if scheduled else ""
+        )
         rows.append(
             "<tr>"
             f"<td>{esc(fmt_date(ch['date']))}</td>"
             f"<td><b>{esc(ch['compact_slug'].upper())}</b></td>"
-            f"<td>{esc(ch['title'])}<br><span class='note'>{esc(ch['summary'])}</span></td>"
+            f"<td>{esc(ch['title'])}{scheduled_tag}<br><span class='note'>{esc(ch['summary'])}</span></td>"
             f"<td><a href=\"{esc(ch['source_url'])}\">{esc(source_host(ch['source_url']))}</a></td>"
             "</tr>"
         )
@@ -354,6 +449,8 @@ def build_html(compacts: list[dict], records: list[dict], endorsements: list[dic
 <main class="wrap">
 {part_one(compacts, records)}
 {part_two(endorsements)}
+{scope_section()}
+{action_checklist_section()}
 {part_three()}
 {part_four(changes)}
 </main>
@@ -448,7 +545,7 @@ WHAT IS IN THIS PACKAGE
    The full playbook. Double-click to open in any browser; no internet
    connection is needed. To save as PDF: open in your browser, choose
    Print, select "Save as PDF", and enable background graphics if you
-   want the coloured status pills. Print styles are already included.
+   want the colored status pills. Print styles are already included.
 
 2. {ENDORSE_CSV_NAME}
    25 verified single-state endorsement routes for California, New York,
@@ -467,15 +564,17 @@ WHAT IS IN THIS PACKAGE
    plus the District of Columbia. Filter by compact_slug or status to see
    which states are active, enacted but not issuing, pending, or not members.
 
-4. {ZIP_NAME}
-   This same four-file package, ready to upload as a digital product.
+4. {README_NAME}
+   This file: package contents, usage notes and rights attribution.
 
 HOW TO USE IT
 -------------
 - Read Part 1 for the four official statuses and the six-compact overview.
+- Review Supported Scope & Exclusions and the Executable 5-Column Action Checklist.
 - Use Part 2 and the endorsement CSV to prepare a single-state application.
+- Check the Conditional Fee Breakdown so separate state fees and conditional fingerprint fees are not treated as one universal total.
 - Work through Part 3 before paying any non-refundable fee.
-- Check Part 4 for verified official milestones and source links.
+- Check Part 4 for confirmed and scheduled official milestones and source links.
 
 IMPORTANT
 ---------

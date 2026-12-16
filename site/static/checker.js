@@ -19,7 +19,7 @@
     { id: "tx-ca-nursing", compact: "nlc", home: "TX", target: "CA" },
     { id: "ny-fl-psypact", compact: "psypact", home: "NY", target: "FL" },
     { id: "tx-co-counseling", compact: "counseling", home: "TX", target: "CO" },
-    { id: "tx-fl-pt", compact: "pt", home: "TX", target: "FL" },
+    { id: "tx-fl-nursing", compact: "nlc", home: "TX", target: "FL" },
     { id: "ca-tx-medicine", compact: "imlc", home: "CA", target: "TX" },
     { id: "oh-fl-social-work", compact: "social-work", home: "OH", target: "FL" }
   ];
