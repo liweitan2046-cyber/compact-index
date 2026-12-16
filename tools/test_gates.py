@@ -535,6 +535,43 @@ def expected_rels() -> set[str]:
     return rels
 
 
+def _is_no_endorsement(rec: dict[str, Any]) -> bool:
+    return rec.get("route_type") == "independent_application_no_endorsement"
+
+
+def simulate_checker_result(compact: dict[str, Any], home: dict[str, Any], target: dict[str, Any]) -> dict[str, Any]:
+    """Pure-Python mirror of site/static/checker.js buildResult() classification."""
+    if home["code"] == target["code"]:
+        return {"type": "same_state", "branch": "same-state"}
+    if compact["slug"] == "counseling" and (_is_no_endorsement(home) or _is_no_endorsement(target)):
+        rec = target if _is_no_endorsement(target) else home
+        return {
+            "type": "no",
+            "branch": "tx-lpc-no-endorsement",
+            "endorsement_url": rec.get("endorsement_url") or "",
+            "copy_marker": "does not offer licensure by endorsement",
+        }
+    if compact["slug"] == "imlc" and home["status"] == "active" and home.get("special_role") == "non_spl_member":
+        return {"type": "no", "branch": "imlc-non-spl-home"}
+    if home["status"] == "active" and target["status"] == "active":
+        return {
+            "type": "yes",
+            "branch": "active-active",
+            "target_non_spl": target.get("special_role") == "non_spl_member",
+        }
+    if target["status"] == "not_member" and home["status"] != "active":
+        return {"type": "no", "branch": "target-not-member-home-not-active"}
+    if target["status"] == "not_member":
+        return {"type": "no", "branch": "target-not-member"}
+    if home["status"] != "active":
+        if home["status"] in ("implementing", "pending_legislation"):
+            return {"type": "not-yet", "branch": "home-not-yet"}
+        return {"type": "no", "branch": "home-not-member"}
+    if target["status"] == "implementing":
+        return {"type": "not-yet", "branch": "target-implementing"}
+    return {"type": "not-yet", "branch": "target-pending"}
+
+
 class SiteGateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -785,8 +822,15 @@ class SiteGateTests(unittest.TestCase):
         for entry in entries:
             for tag in ("id", "title", "updated", "summary", "content", "link"):
                 self.assertIsNotNone(entry.find(f"a:{tag}", atom), f"feed entry missing {tag}")
-            self.assertIn(entry.find("a:title", atom).text, titles)
-        self.assertGreaterEqual(feed.find("a:updated", atom).text or "", max(ch["date"] for ch in CHANGES))
+            entry_title = entry.find("a:title", atom).text or ""
+            self.assertTrue(
+                any(entry_title == title or entry_title.startswith(title + " (Scheduled") for title in titles),
+                f"unexpected Atom entry title: {entry_title!r}",
+            )
+        feed_updated = feed.find("a:updated", atom).text or ""
+        self.assertLessEqual(feed_updated[:10], "2026-12-15", feed_updated)
+        confirmed_dates = [ch["date"] for ch in CHANGES if ch["date"] <= "2026-12-15"]
+        self.assertGreaterEqual(feed_updated, max(confirmed_dates))
         # llms.txt
         llms = (DIST / "llms.txt").read_text(encoding="utf-8")
         self.assertIn("# Compact Index", llms)
@@ -1649,6 +1693,240 @@ class SiteGateTests(unittest.TestCase):
         # Repo-level source must not carry the personal address anywhere public.
         for src in sorted(list(ROOT.glob("site/*.py")) + list((ROOT / "tools").glob("*.py")) + list((ROOT / "data").glob("*.json"))):
             self.assertNotIn(PERSONAL_EMAIL, src.read_text(encoding="utf-8"), f"{src.name}: personal gmail leaked in source")
+
+    # 21. Checker same-state neutral result, partial URL prefill, and 15,606-combo regression
+    def test_21_checker_same_state_partial_prefill_and_15606_matrix(self) -> None:
+        js = (DIST / "assets/checker.js").read_text(encoding="utf-8")
+        for needle in (
+            'type: "same_state"',
+            "Same state selected",
+            "res-same_state",
+            'params.get("compact")',
+            'params.get("home")',
+            'params.get("target")',
+            "hasCompact && hasHome && hasTarget",
+            "hasCompact && hasTarget && !hasHome",
+            "Select your home state",
+        ):
+            self.assertIn(needle, js, f"checker.js missing {needle!r}")
+        forever_yes = re.search(r'if \(h\.code === t\.code\)\s*\{\s*return \{\s*type://s*"yes"', js)
+        self.assertIsNone(forever_yes, "same-state branch must not return yes")
+        home_html = (DIST / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<option value="">Select a compact...</option>', home_html)
+        self.assertIn('<option value="">Select your home state...</option>', home_html)
+        self.assertIn('<option value="">Select a target state...</option>', home_html)
+        self.assertNotIn('<option value="TX" selected>', home_html)
+        self.assertNotIn('<option value="CA" selected>', home_html)
+        self.assertNotIn('s["code"] == "TX"', (ROOT / "site" / "build.py").read_text(encoding="utf-8"))
+        # Detail pages link to the checker with compact + target prefilled (never home=TX).
+        for c in COMPACTS:
+            for st in STATES:
+                rel = f"compacts/{c['slug']}/{st['slug']}/index.html"
+                raw = (DIST / rel).read_text(encoding="utf-8")
+                self.assertIn(f"/tools/checker/?compact={c['slug']}&amp;target={st['code']}", raw, rel)
+                self.assertIn("Check from my state", raw, rel)
+                self.assertNotIn(f"/tools/checker/?compact={c['slug']}&amp;home=TX", raw, rel)
+
+        checker = json.loads((DIST / "assets/data/checker.json").read_text(encoding="utf-8"))
+        compacts = {c["slug"]: c for c in checker["compacts"]}
+        state_codes = [st["code"] for st in checker["states"]]
+        records: dict[tuple[str, str], dict[str, Any]] = {}
+        for r in checker["records"]:
+            records[(r["compact_slug"], r["state_code"])] = {
+                "code": r["state_code"],
+                "name": r["state_name"],
+                "state_slug": r["state_slug"],
+                "status": r["status"],
+                "special_role": r.get("special_role"),
+                "route_type": r.get("route_type"),
+                "board_name": r.get("board_name"),
+                "endorsement_url": r.get("endorsement_url"),
+            }
+        self.assertEqual(len(compacts), 6)
+        self.assertEqual(len(state_codes), 51)
+        self.assertEqual(len(records), 306)
+
+        total = same_state_total = cross_total = 0
+        type_counts: Counter[str] = Counter()
+        for slug, compact in sorted(compacts.items()):
+            for hcode in state_codes:
+                for tcode in state_codes:
+                    total += 1
+                    res = simulate_checker_result(compact, records[(slug, hcode)], records[(slug, tcode)])
+                    if hcode == tcode:
+                        same_state_total += 1
+                        self.assertEqual(res["type"], "same_state", f"{slug} {hcode}->{tcode}")
+                    else:
+                        cross_total += 1
+                        self.assertIn(res["type"], {"yes", "no", "not-yet"}, f"{slug} {hcode}->{tcode}: {res}")
+                    type_counts[res["type"]] += 1
+        self.assertEqual(total, 15606)
+        self.assertEqual(same_state_total, 306)
+        self.assertEqual(cross_total, 15300)
+        self.assertEqual(type_counts["same_state"], 306)
+        self.assertNotIn("yes", {k for k in type_counts if k == "same_state"})
+
+        def result(slug: str, hcode: str, tcode: str) -> dict[str, Any]:
+            return simulate_checker_result(compacts[slug], records[(slug, hcode)], records[(slug, tcode)])
+
+        self.assertEqual(result("nlc", "TX", "CA")["type"], "no")
+        self.assertEqual(result("nlc", "TX", "FL")["type"], "yes")
+        self.assertEqual(result("psypact", "NY", "FL")["type"], "not-yet")
+        tx_co = result("counseling", "TX", "CO")
+        self.assertEqual(tx_co["type"], "no")
+        self.assertEqual(tx_co["branch"], "tx-lpc-no-endorsement")
+        self.assertIn("bhec.texas.gov", tx_co["endorsement_url"])
+        co_tx = result("counseling", "CO", "TX")
+        self.assertEqual(co_tx["type"], "no")
+        self.assertEqual(co_tx["branch"], "tx-lpc-no-endorsement")
+        self.assertIn("bhec.texas.gov", co_tx["endorsement_url"])
+        self.assertEqual(result("social-work", "TX", "TX")["type"], "same_state")
+        self.assertEqual(result("social-work", "OH", "FL")["type"], "no")
+        hi_wa = result("imlc", "HI", "WA")
+        self.assertEqual(hi_wa["type"], "no")
+        self.assertEqual(hi_wa["branch"], "imlc-non-spl-home")
+        tx_hi = result("imlc", "TX", "HI")
+        self.assertEqual(tx_hi["type"], "yes")
+        self.assertTrue(tx_hi["target_non_spl"])
+        print(
+            f"CHECKER_MATRIX total={total} same_state={same_state_total} cross={cross_total} "
+            f"types={dict(sorted(type_counts.items()))}"
+        )
+
+    # 22. /changes/ split and Atom feed updates never carry future dates
+    def test_22_changes_future_dates_and_atom_updates(self) -> None:
+        as_of = "2026-12-15"
+        changes_doc = json.loads((DATA_DIR / "changes.json").read_text(encoding="utf-8"))["changes"]
+        future = [ch for ch in changes_doc if ch["date"] > as_of]
+        confirmed = [ch for ch in changes_doc if ch["date"] <= as_of]
+        self.assertTrue(future and confirmed)
+        changes_html = (DIST / "changes" / "index.html").read_text(encoding="utf-8")
+        for heading in (
+            "Confirmed Official Changes",
+            "Upcoming Scheduled Milestones",
+            "Scheduled — not yet confirmed",
+            "Scheduled / planned milestone.",
+        ):
+            self.assertIn(heading, changes_html)
+        # Future entries sit under the upcoming section, after the confirmed section marker.
+        upcoming_pos = changes_html.index("Upcoming Scheduled Milestones")
+        confirmed_pos = changes_html.index("Confirmed Official Changes")
+        self.assertLess(confirmed_pos, upcoming_pos)
+        for ch in future:
+            self.assertGreater(changes_html.index(f'id="{ch["id"]}"'), upcoming_pos, ch["id"])
+        for ch in confirmed:
+            self.assertLess(changes_html.index(f'id="{ch["id"]}"'), upcoming_pos, ch["id"])
+        self.assertIn("Confirm official implementation after Jan 1, 2027", changes_html)
+        self.assertIn('id="chg-013"', changes_html)
+
+        atom = {"a": "http://www.w3.org/2005/Atom"}
+        feed = ET.parse(DIST / "changes/feed.xml").getroot()
+        feed_updated = feed.find("a:updated", atom).text or ""
+        self.assertLessEqual(feed_updated[:10], as_of, f"top-level updated is in the future: {feed_updated}")
+        entries = feed.findall("a:entry", atom)
+        self.assertEqual(len(entries), len(changes_doc))
+        titles = []
+        for entry in entries:
+            updated = entry.find("a:updated", atom).text or ""
+            self.assertLessEqual(updated[:10], as_of, f"entry updated is in the future: {updated}")
+            self.assertGreaterEqual(updated[:10], "2024-01-01", updated)
+            titles.append(entry.find("a:title", atom).text or "")
+        self.assertIn("New Mexico to begin processing IMLC applications on January 1, 2027 (Scheduled — not yet confirmed)", titles)
+        feed_text = (DIST / "changes" / "feed.xml").read_text(encoding="utf-8")
+        self.assertNotIn("2027-01-01T", feed_text)
+        self.assertIn("Scheduled / not yet confirmed", feed_text)
+        self.assertFalse(any(tag.startswith("2027") for tag in re.findall(r"<updated>([^<]+)</updated>", feed_text)))
+
+    # 23. _headers resolves to exactly one Cache-Control per asset path
+    def test_23_headers_single_cache_control_per_asset(self) -> None:
+        text = (DIST / "_headers").read_text(encoding="utf-8")
+        blocks = parse_headers(text)
+        self.assertNotIn("/assets/*", blocks, "broad /assets/* rule overlaps /assets/data/*")
+        self.assertIn("/assets/data/*", blocks)
+
+        def matches(pattern: str, path: str) -> bool:
+            if pattern == "/*":
+                return True
+            if "*" in pattern:
+                regex = "^" + re.escape(pattern).replace(r"\*", ".*") + "$"
+                return re.match(regex, path) is not None
+            return pattern == path
+
+        expected = {
+            "/assets/data/checker.json": "public, max-age=300",
+            "/assets/data/compact-states.csv": "public, max-age=300",
+            "/assets/site.css": "public, max-age=3600",
+            "/assets/checker.js": "public, max-age=3600",
+            "/assets/favicon.svg": "public, max-age=3600",
+            "/assets/og-default.png": "public, max-age=3600",
+        }
+        for path, cache_value in expected.items():
+            matched_cc = [
+                headers["cache-control"].strip().lower()
+                for pattern, headers in blocks.items()
+                if matches(pattern, path) and "cache-control" in headers
+            ]
+            self.assertEqual(len(matched_cc), 1, f"{path}: expected exactly one Cache-Control, got {matched_cc}")
+            self.assertEqual(matched_cc[0], cache_value, path)
+            matched_blocks = [pattern for pattern in blocks if matches(pattern, path)]
+            if path.startswith("/assets/data/"):
+                self.assertIn("/assets/data/*", matched_blocks)
+                self.assertEqual(blocks["/assets/data/*"].get("x-robots-tag", "").lower(), "noindex, nofollow")
+
+    # 24. Non-member fee label, active PT fee breakdown, and dynamic date context
+    def test_24_fee_labels_pt_fee_breakdown_and_dynamic_dates(self) -> None:
+        ca = (DIST / "compacts" / "nlc" / "california" / "index.html").read_text(encoding="utf-8")
+        ca_text = html_unescape(ca)
+        self.assertIn("NLC fee", ca_text)
+        self.assertIn("Not applicable", ca_text)
+        self.assertNotIn("State fee", ca_text)
+        self.assertIn("$350", ca_text)
+        self.assertIn("$49", ca_text)
+        self.assertNotIn("$399", ca_text)
+        self.assertIn("Registered Nurse Endorsement Application", ca_text)
+
+        pt = html_unescape((DIST / "compacts" / "pt" / "texas" / "index.html").read_text(encoding="utf-8"))
+        for token in (
+            "Verified PT Compact fee breakdown",
+            "$45 per compact privilege",
+            "$50",
+            "$95",
+            "PT Compact Commission fee",
+            "Texas state CP fee",
+            "jurisprudence exam",
+        ):
+            self.assertIn(token, pt)
+
+        build_src = (ROOT / "site" / "build.py").read_text(encoding="utf-8")
+        self.assertNotIn("December 15, 2026", build_src)
+        self.assertNotIn("2026", build_src, "site/build.py still contains a hardcoded 2026 date/year")
+
+        site_dir = str(ROOT / "site")
+        if site_dir not in sys.path:
+            sys.path.insert(0, site_dir)
+        import build as site_build  # type: ignore
+
+        previous = site_build.DATA_AS_OF
+        try:
+            site_build.DATA_AS_OF = "2027-02-01"
+            shadow_home = site_build.page_home()
+            shadow_changes = site_build.page_changes()
+            shadow_llms = site_build.build_llms()
+            for label, text in (
+                ("home", shadow_home),
+                ("changes", shadow_changes),
+                ("llms", shadow_llms),
+            ):
+                self.assertIn("February 1, 2027", text, f"{label} did not derive the long date")
+                self.assertIn("2027", text, f"{label} did not derive 2027")
+                self.assertNotIn("December 15, 2026", text, f"{label} kept a stale hardcoded date")
+            self.assertIn("&copy; 2027", shadow_home)
+        finally:
+            site_build.DATA_AS_OF = previous
+        self.assertEqual(site_build.DATA_AS_OF, "2026-12-15")
+        restored_home = site_build.page_home()
+        self.assertIn("December 15, 2026", restored_home)
+        self.assertNotIn("February 1, 2027", restored_home)
 
 
 if __name__ == "__main__":

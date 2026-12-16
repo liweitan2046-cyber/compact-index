@@ -108,11 +108,11 @@
 
     if (h.code === t.code) {
       return {
-        type: "yes",
-        verdict: "Same state — no interstate move needed",
-        copy: "Home and target state are both " + h.name + ". No compact pathway is required to practice in your current state; choose a different target state to test interstate practice.",
-        note: "Compact rules apply when the client or patient is located in another state.",
-        links: [compactLink]
+        type: "same_state",
+        verdict: "Same state selected — no interstate pathway to check",
+        copy: "You selected " + h.name + " as both the home state and the target state. The cross-state compact pathway does not apply to a same-state selection. Change the target state to check a different state, or open the " + h.name + " record for state licensing information.",
+        note: "A same-state selection never produces a compact practice result, regardless of " + compact.short_name + " membership or active status.",
+        links: links.concat([compactLink])
       };
     }
 
@@ -269,7 +269,11 @@
 
   function renderResult(container, result, compact, home, target) {
     container.setAttribute("data-result-type", result.type);
-    var tagText = result.type === "yes" ? "Pathway available" : (result.type === "no" ? "No compact pathway" : "Not yet available");
+    var tagText = result.type === "yes"
+      ? "Pathway available"
+      : (result.type === "no"
+        ? "No compact pathway"
+        : (result.type === "same_state" ? "Same state selected" : "Not yet available"));
     var chips = '<div class="result-statuses">' +
       '<span class="result-status-chip"><b>' + esc(home.name) + '</b><span class="badge badge-' + esc(home.status) + '">' + esc(STATUS_WORD[home.status]) + '</span></span>' +
       '<span class="result-status-chip"><b>' + esc(target.name) + '</b><span class="badge badge-' + esc(target.status) + '">' + esc(STATUS_WORD[target.status]) + '</span></span>' +
@@ -278,7 +282,7 @@
       return '<a href="' + esc(l.href) + '">' + esc(l.label) + ' &rarr;</a>';
     }).join("") + '</div>';
     container.innerHTML =
-      '<div class="result-top"><span class="result-tag">' + esc(tagText) + '</span><span class="result-tag" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:650;">' + esc(compact.short_name) + ' &middot; ' + esc(home.code) + ' &rarr; ' + esc(target.code) + '</span></div>' +
+      '<div class="result-top"><span class="result-tag res-' + esc(result.type) + '">' + esc(tagText) + '</span><span class="result-tag" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:650;">' + esc(compact.short_name) + ' &middot; ' + esc(home.code) + ' &rarr; ' + esc(target.code) + '</span></div>' +
       '<p class="result-verdict">' + esc(result.verdict) + '</p>' +
       '<p class="result-copy">' + esc(result.copy) + '</p>' +
       chips +
@@ -380,17 +384,32 @@
       });
     }
 
-    // Deep-link support: /tools/checker/?compact=nlc&home=TX&target=CA
+    // Partial deep-link support:
+    //   ?compact=nlc
+    //   ?compact=nlc&home=TX
+    //   ?compact=nlc&target=CA   (home stays on the placeholder; never auto-select Texas)
+    //   ?compact=nlc&home=TX&target=CA (runs automatically)
     try {
       var params = new URLSearchParams(window.location.search);
-      var qpCompact = params.get("compact");
-      var qpHome = params.get("home");
-      var qpTarget = params.get("target");
-      if (qpCompact && compacts[qpCompact] && stateByCode[qpHome] && stateByCode[qpTarget]) {
-        compactSel.value = qpCompact;
-        homeSel.value = qpHome;
-        targetSel.value = qpTarget;
+      var qpCompact = params.get("compact") || "";
+      var qpHome = params.get("home") || "";
+      var qpTarget = params.get("target") || "";
+      var hasCompact = !!compacts[qpCompact];
+      var hasHome = !!stateByCode[qpHome];
+      var hasTarget = !!stateByCode[qpTarget];
+      if (hasCompact) compactSel.value = qpCompact;
+      homeSel.value = hasHome ? qpHome : "";
+      targetSel.value = hasTarget ? qpTarget : "";
+      if (hasCompact && hasHome && hasTarget) {
         run("");
+      } else if (hasCompact && hasTarget && !hasHome) {
+        resultBox.setAttribute("data-result-type", "idle");
+        resultBox.innerHTML = '<div class="result-top"><span class="result-tag res-same_state">Choose your home state</span></div>' +
+          '<p class="result-verdict">One more state needed</p>' +
+          '<p class="result-copy">Compact and target state are prefilled. Select your home state (where you hold your license) to see the pathway.</p>';
+      } else if (hasCompact) {
+        resultBox.setAttribute("data-result-type", "idle");
+        resultBox.innerHTML = '<p class="result-copy">Choose a home state and target state to see the pathway.</p>';
       }
     } catch (err) { /* no query support in this browser */ }
   }

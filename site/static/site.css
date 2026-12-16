@@ -173,6 +173,8 @@ main { display: block; }
 .checker-result[data-result-type="yes"] { background: #edf8f3; border-color: #9bd3c2; }
 .checker-result[data-result-type="no"] { background: #fdf1ec; border-color: #edb8a7; }
 .checker-result[data-result-type="not-yet"] { background: #fff8e8; border-color: #ecd29a; }
+.checker-result[data-result-type="same_state"], .res-same_state { background: #f1f4f8; border-color: #b7c4d4; color: #42556b; }
+.checker-result[data-result-type="same_state"] .result-tag, .result-tag.res-same_state { color: #42556b; }
 .result-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
 .result-tag { font-size: 10px; font-weight: 850; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .checker-result[data-result-type="yes"] .result-tag { color: #086357; }
