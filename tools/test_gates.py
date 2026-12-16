@@ -471,9 +471,20 @@ def validate_robots(text: str) -> None:
         if len(matches) != 1:
             raise GateError(f"robots.txt: expected one group for {bot}, found {len(matches)}")
         rules = matches[0]["rules"]
-        for required in (("allow", "/"), ("disallow", "/cdn-cgi/"), ("disallow", "/*?*")):
+        for required in (("allow", "/"), ("disallow", "/cdn-cgi/")):
             if required not in rules:
                 raise GateError(f"robots.txt: {bot} missing rule {required[0]}: {required[1]}")
+        if ("disallow", "/*?*") in rules:
+            raise GateError(f"robots.txt: {bot} still blocks every query URL; allow tool-state query parameters")
+        for required in (
+            ("disallow", "/*?utm_*"),
+            ("disallow", "/*?fbclid="),
+            ("disallow", "/*?gclid="),
+            ("disallow", "/*?mc_cid="),
+            ("disallow", "/*?mc_eid="),
+        ):
+            if required not in rules:
+                raise GateError(f"robots.txt: {bot} missing tracking-parameter rule {required[1]}")
     for bot in BLOCKED_BOTS:
         matches = [g for g in groups if bot in g["agents"]]
         if len(matches) != 1:
@@ -521,6 +532,7 @@ def expected_rels() -> set[str]:
         "tools/checker/index.html",
         "changes/index.html",
         "pricing/index.html",
+        "guides/california-rn-endorsement/index.html",
         "dataset/index.html",
         "method/index.html",
         "terms/index.html",
@@ -583,8 +595,8 @@ class SiteGateTests(unittest.TestCase):
 
     # 1. Routes, counts, files
     def test_01_route_matrix_and_required_files(self) -> None:
-        self.assertEqual(len(self.rels), 373)
-        self.assertEqual(len(self.actual_html), 373)
+        self.assertEqual(len(self.rels), 374)
+        self.assertEqual(len(self.actual_html), 374)
         self.assertEqual(set(self.actual_html), self.rels)
         # exact component counts
         self.assertEqual(sum(1 for r in self.acts if r.startswith("compacts/") and r.count("/") == 3 and r.endswith("/index.html") and r.split("/")[1] in COMPACT_BY_SLUG), 306)
@@ -634,8 +646,8 @@ class SiteGateTests(unittest.TestCase):
                 url_match = re.match(r"^compacts/([^/]+)/([^/]+)/index\.html$", rel)
                 if url_match and url_match.group(2) not in COMPACT_BY_SLUG and url_match.group(2) != "index.html":
                     pass
-        self.assertEqual(len(set(titles)), 373, "all HTML titles must be unique")
-        self.assertEqual(len(set(descs)), 373, "all meta descriptions must be unique")
+        self.assertEqual(len(set(titles)), 374, "all HTML titles must be unique")
+        self.assertEqual(len(set(descs)), 374, "all meta descriptions must be unique")
         self.assertEqual(len(self.actual_html), len(self.pages))
         # Required schema page types
         self.assertTrue({"WebSite", "Organization", "FAQPage"} <= type_map["index.html"])
@@ -643,6 +655,20 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("WebApplication", type_map["tools/checker/index.html"])
         self.assertIn("FAQPage", type_map["pricing/index.html"])
         self.assertIn("FAQPage", type_map["method/index.html"])
+        self.assertIn("FAQPage", type_map["tools/checker/index.html"])
+        faq_pages = sorted(rel for rel, types in type_map.items() if "FAQPage" in types)
+        self.assertEqual(
+            faq_pages,
+            ["index.html", "method/index.html", "pricing/index.html", "tools/checker/index.html"],
+            "FAQPage schema must stay limited to core Q&A pages",
+        )
+        # Detail, compact and state templates no longer emit FAQPage schema or year-stacked titles.
+        for rel in ("compacts/nlc/california/index.html", "compacts/nlc/index.html", "states/california/index.html"):
+            self.assertNotIn("FAQPage", type_map[rel], f"{rel}: FAQPage should be removed")
+        for c in COMPACTS:
+            for st in STATES:
+                rel = f"compacts/{c['slug']}/{st['slug']}/index.html"
+                self.assertNotIn("(20", self.pages[rel].head_title or "", f"{rel}: detail title should not carry a year")
         # JSON-LD block count on home is one graph containing the nodes
         for rel in self.actual_html:
             page = parse_page(DIST / rel)
@@ -805,8 +831,8 @@ class SiteGateTests(unittest.TestCase):
         tree = ET.parse(DIST / "sitemap.xml")
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text or "" for el in tree.findall(".//s:url/s:loc", ns)]
-        self.assertEqual(len(locs), 372)
-        self.assertEqual(len(set(locs)), 372)
+        self.assertEqual(len(locs), 373)
+        self.assertEqual(len(set(locs)), 373)
         canonical_rels = self.rels - {"404.html"}
         expected_locs = {SITE_URL + "/" + ("" if rel == "index.html" else rel[:-len("index.html")]) for rel in canonical_rels}
         self.assertEqual(set(locs), expected_locs)
@@ -1042,7 +1068,8 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn(f"<title>{expected} ", raw, rel)
             self.assertIn(f"<h1>{expected}</h1>", raw, rel)
             self.assertIn(f'content="{expected} ', raw, rel)
-            self.assertIn(f'"name":"{expected}"', raw, rel)
+            self.assertIn(f'"name":"{expected} ', raw, rel)
+            self.assertNotIn('"@type":"FAQPage"', raw, rel)
 
     # 12. IMLC non-SPL states (Hawaii, Vermont) guidance and checker guard
     def test_12_imlc_non_spl_states_guidance(self) -> None:
@@ -2423,6 +2450,93 @@ class SiteGateTests(unittest.TestCase):
         confirmed_rows = re.findall(r'<a class="change-row" href="/changes/#[^"]+">.*?</a>', home_raw, re.S)
         for row in confirmed_rows:
             self.assertNotIn("Upcoming", row)
+
+
+    # 29. California RN guide, per-page sitemap lastmod, and search-policy cleanup
+    def test_29_california_rn_guide_and_sitemap_lastmod(self) -> None:
+        guide_rel = "guides/california-rn-endorsement/index.html"
+        guide_path = DIST / guide_rel
+        self.assertTrue(guide_path.is_file(), "/guides/california-rn-endorsement/ missing")
+        guide_raw = guide_path.read_text(encoding="utf-8")
+        guide_text = html_unescape(guide_raw)
+        page = self.pages[guide_rel]
+        self.assertEqual(page.h1_count, 1)
+        self.assertIn("<h1>California RN License by Endorsement Checklist</h1>", guide_raw)
+        self.assertIn("California RN License by Endorsement", page.head_title or "")
+        self.assertIn("how to get a California RN license by endorsement", guide_text)
+        # Visible PAA Q&A: three direct answers, no fabricated processing time.
+        self.assertIn('id="questions"', guide_raw)
+        for q in (
+            "How long does it take to get a California RN license by endorsement?",
+            "How much does it cost to get a California RN license by endorsement?",
+            "How do I endorse an RN license to California?",
+        ):
+            self.assertIn(q, guide_text, f"guide missing PAA question: {q}")
+        self.assertIn("do not state a fixed processing time", guide_text)
+        self.assertIn("does not estimate or guarantee a processing time", guide_text)
+        self.assertEqual(guide_raw.count('class="faq-item"'), 3)
+        for token in (
+            "$350", "$49", "Live Scan", "fingerprint card", "California Board of Registered Nursing",
+            "Not a member", "not an NLC state", "State-to-State Licensure Playbook",
+            "https://www.rn.ca.gov/applicants/lic-end.shtml",
+        ):
+            self.assertIn(token, guide_text, f"guide missing token: {token}")
+        self.assertIn('class="data-table checklist-table"', guide_raw)
+        self.assertIn("/terms/#corrections", guide_raw)
+        self.assertIn("/pricing/", guide_raw)
+        self.assertNotIn("FAQPage", {n.get("@type") for block in page.jsonld for n in block.get("@graph", [])})
+        types = {n.get("@type") for block in page.jsonld for n in block.get("@graph", [])}
+        self.assertTrue({"WebPage", "BreadcrumbList"} <= types)
+        # Guide is linked sitewide through the footer and contextually from home, pricing and the CA NLC detail page.
+        home_raw = (DIST / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/guides/california-rn-endorsement/"', home_raw)
+        self.assertIn(">California RN license by endorsement checklist</a>", home_raw)
+        pricing_raw = (DIST / "pricing/index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/guides/california-rn-endorsement/"', pricing_raw)
+        self.assertIn(">California RN license by endorsement checklist</a>", pricing_raw)
+        ca_detail = (DIST / "compacts/nlc/california/index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/guides/california-rn-endorsement/"', ca_detail)
+        self.assertIn('id="ca-rn-guide"', ca_detail)
+        self.assertIn(">California RN license by endorsement checklist</a>", ca_detail)
+        # Per-page sitemap lastmod follows the underlying record verification dates.
+        tree = ET.parse(DIST / "sitemap.xml")
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        lastmods = {
+            (el.find("s:loc", ns).text or ""): (el.find("s:lastmod", ns).text or "")
+            for el in tree.findall(".//s:url", ns)
+        }
+        as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
+        for loc, value in lastmods.items():
+            self.assertRegex(value, r"^\d{4}-\d{2}-\d{2}$", loc)
+            self.assertLessEqual(value, as_of, f"{loc}: lastmod {value} is after data_as_of {as_of}")
+        for c in COMPACTS:
+            for st in STATES:
+                rec = RECORD_BY[(c["slug"], st["code"])]
+                expected = rec["evidence"]["checked_at"]
+                loc = SITE_URL + f"/compacts/{c['slug']}/{st['slug']}/"
+                self.assertEqual(lastmods[loc], expected, f"{loc}: detail lastmod must match its record checked_at")
+        endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+        ca_nlc = next(e for e in endorsements if e["compact_slug"] == "nlc" and e["state_code"] == "CA")
+        self.assertEqual(lastmods[SITE_URL + "/guides/california-rn-endorsement/"], ca_nlc["evidence"]["checked_at"])
+        # Deterministic: two computations of the page-lastmod map are identical.
+        site_dir = str(ROOT / "site")
+        if site_dir not in sys.path:
+            sys.path.insert(0, site_dir)
+        import build as site_build  # type: ignore
+        self.assertEqual(site_build.page_lastmod_dates(), site_build.page_lastmod_dates())
+        # robots.txt keeps tool-state query URLs crawlable while excluding tracking parameters.
+        robots = (DIST / "robots.txt").read_text(encoding="utf-8")
+        self.assertNotIn("Disallow: /*?*\n", robots)
+        self.assertIn("Disallow: /*?utm_*", robots)
+        self.assertIn("Disallow: /*?*&utm_*", robots)
+        self.assertIn("/tools/checker/?compact=nlc&home=texas&target=california", robots)
+        # README and site.json no longer describe the production domain as a placeholder.
+        site_cfg = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
+        self.assertIs(site_cfg["site_url_is_placeholder"], False)
+        self.assertEqual(site_cfg["monetization"]["status"], "live_external_checkout")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("is a placeholder", readme)
+        self.assertIn("/guides/california-rn-endorsement/", readme)
 
 
 if __name__ == "__main__":

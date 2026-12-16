@@ -3,7 +3,7 @@
   "support_email": "support@compactindex.com",
   "canonical_definition": "Compact Index is an independent, official-source reference tracking six U.S. health-profession interstate licensure compacts across 50 states and the District of Columbia, plus 26 verified state board licensing records.",
   "site_url": "https://compactindex.com",
-  "site_url_is_placeholder": true,
+  "site_url_is_placeholder": false,
   "build_version": "v0.1.0",
   "data_as_of": "2026-12-15",
   "positioning": {
@@ -20,8 +20,8 @@
     "doi_env": "COMPACT_DATASET_DOI_URL"
   },
   "monetization": {
-    "status": "configurable_preview",
-    "mode": "configurable_preview",
+    "status": "live_external_checkout",
+    "mode": "configurable_checkout",
     "env_vars": {
       "state_to_state_playbook": "COMPACT_CHECKOUT_PLAYBOOK_URL",
       "compact_change_alerts": "COMPACT_CHECKOUT_ALERTS_URL",
@@ -33,7 +33,7 @@
         "name": "State-to-State Licensure Playbook",
         "price_usd": 39,
         "billing": "one-time",
-        "status": "early_access_preview",
+        "status": "live",
         "checkout_url": null,
         "checkout_env": "COMPACT_CHECKOUT_PLAYBOOK_URL"
       },

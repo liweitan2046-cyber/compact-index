@@ -13,7 +13,7 @@ Wave 1 covers six health-profession compacts across the 50 states and the Distri
 | `pt` | Physical Therapy Compact | https://ptcompact.org/ |
 | `imlc` | Interstate Medical Licensure Compact | https://imlcc.com/ |
 
-The brand domain `https://compactindex.com` is a placeholder (`site_url_is_placeholder: true`) until the MVP is accepted.
+The production domain is `https://compactindex.com` (`site_url_is_placeholder: false`). The $39 one-time Playbook is sold through an external Creem checkout configured at build time; the public reference pages stay free.
 
 ## Data discipline
 
@@ -39,7 +39,7 @@ data/
 distribution/          CC BY 4.0 release templates (license, CITATION.cff, Zenodo, Hugging Face, Kaggle, checklist)
 marketing/             wave1-search-carousel-scripts.md (5-search-flow TikTok/Reels/Shorts script pack)
 site/
-  build.py             pure-Python static site builder (372 HTML pages)
+  build.py             pure-Python static site builder (374 HTML pages)
   us_map.py            projected 50-state + DC geometry, callouts, mobile tile layout
   static/              site.css, checker.js, favicon.svg (copied into dist/assets/)
   dist/                generated site (ignored by Git)
@@ -102,7 +102,7 @@ The generated site in `site/dist/` is fully static. Serve it locally with any st
 python -m http.server 8000 --directory site/dist
 ```
 
-Pages: home (1), compact library (1 + 6), state directory (1 + 51), state-compact records (306), checker, changes, pricing, dataset, method, terms (6) and 404 — 373 HTML pages total. `sitemap.xml` lists the 372 canonical pages; `changes/feed.xml` is a valid Atom feed with 14 entries. Open-data exports live under `/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `checker.json`, `endorsements.csv`, `endorsements.json`, `datapackage.json`) under CC BY 4.0.
+Pages: home (1), compact library (1 + 6), state directory (1 + 51), state-compact records (306), checker, changes, pricing, California RN guide, dataset, method, terms (7) and 404 — 374 HTML pages total. `sitemap.xml` lists the 373 canonical pages with per-page `lastmod` derived from the verification dates of the records each page depends on; `changes/feed.xml` is a valid Atom feed with 14 entries. Open-data exports live under `/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `checker.json`, `endorsements.csv`, `endorsements.json`, `datapackage.json`) under CC BY 4.0.
 
 ### Screenshots and browser audit
 
@@ -130,12 +130,16 @@ All state board sources are archived into `.tmp/raw/endorse_*.txt` and registere
 
 ## Configurable checkout links
 
-`data/site.json` defaults to `mode: "configurable_preview"` with `checkout_url: null` and `inquiry_url: null`; no payment form is rendered anywhere. During `python site/build.py`, these optional environment variables inject external `https://` links:
+`data/site.json` sets `status: "live_external_checkout"` and `mode: "configurable_checkout"` with `checkout_url: null` and `inquiry_url: null` in the repository default; no payment form is rendered anywhere. During `python site/build.py`, these optional environment variables inject external `https://` links:
 
 - `COMPACT_CHECKOUT_PLAYBOOK_URL` — $39 State-to-State Licensure Playbook checkout URL
 - `COMPACT_B2B_INQUIRY_URL` — B2B data feed inquiry URL
 
-Only absolute `https://` URLs with a host and no embedded credentials are accepted; `http://`, `javascript:` and malformed values are ignored and the build falls back to disabled preview buttons labelled “Checkout opens soon”. When configured, `/pricing/` and site CTA buttons render external links with `target="_blank" rel="noopener"`.
+Only absolute `https://` URLs with a host and no embedded credentials are accepted; `http://`, `javascript:` and malformed values are ignored and the build falls back to disabled preview buttons labelled “Checkout opens soon”. When configured (as in production), `/pricing/`, `/guides/california-rn-endorsement/` and site CTA buttons render external links with `target="_blank" rel="noopener"`.
+
+## California RN endorsement guide
+
+`/guides/california-rn-endorsement/` is a free five-step checklist for registered nurses licensed in another state who need California licensure by endorsement. Every fee, requirement and quote comes from the verified California BRN record in `data/endorsements.json` ($350 application fee, $49 manual fingerprint card fee only for hard cards, Live Scan fees paid at the site), and the page links to the official BRN application and fee pages.
 
 ## Cloudflare Pages CI deployment
 

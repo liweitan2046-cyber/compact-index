@@ -2,7 +2,7 @@
 """Compact Index static site builder.
 
 Pure Python (standard library only) generator. Reads data/*.json, renders about
-373 server-side HTML pages into site/dist/, plus static CSS/JS, open-data exports,
+374 server-side HTML pages into site/dist/, plus static CSS/JS, open-data exports,
 Atom feed, sitemap, robots.txt, _headers and llms.txt.
 
 Usage:
@@ -696,6 +696,7 @@ def site_footer() -> str:
         <a href="/compacts/">All compacts</a>
         <a href="/states/">All states</a>
         <a href="/tools/checker/">Practice checker</a>
+        <a href="/guides/california-rn-endorsement/">California RN guide</a>
         <a href="/changes/">Verified changes</a>
       </div>
       <div class="footer-col">
@@ -788,7 +789,7 @@ def render_shell(
 """
 
 
-def write_page(url_path: str, html_text: str, *, priority: str = "0.6", changefreq: str = "weekly", indexable: bool = True) -> None:
+def write_page(url_path: str, html_text: str, *, priority: str = "0.6", changefreq: str = "weekly", indexable: bool = True, lastmod: str | None = None) -> None:
     if url_path == "/":
         rel = Path("index.html")
     elif url_path.endswith("/"):
@@ -800,7 +801,7 @@ def write_page(url_path: str, html_text: str, *, priority: str = "0.6", changefr
     target.write_text(html_text, encoding="utf-8")
     BUILD_STATS["html"] += 1
     if indexable and url_path != "/404.html":
-        SITEMAP_ENTRIES.append({"url": SITE_URL + url_path, "path": url_path, "file": str(rel).replace("\\", "/"), "priority": priority, "changefreq": changefreq})
+        SITEMAP_ENTRIES.append({"url": SITE_URL + url_path, "path": url_path, "file": str(rel).replace("\\", "/"), "priority": priority, "changefreq": changefreq, "lastmod": lastmod or DATA_AS_OF})
 
 
 def breadcrumbs(crumbs: list[tuple[str, str | None]]) -> str:
@@ -1012,6 +1013,16 @@ def page_home() -> str:
       <div class="value-item"><div class="value-num">01</div><h3>Official sources only</h3><p>Every status comes from the compact commission or its official map. No blogs, directories or memory-based shortcuts.</p></div>
       <div class="value-item"><div class="value-num">02</div><h3>Four states, no fuzzy labels</h3><p>Active, implementing, pending legislation, or not a member. Enacted law never gets promoted to active by accident.</p></div>
       <div class="value-item"><div class="value-num">03</div><h3>Quotes you can check</h3><p>Each record shows the exact official excerpt and links straight to the source page. If a fee or date is not published, it is labeled “Not published.”</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Free state guide</span>
+      <h2>Applying in a non-compact state?</h2>
+      <p style="margin-bottom:0;">California is not an NLC state. If you hold an RN license in another state, use the free <a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> for the official BRN steps, the $350 application fee, fingerprint options and the proof to keep before paying.</p>
     </div>
   </div>
 </section>
@@ -1388,7 +1399,6 @@ def page_compact(slug: str) -> str:
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], url_path)]),
-        faq_node(url_path, qas),
     ]
     return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=True, body_class="page-compact")
 
@@ -1599,7 +1609,6 @@ def page_state(state: dict) -> str:
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("States", "/states/"), (state["name"], url_path)]),
-        faq_node(url_path, qas),
     ]
     return render_shell(url_path, title, desc, body, current="states", jsonld_nodes=nodes)
 
@@ -2065,7 +2074,7 @@ def page_detail(comp: dict, state: dict) -> str:
     ans = bluf_detail(comp, rec, state)
     h1 = f"Is {state['name']} {article_short(comp)} state?"
     url_path = f"/compacts/{slug}/{state['slug']}/"
-    title = f"Is {state['name']} {article_short(comp)} state? {STATUS_SHORT[status]} ({data_year()}) | Compact Index"
+    title = f"Is {state['name']} {article_short(comp)} state? {STATUS_SHORT[status]} | Compact Index"
     end_for_desc = ENDORSEMENT_BY.get((slug, code))
     if status == "not_member":
         if is_no_endorsement(end_for_desc):
@@ -2089,6 +2098,17 @@ def page_detail(comp: dict, state: dict) -> str:
     quote_html = quote_for_record_html(rec)
     evd = rec["evidence"]
 
+    guide_chip = (
+        '<a class="chip-link" href="/guides/california-rn-endorsement/">California RN endorsement checklist &rarr;</a>'
+        if slug == "nlc" and code == "CA" else ""
+    )
+    guide_callout = (
+        '<article class="panel detail-card" id="ca-rn-guide">'
+        '<h2>Applying for a California RN license by endorsement?</h2>'
+        '<p style="margin-bottom:0;">California is not an NLC state. The free <a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> walks through the BRN application, the $350 application fee, Live Scan or $49 fingerprint card options, and the records to keep before paying.</p>'
+        '</article>'
+        if slug == "nlc" and code == "CA" else ""
+    )
     other_cards = []
     for oslug in COMPACT_ORDER:
         if oslug == slug:
@@ -2102,11 +2122,9 @@ def page_detail(comp: dict, state: dict) -> str:
   {status_badge(orec['status'], short=True)}
 </a>""")
 
-    qas = [(h1, ans)]
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], f"/compacts/{slug}/"), (state["name"], url_path)]),
-        faq_node(url_path, qas),
     ]
 
     body = f"""
@@ -2153,6 +2171,8 @@ def page_detail(comp: dict, state: dict) -> str:
           <p class="small muted" style="margin:12px 0 0;">Official source checked {fmt_date(evd['checked_at'])}. Status reflects the official participant list as of {fmt_date_long()}. {correction_link()}</p>
         </article>
 
+        {guide_callout}
+
         {detail_pathway(comp, rec, state)}
 
         {detail_pathway_comparison(comp, rec, state)}
@@ -2165,6 +2185,7 @@ def page_detail(comp: dict, state: dict) -> str:
             <div class="related-links">
               <a class="chip-link" href="/states/{state['slug']}/">&larr; All six compacts for {esc(state['name'])}</a>
               <a class="chip-link" href="/compacts/{slug}/">All {esc(comp['short_name'])} states</a>
+              {guide_chip}
             </div>
           </div>
         </article>
@@ -2789,6 +2810,7 @@ def page_pricing() -> str:
           <li>Verified changes timeline and free Atom feed</li>
           <li>Open dataset downloads under CC BY 4.0</li>
           <li>Free 1-row executable checklist sample below</li>
+          <li><a href="/guides/california-rn-endorsement/">Free California RN endorsement checklist</a></li>
         </ul>
         <div class="price-action"><a class="btn btn-ghost" href="/tools/checker/">Open the free checker &rarr;</a></div>
       </article>
@@ -2850,7 +2872,7 @@ def page_pricing() -> str:
       <div>
         <span class="eyebrow">Free sample &middot; no email required</span>
         <h2>One real checklist row, fully expanded.</h2>
-        <p>One complete task from the 5-column Executable Action Checklist is shown in full on this page. The remaining rows show the same structure included in the $39 guide.</p>
+        <p>One complete task from the 5-column Executable Action Checklist is shown in full on this page. The remaining rows show the same structure included in the $39 guide. Need the complete free five-step version for California? Open the <a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a>.</p>
       </div>
     </div>
     <div class="table-panel">
@@ -3572,6 +3594,216 @@ def page_method() -> str:
 
 
 # ---------------------------------------------------------------------------
+# California RN endorsement guide
+# ---------------------------------------------------------------------------
+def page_guide_ca_rn() -> str:
+    url_path = "/guides/california-rn-endorsement/"
+    e = ENDORSEMENT_BY[("nlc", "CA")]
+    ev = e["evidence"]
+    fee_ev = e.get("fee_evidence") or {}
+    fee_display = fmt_fee(e.get("application_fee_usd"))
+    title = "California RN License by Endorsement Checklist | Compact Index"
+    desc = (
+        "Free California RN endorsement checklist for nurses licensed in another state: "
+        "$350 BRN fee, Live Scan or $49 fingerprint card, official steps and source excerpts."
+    )
+    checklist_rows = [
+        (
+            "Confirm California requires endorsement rather than the NLC",
+            "You",
+            "Active RN license in another state, district or U.S. territory",
+            "Checker result showing California is not an NLC state",
+            "Confirm California NLC status and the BRN endorsement page",
+        ),
+        (
+            "Submit the California BRN endorsement application and application fee",
+            "You",
+            "Completed BRN application for an RN licensed in another state",
+            "BRN application confirmation and payment record",
+            f"Current application fee on the official BRN fee schedule ({fee_display} at last check)",
+        ),
+        (
+            "Arrange license and education verification",
+            "You with your prior board and school",
+            "Application submitted to the California BRN",
+            "Verification records submitted as directed by the BRN",
+            "BRN instructions for license and education verification",
+        ),
+        (
+            "Complete the fingerprint requirement",
+            "You",
+            "Application in progress with the California BRN",
+            "Live Scan completion record, or hard card submitted by mail",
+            "Live Scan site fees; $49 manual fingerprint card processing fee applies only to hard cards",
+        ),
+        (
+            "Confirm the California RN license before practicing",
+            "You",
+            "All application items submitted and processed",
+            "California RN license issued by the BRN",
+            "Official California BRN license record before starting work",
+        ),
+    ]
+    rows_html = "".join(
+        "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
+        for row in checklist_rows
+    )
+    qas = [
+        (
+            "How long does it take to get a California RN license by endorsement?",
+            "The official California BRN endorsement and fee pages checked for this record do not state a fixed processing time. Timing depends on when the BRN receives the completed application, license and education verification, and fingerprint results. Check the official BRN application page or contact the BRN directly for the current status of an application; this checklist does not estimate or guarantee a processing time.",
+        ),
+        (
+            "How much does it cost to get a California RN license by endorsement?",
+            f"The California BRN fee schedule lists a {fee_display} Registered Nurse Endorsement Application fee for an RN licensed in another state, district or U.S. territory. Fingerprints are also required: Live Scan processing fees are paid at the Live Scan site, or a $49 manual fingerprint card processing fee applies when submitting a hard card. The total therefore depends on the fingerprint method, so {fee_display} + $49 = $399 is not a universal total. Verify current amounts on the official BRN fee schedule before paying; board fees are paid to the BRN, not to Compact Index.",
+        ),
+        (
+            "How do I endorse an RN license to California?",
+            "Five steps: (1) confirm you are applying to the California BRN for licensure by endorsement, because California is not an NLC state; (2) submit the BRN endorsement application with the application fee; (3) arrange license and education verification as directed by the BRN; (4) complete the fingerprint requirement using Live Scan or a hard fingerprint card; (5) confirm the California RN license is issued before practicing. The five-step checklist below lists the proof to keep and what to verify before paying for each step.",
+        ),
+    ]
+    qa_html = "".join(
+        f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in qas
+    )
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('California RN endorsement', None)])}
+    <span class="eyebrow">Free checklist &middot; official sources &middot; checked {fmt_date_long()}</span>
+    <h1>California RN License by Endorsement Checklist</h1>
+    <p class="lead">This free checklist explains how to get a California RN license by endorsement for registered nurses who hold an active license in another state, district or U.S. territory and want to apply to the California Board of Registered Nursing (BRN). California is not an NLC state, so the compact pathway does not apply.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>{esc(fee_display)}</b> BRN endorsement application fee</span>
+      <span class="meta-pill"><b>Not an NLC state</b> endorsement required</span>
+      <span class="meta-pill"><b>Live Scan or hard card</b> fingerprints required</span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="panel content-block">
+      <h2>Direct answer</h2>
+      <p>California does not participate in the Nurse Licensure Compact. A nurse licensed in another state cannot use a multistate license to practice in California and must apply to the California Board of Registered Nursing for licensure by endorsement.</p>
+      <p style="margin-bottom:0;">The BRN application fee is {esc(fee_display)}. All applicants must submit fingerprints using either Live Scan or a fingerprint card; the official fee schedule lists a $49 manual fingerprint card processing fee for DOJ and FBI checks, while Live Scan processing fees are paid at the Live Scan site. The $49 card fee applies only when submitting fingerprint cards, so {esc(fee_display)} + $49 is not a universal total.</p>
+    </div>
+    <div class="evidence-metrics" style="margin-top:16px;">
+      <div class="evidence-metric"><b>{esc(fee_display)}</b><span>RN endorsement application fee</span></div>
+      <div class="evidence-metric"><b>$49</b><span>Manual fingerprint card fee (hard card only)</span></div>
+      <div class="evidence-metric"><b>Not a member</b><span>California NLC status</span></div>
+      <div class="evidence-metric"><b>{fmt_date_short(ev['checked_at'])}</b><span>Official BRN source checked</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="questions">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Common questions</span>
+        <h2>California RN endorsement: time, cost and steps</h2>
+        <p>Direct answers from the official California BRN pages cited on this page. No processing time is estimated or guaranteed.</p>
+      </div>
+    </div>
+    <div class="faq-list" style="max-width:860px;">{qa_html}</div>
+  </div>
+</section>
+
+<section class="section section-rule" id="checklist">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Executable action checklist</span>
+        <h2>Five steps from out-of-state RN license to California endorsement</h2>
+        <p>Each row lists the task, who owns it, the prerequisite, the proof to keep, and what to verify before paying.</p>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">California RN endorsement checklist</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
+        <span class="table-count"><b>5</b> rows</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checklist-table">
+          <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee note:</strong> the official California fee schedule lists a {esc(fee_display)} RN endorsement application fee. The $49 manual fingerprint card processing fee applies only when submitting fingerprint cards; Live Scan processing fees are paid at the Live Scan site. Verify current amounts on the official California BRN fee schedule before paying. {correction_link()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="official-sources">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Official sources</span>
+        <h2>What the California BRN publishes</h2>
+        <p>Excerpts below are copied from the official BRN pages archived when this record was checked.</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <h3>Application requirements</h3>
+      {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official California Board of Registered Nursing excerpt', small=True)}
+      <h3 style="margin-top:18px;">Fee schedule</h3>
+      {quote_block(fee_ev.get('verbatim_quote', ''), fee_ev.get('source_url', e['endorsement_url']), fee_ev.get('checked_at', ev['checked_at']), 'Official California BRN fee schedule excerpt', small=True)}
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">California BRN endorsement application &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">California Board of Registered Nursing &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. {correction_link()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="scope">
+  <div class="wrap">
+    <div class="panel content-block scope-panel">
+      <span class="eyebrow">Scope and limits</span>
+      <h2>What this checklist does not cover</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>This checklist is for</h3>
+          <ul>
+            <li>Registered nurses who already hold an active license in another U.S. state, district or U.S. territory.</li>
+            <li>Readers who want the official BRN application route, documented fees and records to keep before paying.</li>
+            <li>Practitioners comparing the independent California route with compact membership in other states.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>This checklist does not</h3>
+          <ul>
+            <li>Cover international nursing education, first-time exam candidates, LVNs or APRNs; those applicants must use the corresponding BRN application route.</li>
+            <li>Submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>Collect identity documents, license scans, transcripts or personal application files.</li>
+            <li>Replace the official BRN instructions or the BRN fee schedule; state board fees are paid directly to the official board or its vendor.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Want the full five-column checklist?</h2>
+        <p>The $39 one-time State-to-State Licensure Playbook expands this California RN endorsement sample into a printable action checklist with fee order and verification columns. The public facts on this page stay free.</p>
+      </div>
+      <div class="cta-actions">
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/nlc/california/">California NLC status</a>
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("California RN endorsement", url_path)]),
+    ]
+    return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
+
+
+# ---------------------------------------------------------------------------
 # 404
 # ---------------------------------------------------------------------------
 def page_404() -> str:
@@ -3607,10 +3839,29 @@ ALLOWED_BOTS = [
 BLOCKED_BOTS = ["Bytespider", "Diffbot", "Omgilibot"]
 
 
+TRACKING_QUERY_DISALLOWS = [
+    "Disallow: /*?utm_*",
+    "Disallow: /*?*&utm_*",
+    "Disallow: /*?fbclid=",
+    "Disallow: /*?*&fbclid=",
+    "Disallow: /*?gclid=",
+    "Disallow: /*?*&gclid=",
+    "Disallow: /*?mc_cid=",
+    "Disallow: /*?*&mc_cid=",
+    "Disallow: /*?mc_eid=",
+    "Disallow: /*?*&mc_eid=",
+]
+
+
 def build_robots() -> str:
-    lines = ["# Compact Index robots.txt", "# Search and AI discovery crawlers are welcome; query URLs and Cloudflare endpoints are excluded.", ""]
+    lines = [
+        "# Compact Index robots.txt",
+        "# Search and AI discovery crawlers are welcome; Cloudflare endpoints and tracking parameters are excluded.",
+        "# Tool-state query URLs (for example /tools/checker/?compact=nlc&home=texas&target=california) stay crawlable.",
+        "",
+    ]
     for bot in ALLOWED_BOTS:
-        lines += [f"User-agent: {bot}", "Allow: /", "Disallow: /cdn-cgi/", "Disallow: /*?*", ""]
+        lines += [f"User-agent: {bot}", "Allow: /", "Disallow: /cdn-cgi/"] + TRACKING_QUERY_DISALLOWS + [""]
     lines += ["# Low-value automated crawlers blocked", ""]
     for bot in BLOCKED_BOTS:
         lines += [f"User-agent: {bot}", "Disallow: /", ""]
@@ -3652,7 +3903,7 @@ def build_sitemap() -> bytes:
     for entry in ordered:
         url = ET.SubElement(root, f"{{{ns}}}url")
         ET.SubElement(url, f"{{{ns}}}loc").text = entry["url"]
-        ET.SubElement(url, f"{{{ns}}}lastmod").text = DATA_AS_OF
+        ET.SubElement(url, f"{{{ns}}}lastmod").text = entry["lastmod"]
         ET.SubElement(url, f"{{{ns}}}changefreq").text = entry["changefreq"]
         ET.SubElement(url, f"{{{ns}}}priority").text = entry["priority"]
     ET.indent(root, space="  ")
@@ -3788,6 +4039,67 @@ def copy_static_assets() -> None:
         shutil.copy2(STATIC_DIR / name, assets / name)
 
 
+def _max_date(dates) -> str | None:
+    valid = [d for d in dates if isinstance(d, str) and d and d <= DATA_AS_OF]
+    return max(valid) if valid else None
+
+
+def _record_checked(rec: dict) -> str | None:
+    return (rec.get("evidence") or {}).get("checked_at")
+
+
+def _endorsement_checked(e: dict) -> str | None:
+    ev = e.get("evidence") or {}
+    fe = e.get("fee_evidence") or {}
+    return _max_date([ev.get("checked_at"), fe.get("checked_at")])
+
+
+def page_lastmod_dates() -> dict[str, str]:
+    """Per-page sitemap lastmod derived from the source data that feeds each page.
+
+    Pages keep their lastmod when a build changes nothing they depend on; only pages
+    whose underlying records were re-verified or changed move forward.
+    """
+    record_dates = [_record_checked(r) for r in RECORDS]
+    endorsement_dates = [_endorsement_checked(e) for e in ENDORSEMENTS]
+    change_dates = [c.get("checked_at") for c in CHANGES]
+    global_lastmod = _max_date(record_dates + endorsement_dates + change_dates) or DATA_AS_OF
+    dates: dict[str, str] = {
+        "/": global_lastmod,
+        "/compacts/": global_lastmod,
+        "/states/": global_lastmod,
+        "/tools/checker/": global_lastmod,
+        "/dataset/": global_lastmod,
+        "/method/": global_lastmod,
+        "/terms/": DATA_AS_OF,
+        "/changes/": _max_date(change_dates) or DATA_AS_OF,
+    }
+    for comp in COMPACTS:
+        slug = comp["slug"]
+        compact_dates = [_record_checked(r) for r in RECORDS if r["compact_slug"] == slug]
+        compact_dates += [c.get("checked_at") for c in CHANGES if c.get("compact_slug") == slug]
+        dates[f"/compacts/{slug}/"] = _max_date(compact_dates) or DATA_AS_OF
+    for st in STATES:
+        code = st["code"]
+        state_dates = [_record_checked(r) for r in RECORDS if r["state_code"] == code]
+        state_dates += [_endorsement_checked(e) for e in ENDORSEMENTS if e["state_code"] == code]
+        dates[f"/states/{st['slug']}/"] = _max_date(state_dates) or DATA_AS_OF
+    for comp in COMPACTS:
+        slug = comp["slug"]
+        for st in STATES:
+            rec = RECORD_BY[(slug, st["code"])]
+            detail_dates = [_record_checked(rec)]
+            end = ENDORSEMENT_BY.get((slug, st["code"]))
+            if end:
+                detail_dates.append(_endorsement_checked(end))
+            dates[f"/compacts/{slug}/{st['slug']}/"] = _max_date(detail_dates) or DATA_AS_OF
+    ca_end = ENDORSEMENT_BY.get(("nlc", "CA"))
+    guide_lastmod = (_endorsement_checked(ca_end) if ca_end else None) or DATA_AS_OF
+    dates["/pricing/"] = guide_lastmod
+    dates["/guides/california-rn-endorsement/"] = guide_lastmod
+    return dates
+
+
 def build() -> dict:
     if DIST.exists():
         shutil.rmtree(DIST)
@@ -3796,26 +4108,30 @@ def build() -> dict:
     BUILD_STATS["html"] = 0
     copy_static_assets()
     export_stats = build_exports()
+    lastmods = page_lastmod_dates()
 
-    # 1 + 7 + 52 + 306 + 6 + 1 = 373 HTML pages
-    write_page("/", page_home(), priority="1.0", changefreq="daily")
-    write_page("/compacts/", page_compacts_index(), priority="0.8")
+    # 1 + 7 + 52 + 306 + 7 + 1 = 374 HTML pages
+    write_page("/", page_home(), priority="1.0", changefreq="daily", lastmod=lastmods["/"])
+    write_page("/compacts/", page_compacts_index(), priority="0.8", lastmod=lastmods["/compacts/"])
     for comp in COMPACTS:
         slug = comp["slug"]
-        write_page(f"/compacts/{slug}/", page_compact(slug), priority="0.9")
-    write_page("/states/", page_states_index(), priority="0.8")
+        write_page(f"/compacts/{slug}/", page_compact(slug), priority="0.9", lastmod=lastmods[f"/compacts/{slug}/"])
+    write_page("/states/", page_states_index(), priority="0.8", lastmod=lastmods["/states/"])
     for st in STATES:
-        write_page(f"/states/{st['slug']}/", page_state(st), priority="0.7")
+        write_page(f"/states/{st['slug']}/", page_state(st), priority="0.7", lastmod=lastmods[f"/states/{st['slug']}/"])
     for comp in COMPACTS:
         slug = comp["slug"]
         for st in STATES:
-            write_page(f"/compacts/{slug}/{st['slug']}/", page_detail(comp, st), priority="0.6")
-    write_page("/tools/checker/", page_checker(), priority="0.8")
-    write_page("/changes/", page_changes(), priority="0.6")
-    write_page("/pricing/", page_pricing(), priority="0.4")
-    write_page("/dataset/", page_dataset(), priority="0.6")
-    write_page("/method/", page_method(), priority="0.4")
-    write_page("/terms/", page_terms(), priority="0.3")
+            path = f"/compacts/{slug}/{st['slug']}/"
+            write_page(path, page_detail(comp, st), priority="0.6", lastmod=lastmods[path])
+    write_page("/tools/checker/", page_checker(), priority="0.8", lastmod=lastmods["/tools/checker/"])
+    write_page("/changes/", page_changes(), priority="0.6", lastmod=lastmods["/changes/"])
+    write_page("/pricing/", page_pricing(), priority="0.4", lastmod=lastmods["/pricing/"])
+    guide_path = "/guides/california-rn-endorsement/"
+    write_page(guide_path, page_guide_ca_rn(), priority="0.7", changefreq="weekly", lastmod=lastmods[guide_path])
+    write_page("/dataset/", page_dataset(), priority="0.6", lastmod=lastmods["/dataset/"])
+    write_page("/method/", page_method(), priority="0.4", lastmod=lastmods["/method/"])
+    write_page("/terms/", page_terms(), priority="0.3", lastmod=lastmods["/terms/"])
     write_page("/404.html", page_404(), indexable=False)
 
     # Machine-readable site files
@@ -3839,7 +4155,7 @@ def main() -> int:
     stats = build()
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
-    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, dataset 1, method 1, terms 1, 404 1)")
+    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guide 1, dataset 1, method 1, terms 1, 404 1)")
     print(f"Sitemap URLs: {stats['sitemap_urls']}")
     print(f"Atom feed entries: {stats['feed_entries']}")
     print("Assets: " + ", ".join(stats["assets"]))
