@@ -39,7 +39,7 @@ data/
 distribution/          CC BY 4.0 release templates (license, CITATION.cff, Zenodo, Hugging Face, Kaggle, checklist)
 marketing/             wave1-search-carousel-scripts.md (5-search-flow TikTok/Reels/Shorts script pack)
 site/
-  build.py             pure-Python static site builder (374 HTML pages)
+  build.py             pure-Python static site builder (375 HTML pages)
   us_map.py            projected 50-state + DC geometry, callouts, mobile tile layout
   static/              site.css, checker.js, favicon.svg (copied into dist/assets/)
   dist/                generated site (ignored by Git)
@@ -102,7 +102,7 @@ The generated site in `site/dist/` is fully static. Serve it locally with any st
 python -m http.server 8000 --directory site/dist
 ```
 
-Pages: home (1), compact library (1 + 6), state directory (1 + 51), state-compact records (306), checker, changes, pricing, California RN guide, dataset, method, terms (7) and 404 — 374 HTML pages total. `sitemap.xml` lists the 373 canonical pages with per-page `lastmod` derived from the verification dates of the records each page depends on; `changes/feed.xml` is a valid Atom feed with 14 entries. Open-data exports live under `/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `checker.json`, `endorsements.csv`, `endorsements.json`, `datapackage.json`) under CC BY 4.0.
+Pages: home (1), compact library (1 + 6), state directory (1 + 51), state-compact records (306), checker, changes, pricing, California RN guide, dataset, method, terms, brandpack (8) and 404 — 375 HTML pages total. `sitemap.xml` lists the 374 canonical pages with per-page `lastmod` derived from the verification dates of the records each page depends on; `changes/feed.xml` is a valid Atom feed with 14 entries. Open-data exports live under `/assets/data/` (`compact-states.csv`, `compact-states.jsonl`, `compacts.json`, `checker.json`, `endorsements.csv`, `endorsements.json`, `datapackage.json`) under CC BY 4.0.
 
 ### Screenshots and browser audit
 

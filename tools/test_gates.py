@@ -536,6 +536,7 @@ def expected_rels() -> set[str]:
         "dataset/index.html",
         "method/index.html",
         "terms/index.html",
+        "brandpack/index.html",
     }
     for c in COMPACTS:
         rels.add(f"compacts/{c['slug']}/index.html")
@@ -595,8 +596,8 @@ class SiteGateTests(unittest.TestCase):
 
     # 1. Routes, counts, files
     def test_01_route_matrix_and_required_files(self) -> None:
-        self.assertEqual(len(self.rels), 374)
-        self.assertEqual(len(self.actual_html), 374)
+        self.assertEqual(len(self.rels), 375)
+        self.assertEqual(len(self.actual_html), 375)
         self.assertEqual(set(self.actual_html), self.rels)
         # exact component counts
         self.assertEqual(sum(1 for r in self.acts if r.startswith("compacts/") and r.count("/") == 3 and r.endswith("/index.html") and r.split("/")[1] in COMPACT_BY_SLUG), 306)
@@ -646,8 +647,8 @@ class SiteGateTests(unittest.TestCase):
                 url_match = re.match(r"^compacts/([^/]+)/([^/]+)/index\.html$", rel)
                 if url_match and url_match.group(2) not in COMPACT_BY_SLUG and url_match.group(2) != "index.html":
                     pass
-        self.assertEqual(len(set(titles)), 374, "all HTML titles must be unique")
-        self.assertEqual(len(set(descs)), 374, "all meta descriptions must be unique")
+        self.assertEqual(len(set(titles)), 375, "all HTML titles must be unique")
+        self.assertEqual(len(set(descs)), 375, "all meta descriptions must be unique")
         self.assertEqual(len(self.actual_html), len(self.pages))
         # Required schema page types
         self.assertTrue({"WebSite", "Organization", "FAQPage"} <= type_map["index.html"])
@@ -831,8 +832,8 @@ class SiteGateTests(unittest.TestCase):
         tree = ET.parse(DIST / "sitemap.xml")
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text or "" for el in tree.findall(".//s:url/s:loc", ns)]
-        self.assertEqual(len(locs), 373)
-        self.assertEqual(len(set(locs)), 373)
+        self.assertEqual(len(locs), 374)
+        self.assertEqual(len(set(locs)), 374)
         canonical_rels = self.rels - {"404.html"}
         expected_locs = {SITE_URL + "/" + ("" if rel == "index.html" else rel[:-len("index.html")]) for rel in canonical_rels}
         self.assertEqual(set(locs), expected_locs)

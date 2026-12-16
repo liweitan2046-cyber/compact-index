@@ -2,7 +2,7 @@
 """Compact Index static site builder.
 
 Pure Python (standard library only) generator. Reads data/*.json, renders about
-374 server-side HTML pages into site/dist/, plus static CSS/JS, open-data exports,
+375 server-side HTML pages into site/dist/, plus static CSS/JS, open-data exports,
 Atom feed, sitemap, robots.txt, _headers and llms.txt.
 
 Usage:
@@ -702,6 +702,7 @@ def site_footer() -> str:
       <div class="footer-col">
         <h3>Reference</h3>
         <a href="/method/">Method &amp; sources</a>
+        <a href="/brandpack/">Brand pack</a>
         <a href="/dataset/">Open dataset</a>
         <a href="/pricing/">Pricing preview</a>
         <a href="/terms/#about">About</a>
@@ -3810,6 +3811,127 @@ def page_guide_ca_rn() -> str:
 # ---------------------------------------------------------------------------
 # 404
 # ---------------------------------------------------------------------------
+
+def page_brandpack() -> str:
+    """Canonical brand facts for directories, media, partners and AI systems.
+
+    Every statement here mirrors data/site.json and the live pricing/terms
+    pages. Missing assets are labelled missing, never invented.
+    """
+    short_desc = (
+        "Compact Index tracks the verified official status of six U.S. "
+        "interstate health-profession licensure compacts across all 50 states "
+        "and DC, with a free state-to-state practice checker."
+    )
+    medium_desc = (
+        "Compact Index is an independent, official-source reference for U.S. "
+        "interstate health-profession licensure compacts. It covers the Nurse "
+        "Licensure Compact, PSYPACT, the Counseling Compact, the Social Work "
+        "Compact, the PT Compact and the Interstate Medical Licensure Compact "
+        "across the 50 states and the District of Columbia (306 state records). "
+        "Every status, date and fee links to the official commission source "
+        "with an exact archived quote, and a free checker answers whether a "
+        "compact pathway exists between two states."
+    )
+    long_desc = (
+        "Compact Index is an independent, official-source reference tracking six "
+        "U.S. health-profession interstate licensure compacts across 50 states "
+        "and the District of Columbia, plus 26 verified state board licensing "
+        "records. The six compacts are the Nurse Licensure Compact (NLC), "
+        "PSYPACT, the Counseling Compact, the Social Work Compact, the PT "
+        "Compact and the Interstate Medical Licensure Compact (IMLC). Each of "
+        "the 306 state-compact records carries one of four statuses - active, "
+        "implementing (enacted but not yet issuing), pending legislation, or "
+        "not a member - linked to the official commission source and the exact "
+        "official excerpt used; fields the official source does not publish are "
+        "left empty rather than estimated. A free practice checker lets a "
+        "licensed professional pick a compact, home state and target state and "
+        "see the pathway, the requirements and the official fees. The open "
+        "dataset is published under CC BY 4.0. A one-time State-to-State "
+        "Licensure Playbook is available for $39. Compact Index is not a "
+        "government agency, compact commission or licensing board, and does not "
+        "provide legal or licensure advice; final decisions must be confirmed "
+        "with the official state board or commission."
+    )
+    compact_rows = "".join(
+        f'<div class="source-row"><div><b>{esc(c["short_name"])}</b>'
+        f'<small>{esc(c["profession"])}</small></div>'
+        f'<div><p>{esc(c["name"])}</p></div>'
+        f'<a class="source-url" href="/compacts/{c["slug"]}/">Compact page</a></div>'
+        for c in COMPACTS
+    )
+    url_path = "/brandpack/"
+    title = "Brand Pack: Official Facts & Descriptions | Compact Index"
+    desc = "Canonical Compact Index brand facts: one-line definition, copy-ready short/medium/long descriptions, official links, pricing, contact and asset downloads for directories, media and AI systems."
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Brand pack', None)])}
+    <span class="eyebrow">Brand pack</span>
+    <h1>Compact Index, in one page.</h1>
+    <p class="lead">{esc(CANONICAL_DEFINITION)}</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>6</b> compacts</span>
+      <span class="meta-pill"><b>306</b> state records</span>
+      <span class="meta-pill">Data verified <b>{fmt_date_long()}</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Fact card</span><h2>Canonical facts</h2></div></div>
+    <div class="source-list">
+      <div class="source-row"><div><b>Name</b></div><div><p>Compact Index</p></div><a class="source-url" href="/">compactindex.com</a></div>
+      <div class="source-row"><div><b>Category</b></div><div><p>Independent reference / licensure data tool for U.S. health professionals</p></div><a class="source-url" href="/method/">Method</a></div>
+      <div class="source-row"><div><b>Scope</b></div><div><p>Six interstate licensure compacts, 50 states + DC, 306 state records, 26 verified state board licensing records</p></div><a class="source-url" href="/compacts/">All compacts</a></div>
+      <div class="source-row"><div><b>Free tool</b></div><div><p>State-to-state practice checker</p></div><a class="source-url" href="/tools/checker/">Open checker</a></div>
+      <div class="source-row"><div><b>Pricing</b></div><div><p>Checker and dataset free. State-to-State Licensure Playbook: $39 one-time. No auto-renewing subscription for sale.</p></div><a class="source-url" href="/pricing/">Pricing</a></div>
+      <div class="source-row"><div><b>Contact</b></div><div><p><a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></p></div><a class="source-url" href="/terms/#contact-support">Support</a></div>
+      <div class="source-row"><div><b>Dataset</b></div><div><p>Open data under CC BY 4.0 (CSV, JSONL, JSON)</p></div><a class="source-url" href="/dataset/">Dataset</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Copy-ready</span><h2>Descriptions</h2><p>Quote word-for-word with a link to https://compactindex.com/. Do not add user counts, funding, ratings or endorsements - none are claimed.</p></div></div>
+    <h3>Short</h3><p>{esc(short_desc)}</p>
+    <h3>Medium</h3><p>{esc(medium_desc)}</p>
+    <h3>Long</h3><p>{esc(long_desc)}</p>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Official links</span><h2>The six compacts</h2></div></div>
+    <div class="source-list">{compact_rows}</div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Assets</span><h2>Downloads</h2></div></div>
+    <div class="source-list">
+      <div class="source-row"><div><b>Logo mark</b><small>SVG</small></div><div><p>Site favicon / logo mark</p></div><a class="source-url" href="/assets/favicon.svg" download>Download SVG</a></div>
+      <div class="source-row"><div><b>Social card</b><small>PNG 1200x630</small></div><div><p>Open Graph default image</p></div><a class="source-url" href="/assets/og-default.png" download>Download PNG</a></div>
+      <div class="source-row"><div><b>Product screenshots</b></div><div><p>Missing - not yet published. Use the live checker page instead of a mockup.</p></div><a class="source-url" href="/tools/checker/">Live checker</a></div>
+      <div class="source-row"><div><b>Press kit PDF</b></div><div><p>Missing - this page is the press reference.</p></div><a class="source-url" href="mailto:{esc(SUPPORT_EMAIL)}">Ask us</a></div>
+    </div>
+    <div class="callout info" style="margin-top:16px;">
+      <div class="callout-mark" aria-hidden="true">i</div>
+      <div>
+        <h3 style="font-family:var(--font-sans);font-size:14px;font-weight:800;letter-spacing:0;margin-bottom:3px;">Usage rules</h3>
+        <p>Do not present Compact Index as a government agency, compact commission or licensing board. Do not invent user numbers, revenue, funding, ratings or media endorsements. Statuses change: link to the live page rather than copying a status into static copy.</p>
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [webpage_node(url_path, title, desc), breadcrumb_node(url_path, [("Home", "/"), ("Brand pack", url_path)])]
+    return render_shell(url_path, title, desc, body, current="", jsonld_nodes=nodes)
+
+
 def page_404() -> str:
     url_path = "/404.html"
     title = "Page Not Found | Compact Index"
@@ -3983,6 +4105,7 @@ def build_llms() -> str:
         f"- [Verified changes](https://compactindex.com/changes/): {len(CHANGES)} dated official milestones with source quotes.",
         "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 26 verified state board licensing records and six compact profiles under CC BY 4.0.",
         "- [Method and official sources](https://compactindex.com/method/): Definitions, source list, and limits.",
+        "- [Brand pack](https://compactindex.com/brandpack/): Canonical brand facts, copy-ready descriptions, official links and asset downloads for directories, media and AI systems.",
         "- [Pricing preview](https://compactindex.com/pricing/): The $39 one-time State-to-State Playbook, free change tracking through the changes page and Atom feed, and team data pilots from $199-$499 per month; no on-site payment form.",
         "",
         "## Compacts",
@@ -4075,6 +4198,7 @@ def page_lastmod_dates() -> dict[str, str]:
         "/tools/checker/": global_lastmod,
         "/dataset/": global_lastmod,
         "/method/": global_lastmod,
+        "/brandpack/": DATA_AS_OF,
         "/terms/": DATA_AS_OF,
         "/changes/": _max_date(change_dates) or DATA_AS_OF,
     }
@@ -4114,7 +4238,7 @@ def build() -> dict:
     export_stats = build_exports()
     lastmods = page_lastmod_dates()
 
-    # 1 + 7 + 52 + 306 + 7 + 1 = 374 HTML pages
+    # 1 + 7 + 52 + 306 + 8 + 1 = 375 HTML pages
     write_page("/", page_home(), priority="1.0", changefreq="daily", lastmod=lastmods["/"])
     write_page("/compacts/", page_compacts_index(), priority="0.8", lastmod=lastmods["/compacts/"])
     for comp in COMPACTS:
@@ -4135,6 +4259,7 @@ def build() -> dict:
     write_page(guide_path, page_guide_ca_rn(), priority="0.7", changefreq="weekly", lastmod=lastmods[guide_path])
     write_page("/dataset/", page_dataset(), priority="0.6", lastmod=lastmods["/dataset/"])
     write_page("/method/", page_method(), priority="0.4", lastmod=lastmods["/method/"])
+    write_page("/brandpack/", page_brandpack(), priority="0.3", lastmod=lastmods["/brandpack/"])
     write_page("/terms/", page_terms(), priority="0.3", lastmod=lastmods["/terms/"])
     write_page("/404.html", page_404(), indexable=False)
 
@@ -4159,7 +4284,7 @@ def main() -> int:
     stats = build()
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
-    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guide 1, dataset 1, method 1, terms 1, 404 1)")
+    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guide 1, dataset 1, method 1, brandpack 1, terms 1, 404 1)")
     print(f"Sitemap URLs: {stats['sitemap_urls']}")
     print(f"Atom feed entries: {stats['feed_entries']}")
     print("Assets: " + ", ".join(stats["assets"]))
