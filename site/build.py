@@ -747,6 +747,10 @@ def render_shell(
         graph.extend(jsonld_nodes)
     else:
         graph.append(webpage_node(url_path, title, description))
+    # Self-contained entity graph on every page: publisher/isPartOf @id
+    # references must resolve to Organization/WebSite nodes in the same graph.
+    present_ids = {node.get("@id") for node in graph}
+    graph = [node for node in organization_nodes() if node["@id"] not in present_ids] + graph
     ld = jsonld_graph(graph)
     robots = '\n  <meta name="robots" content="noindex,follow">' if noindex else ""
     feed = '\n  <link rel="alternate" type="application/atom+xml" title="Compact Index verified changes" href="/changes/feed.xml">' if alternate_feed else ""
