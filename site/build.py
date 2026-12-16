@@ -46,6 +46,7 @@ ENDORSEMENTS = ENDORSEMENTS_PAYLOAD["records"]
 SITE_URL = SITE["site_url"].rstrip("/")
 BRAND = SITE["brand"]
 SUPPORT_EMAIL = SITE["support_email"]
+CANONICAL_DEFINITION = SITE["canonical_definition"]
 DATA_AS_OF = SITE["data_as_of"]
 MONTH_NAMES_LONG = (
     "January", "February", "March", "April", "May", "June",
@@ -512,7 +513,14 @@ def organization_nodes() -> list[dict]:
         "@id": SITE_URL + "/#organization",
         "name": BRAND,
         "url": SITE_URL + "/",
-        "description": "Independent, official-source reference for U.S. interstate professional licensure compacts.",
+        "description": CANONICAL_DEFINITION,
+        "email": SUPPORT_EMAIL,
+        "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": SUPPORT_EMAIL,
+            "url": SITE_URL + "/terms/#contact-support",
+        },
     }
     links = entity_links()
     if links["same_as"]:
@@ -991,6 +999,7 @@ def page_home() -> str:
         <h2>Built for decisions that cross state lines.</h2>
       </div>
     </div>
+    <p class="canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
     <div class="value-grid">
       <div class="value-item"><div class="value-num">01</div><h3>Official sources only</h3><p>Every status comes from the compact commission or its official map. No blogs, directories or memory-based shortcuts.</p></div>
       <div class="value-item"><div class="value-num">02</div><h3>Four states, no fuzzy labels</h3><p>Active, implementing, pending legislation, or not a member. Enacted law never gets promoted to active by accident.</p></div>
@@ -1902,6 +1911,144 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
   <div class="pathway-actions">{''.join(actions)}</div>
 </div>"""
 
+def compact_pathway_fee_text(comp: dict, rec: dict) -> str:
+    status = rec["status"]
+    if status == "not_member":
+        return "Not applicable"
+    cf = comp.get("commission_fees", {})
+    parts: list[str] = []
+    if cf.get("application_fee_usd") is not None:
+        parts.append(f"Application fee {fmt_fee(cf['application_fee_usd'])}")
+    if cf.get("commission_privilege_fee_usd") is not None:
+        parts.append(f"Commission privilege fee {fmt_fee(cf['commission_privilege_fee_usd'])} per compact privilege")
+    if cf.get("administrative_fee_usd") is not None:
+        parts.append(f"Commission administrative fee {fmt_fee(cf['administrative_fee_usd'])} per privilege")
+    if cf.get("privilege_fee_usd") is not None:
+        parts.append(f"Privilege fee {fmt_fee(cf['privilege_fee_usd'])}")
+    if cf.get("annual_renewal_usd") is not None:
+        parts.append(f"Annual renewal {fmt_fee(cf['annual_renewal_usd'])}")
+    if status == "active" and rec.get("state_fee_usd") is not None:
+        parts.append(f"{comp['short_name']} state fee {fmt_fee(rec['state_fee_usd'])}")
+    if parts:
+        return "; ".join(parts)
+    if status == "implementing":
+        return "No compact fee while not yet issuing; verify with the commission before paying."
+    if status == "pending_legislation":
+        return "Not applicable — not enacted; no compact fee exists."
+    if comp["slug"] == "nlc":
+        return "No national commission fee; state board licensure fees vary by state."
+    if comp["slug"] == "social-work":
+        return "No multistate license fee schedule published; verify with the commission."
+    return "No single national fee published; verify the official commission fee page and state board."
+
+
+def compact_pathway_availability_text(comp: dict, rec: dict, state: dict) -> str:
+    status = rec["status"]
+    name = state["name"]
+    if status == "active":
+        if comp["slug"] == "imlc" and rec.get("special_role") == "non_spl_member":
+            return f"Available — {name} can issue a license but cannot serve as a State of Principal License (non-SPL member)."
+        return f"Available — {name} is active in the {comp['short_name']} compact pathway."
+    if status == "implementing":
+        return f"Enacted — not yet issuing in {name}."
+    if status == "pending_legislation":
+        return f"Not yet enacted — legislation is pending in {name}."
+    return f"Not available via compact — {name} is not a member of the {comp['name']}."
+
+
+def compact_pathway_rule_text(comp: dict, rec: dict, state: dict) -> str:
+    slug = comp["slug"]
+    name = state["name"]
+    status = rec["status"]
+    if status == "not_member":
+        return f"Not available via the compact in {name}; no compact privilege or multistate license can be used here."
+    if status == "pending_legislation":
+        return f"Not enacted — no compact application route is open in {name}."
+    if status == "implementing":
+        return f"Enacted — not yet issuing; wait for official launch confirmation before using the compact pathway in {name}."
+    if slug == "imlc" and rec.get("special_role") == "non_spl_member":
+        return (
+            f"Active non-SPL member — obtain a Letter of Qualification through another active SPL state, then request a "
+            f"{name} license through the IMLC pathway; {name} cannot serve as your State of Principal License."
+        )
+    if slug == "nlc":
+        return "Apply for an NLC multistate license through your active NLC home-state board of nursing; confirm primary residence and license type."
+    if slug == "psypact":
+        return "Apply to the PSYPACT Commission for APIT or TAP authorization using a qualifying home-state license."
+    if slug == "counseling":
+        return "Apply for a privilege to practice through CompactConnect using a qualifying home-state license."
+    if slug == "pt":
+        return "Purchase a compact privilege through the PT Compact portal and meet any state jurisprudence requirement."
+    if slug == "imlc":
+        return "Apply for a Letter of Qualification through your State of Principal License, then request the individual state license through the IMLC pathway."
+    return "Apply through the official commission or state board and confirm eligibility rules before practicing."
+
+
+def board_route_fee_text(end: dict | None) -> str:
+    if not end:
+        return "Verify with state board"
+    fee = end.get("application_fee_usd")
+    if fee is None:
+        return "Not published"
+    return f"Application fee {fmt_fee(fee)}"
+
+
+def board_route_rule_text(state: dict, rec: dict, end: dict | None) -> str:
+    if is_no_endorsement(end):
+        return f"Independent BHEC application ({state['name']} does not offer licensure by endorsement for LPCs)"
+    if end:
+        return str(end["summary"])
+    if rec["status"] == "not_member":
+        return "Independent state licensing requirements (not individually archived here; verify with the state board)"
+    return f"Verify the independent application requirements directly with the {state['name']} state licensing board."
+
+
+def detail_pathway_comparison(comp: dict, rec: dict, state: dict) -> str:
+    end = ENDORSEMENT_BY.get((comp["slug"], state["code"]))
+    rows = [
+        (
+            "Available today?",
+            compact_pathway_availability_text(comp, rec, state),
+            "Independent state board application required; the board applies its own rules for out-of-state practitioners.",
+        ),
+        (
+            "Governing authority",
+            comp["official_commission_name"],
+            end["board_name"] if end else f"{state['name']} state licensing board (verify directly)",
+        ),
+        (
+            "Published fees",
+            compact_pathway_fee_text(comp, rec),
+            board_route_fee_text(end),
+        ),
+        (
+            "Application route / key rule",
+            compact_pathway_rule_text(comp, rec, state),
+            board_route_rule_text(state, rec, end),
+        ),
+    ]
+    rows_html = "".join(
+        f"<tr><td>{esc(label)}</td><td>{esc(left)}</td><td>{esc(right)}</td></tr>"
+        for label, left, right in rows
+    )
+    pathway_column = (
+        f"{comp['short_name']} Pathway" if comp["short_name"].endswith("Compact")
+        else f"{comp['short_name']} Compact Pathway"
+    )
+    return f"""
+<article class="panel detail-card pathway-compare-card" id="pathway-comparison">
+  <h2>Pathway Comparison: {esc(comp['short_name'])} vs. Independent {esc(state['name'])} Board Route</h2>
+  <p class="small muted" style="margin-bottom:12px;">Compare the compact pathway with the state board's independent application route for this state pair.</p>
+  <div class="table-scroll">
+    <table class="data-table pathway-compare-table">
+      <thead><tr><th scope="col">Dimension</th><th scope="col">{esc(pathway_column)}</th><th scope="col">Independent {esc(state['name'])} Board Route</th></tr></thead>
+      <tbody>{rows_html}</tbody>
+    </table>
+  </div>
+  <p class="table-footnote"><strong>Guide only:</strong> confirm current requirements, fees and eligibility with the official commission or state licensing board before applying or practicing.</p>
+</article>"""
+
+
 def page_detail(comp: dict, state: dict) -> str:
     slug = comp["slug"]
     code = state["code"]
@@ -2000,6 +2147,8 @@ def page_detail(comp: dict, state: dict) -> str:
 
         {detail_pathway(comp, rec, state)}
 
+        {detail_pathway_comparison(comp, rec, state)}
+
         <article class="panel detail-card">
           <h2>Other compacts in {esc(state['name'])}</h2>
           <p class="small muted" style="margin-bottom:12px;">Jump sideways to the same state across the other five health-profession compacts.</p>
@@ -2068,16 +2217,82 @@ def page_checker() -> str:
         ("Does a non-member state block me from practicing there?", "No. Non-membership means the compact pathway does not apply. Check that state's licensing board for its independent application requirements for out-of-state practitioners, including whether a single-state license is available."),
         ("Why does the checker show “Not yet” for an enacted state?", "Enacted legislation is not the same as active practice authority. Until the state or commission confirms that compact licenses, privileges, or authorizations are being issued and accepted, the status stays implementing."),
     ]
+    compact_count = len(COMPACTS)
+    jurisdiction_count = len(STATES)
+    record_count = len(RECORDS)
+    route_count = len(ENDORSEMENTS)
+    status_count = len(STATUS_ORDER)
+    metric_items = [
+        (compact_count, "Health Compacts"),
+        (jurisdiction_count, "Jurisdictions (50 States + DC)"),
+        (record_count, "State-Compact Records"),
+        (route_count, "Verified State Board Routes"),
+        (status_count, "Official Status Categories"),
+        (0, "Account or Login Required"),
+    ]
+    metrics_html = "".join(
+        f'<div class="evidence-metric"><b>{n}</b><span>{esc(label)}</span></div>' for n, label in metric_items
+    )
+    metrics_aria = (
+        f"{compact_count} Health Compacts, {jurisdiction_count} Jurisdictions (50 States + DC), "
+        f"{record_count} State-Compact Records, {route_count} Verified State Board Routes, "
+        f"{status_count} Official Status Categories, 0 Account or Login Required"
+    )
+    checker_compare_rows = [
+        (
+            "Active Compact Pathway",
+            "Compact authority is available in active participating states, subject to the compact's eligibility rules and any state-specific requirements.",
+            "The compact commission sets shared eligibility rules; the state licensing board issues or accepts the compact license, privilege or authorization.",
+            "Commission and state fees vary by compact and state. Check the official commission fee page and the state board before paying.",
+            "Confirm your license type, home-state residence or State of Principal License, and any required jurisprudence exam before practicing.",
+        ),
+        (
+            "Enacted / Implementing (Not Yet Issuing)",
+            "The legislature has enacted the compact, but the state is not yet issuing or accepting compact authority.",
+            "The state licensing board and compact commission during implementation; compact authority begins only after official launch confirmation.",
+            "No compact privilege fee is available while the state is not yet issuing. Do not pay a compact fee before launch is confirmed.",
+            "Enacted is not active. Wait for official commission or state board confirmation before relying on compact authority.",
+        ),
+        (
+            "Non-Member State (Independent Board Route)",
+            "The compact pathway is not available in this state; no compact privilege or multistate license is recognized here.",
+            "The state licensing board controls its own independent application, eligibility review and licensure decision.",
+            "State board application fees apply separately. Amounts vary by board and are not set by the compact commission.",
+            "Verify the state board's independent requirements directly. Some states offer a single-state license by endorsement; others, such as Texas LPC licensure, explicitly do not.",
+        ),
+    ]
+    checker_compare_html = "".join(
+        "<tr><td><strong>" + esc(row[0]) + "</strong></td>"
+        + "".join(f"<td>{esc(value)}</td>" for value in row[1:])
+        + "</tr>"
+        for row in checker_compare_rows
+    )
+    imlc_definition = COMPACT_BY_SLUG["imlc"]["summary_quote"]
+    sw_fee_statement = COMPACT_BY_SLUG["social-work"]["commission_fees"]
+    imlc_quote_html = quote_block(
+        imlc_definition["verbatim_quote"], imlc_definition["source_url"], imlc_definition["checked_at"],
+        "Official IMLC Commission definition", small=True,
+    )
+    sw_quote_html = quote_block(
+        sw_fee_statement["verbatim_quote"], sw_fee_statement["source_url"], sw_fee_statement["checked_at"],
+        "Official Social Work Licensure Compact Commission statement", small=True,
+    )
     url_path = "/tools/checker/"
-    title = "Interstate Licensure Compact Checker: Can I Practice? | Compact Index"
-    desc = "Check whether your home-state license can use a compact pathway to practice in another state across NLC, PSYPACT, Counseling, Social Work, PT and IMLC."
+    title = "Can I Practice in Another State? U.S. Licensure Compact Checker | Compact Index"
+    desc = "Can you practice in another state? Check six U.S. health licensure compacts across 50 states and DC with official status, fees and source links. Free, no login."
     body = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Checker', None)])}
     <span class="eyebrow">Practice checker</span>
-    <h1>Can you practice there? Check the pathway.</h1>
-    <p class="lead">Choose a profession, the state where you hold your license, and the state where you want to practice. The checker reads official status only and separates active authority from enacted-but-not-yet-issuing laws.</p>
+    <h1>Can I Practice in Another State? U.S. Licensure Compact Checker</h1>
+    <p class="lead checker-direct-answer">Yes — if both your home license state and your target practice state are active in the same health licensure compact. Compact Index compares six U.S. health-profession compacts across 50 states and the District of Columbia, separates active, implementing, pending and non-member states, and links each result to the official commission or state board source. Free, no login.</p>
+  </div>
+</section>
+
+<section class="section section-tight checker-metrics-section" id="key-numbers">
+  <div class="wrap">
+    <div class="evidence-metrics" aria-label="{esc(metrics_aria)}">{metrics_html}</div>
   </div>
 </section>
 
@@ -2109,6 +2324,54 @@ def page_checker() -> str:
   </div>
 </section>
 
+<section class="section section-rule" id="what-this-checker-compares">
+  <div class="wrap two-col">
+    <div class="panel content-block">
+      <span class="eyebrow">Definition &amp; scope</span>
+      <h2>What This Checker Compares — and What It Does Not</h2>
+      <p>An interstate licensure compact is a formal agreement among participating states, enacted into law by each member state, that creates a shared pathway for licensed professionals who meet common requirements.</p>
+      <p>This checker covers six health-profession compacts: the Nurse Licensure Compact (NLC), the Psychology Interjurisdictional Compact (PSYPACT), the Counseling Compact, the Social Work Licensure Compact, the Physical Therapy Compact (PT), and the Interstate Medical Licensure Compact (IMLC).</p>
+      <p><strong>What it does not do:</strong> it does not issue, renew or approve a license, privilege or authorization, does not determine individual eligibility, and does not replace an official commission or state board decision.</p>
+      <p class="small muted canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
+    </div>
+    <div class="panel content-block">
+      <span class="eyebrow">How to use</span>
+      <h2>How to use this checker</h2>
+      <ol class="checker-steps">
+        <li>Select your profession / compact (NLC, PSYPACT, Counseling, Social Work, PT, or IMLC).</li>
+        <li>Choose your home license state (the state issuing your active license or SPL).</li>
+        <li>Choose your target practice state (where the patient or client is located).</li>
+        <li>Review the official status, key verification conditions, and direct link to the commission or state board.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="pathway-comparison">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>Compare three cross-state practice pathways</h2><p>What each status means for authority today, who controls licensing, fees and items to verify.</p></div>
+        <span class="table-count"><b>3</b> pathways</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checker-compare-table">
+          <thead><tr><th>Pathway</th><th>Authority Today</th><th>Who Controls Licensing</th><th>Fee Structure</th><th>Key Watch-Out</th></tr></thead>
+          <tbody>{checker_compare_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Reference only:</strong> pathway labels summarize general rules; confirm your state pair in the checker and with the official commission or state board before paying any fee or practicing.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="official-excerpts">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Official source excerpts</span><h2>Backed by official commission text.</h2><p>These excerpts are stored from the official commission pages and link to the original source.</p></div></div>
+    <div class="source-quote-grid">{imlc_quote_html}{sw_quote_html}</div>
+  </div>
+</section>
+
 <section class="section section-rule">
   <div class="wrap">
     <div class="table-panel">
@@ -2136,16 +2399,18 @@ def page_checker() -> str:
   </div>
 </section>
 """
-    nodes = [
+    nodes = organization_nodes() + [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Checker", url_path)]),
         {
-            "@type": "WebApplication",
+            "@type": ["WebApplication", "SoftwareApplication"],
             "@id": SITE_URL + url_path + "#checker-app",
             "name": "Compact Index Practice Checker",
             "url": SITE_URL + url_path,
-            "applicationCategory": "UtilitiesApplication",
+            "applicationCategory": "ReferenceApplication",
             "operatingSystem": "Any",
+            "isAccessibleForFree": True,
+            "publisher": {"@id": SITE_URL + "/#organization"},
             "browserRequirements": "Requires JavaScript for instant results; static tables and links remain available without it.",
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         },
@@ -2325,6 +2590,17 @@ def page_terms() -> str:
       <h2>About &amp; Editorial Independence</h2>
       <p>Compact Index is an official-source reference website maintained by an independent developer. It is not affiliated with, endorsed by, or operated by any state licensing board or interstate compact commission. We do not retain a licensed attorney or a licensed practitioner to review individual records case by case, and nothing here is legal advice or a licensure approval.</p>
       <p>Every status, date, fee and requirement is checked against official public commission or state board pages by manual and script-assisted review, and each record shows the date it was checked with a link to the exact source. Corrections are logged publicly below. Funding comes from self-funded operations and optional paid digital guide products; we do not sell personal data.</p>
+      <dl class="entity-fact-card" aria-label="Compact Index entity fact card">
+        <div><dt>Brand Name</dt><dd>Compact Index</dd></div>
+        <div><dt>Category</dt><dd>Independent, official-source reference for U.S. health-profession interstate licensure compacts</dd></div>
+        <div><dt>Canonical URL</dt><dd><a href="{SITE_URL}/">{SITE_URL}/</a></dd></div>
+        <div><dt>One-Line Definition</dt><dd>{esc(CANONICAL_DEFINITION)}</dd></div>
+        <div><dt>Scope</dt><dd>{len(COMPACTS)} compacts &middot; {len(STATES)} jurisdictions &middot; {len(RECORDS)} state-compact records &middot; {len(ENDORSEMENTS)} verified state board records</dd></div>
+        <div><dt>Pricing</dt><dd>Free public reference; $39 one-time State-to-State Licensure Playbook</dd></div>
+        <div><dt>Data Currency</dt><dd>Verified {fmt_date_long()}</dd></div>
+        <div><dt>License Boundary</dt><dd>CC BY 4.0 for Compact Index's original compilation; official excerpts, documents, names and marks belong to their respective official commissions or state agencies.</dd></div>
+        <div><dt>Support Contact</dt><dd><a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></dd></div>
+      </dl>
     </article>
 
     <article class="panel content-block legal-block" id="terms-of-use">
@@ -2476,6 +2752,7 @@ def page_pricing() -> str:
     <span class="preview-note">{preview_note}</span>
     <h1>One $39 playbook. Public facts stay free.</h1>
     <p class="lead">The 51-jurisdiction status tables, practice checker, official excerpts, verified changes, Atom feed and open dataset stay free. At launch the only paid product is the $39 one-time State-to-State Licensure Playbook.</p>
+    <p class="canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>$39</b> one-time playbook</span>
       <span class="meta-pill"><b>$0</b> public reference and change feed</span>
@@ -2631,10 +2908,31 @@ def page_pricing() -> str:
   </div>
 </section>
 """
-    nodes = [
+    playbook_offer_url = urls["playbook"] or (SITE_URL + url_path)
+    product_node = {
+        "@type": "Product",
+        "@id": SITE_URL + url_path + "#product",
+        "name": "Compact Index — State-to-State Licensure Playbook",
+        "url": SITE_URL + url_path,
+        "brand": {"@id": SITE_URL + "/#organization"},
+        "description": (
+            "The $39 one-time State-to-State Licensure Playbook expands the live Texas-to-California RN endorsement sample "
+            "into a 5-column executable action checklist, a conditional fee breakdown, official state board links, "
+            "verification dates and a pre-application checklist. It is a practitioner aid, not legal advice."
+        ),
+        "offers": {
+            "@type": "Offer",
+            "price": "39",
+            "priceCurrency": "USD",
+            "url": playbook_offer_url,
+            "availability": "https://schema.org/InStock" if urls["playbook"] else "https://schema.org/PreOrder",
+        },
+    }
+    nodes = organization_nodes() + [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Pricing", url_path)]),
         faq_node(url_path, faqs),
+        product_node,
     ]
     return render_shell(url_path, title, desc, body, current="pricing", jsonld_nodes=nodes)
 
@@ -3062,6 +3360,7 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
     <span class="eyebrow">Open data &middot; CC BY 4.0</span>
     <h1>Open data for cleaner licensure decisions.</h1>
     <p class="lead">The entire Compact Index reference is downloadable as clean, publication-ready data: {stats['records']} state-compact records across {stats['compacts']} compacts and {stats['jurisdictions']} jurisdictions, with official source URLs and exact quotes.</p>
+    <p class="canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>{stats['records']}</b> records</span>
       <span class="meta-pill"><b>{stats['endorsements']}</b> state board records</span>
@@ -3402,7 +3701,9 @@ def build_llms() -> str:
     lines = [
         "# Compact Index",
         "",
-        f"> Independent, official-source reference for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 26 verified state board licensing records for California, New York, Florida, Illinois, Massachusetts and Texas. Data verified {fmt_date_long()}.",
+        f"> {CANONICAL_DEFINITION}",
+        "",
+        f"Data verified {fmt_date_long()}.",
         "",
         "Compact Index reports one of four statuses for each state-compact pair: active, implementing (enacted but not yet issuing), pending legislation, or not a member. Every record links to the official commission source and the exact official excerpt used.",
         "",

@@ -1,6 +1,7 @@
 {
   "brand": "Compact Index",
   "support_email": "support@compactindex.com",
+  "canonical_definition": "Compact Index is an independent, official-source reference tracking six U.S. health-profession interstate licensure compacts across 50 states and the District of Columbia, plus 26 verified state board licensing records.",
   "site_url": "https://compactindex.com",
   "site_url_is_placeholder": true,
   "build_version": "v0.1.0",

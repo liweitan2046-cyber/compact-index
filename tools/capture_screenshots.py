@@ -4,8 +4,9 @@
 For eight core pages, capture a 1440x900 desktop screenshot and a 390x844 mobile
 emulation screenshot (deviceScaleFactor=2, mobile=True), all full-page. The
 script also checks horizontal overflow inside the browser, exercises every
-1-click preset on the home and checker pages, and writes
-.tmp/screenshots/report.json.
+1-click preset on the home and checker pages, audits desktop data tables on all
+seven table pages (including detail_nlc_ca and detail_counseling_tx), and
+writes .tmp/screenshots/report.json.
 
 Pure Python orchestration; screenshots come from a local Chrome instance over
 the DevTools Protocol. No Node.js dependency.
@@ -779,10 +780,18 @@ def capture() -> dict:
     expected_names = [f"{p['name']}_{vp}" for p in PAGES for vp in VIEWPORTS]
     actual_names = [s["name"] for s in shots]
     table_audits = report["table_audit"]
+    audited_pages = {a["page"] for a in table_audits}
+    required_table_pages = {
+        "compact_nlc", "compact_social_work", "detail_nlc_ca", "detail_counseling_tx",
+        "state_ca", "pricing", "checker",
+    }
     table_audit_ok = (
         bool(table_audits)
         and all(a["passed"] for a in table_audits)
+        and required_table_pages <= audited_pages
         and any(a["page"] == "state_ca" and a["tables"] > 0 and a["cell_notes_checked"] > 0 for a in table_audits)
+        and any(a["page"] == "detail_nlc_ca" and a["tables"] > 0 for a in table_audits)
+        and any(a["page"] == "detail_counseling_tx" and a["tables"] > 0 for a in table_audits)
     )
     table_notes_checked = sum(a["cell_notes_checked"] for a in table_audits)
     table_cells_checked = sum(a["cells_checked"] for a in table_audits)
@@ -794,6 +803,7 @@ def capture() -> dict:
         "screenshots_complete": sorted(actual_names) == sorted(expected_names),
         "overflow_checks_passed": overflow_ok,
         "table_audits_run": len(table_audits),
+        "table_audit_pages": sorted(audited_pages),
         "table_cells_checked": table_cells_checked,
         "table_cell_notes_checked": table_notes_checked,
         "table_audit_all_passed": table_audit_ok,

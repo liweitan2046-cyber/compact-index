@@ -2104,6 +2104,252 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn('id: "tx-fl-nursing"', (DIST / "assets" / "checker.js").read_text(encoding="utf-8"))
 
 
+    # 27. T07-1 GEO entity closed loop, checker evidence page and 306-page pathway comparison tables
+    def test_27_geo_entity_closed_loop_checker_evidence_and_detail_tables(self) -> None:
+        def graph(rel: str) -> list[dict]:
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            nodes: list[dict] = []
+            for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw, re.S):
+                payload = json.loads(block)
+                nodes.extend(payload.get("@graph", []))
+            return nodes
+
+        def node_by_type(nodes: list[dict], wanted: str) -> dict:
+            return next(
+                n for n in nodes
+                if n.get("@type") == wanted or (isinstance(n.get("@type"), list) and wanted in n["@type"])
+            )
+
+        endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+
+        # 1. Canonical definition is single-source in site.json and visible on every required surface.
+        site_cfg = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
+        canonical = site_cfg.get("canonical_definition", "")
+        self.assertTrue(canonical.strip(), "site.json missing canonical_definition")
+        for token in (
+            "six U.S. health-profession interstate licensure compacts",
+            "50 states and the District of Columbia",
+            "26 verified state board licensing records",
+        ):
+            self.assertIn(token, canonical)
+        for rel in (
+            "index.html",
+            "tools/checker/index.html",
+            "pricing/index.html",
+            "dataset/index.html",
+            "terms/index.html",
+        ):
+            text = html_unescape((DIST / rel).read_text(encoding="utf-8"))
+            self.assertIn(canonical, text, f"{rel}: canonical definition missing or inconsistent")
+        llms_text = (DIST / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn(canonical, llms_text, "llms.txt: canonical definition missing or inconsistent")
+
+        # 2. Organization JSON-LD: email, contactPoint and canonical description.
+        org = node_by_type(graph("index.html"), "Organization")
+        self.assertEqual(org.get("email"), "support@compactindex.com")
+        self.assertEqual(org.get("description"), canonical)
+        cp = org.get("contactPoint")
+        self.assertIsInstance(cp, dict)
+        self.assertEqual(cp.get("@type"), "ContactPoint")
+        self.assertEqual(cp.get("contactType"), "customer support")
+        self.assertEqual(cp.get("email"), "support@compactindex.com")
+        self.assertEqual(cp.get("url"), SITE_URL + "/terms/#contact-support")
+
+        # 3. /pricing/ Product JSON-LD aligned with displayed $39 one-time offer and configured checkout.
+        pricing_nodes = graph("pricing/index.html")
+        product = node_by_type(pricing_nodes, "Product")
+        self.assertEqual(product.get("name"), "Compact Index — State-to-State Licensure Playbook")
+        self.assertEqual(product.get("brand"), {"@id": SITE_URL + "/#organization"})
+        offer = product.get("offers")
+        self.assertIsInstance(offer, dict)
+        self.assertEqual(offer.get("@type"), "Offer")
+        self.assertEqual(offer.get("price"), "39")
+        self.assertEqual(offer.get("priceCurrency"), "USD")
+        checkout = configured_checkout_urls()
+        self.assertEqual(offer.get("url"), checkout.get("playbook") or SITE_URL + "/pricing/")
+        self.assertEqual(
+            offer.get("availability"),
+            "https://schema.org/InStock" if checkout.get("playbook") else "https://schema.org/PreOrder",
+        )
+        self.assertIn("State-to-State Licensure Playbook", product.get("description", ""))
+
+        # 4. /terms/#about Entity Fact Card with unique facts.
+        terms_raw = (DIST / "terms" / "index.html").read_text(encoding="utf-8")
+        terms_text = html_unescape(terms_raw)
+        self.assertIn('class="entity-fact-card"', terms_raw)
+        card_match = re.search(r'<dl class="entity-fact-card".*?</dl>', terms_raw, re.S)
+        self.assertIsNotNone(card_match, "/terms/: entity fact card missing")
+        card_text = html_unescape(card_match.group(0))
+        about_start = terms_raw.find('id="about"')
+        self.assertGreaterEqual(about_start, 0)
+        self.assertGreater(terms_raw.find("entity-fact-card"), about_start)
+        for token in (
+            "Brand Name", "Category", "Canonical URL", "One-Line Definition", "Scope",
+            "Pricing", "Data Currency", "License Boundary", "Support Contact",
+            canonical,
+            "6 compacts", "51 jurisdictions", "306 state-compact records", "26 verified state board records",
+            "Free public reference; $39 one-time State-to-State Licensure Playbook",
+            "CC BY 4.0", "support@compactindex.com",
+        ):
+            self.assertIn(token, card_text, f"/terms/ fact card missing token: {token}")
+
+        # 5. /tools/checker/ eight-module AI-citable evidence page.
+        checker_rel = "tools/checker/index.html"
+        checker_raw = (DIST / checker_rel).read_text(encoding="utf-8")
+        checker_text = html_unescape(checker_raw)
+        checker_page = self.pages[checker_rel]
+        self.assertEqual(checker_page.h1_count, 1)
+        self.assertIn("<h1>Can I Practice in Another State? U.S. Licensure Compact Checker</h1>", checker_raw)
+        desc = checker_page.metas.get("description", "")
+        self.assertLessEqual(len(desc), 160, f"checker meta description too long: {len(desc)}")
+        self.assertIn("practice in another state", desc.lower())
+        direct_match = re.search(
+            r'<h1>Can I Practice in Another State\? U\.S\. Licensure Compact Checker</h1>\s*'
+            r'<p class="lead checker-direct-answer">(.*?)</p>',
+            checker_raw,
+            re.S,
+        )
+        self.assertIsNotNone(direct_match, "checker: direct answer paragraph must follow H1")
+        direct_text = html_unescape(re.sub(r"<[^>]+>", " ", direct_match.group(1)))
+        direct_text = " ".join(direct_text.split())
+        self.assertLessEqual(len(direct_text.split()), 60, f"checker direct answer too long: {len(direct_text.split())} words")
+        for token in ("active", "six U.S. health-profession compacts", "50 states", "District of Columbia", "Free, no login"):
+            self.assertIn(token, direct_text)
+        for token in (
+            "6 Health Compacts",
+            "51 Jurisdictions (50 States + DC)",
+            "306 State-Compact Records",
+            "26 Verified State Board Routes",
+            "4 Official Status Categories",
+            "0 Account or Login Required",
+        ):
+            self.assertIn(token, checker_raw, f"checker evidence metrics aria missing: {token}")
+        for n, label in (
+            (len(COMPACTS), "Health Compacts"),
+            (len(STATES), "Jurisdictions (50 States + DC)"),
+            (len(RECORDS), "State-Compact Records"),
+            (len(endorsements), "Verified State Board Routes"),
+            (len(STATUSES), "Official Status Categories"),
+            (0, "Account or Login Required"),
+        ):
+            self.assertIn(f'<div class="evidence-metric"><b>{n}</b><span>{label}</span></div>', checker_raw)
+        self.assertIn("What This Checker Compares — and What It Does Not", checker_text)
+        self.assertIn("does not issue, renew or approve a license", checker_text)
+        steps_match = re.search(r'<ol class="checker-steps">(.*?)</ol>', checker_raw, re.S)
+        self.assertIsNotNone(steps_match, "checker: how-to ordered list missing")
+        steps = re.findall(r"<li>(.*?)</li>", steps_match.group(1), re.S)
+        self.assertEqual(len(steps), 4, "checker: how-to must have 4 ordered steps")
+        steps_text = html_unescape(" ".join(steps))
+        for token in (
+            "Select your profession / compact (NLC, PSYPACT, Counseling, Social Work, PT, or IMLC).",
+            "Choose your home license state (the state issuing your active license or SPL).",
+            "Choose your target practice state (where the patient or client is located).",
+            "Review the official status, key verification conditions, and direct link to the commission or state board.",
+        ):
+            self.assertIn(token, steps_text)
+        self.assertGreaterEqual(len(checker_page.tables), 2, "checker: expected preset table plus comparison table")
+        compare_match = re.search(r'<table class="data-table checker-compare-table">(.*?)</table>', checker_raw, re.S)
+        self.assertIsNotNone(compare_match, "checker: comparison table missing")
+        compare_text = html_unescape(compare_match.group(1))
+        for token in (
+            "Active Compact Pathway",
+            "Enacted / Implementing (Not Yet Issuing)",
+            "Non-Member State (Independent Board Route)",
+            "Authority Today", "Who Controls Licensing", "Fee Structure", "Key Watch-Out",
+        ):
+            self.assertIn(token, compare_text)
+        # Official source excerpts come verbatim from data/*.json.
+        imlc_quote = COMPACT_BY_SLUG["imlc"]["summary_quote"]["verbatim_quote"]
+        sw_quote = COMPACT_BY_SLUG["social-work"]["commission_fees"]["verbatim_quote"]
+        self.assertIn(imlc_quote, checker_text)
+        self.assertIn(sw_quote, checker_text)
+        self.assertGreaterEqual(checker_raw.count('class="quote-block'), 2)
+        # Checker WebApplication + SoftwareApplication schema.
+        checker_nodes = graph(checker_rel)
+        self.assertTrue(
+            any(
+                isinstance(n.get("@type"), list)
+                and set(n["@type"]) == {"WebApplication", "SoftwareApplication"}
+                for n in checker_nodes
+            ),
+            "checker: combined WebApplication/SoftwareApplication node missing",
+        )
+        app_node = node_by_type(checker_nodes, "WebApplication")
+        self.assertEqual(app_node.get("applicationCategory"), "ReferenceApplication")
+        self.assertEqual(app_node.get("operatingSystem"), "Any")
+        self.assertIs(app_node.get("isAccessibleForFree"), True)
+        self.assertEqual(app_node.get("publisher"), {"@id": SITE_URL + "/#organization"})
+        self.assertEqual(app_node.get("offers"), {"@type": "Offer", "price": "0", "priceCurrency": "USD"})
+
+        # 6. All 306 detail pages have a 4-row pathway comparison table with status-specific facts.
+        verified = {(e["compact_slug"], e["state_code"]): e for e in endorsements}
+        neutral_count = 0
+        tx_checked = False
+        for c in COMPACTS:
+            for s in STATES:
+                rel = f"compacts/{c['slug']}/{s['slug']}/index.html"
+                raw = (DIST / rel).read_text(encoding="utf-8")
+                table_match = re.search(
+                    r'<table class="data-table pathway-compare-table">(.*?)</table>', raw, re.S
+                )
+                if not table_match:
+                    self.fail(f"{rel}: pathway-compare-table missing")
+                table_text = html_unescape(table_match.group(1))
+                self.assertIn("Dimension", table_text)
+                self.assertIn("Compact Pathway", table_text)
+                self.assertIn(f"Independent {s['name']} Board Route", table_text)
+                for label in ("Available today?", "Governing authority", "Published fees", "Application route / key rule"):
+                    self.assertIn(label, table_text, rel)
+                rec = RECORD_BY[(c["slug"], s["code"])]
+                if rec["status"] == "not_member":
+                    self.assertIn("Not available via compact", table_text, rel)
+                    self.assertIn("Published fees", table_text)
+                    self.assertIn("Not applicable", table_text, rel)
+                elif rec["status"] == "implementing":
+                    self.assertIn("Enacted — not yet issuing", table_text, rel)
+                elif rec["status"] == "pending_legislation":
+                    self.assertIn("Not yet enacted", table_text, rel)
+                else:
+                    self.assertIn("Available —", table_text, rel)
+                e = verified.get((c["slug"], s["code"]))
+                if c["slug"] == "imlc" and s["code"] in ("HI", "VT"):
+                    self.assertIn("non-SPL", table_text, rel)
+                    self.assertIn("cannot serve as a State of Principal License", table_text, rel)
+                    self.assertNotIn("only through the IMLC", table_text, rel)
+                if c["slug"] == "counseling" and s["code"] == "TX":
+                    tx_checked = True
+                    self.assertIn("Independent BHEC application (Texas does not offer licensure by endorsement for LPCs)", table_text)
+                    self.assertNotIn("License by Endorsement Path", table_text)
+                    self.assertIn("Not published", table_text)
+                if rec["status"] == "not_member" and e is None:
+                    neutral_count += 1
+                    self.assertIn(
+                        "Independent state licensing requirements (not individually archived here; verify with the state board)",
+                        table_text,
+                        rel,
+                    )
+                    self.assertNotIn("License by Endorsement Path", table_text, rel)
+                if c["slug"] == "nlc" and s["code"] == "CA":
+                    self.assertIn("$350", table_text)
+                    self.assertNotIn("$399", table_text)
+                    self.assertNotIn("$49", table_text)
+                if e is not None and not _is_no_endorsement(e):
+                    self.assertIn(e["board_name"], table_text, rel)
+                    self.assertIn("Application fee" if e["application_fee_usd"] is not None else "Not published", table_text, rel)
+        self.assertTrue(tx_checked, "TX counseling comparison table was not checked")
+        self.assertEqual(neutral_count, 30, f"expected 30 unarchived non-member comparison rows, got {neutral_count}")
+
+        # 7. CSS contract for new tables and schema card.
+        css = (DIST / "assets" / "site.css").read_text(encoding="utf-8")
+        self.assertIn(".pathway-compare-table", css)
+        path_rules = re.findall(r"table\.data-table\.pathway-compare-table\s*,?\s*(?:table\.data-table\.pathway-compare-table\s+)?(?:th|td)[^{]*\{([^}]*)\}", css)
+        self.assertTrue(path_rules, "CSS: pathway compare table wrap rule missing")
+        self.assertTrue(any(re.search(r"white-space\s*:\s*normal", b) for b in path_rules))
+        self.assertTrue(any(re.search(r"overflow-wrap\s*:\s*break-word", b) for b in path_rules))
+        self.assertIn(".entity-fact-card", css)
+        self.assertIn(".evidence-metrics", css)
+
+
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")
     unittest.main(verbosity=2)
