@@ -3349,7 +3349,7 @@ def page_dataset() -> str:
         "version": SITE["build_version"],
         "license": "https://creativecommons.org/licenses/by/4.0/",
         "creator": {"@type": "Organization", "name": BRAND, "url": SITE_URL + "/"},
-        "publisher": {"@id": SITE_URL + "/#organization"},
+        "publisher": {"@type": "Organization", "@id": SITE_URL + "/#organization", "name": BRAND, "url": SITE_URL + "/"},
         "datePublished": DATA_AS_OF,
         "dateModified": DATA_AS_OF,
         "inLanguage": "en-US",
