@@ -13,7 +13,7 @@ Wave 1 covers six health-profession compacts across the 50 states and the Distri
 | `pt` | Physical Therapy Compact | https://ptcompact.org/ |
 | `imlc` | Interstate Medical Licensure Compact | https://imlcc.com/ |
 
-The production domain is `https://compactindex.com` (`site_url_is_placeholder: false`). The $39 one-time Playbook is sold through an external Creem checkout configured at build time; the public reference pages stay free.
+The production domain is [https://compactindex.com](https://compactindex.com) (`site_url_is_placeholder: false`). The $39 one-time Playbook is sold through an external Creem checkout configured at build time; the public reference pages stay free.
 
 ## Data discipline
 
