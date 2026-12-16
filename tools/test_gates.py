@@ -678,9 +678,13 @@ class SiteGateTests(unittest.TestCase):
             page = self.pages[rel]
             self.assertIn(6, [t["tbody_rows"] for t in page.tables], f"{rel}: expected static 6-row table")
             self.assertIn("Active", page.head_title + (DIST / rel).read_text(encoding="utf-8"))
-        # Pricing static table + early access preview
+        # Pricing static table + checkout wording adapts to configured state
         pricing_text = (DIST / "pricing/index.html").read_text(encoding="utf-8")
-        self.assertIn("Early Access Preview", pricing_text)
+        if configured_checkout_urls().get("playbook"):
+            self.assertIn("Available now", pricing_text)
+            self.assertNotIn("early access", pricing_text.lower())
+        else:
+            self.assertIn("Early Access Preview", pricing_text)
         self.assertIn("$39", pricing_text)
         self.assertIn("$199", pricing_text)
         self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy.", pricing_text)
@@ -1363,11 +1367,15 @@ class SiteGateTests(unittest.TestCase):
         self.assertNotRegex(pricing_text, r"Preview terms:\s*Preview terms:")
         self.assertNotRegex(pricing_text, r"Billing preview:\s*Billing preview:")
         checkout = configured_checkout_urls()
-        if any(checkout.values()):
+        if checkout.get("playbook"):
+            self.assertIn("<strong>Preview terms:</strong> The Playbook button opens an external checkout page", pricing_text)
+            self.assertIn("<strong>Billing preview:</strong> The only paid product currently offered is the $39 one-time Playbook", pricing_text)
+        elif any(checkout.values()):
             self.assertIn("<strong>Preview terms:</strong> Configured buttons open an external checkout", pricing_text)
+            self.assertIn("<strong>Billing preview:</strong> The only planned paid product at launch is the $39 one-time Playbook", pricing_text)
         else:
             self.assertIn("<strong>Preview terms:</strong> Prices and feature lists are planned", pricing_text)
-        self.assertIn("<strong>Billing preview:</strong> The only planned paid product at launch is the $39 one-time Playbook", pricing_text)
+            self.assertIn("<strong>Billing preview:</strong> The only planned paid product at launch is the $39 one-time Playbook", pricing_text)
         self.assertEqual(pricing_text.count("Preview terms:"), 1)
         self.assertEqual(pricing_text.count("Billing preview:"), 1)
 
@@ -1677,7 +1685,7 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn(heading, terms, f"/terms/ missing section heading: {heading}")
         self.assertIn("mailto:support@compactindex.com", terms)
         self.assertIn("$39", terms)
-        self.assertIn("$99/year", terms)
+        self.assertNotIn("$99", terms)
         self.assertIn("14 days", terms)
         self.assertNotIn("$49/year", terms)
         self.assertNotRegex(terms, r"\bcompactindex\.org\b")
@@ -2071,10 +2079,11 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("5-column executable action checklist", pricing)
         self.assertIn("Team-ready monthly official change table", pricing)
         self.assertIn("Status", pricing)
-        # Terms Alerts wording scoped to the future only.
+        # Terms no longer describe an archived annual Alerts plan.
         terms = html_unescape((DIST / "terms" / "index.html").read_text(encoding="utf-8"))
-        self.assertIn("$99/year Compact Change Alerts (only if offered in the future)", terms)
-        self.assertIn("No annual alert subscription is on sale at launch", terms)
+        self.assertNotIn("$99", terms)
+        self.assertNotIn("Compact Change Alerts", terms)
+        self.assertIn("no annual subscription", terms.lower())
         # Home presets include one real active-to-active yes example with explicit Example labels.
         home_raw = (DIST / "index.html").read_text(encoding="utf-8")
         checker_raw = (DIST / "tools" / "checker" / "index.html").read_text(encoding="utf-8")
@@ -2348,6 +2357,72 @@ class SiteGateTests(unittest.TestCase):
         self.assertTrue(any(re.search(r"overflow-wrap\s*:\s*break-word", b) for b in path_rules))
         self.assertIn(".entity-fact-card", css)
         self.assertIn(".evidence-metrics", css)
+
+
+    # 28. T07-3: no archived $99 copy, live-checkout wording, and Upcoming home badge
+    def test_28_no_archived_99_copy_live_checkout_copy_and_home_upcoming_badge(self) -> None:
+        # 1) $99 must not appear anywhere in built site outputs (HTML, TXT, XML, JSON).
+        offenders: list[str] = []
+        for path in sorted(DIST.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in {".html", ".txt", ".xml", ".json", ".csv", ".jsonl"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if "$99" in text:
+                offenders.append(str(path.relative_to(DIST)).replace("\\", "/"))
+        self.assertEqual(offenders, [], f"archived $99 copy still present in: {offenders[:10]}")
+        terms_raw = (DIST / "terms" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("$99", terms_raw)
+        self.assertNotIn("Compact Change Alerts", terms_raw)
+        llms = (DIST / "llms.txt").read_text(encoding="utf-8")
+        self.assertNotIn("$99", llms)
+
+        # 2) Configured checkout: home and pricing drop all early-access wording.
+        site_dir = str(ROOT / "site")
+        if site_dir not in sys.path:
+            sys.path.insert(0, site_dir)
+        import build as site_build  # type: ignore
+        key = "COMPACT_CHECKOUT_PLAYBOOK_URL"
+        saved = os.environ.get(key)
+        try:
+            os.environ[key] = "https://checkout.example.com/playbook"
+            home_html = site_build.page_home()
+            pricing_html = site_build.page_pricing()
+            self.assertNotIn("early access", home_html.lower())
+            self.assertNotIn("early access", pricing_html.lower())
+            self.assertIn("available now", home_html.lower())
+            self.assertIn("Available now", pricing_html)
+            self.assertIn("https://checkout.example.com/playbook", home_html)
+            self.assertIn("https://checkout.example.com/playbook", pricing_html)
+        finally:
+            if saved is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = saved
+        # Default (unconfigured) state keeps preview wording and no early-access claim about a live product.
+        if not saved:
+            default_pricing = (DIST / "pricing/index.html").read_text(encoding="utf-8")
+            if not configured_checkout_urls().get("playbook"):
+                self.assertIn("Early Access Preview", default_pricing)
+
+        # 3) Home milestone cards badge future scheduled dates (e.g. 2027-01-01) as Upcoming.
+        home_raw = (DIST / "index.html").read_text(encoding="utf-8")
+        data_as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
+        future = [ch for ch in CHANGES if ch["date"] > data_as_of]
+        self.assertTrue(future, "expected at least one future scheduled milestone in data/changes.json")
+        for ch in future:
+            self.assertIn(f'/changes/#{ch["id"]}"', home_raw)
+        self.assertIn("Upcoming &middot; Scheduled", home_raw)
+        self.assertIn("change-row-upcoming", home_raw)
+        upcoming_block = re.search(r'<a class="change-row change-row-upcoming"[^>]*>.*?</a>', home_raw, re.S)
+        self.assertIsNotNone(upcoming_block, "home: upcoming milestone card missing visual class")
+        block_text = html_unescape(upcoming_block.group(0))
+        self.assertIn("Upcoming · Scheduled", block_text)
+        for ch in future:
+            self.assertIn(site_build.fmt_date(ch["date"]), html_unescape(home_raw))
+        # Confirmed milestones must not carry the Upcoming badge.
+        confirmed_rows = re.findall(r'<a class="change-row" href="/changes/#[^"]+">.*?</a>', home_raw, re.S)
+        for row in confirmed_rows:
+            self.assertNotIn("Upcoming", row)
 
 
 if __name__ == "__main__":

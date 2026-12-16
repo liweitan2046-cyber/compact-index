@@ -926,11 +926,14 @@ def page_home() -> str:
     change_rows = []
     for ch in recent_changes:
         comp = COMPACT_BY_SLUG[ch["compact_slug"]]
+        upcoming = ch["date"] > DATA_AS_OF
+        upcoming_badge = ' <span class="badge badge-upcoming">Upcoming &middot; Scheduled</span>' if upcoming else ""
+        row_cls = "change-row change-row-upcoming" if upcoming else "change-row"
         change_rows.append(f"""
-<a class="change-row" href="/changes/#{esc(ch['id'])}">
+<a class="{row_cls}" href="/changes/#{esc(ch['id'])}">
   <div class="change-date">{fmt_date(ch['date'])}<small>{esc(comp['short_name'])}</small></div>
   <div>
-    <h3>{esc(ch['title'])}</h3>
+    <h3>{esc(ch['title'])}{upcoming_badge}</h3>
     <p>{esc(ch['summary'])}</p>
   </div>
 </a>""")
@@ -943,6 +946,11 @@ def page_home() -> str:
     ]
     faq_html = "".join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs)
 
+    home_playbook_line = (
+        "The $39 one-time State-to-State Licensure Playbook is available now. Change tracking stays free through the verified changes page and Atom feed."
+        if checkout_urls().get("playbook") else
+        "The $39 State-to-State Licensure Playbook is in early access preview. Change tracking stays free through the verified changes page and Atom feed."
+    )
     body = f"""
 <section class="hero-home">
   <div class="wrap hero-grid">
@@ -1025,7 +1033,7 @@ def page_home() -> str:
     <div class="cta-band">
       <div>
         <h2>Plan the move before you need it.</h2>
-        <p>The $39 State-to-State Licensure Playbook is in early access preview. Change tracking stays free through the verified changes page and Atom feed.</p>
+        <p>{home_playbook_line}</p>
       </div>
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "See pricing preview", "btn btn-light")}
@@ -1821,7 +1829,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
         ]
         actions = [
             f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
-            cta_link("alerts", "Get Compact Change Alerts — $99/year", "Preview Change Alerts", "btn btn-ghost"),
+            '<a class="btn btn-ghost" href="/changes/feed.xml">Follow verified changes (Atom) &rarr;</a>',
         ]
         title = "Pending Legislation — Not a Member Yet"
         intro = (
@@ -2554,7 +2562,7 @@ def page_changes() -> str:
 def page_terms() -> str:
     url_path = "/terms/"
     title = "Terms, Privacy & Refunds | Compact Index"
-    desc = "Compact Index terms of use, about and editorial independence, corrections process, privacy policy and refund policy for digital products and alerts."
+    desc = "Compact Index terms of use, about and editorial independence, corrections process, privacy policy and refund policy for the one-time digital Playbook."
     toc = """
     <nav class="panel content-block terms-toc" aria-label="On this page">
       <h2>On this page</h2>
@@ -2619,7 +2627,7 @@ def page_terms() -> str:
     <article class="panel content-block legal-block" id="refund-policy">
       <h2>Digital Products &amp; Refund Policy</h2>
       <p><b>$39 State-to-State Licensure Playbook.</b> This is a one-time digital download. If you are dissatisfied with the files or have questions, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number within 14 days of purchase to request a full refund.</p>
-      <p><b>$99/year Compact Change Alerts (only if offered in the future).</b> No annual alert subscription is on sale at launch; change tracking is free through the verified changes page and Atom feed. If an annual alert plan opens in the future, it can be cancelled at any time through the billing portal to stop the next renewal, and if you are not satisfied within 14 days of your first subscription you may email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number to request a refund of the first charge.</p>
+      <p><b>One-time Playbook only; no annual subscription.</b> The only paid product currently offered is the $39 one-time State-to-State Licensure Playbook. No auto-renewing annual plan is on sale. Change tracking remains free through the verified changes page and Atom feed. If a future paid plan is introduced, its terms and refund rules will be published here before any billing starts.</p>
       <p><b>B2B custom data agreements.</b> Refunds and terms for custom data feeds and webhook agreements follow the signed written agreement for that engagement.</p>
     </article>
 
@@ -2670,7 +2678,12 @@ def page_pricing() -> str:
             sample_fee_ev["verbatim_quote"], sample_fee_ev["source_url"], sample_fee_ev["checked_at"],
             "Official fee schedule excerpt", small=True,
         )
-    if any_configured:
+    if urls.get("playbook"):
+        preview_note = "Available now &middot; external checkout opens in a new tab"
+        hero_payment_pill = "Available now &middot; external checkout"
+        preview_terms = "The Playbook button opens an external checkout page in a new tab with rel=noopener. Buttons marked “Checkout opens soon” are not payment controls; this site contains no payment form and collects no card data."
+        billing_note = "The only paid product currently offered is the $39 one-time Playbook; change tracking stays free through the verified changes page and Atom feed, and no auto-renewing subscription is on sale. Team data pilots start at $199–$499 per month by inquiry."
+    elif any_configured:
         preview_note = "Early Access Preview &middot; external checkout links configured"
         hero_payment_pill = "Configured external checkout links"
         preview_terms = "Configured buttons open an external checkout or inquiry page in a new tab with rel=noopener. Disabled buttons marked “Checkout opens soon” are preview placeholders; this site contains no payment form and collects no card data."

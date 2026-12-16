@@ -128,6 +128,7 @@ main { display: block; }
 .badge-implementing { color: #855300; background: var(--implementing-soft); }
 .badge-pending_legislation { color: #3730a3; background: var(--pending-soft); }
 .badge-not_member { color: #475569; background: var(--not-member-soft); }
+.badge-upcoming { color: #9a3412; background: #ffedd5; }
 .badge-plain { color: var(--ink-soft); background: #efece2; }
 .badge-plain::before { display: none; }
 .badge-lg { font-size: 12px; padding: 7px 12px; }

@@ -133,7 +133,6 @@ All state board sources are archived into `.tmp/raw/endorse_*.txt` and registere
 `data/site.json` defaults to `mode: "configurable_preview"` with `checkout_url: null` and `inquiry_url: null`; no payment form is rendered anywhere. During `python site/build.py`, these optional environment variables inject external `https://` links:
 
 - `COMPACT_CHECKOUT_PLAYBOOK_URL` — $39 State-to-State Licensure Playbook checkout URL
-- `COMPACT_CHECKOUT_ALERTS_URL` — $99/year Compact Change Alerts checkout URL
 - `COMPACT_B2B_INQUIRY_URL` — B2B data feed inquiry URL
 
 Only absolute `https://` URLs with a host and no embedded credentials are accepted; `http://`, `javascript:` and malformed values are ignored and the build falls back to disabled preview buttons labelled “Checkout opens soon”. When configured, `/pricing/` and site CTA buttons render external links with `target="_blank" rel="noopener"`.
@@ -160,7 +159,7 @@ The script verifies the 306 state-compact rows, 26 state board rows and 6 compac
 
 ## Terms, privacy, refunds and the $39 Playbook product
 
-`/terms/` holds four Creem / Merchant-of-Record review sections: Terms of Use & Independent Reference Disclaimer, Privacy Policy (static site, no accounts, cookie-free Cloudflare Web Analytics, checkout hosted externally), Digital Products & Refund Policy (14-day refunds for the $39 Playbook and the $99/year Alerts subscription, written agreement for B2B), and Contact & Support. The footer and `/pricing/` link to `/terms/` and show only `support@compactindex.com`.
+`/terms/` holds four Creem / Merchant-of-Record review sections: Terms of Use & Independent Reference Disclaimer, Privacy Policy (static site, no accounts, cookie-free Cloudflare Web Analytics, checkout hosted externally), Digital Products & Refund Policy (14-day refunds for the $39 one-time Playbook, written agreement for B2B), and Contact & Support. The footer and `/pricing/` link to `/terms/` and show only `support@compactindex.com`.
 
 `python tools/build_playbook_product.py` reads `data/*.json` read-only and writes an upload-ready digital product bundle to `.tmp/playbook-v0.1.0/` (git-ignored): a fully self-contained offline HTML Playbook with print styles, 25-row endorsement worksheets CSV, 306-row six-compact matrix CSV, a `README-START-HERE.txt`, and a `Compact-Index-Playbook-v0.1.0.zip` for direct Creem digital delivery. `python tools/test_playbook_gates.py` verifies file/ZIP integrity, data coverage, clean-field CSVs, public-text hygiene and a reverse-failure test. Nothing is uploaded automatically.
 
