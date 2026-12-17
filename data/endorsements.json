@@ -65,16 +65,18 @@
       "route_type": "single_state_application",
       "board_name": "California Board of Behavioral Sciences",
       "board_url": "https://www.bbs.ca.gov/",
-      "endorsement_url": "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf",
+      "endorsement_url": "https://www.bbs.ca.gov/applicants/lpcc",
       "application_fee_usd": 125,
       "fee_note": "Official BBS fee reduction FAQ effective July 1, 2026 lists the reduced Application for Licensure fee for LPCC as $125 (50% reduction from July 1, 2026 through June 30, 2030). The FAQ also lists a reduced $100 initial license issuance fee and a $75 California Law and Ethics Exam fee.",
-      "fingerprint_or_background_note": "Out-of-state LPCC applicants must submit fingerprints using a California Live Scan site or fingerprint hard cards. The Board application packet lists a $49 out-of-state fingerprint hard card fee and states that DOJ hard card processing takes 8 or more weeks.",
-      "summary": "Professional clinical counselors licensed in another jurisdiction apply to the California Board of Behavioral Sciences for LPCC licensure. Out-of-state applicants submit the Board application packet, verification of licensure, education documentation, exam results and fingerprint clearance.",
+      "fingerprint_or_background_note": "Out-of-state LPCC applicants must submit fingerprints using a California Live Scan site or fingerprint hard cards. The archived Path B application packet lists a $49 out-of-state fingerprint hard card fee and states that DOJ hard card processing takes 8 or more weeks.",
+      "summary": "Professional clinical counselors licensed in another jurisdiction apply to the California Board of Behavioral Sciences for LPCC licensure. The BBS LPCC page lists two out-of-state application paths, Path A and Path B; compare both paths on the official page before choosing a form. Out-of-state applicants submit the Board application packet, verification of licensure, education documentation, exam results and fingerprint clearance.",
       "evidence": {
         "source_url": "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf",
         "raw_file": "endorse_ca_counseling.txt",
         "verbatim_quote": "Out-of-State Fingerprinting Fee: Attach a $49 fee if ONLY you are submitting fingerprint “hard cards” due to being fingerprinted outside of California (see next page for details).",
-        "checked_at": "2026-12-15"
+        "checked_at": "2026-12-15",
+        "form_path": "Path B",
+        "form_label": "Application for LPCC Licensure (PATH B, OUT-OF-STATE)"
       },
       "fee_evidence": {
         "source_url": "https://www.bbs.ca.gov/pdf/publications/fee_reduction_faqs.pdf",
@@ -82,8 +84,28 @@
         "verbatim_quote": "Application for Licensure LMFT, LCSW, LPCC, LEP $250 $125",
         "checked_at": "2026-12-15"
       },
-      "entry_type": "application",
-      "endorsement_provision": null
+      "entry_type": "path_selector",
+      "endorsement_provision": null,
+      "entry_label": "Compare California LPCC application paths",
+      "entry_note": "The California BBS LPCC page lists two out-of-state application paths. Compare Path A and Path B on the official page before choosing a form; the Board determines which path applies to your education and licensure history.",
+      "listed_forms": [
+        {
+          "path": "Path A",
+          "label": "Application for Licensure (PATH A, OUT-OF-STATE)",
+          "url": "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_01012016.pdf"
+        },
+        {
+          "path": "Path B",
+          "label": "Application for LPCC Licensure (PATH B, OUT-OF-STATE)",
+          "url": "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf"
+        }
+      ],
+      "path_evidence": {
+        "source_url": "https://www.bbs.ca.gov/applicants/lpcc",
+        "raw_file": "endorse_ca_bbs_lpcc.txt",
+        "verbatim_quote": "Application for Licensure (PATH A, OUT–OF–STATE) Application for LPCC Licensure (PATH B, OUT–OF–STATE)",
+        "checked_at": "2026-12-17"
+      }
     },
     {
       "state_code": "CA",
@@ -93,16 +115,18 @@
       "route_type": "single_state_application",
       "board_name": "California Board of Behavioral Sciences",
       "board_url": "https://www.bbs.ca.gov/",
-      "endorsement_url": "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf",
+      "endorsement_url": "https://www.bbs.ca.gov/applicants/lcsw",
       "application_fee_usd": 125,
       "fee_note": "Official BBS fee reduction FAQ effective July 1, 2026 lists the reduced Application for Licensure fee for LCSW as $125 (50% reduction from July 1, 2026 through June 30, 2030). The FAQ also lists a reduced $100 initial license issuance fee and a $75 California Law and Ethics Exam fee.",
-      "fingerprint_or_background_note": "Out-of-state LCSW applicants must submit fingerprints using a California Live Scan site or fingerprint hard cards. The Board application packet lists a $49 out-of-state fingerprint hard card fee and requires fingerprint clearance through DOJ and FBI.",
-      "summary": "Clinical social workers licensed in another state apply to the California Board of Behavioral Sciences for LCSW licensure. Out-of-state applicants use the Board's out-of-state application packet, which includes the Path A — Licensure via Credential route, and submit license verification, degree documentation, exam results and fingerprint clearance.",
+      "fingerprint_or_background_note": "Out-of-state LCSW applicants must submit fingerprints using a California Live Scan site or fingerprint hard cards. The archived Path A application packet lists a $49 out-of-state fingerprint hard card fee and requires fingerprint clearance through DOJ and FBI.",
+      "summary": "Clinical social workers licensed in another state apply to the California Board of Behavioral Sciences for LCSW licensure. The BBS LCSW page lists two out-of-state application paths, Path A and Path B; compare both paths on the official page before choosing a form. Out-of-state applicants submit license verification, degree documentation, exam results and fingerprint clearance.",
       "evidence": {
         "source_url": "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf",
         "raw_file": "endorse_ca_social-work.txt",
         "verbatim_quote": "Out-of-State Fingerprinting Fee: Attach a $49 fee if ONLY you are submitting fingerprint “hard cards” due to being fingerprinted outside of California (see next page for details).",
-        "checked_at": "2026-12-15"
+        "checked_at": "2026-12-15",
+        "form_path": "Path A",
+        "form_label": "Application for LCSW Licensure (PATH A, OUT-OF-STATE)"
       },
       "fee_evidence": {
         "source_url": "https://www.bbs.ca.gov/pdf/publications/fee_reduction_faqs.pdf",
@@ -110,8 +134,28 @@
         "verbatim_quote": "Application for Licensure LMFT, LCSW, LPCC, LEP $250 $125",
         "checked_at": "2026-12-15"
       },
-      "entry_type": "application",
-      "endorsement_provision": null
+      "entry_type": "path_selector",
+      "endorsement_provision": null,
+      "entry_label": "Compare California LCSW application paths",
+      "entry_note": "The California BBS LCSW page lists two out-of-state application paths. Compare Path A and Path B on the official page before choosing a form; the Board determines which path applies to your education and licensure history.",
+      "listed_forms": [
+        {
+          "path": "Path A",
+          "label": "Application for LCSW Licensure (PATH A, OUT-OF-STATE)",
+          "url": "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf"
+        },
+        {
+          "path": "Path B",
+          "label": "Application for LCSW Licensure (PATH B, OUT-OF-STATE)",
+          "url": "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos_path_b.pdf"
+        }
+      ],
+      "path_evidence": {
+        "source_url": "https://www.bbs.ca.gov/applicants/lcsw",
+        "raw_file": "endorse_ca_bbs_lcsw.txt",
+        "verbatim_quote": "Application for LCSW Licensure (PATH A, OUT-OF-STATE) Application for LCSW Licensure (PATH B, OUT-OF-STATE)",
+        "checked_at": "2026-12-17"
+      }
     },
     {
       "state_code": "CA",

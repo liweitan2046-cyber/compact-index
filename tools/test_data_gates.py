@@ -145,9 +145,58 @@ def validate_route_metadata(e: dict[str, Any]) -> None:
     et = e.get("entry_type")
     if rt not in {"endorsement", "single_state_application", "independent_application_no_endorsement"}:
         raise DataGateError(f"{ctx}: invalid route_type {rt!r}")
-    if et not in {"application", "requirements", "fee_schedule"}:
+    if et not in {"application", "requirements", "fee_schedule", "path_selector"}:
         raise DataGateError(f"{ctx}: invalid entry_type {et!r}")
     prov = e.get("endorsement_provision")
+    if et == "path_selector":
+        if rt != "single_state_application":
+            raise DataGateError(f"{ctx}: path_selector entry must remain a single_state_application route")
+        for key in ("entry_label", "entry_note", "listed_forms", "path_evidence"):
+            if not e.get(key):
+                raise DataGateError(f"{ctx}: path_selector missing {key}")
+        if str(e.get("endorsement_url", "")).lower().endswith(".pdf"):
+            raise DataGateError(f"{ctx}: path_selector primary entry must not be a single-path PDF")
+        validate_endorsement_url(e["endorsement_url"])
+        forms = e["listed_forms"]
+        if not isinstance(forms, list) or len(forms) != 2 or [f.get("path") for f in forms] != ["Path A", "Path B"]:
+            raise DataGateError(f"{ctx}: listed_forms must list Path A and Path B")
+        for form in forms:
+            for key in ("path", "label", "url"):
+                if not form.get(key):
+                    raise DataGateError(f"{ctx}: listed_forms entry missing {key}")
+            validate_endorsement_url(form["url"])
+        pev = e["path_evidence"]
+        for key in ("source_url", "raw_file", "verbatim_quote", "checked_at"):
+            if not pev.get(key):
+                raise DataGateError(f"{ctx}: path_evidence missing {key}")
+        validate_endorsement_url(pev["source_url"])
+        if pev["source_url"] != e["endorsement_url"]:
+            raise DataGateError(f"{ctx}: path_evidence source_url must equal the primary path comparison URL")
+        if pev["checked_at"] != "2026-12-17":
+            raise DataGateError(f"{ctx}: path_evidence checked_at mismatch")
+        if not str(pev["raw_file"]).startswith("endorse_"):
+            raise DataGateError(f"{ctx}: path_evidence raw_file must be an endorsement archive")
+        # California BBS path selectors must not cross-link LPCC and LCSW.
+        if e.get("state_code") == "CA" and e.get("compact_slug") in ("counseling", "social-work"):
+            token = "LPCC" if e["compact_slug"] == "counseling" else "LCSW"
+            board_path = "/lpcc" if e["compact_slug"] == "counseling" else "/lcsw"
+            form_path = "/lpc/" if e["compact_slug"] == "counseling" else "/lcs/"
+            if token not in e["entry_label"] or board_path not in e["endorsement_url"]:
+                raise DataGateError(f"{ctx}: entry_label or primary entry URL does not match the {token} profession")
+            if any(form_path not in form["url"] for form in forms):
+                raise DataGateError(f"{ctx}: listed form URL does not belong to the {token} application packet set")
+        ev = e.get("evidence") or {}
+        if not ev.get("form_path") or not ev.get("form_label"):
+            raise DataGateError(f"{ctx}: archived PDF evidence must state its application path")
+        matched = [f for f in forms if f["path"] == ev["form_path"] and f["url"] == ev.get("source_url")]
+        if not matched:
+            raise DataGateError(f"{ctx}: evidence source_url must match the listed form for its path")
+        if ev["form_label"] != matched[0]["label"]:
+            raise DataGateError(f"{ctx}: evidence form_label must match the listed form label")
+        if not str(ev.get("source_url", "")).lower().endswith(".pdf"):
+            raise DataGateError(f"{ctx}: archived evidence source_url must remain the original PDF packet")
+    elif any(e.get(key) for key in ("listed_forms", "path_evidence", "entry_label", "entry_note")):
+        raise DataGateError(f"{ctx}: path selector fields are only valid for path_selector entries")
     if rt == "endorsement":
         if prov is not None:
             raise DataGateError(f"{ctx}: endorsement route must not carry endorsement_provision")
@@ -586,20 +635,46 @@ class CompactIndexDataGates(unittest.TestCase):
         self.assertEqual(route_counts["endorsement"], 14)
         self.assertEqual(route_counts["single_state_application"], 11)
         self.assertEqual(route_counts["independent_application_no_endorsement"], 1)
-        self.assertEqual(entry_counts["application"], 16)
+        self.assertEqual(entry_counts["application"], 14)
         self.assertEqual(entry_counts["requirements"], 5)
         self.assertEqual(entry_counts["fee_schedule"], 5)
+        self.assertEqual(entry_counts["path_selector"], 2)
+        path_selector_pairs = set()
         provision_pairs = set()
         for e in self.endorsements:
             ctx = f"{e['state_code']}/{e['compact_slug']}"
             validate_route_metadata(e)
             self.assertIn("entry_type", e, ctx)
+            if e["entry_type"] == "path_selector":
+                path_selector_pairs.add((e["compact_slug"], e["state_code"]))
+                self.assertEqual(e["route_type"], "single_state_application", ctx)
+                pev = e["path_evidence"]
+                self.assertEqual(pev["source_url"], e["endorsement_url"], ctx)
+                self.assertEqual(pev["checked_at"], "2026-12-17", ctx)
+                self.assertEqual(e["evidence"]["checked_at"], "2026-12-15", ctx)
+                self.assertTrue(e["evidence"]["source_url"].endswith(".pdf"), ctx)
+                self.assertNotEqual(e["evidence"]["source_url"], e["endorsement_url"], ctx)
             if e.get("endorsement_provision"):
                 provision_pairs.add((e["compact_slug"], e["state_code"]))
                 self.assertEqual(e["route_type"], "single_state_application", ctx)
                 self.assertIn("endorsement_provision", e, ctx)
             else:
                 self.assertIsNone(e.get("endorsement_provision"), ctx)
+        self.assertEqual(path_selector_pairs, {("counseling", "CA"), ("social-work", "CA")})
+        ca_lpcc = next(e for e in self.endorsements if e["compact_slug"] == "counseling" and e["state_code"] == "CA")
+        self.assertEqual(ca_lpcc["endorsement_url"], "https://www.bbs.ca.gov/applicants/lpcc")
+        self.assertEqual(ca_lpcc["entry_label"], "Compare California LPCC application paths")
+        self.assertEqual(ca_lpcc["evidence"]["source_url"], "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf")
+        self.assertEqual(ca_lpcc["evidence"]["form_path"], "Path B")
+        self.assertEqual(ca_lpcc["listed_forms"][0]["url"], "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_01012016.pdf")
+        self.assertEqual(ca_lpcc["listed_forms"][1]["url"], "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf")
+        ca_lcsw = next(e for e in self.endorsements if e["compact_slug"] == "social-work" and e["state_code"] == "CA")
+        self.assertEqual(ca_lcsw["endorsement_url"], "https://www.bbs.ca.gov/applicants/lcsw")
+        self.assertEqual(ca_lcsw["entry_label"], "Compare California LCSW application paths")
+        self.assertEqual(ca_lcsw["evidence"]["source_url"], "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf")
+        self.assertEqual(ca_lcsw["evidence"]["form_path"], "Path A")
+        self.assertEqual(ca_lcsw["listed_forms"][0]["url"], "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf")
+        self.assertEqual(ca_lcsw["listed_forms"][1]["url"], "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos_path_b.pdf")
         self.assertEqual(provision_pairs, {
             ("psypact", "NY"), ("counseling", "NY"), ("social-work", "NY"),
             ("pt", "NY"), ("imlc", "NY"),
@@ -627,7 +702,14 @@ class CompactIndexDataGates(unittest.TestCase):
             validate_endorsement_url(e["evidence"]["source_url"])
             if e.get("fee_evidence"):
                 validate_endorsement_url(e["fee_evidence"]["source_url"])
-            for url in [e["board_url"], e["endorsement_url"], e["evidence"]["source_url"]] + ([e["fee_evidence"]["source_url"]] if e.get("fee_evidence") else []):
+            extra_urls = []
+            if e.get("path_evidence"):
+                validate_endorsement_url(e["path_evidence"]["source_url"])
+                extra_urls.append(e["path_evidence"]["source_url"])
+            for form in e.get("listed_forms") or []:
+                validate_endorsement_url(form["url"])
+                extra_urls.append(form["url"])
+            for url in [e["board_url"], e["endorsement_url"], e["evidence"]["source_url"]] + ([e["fee_evidence"]["source_url"]] if e.get("fee_evidence") else []) + extra_urls:
                 host = (urlparse(url).hostname or "").lower()
                 if host.startswith("www."):
                     host = host[4:]
@@ -640,6 +722,10 @@ class CompactIndexDataGates(unittest.TestCase):
                 self.assertTrue(text.strip(), f"{ctx}: empty {field}")
                 self.assertIsNone(CJK_RE.search(text), f"CJK in {ctx}.{field}")
                 self.assertIsNone(FORBIDDEN_TERMS_RE.search(text), f"internal jargon in {ctx}.{field}: {text!r}")
+            for field in ("entry_label", "entry_note"):
+                if e.get(field):
+                    self.assertIsNone(CJK_RE.search(e[field]), f"CJK in {ctx}.{field}")
+                    self.assertIsNone(FORBIDDEN_TERMS_RE.search(e[field]), f"internal jargon in {ctx}.{field}: {e[field]!r}")
         # gaps keep original entries and add documented null-fee notes
         self.assertGreaterEqual(len(self.gaps), 21)
         self.assertEqual(self.gaps_payload["count"], len(self.gaps))
@@ -745,6 +831,39 @@ class CompactIndexDataGates(unittest.TestCase):
         bad_entry["entry_type"] = "portal"
         with self.assertRaises(DataGateError):
             validate_route_metadata(bad_entry)
+        # California path selector reverse tests: reverting the primary entry to
+        # the old single-path PDF, cross-linking the two professions, changing the
+        # path evidence source, or dropping listed forms must all be rejected.
+        ca_lpcc = next(e for e in self.endorsements if e["compact_slug"] == "counseling" and e["state_code"] == "CA")
+        ca_lcsw = next(e for e in self.endorsements if e["compact_slug"] == "social-work" and e["state_code"] == "CA")
+        validate_route_metadata(ca_lpcc)
+        validate_route_metadata(ca_lcsw)
+        bad_pdf = copy.deepcopy(ca_lpcc)
+        bad_pdf["endorsement_url"] = bad_pdf["evidence"]["source_url"]
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_pdf)
+        bad_cross = copy.deepcopy(ca_lpcc)
+        bad_cross["entry_label"] = ca_lcsw["entry_label"]
+        bad_cross["endorsement_url"] = ca_lcsw["endorsement_url"]
+        bad_cross["path_evidence"]["source_url"] = ca_lcsw["endorsement_url"]
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_cross)
+        bad_source = copy.deepcopy(ca_lcsw)
+        bad_source["path_evidence"]["source_url"] = "https://www.bbs.ca.gov/applicants/lpcc"
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_source)
+        bad_forms = copy.deepcopy(ca_lcsw)
+        bad_forms["listed_forms"] = bad_forms["listed_forms"][:1]
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_forms)
+        bad_form_label = copy.deepcopy(ca_lcsw)
+        bad_form_label["evidence"]["form_label"] = ca_lpcc["evidence"]["form_label"]
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_form_label)
+        bad_checked = copy.deepcopy(ca_lpcc)
+        bad_checked["path_evidence"]["checked_at"] = "2026-12-15"
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_checked)
 
 
 def fetch_official_states() -> list[str]:

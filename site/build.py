@@ -313,7 +313,14 @@ ENTRY_TYPE_LABELS = {
     "application": ("Official application entry", "Official application page"),
     "requirements": ("Official requirements page", "Official license requirements page"),
     "fee_schedule": ("Official fee source", "Official fee schedule"),
+    "path_selector": ("Official application path comparison", "Compare application paths"),
 }
+
+# Pages with substantive editorial changes after the data release date keep their
+# actual modification date in sitemap.xml; all other pages stay on the date of the
+# underlying record or source verification.
+PAGE_CONTENT_UPDATES = dict(SITE.get("content_updates") or {})
+POLICY_UPDATED = SITE.get("policy_updated") or DATA_AS_OF
 
 
 def route_kind(e: dict | None) -> str:
@@ -347,7 +354,29 @@ def entry_type(e: dict | None) -> str | None:
 
 def entry_labels(e: dict | None) -> tuple[str, str]:
     """Return (field label, link label) for the verified official URL."""
-    return ENTRY_TYPE_LABELS[entry_type(e) or "application"]
+    field, label = ENTRY_TYPE_LABELS[entry_type(e) or "application"]
+    if e and entry_type(e) == "path_selector" and e.get("entry_label"):
+        label = str(e["entry_label"])
+    return field, label
+
+
+def listed_forms(e: dict | None) -> list[dict]:
+    """Official application forms listed on a path-comparison page, with their path."""
+    if not e or entry_type(e) != "path_selector":
+        return []
+    return list(e.get("listed_forms") or [])
+
+
+def path_selector_note(e: dict | None) -> str:
+    if not e or entry_type(e) != "path_selector":
+        return ""
+    return str(e.get("entry_note") or "")
+
+
+def path_evidence(e: dict | None) -> dict | None:
+    if not e or entry_type(e) != "path_selector":
+        return None
+    return e.get("path_evidence") or None
 
 
 def conditional_endorsement(e: dict | None) -> dict | None:
@@ -405,6 +434,30 @@ def endorsement_panel(e: dict) -> str:
             + quote_block(pev["verbatim_quote"], pev["source_url"], pev["checked_at"], "Official endorsement provision excerpt", small=True)
             + "</div>"
         )
+    forms_html = ""
+    forms = listed_forms(e)
+    if forms:
+        items = "".join(
+            f'<li><b>{esc(f["path"])}</b> &mdash; <a href="{esc(f["url"])}" target="_blank" rel="noopener">{esc(f["label"])} &nearr;</a></li>'
+            for f in forms
+        )
+        forms_html = (
+            '<div class="path-forms">'
+            f'<p class="small" style="margin:12px 0 4px;"><b>Choose a path first.</b> {esc(path_selector_note(e))}</p>'
+            '<p class="small muted" style="margin:0 0 4px;">Forms listed on the official page:</p>'
+            f'<ul class="path-form-list">{items}</ul>'
+            "</div>"
+        )
+    path_ev_html = ""
+    pev_path = path_evidence(e)
+    if pev_path:
+        path_ev_html = quote_block(
+            pev_path["verbatim_quote"], pev_path["source_url"], pev_path["checked_at"],
+            "Official application path listing excerpt", small=True,
+        )
+    evidence_caption = "Official state board excerpt"
+    if ev.get("form_path"):
+        evidence_caption += f" — {ev['form_path']} application packet"
     return f"""
 <div class="endorsement-data" id="endorsement-data">
   <h3>{esc(heading)}</h3>
@@ -414,10 +467,10 @@ def endorsement_panel(e: dict) -> str:
     <div><span>{esc(fee_label)}</span><b>{esc(fee_display)}</b><p class="small muted">{esc(e['fee_note'])}</p></div>
     <div><span>Fingerprint / background check</span><b>{esc(e['fingerprint_or_background_note'])}</b></div>
   </div>
-  {provision_html}
+  {provision_html}{forms_html}
   <p class="small muted endorsement-summary">{esc(e['summary'])}</p>
-  {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official state board excerpt', small=True)}
-  {fee_html}
+  {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], evidence_caption, small=True)}
+  {path_ev_html}{fee_html}
 </div>"""
 
 
@@ -1598,14 +1651,20 @@ def page_state(state: dict) -> str:
         for e in end_records:
             ecomp = COMPACT_BY_SLUG[e["compact_slug"]]
             _entry_field, entry_label = entry_labels(e)
+            entry_note = ""
+            if entry_type(e) == "path_selector":
+                entry_note = '<span class="cell-note">Official page lists Path A and Path B; compare both before choosing a form.</span>'
+            source_domain_text = source_domain(e['evidence']['source_url'])
+            if e['evidence'].get('form_path'):
+                source_domain_text += f" &middot; {e['evidence']['form_path']} packet"
             end_rows.append(f"""
 <tr>
   <td><strong><a href="/compacts/{ecomp['slug']}/{slug}/" style="text-decoration:none;color:var(--ink);">{esc(ecomp['name'])}</a></strong><small style="display:block;color:var(--muted);font-weight:700;">{esc(ecomp['short_name'])}</small></td>
   <td><a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a></td>
-  <td><a class="source-link" href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">{esc(entry_label)} &nearr;</a></td>
+  <td><a class="source-link" href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">{esc(entry_label)} &nearr;</a>{entry_note}</td>
   <td class="fee-cell"><span class="fee-amount">{esc(fmt_fee(e.get('application_fee_usd')))}</span><span class="cell-note">{esc(e['fee_note'])}</span></td>
   <td><span class="cell-note">{esc(e['fingerprint_or_background_note'])}</span></td>
-  <td><a class="source-link" href="{esc(e['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain(e['evidence']['source_url']))}</span></td>
+  <td><a class="source-link" href="{esc(e['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain_text)}</span></td>
 </tr>""")
         endorsement_section = f"""
 <section class="section section-rule" style="padding-top:20px;">
@@ -1887,10 +1946,15 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
             show_purchase_note = True
         elif kind == "single_state_application":
             prov = conditional_endorsement(end)
+            path_note = path_selector_note(end)
             if prov:
                 route_step = (
                     f"The official board page also describes a conditional endorsement route: {prov['summary']} "
                     "If you do not meet those conditions, apply for initial licensure under the state's standard requirements."
+                )
+            elif path_note:
+                route_step = (
+                    f"{path_note} Confirm the required documents, fees and review steps on the official board page before choosing a form."
                 )
             else:
                 route_step = (
@@ -1902,16 +1966,25 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
                 route_step,
                 "Check the official compact source for any change in membership before relying on a compact pathway in a future application.",
             ]
-            actions = [
-                f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
-                cta_link("playbook", "Get the Playbook — $39", "See the $39 playbook", "btn btn-ghost"),
-            ]
+            if entry_type(end) == "path_selector":
+                actions = [
+                    f'<a class="btn btn-primary" href="{esc(end["endorsement_url"])}" target="_blank" rel="noopener">{esc(end["entry_label"])} &nearr;</a>',
+                    cta_link("playbook", "Get the Playbook — $39", "See the $39 playbook", "btn btn-ghost"),
+                    f'<a class="btn btn-ghost" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
+                ]
+            else:
+                actions = [
+                    f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
+                    cta_link("playbook", "Get the Playbook — $39", "See the $39 playbook", "btn btn-ghost"),
+                ]
             title = "State License Application"
             intro = (
                 f"{name} is not a member of the {comp['name']}. Practitioners licensed elsewhere apply to the {name} licensing board for a "
                 "single-state license under the state's own application requirements for out-of-state practitioners. No compact privilege or "
                 "multistate license can be used in this state."
             )
+            if path_note:
+                intro += " The official board page lists two out-of-state application paths, Path A and Path B; compare both paths on the board page before choosing a form."
             box_cls = "endorsement"
             mark = "!"
             show_purchase_note = True
@@ -2372,7 +2445,7 @@ def page_checker() -> str:
         f'<div class="status-def">{status_badge(s)}<p>{esc(STATUS_DEFINITION[s])}</p></div>' for s in STATUS_ORDER
     )
     qas = [
-        ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact, and explains each state's role separately. Compact authority may be available only when both states are active and you meet the compact's eligibility rules. Enacted-but-not-yet-issuing and pending states are not active; for a non-member state, the result points to the state licensing board's independent application requirements."),
+        ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact, and explains each state's role separately. Compact authority may be available only when both states are active and you meet the compact's eligibility rules. Enacted-but-not-yet-issuing and pending states are not active; for a non-member state, the result points to the state licensing board's independent application requirements. When a state board lists more than one application path, the result links to the board's official path comparison page so you can choose the right form before applying."),
         ("Does a non-member state block me from practicing there?", "No. Non-membership means the compact pathway does not apply. Check that state's licensing board for its independent application requirements for out-of-state practitioners, including whether a single-state license is available."),
         ("Why does the checker show “Not yet” for an enacted state?", "Enacted legislation is not the same as active practice authority. Until the state or commission confirms that compact licenses, privileges, or authorizations are being issued and accepted, the status stays implementing."),
     ]
@@ -2732,7 +2805,7 @@ def page_terms() -> str:
     {breadcrumbs([('Home', '/'), ('Terms, Privacy & Refunds', None)])}
     <span class="eyebrow">Policies &amp; support</span>
     <h1>Terms, Privacy &amp; Refunds.</h1>
-    <p class="lead">Plain-language policies for using Compact Index and for the optional digital products linked from our pricing page. Last updated {fmt_date_long()}.</p>
+    <p class="lead">Plain-language policies for using Compact Index and for the optional digital products linked from our pricing page. Last updated {fmt_date_long(POLICY_UPDATED)}.</p>
     <div class="hero-meta">
       <span class="meta-pill">Independent reference</span>
       <span class="meta-pill">No accounts or login</span>
@@ -2777,7 +2850,7 @@ def page_terms() -> str:
       <h3>Hosting and access logs</h3>
       <p>The site is hosted on Cloudflare Pages. As hosting and content-delivery provider, Cloudflare processes standard technical request data &mdash; such as IP address, request headers, browser or device type, requested URL and timestamps &mdash; in its network and security logs to deliver the site and protect it against abuse. Compact Index does not keep its own server-side visitor database. Cloudflare's handling of that data is governed by Cloudflare's own privacy policy and terms.</p>
       <h3>Analytics</h3>
-      <p>We use Cloudflare Web Analytics to measure aggregate page views and traffic patterns. Cloudflare Web Analytics is designed to measure visits without cookies and without tracking visitors across other websites. It does not build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. Because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed.</p>
+      <p>If Cloudflare Web Analytics is enabled in the production environment, it is configured to measure aggregate page views and traffic patterns without cookies and without tracking visitors across other websites. Cloudflare Web Analytics is designed not to build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. Compact Index has not confirmed in this release that Cloudflare Web Analytics is active on the production site, so this policy does not rely on analytics being present; the hosting and access-log statement above applies regardless. Because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed.</p>
       <h3>Email, corrections and support</h3>
       <p>When you email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> for support, a correction report or a privacy request, we receive your email address, message content and any attachments or links you choose to send. We use that information to answer the request, investigate the reported error and keep a record of corrections. Please do not send patient information, license numbers, identity documents or personal application files. Our email service provider processes messages sent to the support mailbox on our behalf.</p>
       <h3>Orders, checkout and refunds</h3>
@@ -2785,9 +2858,9 @@ def page_terms() -> str:
       <h3>Data retention and deletion requests</h3>
       <p>Support, correction and refund correspondence is kept in the support mailbox so we can respond and maintain the public correction log. We do not publish a fixed retention period because it depends on the request and on accounting or dispute needs. You can ask us to delete support correspondence by emailing <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>; we will confirm what can be deleted and what must be kept for an active order, refund or legal obligation.</p>
       <h3>Third-party services</h3>
-      <p>The service providers used to operate this site are Cloudflare (hosting, content delivery and aggregate web analytics), Creem (external checkout and Merchant of Record) and the email provider used for the support mailbox. Official state board and compact commission websites linked from this site are operated by those agencies under their own privacy policies.</p>
+      <p>The service providers used to operate this site are Cloudflare (hosting and content delivery, plus aggregate web analytics only if enabled in production), Creem (external checkout and Merchant of Record) and the email provider used for the support mailbox. The support email provider's name and the current contractual terms with these providers are not published on this site; you can ask us by email for current details. Official state board and compact commission websites linked from this site are operated by those agencies under their own privacy policies.</p>
       <h3>Policy updates</h3>
-      <p>We update this policy when the site's practices or service providers change. This policy version is dated {fmt_date_long()}, matching the site's current verified data release.</p>
+      <p>We update this policy when the site's practices or service providers change. This policy version is dated {fmt_date_long(POLICY_UPDATED)}; the underlying data release remains dated {fmt_date_long()}.</p>
     </article>
 
     <article class="panel content-block legal-block" id="refund-policy">
@@ -2804,6 +2877,7 @@ def page_terms() -> str:
       <p>We review reported errors against the archived official source and update the record with a new checked date when a correction is warranted.</p>
       <h3>Public Correction Log</h3>
       <ul class="correction-log">
+        <li><b>{POLICY_UPDATED}</b> &mdash; Updated the California counseling (LPCC) and social work (LCSW) state board entries so the primary entry points to the official California BBS application path comparison pages, with Path A and Path B forms labeled separately; the archived PDF excerpts remain linked as the Path B and Path A source packets respectively.</li>
         <li><b>{DATA_AS_OF}</b> &mdash; Corrected the Texas LPC (counseling) record to state that Texas does not offer licensure by endorsement and to point readers to the Texas BHEC application requirements for applicants licensed in another jurisdiction; removed generic endorsement language from non-member pages without archived state board evidence; and clarified that within the IMLC, Hawaii and Vermont can issue a license but cannot serve as a State of Principal License.</li>
       </ul>
     </article>
@@ -2873,8 +2947,8 @@ def page_pricing() -> str:
         )),
         ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline, the Atom change feed, the open dataset and the full five-step California RN checklist remain free to read and use."),
         ("Is there a subscription?", "No. The only paid product is the $39 one-time State-to-State Licensure Playbook. Change tracking is free through the verified changes page and Atom feed; no auto-renewing subscription is on sale."),
-        ("What does the $39 Playbook include?", "The one-time download includes an offline complete HTML manual with print-friendly styling, fill-in worksheets for 25 verified state licensing routes (preparation status, application date, receipt number, outstanding materials and next review date), the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns, a 5-column executable action checklist, a pre-application verification checklist, official state board links, source excerpts and verification dates. It is a practitioner aid, not legal advice. It is not 25 separately written state-by-state application guides."),
-        ("What is the difference between the free California RN guide and the Playbook?", "The free California RN guide contains the complete five-step, five-column checklist for the California RN endorsement route and stays online at no cost. The Playbook is an offline, printable workbook that packages that checklist structure with fill-in worksheets for 25 verified state licensing routes, the 306-record status matrix and fee breakdowns for planning across states."),
+        ("What does the $39 Playbook include?", "The one-time download includes an offline, print-ready HTML manual (open it in a browser and print it or save it as PDF; the HTML file is a static document, not an interactive form, and it does not accept typed input or save entries), a CSV worksheet file for 25 verified state licensing routes that you can fill in locally with Excel, Google Sheets or any spreadsheet tool (preparation status, application date, receipt number, outstanding materials and next review date), the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns, a 5-column executable action checklist, a pre-application verification checklist, official state board links, source excerpts and verification dates. It is a practitioner aid, not legal advice. It is not 25 separately written state-by-state application guides."),
+        ("What is the difference between the free California RN guide and the Playbook?", "The free California RN guide contains the complete five-step, five-column checklist for the California RN endorsement route and stays online at no cost. The Playbook is an offline, print-ready workbook that packages that checklist structure with CSV fill-in worksheets for 25 verified state licensing routes, the 306-record status matrix and fee breakdowns for planning across states. Print the HTML manual or fill in the CSV locally with a spreadsheet tool; neither file collects or saves your entries."),
         ("Who is the Playbook not for?", "It is not a filing or representation service, does not assess individual eligibility, does not write 25 separate state-by-state application guides and does not pay state fees. International nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route."),
     ]
     checklist_rows = [
@@ -2916,8 +2990,8 @@ def page_pricing() -> str:
         ("Interactive practice checker", "Included", "Included", "Included"),
         ("Official excerpts and source links", "Included", "Included", "Included"),
         ("Verified changes and Atom feed", "Included", "Included", "Included"),
-        ("Offline printable HTML manual", "—", "Included", "Custom"),
-        ("Fill-in worksheets for 25 verified state licensing routes", "—", "Included", "Custom"),
+        ("Offline print-ready HTML manual", "—", "Included", "Custom"),
+        ("CSV fill-in worksheets for 25 verified state licensing routes (fill locally with a spreadsheet tool)", "—", "Included", "Custom"),
         ("Six-compact by 51-jurisdiction status matrix (306 rows)", "Public tables", "CSV included", "Custom"),
         ("5-column executable action checklist", "Free 5-step California RN checklist", "Included", "Custom"),
         ("Supported Scope &amp; Exclusions", "Public summary", "Included", "Included"),
@@ -2928,8 +3002,8 @@ def page_pricing() -> str:
         f"<tr><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td></tr>" for a, b, c, d in compare_rows
     )
     free_vs_paid_rows = [
-        ("File type", "Online web pages, interactive checker and public CSV/JSON downloads", "Offline complete HTML manual with print-friendly styling, plus CSV worksheets and a CSV status matrix"),
-        ("Scope", "374 public pages, 306 state-compact records, 26 state board records and the free five-step California RN checklist", "The same public facts packaged for offline use, plus fill-in worksheets for 25 verified state licensing routes, the 306-row six-compact status matrix, conditional fee breakdowns and a pre-application verification checklist"),
+        ("File type", "Online web pages, interactive checker and public CSV/JSON downloads", "Offline print-ready HTML manual (print or save as PDF from a browser; not an interactive form), plus CSV worksheets and a CSV status matrix that you fill in locally with a spreadsheet tool"),
+        ("Scope", "374 public pages, 306 state-compact records, 26 state board records and the free five-step California RN checklist", "The same public facts packaged for offline use, plus CSV fill-in worksheets for 25 verified state licensing routes, the 306-row six-compact status matrix, conditional fee breakdowns and a pre-application verification checklist"),
         ("Who it is for", "Anyone checking compact status, state pairs, official sources or the free California RN checklist online", "U.S.-trained practitioners who already hold an active out-of-state license and want a printable, fill-in planning workbook"),
         ("Who it is not for", "Readers who need an offline printable workbook or fill-in worksheets", "International nursing education, first-time exam candidates, LVNs and APRNs; anyone expecting 25 separately written state-by-state application guides, filing or representation services, eligibility assessments, approval promises or processing-time estimates"),
         ("What is not included", "Offline printable files or fill-in worksheets", "State board fees; legal or licensure advice; applications submitted on your behalf; personalized eligibility decisions"),
@@ -2985,11 +3059,11 @@ def page_pricing() -> str:
         <div class="plan-tag">Practitioner &middot; one-time &middot; no subscription</div>
         <h2>State-to-State Licensure Playbook</h2>
         <div class="price">$39 <small>one-time</small></div>
-        <div class="price-note">Offline, printable HTML manual plus fill-in worksheets for 25 verified state licensing routes and the 306-record status matrix.</div>
+        <div class="price-note">Offline, print-ready HTML manual plus CSV worksheets for 25 verified state licensing routes (fill in the CSV locally with a spreadsheet tool) and the 306-record status matrix.</div>
         <ul>
           <li>Everything in Free</li>
-          <li>Offline complete HTML manual with print-friendly styling (save as PDF from your browser)</li>
-          <li>Fill-in worksheets for 25 verified state licensing routes: preparation status, application date, receipt number, outstanding materials and next review date</li>
+          <li>Offline print-ready HTML manual (print or save as PDF from your browser; static document, not an interactive form)</li>
+          <li>CSV worksheets for 25 verified state licensing routes, filled in locally with Excel, Google Sheets or any spreadsheet tool: preparation status, application date, receipt number, outstanding materials and next review date</li>
           <li>Six-compact by 51-jurisdiction status matrix (306 records) as CSV</li>
           <li>Conditional fee breakdowns and fee order</li>
           <li>5-column Executable Action Checklist (Task, Owner, Prerequisite, Proof of Completion, Verify Before Paying)</li>
@@ -3045,7 +3119,7 @@ def page_pricing() -> str:
             <li>Not a filing, agency or representation service; we do not submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
             <li>Does not include 25 separately written, state-by-state application guides; the 25 state records are verified application worksheets and reference sheets.</li>
             <li>State board fees are separate and paid directly to the official board or its vendor.</li>
-            <li>We never ask you to email identity documents, license scans, transcripts, patient information or personal application files. Worksheet fields are for your own local use; the files do not transmit or collect data.</li>
+            <li>We never ask you to email identity documents, license scans, transcripts, patient information or personal application files. Worksheet fields are for your own local use; the files do not transmit or collect data. The HTML manual is print-ready and is not an interactive form; it does not accept typed input or save entries. Use the CSV with a spreadsheet tool for local fill-in tracking.</li>
           </ul>
         </div>
       </div>
@@ -3138,10 +3212,11 @@ def page_pricing() -> str:
         "url": SITE_URL + url_path,
         "brand": {"@id": SITE_URL + "/#organization"},
         "description": (
-            "The $39 one-time State-to-State Licensure Playbook is an offline printable HTML manual with fill-in worksheets "
-            "for 25 verified state licensing routes, the six-compact by 51-jurisdiction status matrix, conditional fee "
-            "breakdowns, a 5-column executable action checklist and a pre-application verification checklist. "
-            "It is a practitioner aid, not legal advice, and is not 25 separately written state-by-state application guides."
+            "The $39 one-time State-to-State Licensure Playbook is an offline, print-ready HTML manual plus CSV fill-in worksheets "
+            "for 25 verified state licensing routes (fill in the CSV locally with a spreadsheet tool), the six-compact by "
+            "51-jurisdiction status matrix, conditional fee breakdowns, a 5-column executable action checklist and a "
+            "pre-application verification checklist. It is a practitioner aid, not legal advice, and is not 25 separately "
+            "written state-by-state application guides."
         ),
         "offers": {
             "@type": "Offer",
@@ -3200,8 +3275,14 @@ ENDORSEMENT_PUBLIC_FIELDS = [
     ("fee_source_url", "url|null", "Official fee page URL when a separate fee excerpt is used."),
     ("fee_official_quote", "string|null", "Exact archived official fee excerpt when separately recorded."),
     ("fee_checked_at", "date|null", "Date the separate fee page was checked."),
-    ("entry_type", "string", "Official entry type for the linked URL: application, requirements or fee_schedule."),
+    ("entry_type", "string", "Official entry type for the linked URL: application, requirements, fee_schedule or path_selector."),
     ("endorsement_note", "string|null", "Plain-English summary of a conditional endorsement provision documented on the official page, otherwise null."),
+    ("entry_label", "string|null", "Reader-facing link label for a path comparison entry, otherwise null."),
+    ("entry_note", "string|null", "Plain-English note explaining the application path comparison on the official page, otherwise null."),
+    ("listed_forms", "array|null", "Official application forms listed on a path comparison page, each with path, label and url; null for other entry types."),
+    ("path_source_url", "url|null", "Official application path comparison page URL when a state lists multiple application paths."),
+    ("path_official_quote", "string|null", "Exact archived official excerpt listing the application paths."),
+    ("path_checked_at", "date|null", "Date the application path comparison page was checked."),
 ]
 
 EXPORT_STATS: dict[str, int] = {}
@@ -3232,6 +3313,7 @@ def public_record(rec: dict) -> dict:
 def public_endorsement(e: dict) -> dict:
     fee_ev = e.get("fee_evidence") or {}
     prov = conditional_endorsement(e)
+    pev = path_evidence(e) or {}
     return {
         "state_code": e["state_code"],
         "state_slug": e["state_slug"],
@@ -3253,6 +3335,12 @@ def public_endorsement(e: dict) -> dict:
         "fee_checked_at": fee_ev.get("checked_at"),
         "entry_type": entry_type(e),
         "endorsement_note": prov["summary"] if prov else None,
+        "entry_label": e.get("entry_label") if entry_type(e) == "path_selector" else None,
+        "entry_note": e.get("entry_note") if entry_type(e) == "path_selector" else None,
+        "listed_forms": e.get("listed_forms") if entry_type(e) == "path_selector" else None,
+        "path_source_url": pev.get("source_url"),
+        "path_official_quote": pev.get("verbatim_quote"),
+        "path_checked_at": pev.get("checked_at"),
     }
 
 
@@ -3360,6 +3448,8 @@ def build_exports() -> dict:
                 "note": r["note"],
                 "route_type": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("route_type"),
                 "entry_type": entry_type(ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"]))),
+                "entry_label": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("entry_label"),
+                "entry_note": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("entry_note"),
                 "endorsement_note": (conditional_endorsement(ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"]))) or {}).get("summary"),
                 "board_name": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_name"),
                 "board_url": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_url"),
@@ -3380,7 +3470,10 @@ def build_exports() -> dict:
         writer = csv.DictWriter(fh, fieldnames=[f[0] for f in ENDORSEMENT_PUBLIC_FIELDS], lineterminator="\n")
         writer.writeheader()
         for r in pub_endorsements:
-            writer.writerow({k: ("" if v is None else v) for k, v in r.items()})
+            writer.writerow({
+                k: ("" if v is None else (json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v))
+                for k, v in r.items()
+            })
     end_json_payload = {
         "name": "Compact Index — Verified state board licensing records",
         "version": SITE["build_version"],
@@ -4298,7 +4391,7 @@ def build_llms() -> str:
         "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 26 verified state board licensing records and six compact profiles under CC BY 4.0.",
         "- [Method and official sources](https://compactindex.com/method/): Definitions, source list, and limits.",
         "- [Brand pack](https://compactindex.com/brandpack/): Canonical brand facts, copy-ready descriptions, official links and asset downloads for directories, media and AI systems.",
-        "- [Pricing](https://compactindex.com/pricing/): Free public reference; the $39 one-time State-to-State Playbook (offline printable HTML manual, fill-in worksheets for 25 verified state licensing routes, 306-record status matrix, conditional fee breakdowns); free change tracking through the changes page and Atom feed; team data pilots from $199-$499 per month; no on-site payment form.",
+        "- [Pricing](https://compactindex.com/pricing/): Free public reference; the $39 one-time State-to-State Playbook (offline print-ready HTML manual, CSV fill-in worksheets for 25 verified state licensing routes that you fill in locally with a spreadsheet tool, 306-record status matrix, conditional fee breakdowns); free change tracking through the changes page and Atom feed; team data pilots from $199-$499 per month; no on-site payment form.",
         "",
         "## Compacts",
     ]
@@ -4331,7 +4424,7 @@ def build_llms() -> str:
         "",
         "## Verified state board licensing records",
         "- The endorsements files list official state licensing board names, application URLs, verified application fees (or null where no single fee is published), fingerprint or background notes, exact official excerpts and checked dates for 26 state-compact pairs in California, New York, Florida, Illinois, Massachusetts and Texas.",
-        "- Route types: 14 records are license-by-endorsement routes, 11 are single-state application routes and the Texas LPC counseling record is an independent application with no endorsement route that states Texas does not offer licensure by endorsement for LPCs. Five New York records document a conditional endorsement provision on the official page; five records link to an official fee schedule rather than an application form (CA PT, CA IMLC, MA counseling, MA social work and MA PT).",
+        "- Route types: 14 records are license-by-endorsement routes, 11 are single-state application routes and the Texas LPC counseling record is an independent application with no endorsement route that states Texas does not offer licensure by endorsement for LPCs. Five New York records document a conditional endorsement provision on the official page; five records link to an official fee schedule rather than an application form (CA PT, CA IMLC, MA counseling, MA social work and MA PT). Two California single-state application records (CA counseling LPCC and CA social-work LCSW) use an official application path comparison entry: the primary link is the California BBS page listing both Path A and Path B, while the archived PDF excerpt remains tied to the specific path packet it came from.",
         "- State profile tables: https://compactindex.com/states/california/ , https://compactindex.com/states/new-york/ , https://compactindex.com/states/florida/ , https://compactindex.com/states/illinois/ , https://compactindex.com/states/massachusetts/ , https://compactindex.com/states/texas/",
         "",
         "## Important distinctions",
@@ -4417,6 +4510,11 @@ def page_lastmod_dates() -> dict[str, str]:
     guide_lastmod = (_endorsement_checked(ca_end) if ca_end else None) or DATA_AS_OF
     dates["/pricing/"] = guide_lastmod
     dates["/guides/california-rn-endorsement/"] = guide_lastmod
+    # Pages whose rendered content was substantively edited after the data release
+    # carry the actual edit date; untouched pages keep their data-derived lastmod.
+    for path, updated in PAGE_CONTENT_UPDATES.items():
+        if updated > dates.get(path, DATA_AS_OF):
+            dates[path] = updated
     return dates
 
 

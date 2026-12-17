@@ -6,6 +6,16 @@
   "site_url_is_placeholder": false,
   "build_version": "v0.1.0",
   "data_as_of": "2026-12-15",
+  "policy_updated": "2026-12-17",
+  "content_updates": {
+    "/compacts/counseling/california/": "2026-12-17",
+    "/compacts/social-work/california/": "2026-12-17",
+    "/states/california/": "2026-12-17",
+    "/tools/checker/": "2026-12-17",
+    "/pricing/": "2026-12-17",
+    "/dataset/": "2026-12-17",
+    "/terms/": "2026-12-17"
+  },
   "positioning": {
     "tagline": "Verified official status of U.S. interstate professional licensure compacts",
     "audience": "U.S. licensed health professionals evaluating multistate practice",

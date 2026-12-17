@@ -82,6 +82,7 @@
     if (isNoEndorsementRoute(rec)) {
       return compact.slug === "counseling" ? "Review " + rec.name + " LPC requirements" : "Review " + rec.name + " application requirements";
     }
+    if (rec.entry_type === "path_selector" && rec.entry_label) return rec.entry_label;
     if (rec.entry_type === "fee_schedule") return "Open " + rec.name + " official fee schedule";
     if (rec.entry_type === "requirements") return "Open " + rec.name + " license requirements";
     if (isEndorsementRoute(rec)) return "Open " + rec.name + " official endorsement application";
@@ -116,6 +117,10 @@
   }
 
   function targetRoutePhrase(compact, target) {
+    if (target.entry_type === "path_selector" && target.entry_note) {
+      var pathNote = target.entry_note;
+      return pathNote.charAt(0).toLowerCase() + pathNote.slice(1) + " The official path comparison page is linked below.";
+    }
     var tail = target.entry_type === "fee_schedule"
       ? "the board's official fee schedule is linked below."
       : "the board's verified application requirements page is linked below.";
@@ -453,6 +458,8 @@
         note: base.note,
         route_type: base.route_type || null,
         entry_type: base.entry_type || null,
+        entry_label: base.entry_label || null,
+        entry_note: base.entry_note || null,
         endorsement_note: base.endorsement_note || null,
         board_name: base.board_name || null,
         board_url: base.board_url || null,

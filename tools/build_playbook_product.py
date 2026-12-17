@@ -258,7 +258,19 @@ FEE_FIELD = {
 
 
 def entry_meta(e: dict) -> tuple[str, str]:
+    if (e.get("entry_type") or "application") == "path_selector":
+        return (
+            "Official application path comparison",
+            e.get("entry_label") or "Compare application paths",
+        )
     return ENTRY_META.get(e.get("entry_type") or "application", ENTRY_META["application"])
+
+
+def listed_forms_text(e: dict) -> str:
+    return " | ".join(
+        f"{f['path']}: {f['label']} ({f['url']})"
+        for f in (e.get("listed_forms") or [])
+    )
 
 
 def route_word(e: dict) -> str:
@@ -314,18 +326,39 @@ def part_two(endorsements: list[dict]) -> str:
                     '<p class="note">This record is classified as a state license application. Apply under the board\'s own '
                     'application requirements; do not assume an endorsement pathway exists for this license type.</p>'
                 )
+            path_html = ""
+            if e.get("entry_type") == "path_selector":
+                forms = e.get("listed_forms") or []
+                form_items = "".join(
+                    f'<li><b>{esc(f["path"])}</b> &mdash; <a href="{esc(f["url"])}">{esc(f["label"])}</a></li>'
+                    for f in forms
+                )
+                path_html = (
+                    f'<div class="provision"><b>Choose a path first.</b> {esc(e.get("entry_note") or "")}'
+                    f'<ul>{form_items}</ul></div>'
+                )
+                pev = e.get("path_evidence")
+                if pev:
+                    path_html += quote_block(
+                        pev["verbatim_quote"], pev["source_url"], pev["checked_at"],
+                        "Official application path listing excerpt",
+                    )
+            evidence_caption = "Official state board excerpt"
+            if ev.get("form_path"):
+                evidence_caption += f" — {ev['form_path']} application packet"
             blocks.append(f"""<div class="state-group">
   <h3>{esc(state_name)} &middot; {esc(e['compact_slug'].upper())} &middot; {esc(route_word(e))}</h3>
   <div class="fact-grid">
     <div><span>State licensing board</span><b><a href="{esc(e['board_url'])}">{esc(e['board_name'])}</a></b></div>
-    <div><span>{esc(entry_field)}</span><b><a href="{esc(e['endorsement_url'])}">{entry_link}</a></b></div>
+    <div><span>{esc(entry_field)}</span><b><a href="{esc(e['endorsement_url'])}">{esc(entry_link)}</a></b></div>
     <div><span>{esc(fee_field)}</span><b>{esc(fmt_fee(e.get('application_fee_usd')))}</b></div>
     <div><span>Fingerprint / background check</span><b>{esc(e.get('fingerprint_or_background_note'))}</b></div>
   </div>
   <p>{esc(e['summary'])}</p>
   {provision_html}
+  {path_html}
   {fee_split}
-  {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official state board excerpt')}
+  {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], evidence_caption)}
   {fee_quote}
   <p class="note">Verified {fmt_date(ev['checked_at'])} &middot; Source: {esc(source_host(ev['source_url']))}</p>
 </div>""")
@@ -380,7 +413,7 @@ def worksheet_section(endorsements: list[dict]) -> str:
     )
     return f"""<section class="part" id="worksheets"><div class="wrap">
   <h2>Part 2B &middot; Fill-In Application Worksheets</h2>
-  <p>One row per verified state licensing route. The last five columns are blank for your own local planning records: preparation status, application date, receipt number, outstanding materials and next review date. The HTML file and CSV do not collect or transmit entries; keep your completed copy in your own files and never email identity documents or application files.</p>
+  <p>One row per verified state licensing route. The last five columns are blank for your own local planning records: preparation status, application date, receipt number, outstanding materials and next review date. The HTML manual is print-ready: print this page and write in the columns. To fill the fields electronically, open the worksheet CSV in Excel, Google Sheets or another spreadsheet tool and save your own local copy. The HTML file is a static document, not an interactive form; it does not accept typed input or save entries, and neither file collects or transmits entries. Never email identity documents or application files.</p>
   <table class="worksheet">
     <thead><tr><th>State</th><th>Compact</th><th>Licensing route</th><th>State board</th><th>Preparation status</th><th>Application date</th><th>Receipt number</th><th>Outstanding materials</th><th>Next review date</th></tr></thead>
     <tbody>{body}</tbody>
@@ -391,7 +424,7 @@ def worksheet_section(endorsements: list[dict]) -> str:
 def scope_section() -> str:
     include = [
         "U.S.-trained practitioners who already hold an active license in another state and want a practical state-to-state application plan.",
-        "The California RN endorsement walkthrough built from the official California Board of Registered Nursing source, plus the 25 verified state licensing routes and fill-in worksheets in Part 2.",
+        "The California RN endorsement walkthrough built from the official California Board of Registered Nursing source, plus the 25 verified state licensing routes and CSV fill-in worksheets in Part 2 (the HTML manual is print-ready and not an interactive form).",
         "Readers who want official links, documented fee order, records to keep and a verification column before paying.",
     ]
     exclude = [
@@ -532,7 +565,7 @@ def build_html(compacts: list[dict], records: list[dict], endorsements: list[dic
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>State-to-State Licensure Playbook v{VERSION} | Compact Index</title>
-<meta name="description" content="Verified official-source playbook for U.S. health professionals moving between states: compact status, 25 state licensing routes, fill-in worksheets, fees and a pre-application checklist.">
+<meta name="description" content="Verified official-source playbook for U.S. health professionals moving between states: compact status, 25 state licensing routes, print-ready HTML manual, CSV fill-in worksheets, fees and a pre-application checklist.">
 <style>{CSS}</style>
 </head><body>
 {build_cover(compacts)}
@@ -557,6 +590,8 @@ def build_endorsement_csv(endorsements: list[dict]) -> str:
     fields = [
         "state_code", "state_name", "compact_slug", "route_type", "entry_type",
         "licensing_route", "board_name", "board_url", "official_entry_url",
+        "entry_label", "entry_note", "listed_forms",
+        "path_source_url", "path_official_quote", "path_checked_at",
         "application_fee_usd", "fee_note", "fingerprint_or_background_note",
         "summary", "conditional_endorsement_note", "official_source_url",
         "official_quote", "verification_date",
@@ -571,6 +606,7 @@ def build_endorsement_csv(endorsements: list[dict]) -> str:
     writer.writeheader()
     for e in rows:
         prov = e.get("endorsement_provision")
+        pev = e.get("path_evidence") or {}
         writer.writerow(
             {
                 "state_code": e["state_code"],
@@ -582,6 +618,12 @@ def build_endorsement_csv(endorsements: list[dict]) -> str:
                 "board_name": e["board_name"],
                 "board_url": e["board_url"],
                 "official_entry_url": e["endorsement_url"],
+                "entry_label": e.get("entry_label") or "",
+                "entry_note": e.get("entry_note") or "",
+                "listed_forms": listed_forms_text(e),
+                "path_source_url": pev.get("source_url") or "",
+                "path_official_quote": pev.get("verbatim_quote") or "",
+                "path_checked_at": pev.get("checked_at") or "",
                 "application_fee_usd": "" if e.get("application_fee_usd") is None else e["application_fee_usd"],
                 "fee_note": e.get("fee_note") or "",
                 "fingerprint_or_background_note": e.get("fingerprint_or_background_note") or "",
@@ -645,18 +687,28 @@ WHAT IS IN THIS PACKAGE
 -----------------------
 1. {HTML_NAME}
    The full playbook. Double-click to open in any browser; no internet
-   connection is needed. To save as PDF: open in your browser, choose
+   connection is needed. The HTML manual is print-ready and is a static
+   document, not an interactive form: it does not accept typed input or
+   save entries. To print or save as PDF: open it in your browser, choose
    Print, select "Save as PDF", and enable background graphics if you
    want the colored status pills. Print styles are already included.
+   Use the worksheet CSV for local fill-in tracking.
 
 2. {ROUTE_CSV_NAME}
    25 verified state licensing routes for California, New York, Florida,
    Illinois and Massachusetts. Open in Excel, Google Sheets or any
-   spreadsheet tool. Each row is classified as an endorsement route or
-   a state license application based on the official board page, and
-   includes the official entry URL, published fee, full fee split,
-   fingerprint notes, official excerpt, verification date and a
-   conditional endorsement note where the board describes one.
+   spreadsheet tool and fill in the last five columns locally on your
+   own copy. Each row is classified as an endorsement route or a state
+   license application based on the official board page, and includes the
+   official entry URL, published fee, full fee split, fingerprint notes,
+   official excerpt, verification date and a conditional endorsement note
+   where the board describes one.
+
+   The two California entries (LPCC counseling and LCSW social work) link
+   to the official California BBS application path comparison pages, which
+   list both Path A and Path B forms. Compare the paths on the official
+   page before choosing a form; the archived PDF excerpt for each record
+   stays tied to its own path packet (Path B for LPCC, Path A for LCSW).
 
    The last five columns are blank for your own local planning records:
    preparation_status, application_date, receipt_number,
@@ -683,7 +735,7 @@ HOW TO USE IT
 -------------
 - Read Part 1 for the four official statuses and the six-compact overview.
 - Review Supported Scope & Exclusions and the Executable 5-Column Action Checklist.
-- Use Part 2 and the state licensing worksheet CSV to prepare a single-state application, and fill in Part 2B or the CSV columns locally as you go.
+- Use Part 2 and the state licensing worksheet CSV to prepare a single-state application, then print Part 2B or fill in the CSV columns locally with a spreadsheet tool as you go.
 - Check the Conditional Fee Breakdown so separate state fees and conditional fingerprint fees are not treated as one universal total.
 - Work through Part 3 before paying any non-refundable fee.
 - Check Part 4 for confirmed and scheduled official milestones and source links.
@@ -729,6 +781,14 @@ def hygiene_violations(files: dict[str, str]) -> list[str]:
     return bad
 
 
+def _route_block(html_text: str, heading: str) -> str:
+    idx = html_text.find(heading)
+    if idx == -1:
+        return ""
+    nxt = html_text.find('<div class="state-group">', idx + len(heading))
+    return html_text[idx: nxt if nxt != -1 else len(html_text)]
+
+
 def route_copy_violations(files: dict[str, str]) -> list[str]:
     """Ensure the HTML and worksheet CSV classify every route consistently with data."""
     endorsements = load_json("endorsements.json")["records"]
@@ -740,12 +800,30 @@ def route_copy_violations(files: dict[str, str]) -> list[str]:
         state_name = e["state_name"]
         compact = e["compact_slug"].upper()
         expected_heading = f"{state_name} &middot; {compact} &middot; {route_word(e)}</h3>"
+        block = _route_block(html_text, expected_heading)
         if expected_heading not in html_text:
             bad.append(f"{HTML_NAME}: missing route heading for {compact} {e['state_code']} ({route_word(e)})")
         if e.get("route_type") == "single_state_application":
             wrong_heading = f"{state_name} &middot; {compact} &middot; endorsement route</h3>"
             if wrong_heading in html_text:
                 bad.append(f"{HTML_NAME}: single_state_application {compact} {e['state_code']} labelled as endorsement route")
+        if e.get("entry_type") == "path_selector":
+            if not block:
+                bad.append(f"{HTML_NAME}: missing path selector block for {compact} {e['state_code']}")
+            else:
+                for token, label in (
+                    (e.get("entry_label") or "", "entry label"),
+                    (e["endorsement_url"], "path comparison URL"),
+                    (e.get("entry_note") or "", "path note"),
+                    ((e.get("path_evidence") or {}).get("verbatim_quote") or "", "path listing quote"),
+                ):
+                    if token and token not in block:
+                        bad.append(f"{HTML_NAME}: {compact} {e['state_code']} missing {label}")
+                for form in e.get("listed_forms") or []:
+                    if form["label"] not in block or form["url"] not in block:
+                        bad.append(f"{HTML_NAME}: {compact} {e['state_code']} missing listed {form['path']} form")
+                if (e.get("path_evidence") or {}).get("source_url") != e["endorsement_url"]:
+                    bad.append(f"{HTML_NAME}: {compact} {e['state_code']} path evidence source must equal primary entry URL")
     no_end = [e for e in endorsements if e.get("route_type") == "independent_application_no_endorsement"]
     for e in no_end:
         if f"{e['state_name']} &middot; {e['compact_slug'].upper()} &mdash; no licensure by endorsement</h3>" not in html_text:
@@ -767,6 +845,29 @@ def route_copy_violations(files: dict[str, str]) -> list[str]:
         for blank in ("preparation_status", "application_date", "receipt_number", "outstanding_materials", "next_review_date"):
             if row.get(blank, "") != "":
                 bad.append(f"{ENDORSE_CSV_NAME}: {key} worksheet field {blank} must ship blank")
+        record = next(e for e in route_records if f"{e['compact_slug']}|{e['state_code']}" == key)
+        if record.get("entry_type") == "path_selector":
+            if row.get("official_entry_url") != record["endorsement_url"]:
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} official_entry_url must be the official path comparison page")
+            if row.get("entry_label") != record.get("entry_label"):
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} entry_label mismatch")
+            if row.get("entry_note") != record.get("entry_note"):
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} entry_note mismatch")
+            if row.get("official_source_url") != record["evidence"]["source_url"]:
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} official_source_url must remain the archived path packet")
+            if row.get("path_source_url") != (record.get("path_evidence") or {}).get("source_url"):
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} path_source_url must match the path listing source")
+            if row.get("path_official_quote") != (record.get("path_evidence") or {}).get("verbatim_quote"):
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} path_official_quote mismatch")
+            if row.get("path_checked_at") != (record.get("path_evidence") or {}).get("checked_at"):
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} path_checked_at mismatch")
+            forms_text = row.get("listed_forms", "")
+            for form in record.get("listed_forms") or []:
+                if form["path"] not in forms_text or form["url"] not in forms_text:
+                    bad.append(f"{ENDORSE_CSV_NAME}: {key} listed_forms missing {form['path']}")
+        else:
+            if row.get("entry_label", "") or row.get("listed_forms", ""):
+                bad.append(f"{ENDORSE_CSV_NAME}: {key} non-selector row must not carry path selector fields")
     return bad
 
 

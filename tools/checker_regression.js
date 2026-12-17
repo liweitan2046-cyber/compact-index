@@ -84,6 +84,8 @@ function lookup(slug, code) {
     note: base.note,
     route_type: base.route_type || null,
     entry_type: base.entry_type || null,
+    entry_label: base.entry_label || null,
+    entry_note: base.entry_note || null,
     endorsement_note: base.endorsement_note || null,
     board_name: base.board_name || null,
     board_url: base.board_url || null,
@@ -125,6 +127,10 @@ let crossTypeCounts = { yes: 0, no: 0, "not-yet": 0, same_state: 0, other: 0 };
 let sameStateTypeCounts = { yes: 0, no: 0, "not-yet": 0, same_state: 0, other: 0 };
 let duplicateResultCount = 0;
 let duplicateExtraLinks = 0;
+let sameStateDupResults = 0;
+let sameStateDupExtra = 0;
+let crossDupResults = 0;
+let crossDupExtra = 0;
 let emptyLinkCount = 0;
 let undefinedLinkCount = 0;
 let undefinedHtmlCount = 0;
@@ -140,6 +146,31 @@ let targetEntryFirstMismatch = 0;
 let targetEntryChecked = 0;
 let reversalViolations = 0;
 
+// Hardcoded expectations for the two California BBS application path
+// comparison entries. These are deliberately independent of the URL under
+// test in checker.json: if the data is reverted to a single-path PDF, the
+// assertions below fail.
+const CA_PATH_SELECTOR_EXPECT = {
+  "counseling": {
+    url: "https://www.bbs.ca.gov/applicants/lpcc",
+    label: "Compare California LPCC application paths",
+    ownPathSegment: "/lpcc",
+    otherProfessionSegment: "/lcsw"
+  },
+  "social-work": {
+    url: "https://www.bbs.ca.gov/applicants/lcsw",
+    label: "Compare California LCSW application paths",
+    ownPathSegment: "/lcsw",
+    otherProfessionSegment: "/lpcc"
+  }
+};
+let caPathSelectorCases = 0;
+let caPathSelectorByCompact = { "counseling": 0, "social-work": 0 };
+let caPathSelectorWrongPrimary = 0;
+let caPathSelectorWrongLabel = 0;
+let caPathSelectorPdfLinks = 0;
+let caPathSelectorCrossProfession = 0;
+
 const scenarioKeys = {
   "counseling:CA>TX": null,
   "counseling:TX>CA": null,
@@ -150,7 +181,8 @@ const scenarioKeys = {
   "imlc:TX>NM": null,
   "nlc:TX>FL": null,
   "psypact:NY>FL": null,
-  "social-work:OH>FL": null
+  "social-work:OH>FL": null,
+  "social-work:OH>CA": null
 };
 
 const eligibilityNote = T.ELIGIBILITY_NOTE || "";
@@ -196,6 +228,13 @@ for (const compact of compacts) {
       if (localDup > 0) {
         duplicateResultCount++;
         duplicateExtraLinks += localDup;
+        if (home.code === target.code) {
+          sameStateDupResults++;
+          sameStateDupExtra += localDup;
+        } else {
+          crossDupResults++;
+          crossDupExtra += localDup;
+        }
       }
 
       // Render the production template into a stub container and inspect output.
@@ -227,6 +266,36 @@ for (const compact of compacts) {
       cross++;
       if (result.type === "same_state") fail("cross_same_state", where);
       crossTypeCounts[result.type] = (crossTypeCounts[result.type] || 0) + 1;
+
+      // California BBS path comparison entries: 50 out-of-state homes into CA
+      // for each of counseling (LPCC) and social work (LCSW). Primary link must
+      // be the official path comparison page, never a single-path PDF, and the
+      // two professions must not link to each other's entry.
+      if (target.code === "CA" && CA_PATH_SELECTOR_EXPECT[compact.slug]) {
+        caPathSelectorCases++;
+        caPathSelectorByCompact[compact.slug]++;
+        const caExp = CA_PATH_SELECTOR_EXPECT[compact.slug];
+        const first = links[0] || {};
+        if (first.href !== caExp.url) {
+          caPathSelectorWrongPrimary++;
+          fail("ca_path_selector_wrong_primary", where + " :: " + (first.href || ""));
+        }
+        if (first.label !== caExp.label) {
+          caPathSelectorWrongLabel++;
+          fail("ca_path_selector_wrong_label", where + " :: " + (first.label || ""));
+        }
+        links.forEach(function (link) {
+          const href = (link && typeof link.href === "string") ? link.href : "";
+          if (/\.pdf($|\?)/i.test(href) || href.indexOf("/pdf/forms/") !== -1) {
+            caPathSelectorPdfLinks++;
+            fail("ca_path_selector_pdf_link", where + " :: " + href);
+          }
+          if (href.indexOf(caExp.otherProfessionSegment) !== -1) {
+            caPathSelectorCrossProfession++;
+            fail("ca_path_selector_cross_profession", where + " :: " + href);
+          }
+        });
+      }
 
       if (result.type === "yes") {
         if (eligibilityNote) {
@@ -328,8 +397,12 @@ expect(s["counseling:CA>TX"] && s["counseling:CA>TX"].links[0].label.indexOf("Te
 expect(s["counseling:TX>CA"] && s["counseling:TX>CA"].type === "no", "tx_to_ca_no");
 expect(s["counseling:TX>CA"] && /Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs/.test(s["counseling:TX>CA"].copy), "tx_to_ca_home_limit");
 expect(s["counseling:TX>CA"] && /California/.test(s["counseling:TX>CA"].copy) && /California/.test(s["counseling:TX>CA"].verdict), "tx_to_ca_target_named");
-expect(s["counseling:TX>CA"] && s["counseling:TX>CA"].links[0].href.indexOf("bbs.ca.gov") !== -1, "tx_to_ca_primary_ca_board");
+expect(s["counseling:TX>CA"] && s["counseling:TX>CA"].links[0].href === CA_PATH_SELECTOR_EXPECT["counseling"].url, "tx_to_ca_primary_lpcc_path_selector");
+expect(s["counseling:TX>CA"] && s["counseling:TX>CA"].links[0].label === CA_PATH_SELECTOR_EXPECT["counseling"].label, "tx_to_ca_primary_lpcc_label");
+expect(s["counseling:TX>CA"] && /Path A and Path B/.test(s["counseling:TX>CA"].copy), "tx_to_ca_path_note");
+expect(s["counseling:TX>CA"] && !s["counseling:TX>CA"].links.some(function (l) { return /\.pdf($|\?)/i.test(l.href) || l.href.indexOf("/pdf/forms/") !== -1; }), "tx_to_ca_no_pdf_link");
 expect(s["counseling:TX>CA"] && !hasHref(s["counseling:TX>CA"], "bhec.texas.gov"), "tx_to_ca_no_texas_board_link");
+expect(s["counseling:TX>CA"] && !hasHref(s["counseling:TX>CA"], "/lcsw"), "tx_to_ca_no_cross_profession_link");
 
 expect(s["counseling:TX>CO"] && s["counseling:TX>CO"].type === "no", "tx_to_co_no_pathway");
 expect(s["counseling:TX>CO"] && /No pathway yet/.test(s["counseling:TX>CO"].verdict), "tx_to_co_no_pathway_yet_verdict");
@@ -357,6 +430,25 @@ expect(s["nlc:TX>FL"] && s["nlc:TX>FL"].type === "yes", "nlc_tx_fl_yes");
 expect(s["nlc:TX>FL"] && /A compact pathway may be available from Texas to Florida\./.test(s["nlc:TX>FL"].verdict), "nlc_tx_fl_hedged_verdict");
 expect(s["nlc:TX>FL"] && /primary residence/.test(s["nlc:TX>FL"].copy), "nlc_tx_fl_primary_residence");
 
+expect(s["social-work:OH>CA"] && s["social-work:OH>CA"].type === "no", "oh_to_ca_social_work_no");
+expect(s["social-work:OH>CA"] && /California is not a member/.test(s["social-work:OH>CA"].verdict), "oh_to_ca_social_work_target_named");
+expect(s["social-work:OH>CA"] && s["social-work:OH>CA"].links[0].href === CA_PATH_SELECTOR_EXPECT["social-work"].url, "oh_to_ca_social_work_primary_lcsw_path_selector");
+expect(s["social-work:OH>CA"] && s["social-work:OH>CA"].links[0].label === CA_PATH_SELECTOR_EXPECT["social-work"].label, "oh_to_ca_social_work_primary_lcsw_label");
+expect(s["social-work:OH>CA"] && /Path A and Path B/.test(s["social-work:OH>CA"].copy), "oh_to_ca_social_work_path_note");
+expect(s["social-work:OH>CA"] && !s["social-work:OH>CA"].links.some(function (l) { return /\.pdf($|\?)/i.test(l.href) || l.href.indexOf("/pdf/forms/") !== -1; }), "oh_to_ca_social_work_no_pdf_link");
+expect(s["social-work:OH>CA"] && !hasHref(s["social-work:OH>CA"], "/lpcc"), "oh_to_ca_social_work_no_cross_profession_link");
+
+// Global California path selector assertions (independent of data URL under test).
+expect(caPathSelectorCases === 100, "ca_path_selector_cases_100", "cases=" + caPathSelectorCases);
+expect(caPathSelectorByCompact["counseling"] === 50, "ca_path_selector_counseling_50", "cases=" + caPathSelectorByCompact["counseling"]);
+expect(caPathSelectorByCompact["social-work"] === 50, "ca_path_selector_social_work_50", "cases=" + caPathSelectorByCompact["social-work"]);
+expect(caPathSelectorWrongPrimary === 0, "ca_path_selector_wrong_primary_zero", "count=" + caPathSelectorWrongPrimary);
+expect(caPathSelectorWrongLabel === 0, "ca_path_selector_wrong_label_zero", "count=" + caPathSelectorWrongLabel);
+expect(caPathSelectorPdfLinks === 0, "ca_path_selector_pdf_links_zero", "count=" + caPathSelectorPdfLinks);
+expect(caPathSelectorCrossProfession === 0, "ca_path_selector_cross_profession_zero", "count=" + caPathSelectorCrossProfession);
+expect(sameStateDupResults === 0, "same_state_duplicates_zero", "count=" + sameStateDupResults);
+expect(crossDupResults === 0, "cross_state_duplicates_zero", "count=" + crossDupResults);
+
 const report = {
   mode: mode,
   checker_js: jsPath,
@@ -373,7 +465,21 @@ const report = {
   cross_type_counts: crossTypeCounts,
   duplicate_urls: {
     results_with_duplicate_links: duplicateResultCount,
-    extra_duplicate_links: duplicateExtraLinks
+    extra_duplicate_links: duplicateExtraLinks,
+    same_state_results_with_duplicate_links: sameStateDupResults,
+    same_state_extra_duplicate_links: sameStateDupExtra,
+    cross_state_results_with_duplicate_links: crossDupResults,
+    cross_state_extra_duplicate_links: crossDupExtra
+  },
+  ca_path_selector: {
+    cases_checked: caPathSelectorCases,
+    expected_cases: 100,
+    cases_by_compact: caPathSelectorByCompact,
+    wrong_primary: caPathSelectorWrongPrimary,
+    wrong_label: caPathSelectorWrongLabel,
+    pdf_links: caPathSelectorPdfLinks,
+    cross_profession_links: caPathSelectorCrossProfession,
+    expected_entries: CA_PATH_SELECTOR_EXPECT
   },
   link_hygiene: {
     empty_or_missing_links: emptyLinkCount,
@@ -412,6 +518,12 @@ console.log(JSON.stringify({
   cross_types: crossTypeCounts,
   duplicate_results: duplicateResultCount,
   duplicate_extra_links: duplicateExtraLinks,
+  duplicate_same_state: sameStateDupResults,
+  duplicate_cross_state: crossDupResults,
+  ca_path_selector_cases: caPathSelectorCases,
+  ca_path_selector_wrong_primary: caPathSelectorWrongPrimary,
+  ca_path_selector_pdf_links: caPathSelectorPdfLinks,
+  ca_path_selector_cross_profession: caPathSelectorCrossProfession,
   tx_home_wrong_links: txHomeWrongLinkCount,
   into_tx_missing_limit: intoTxMissingLimit,
   target_entry_mismatch: targetEntryFirstMismatch,

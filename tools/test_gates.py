@@ -2650,15 +2650,35 @@ class SiteGateTests(unittest.TestCase):
             for el in tree.findall(".//s:url", ns)
         }
         as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
+        site_meta = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
+        content_updates = site_meta.get("content_updates") or {}
+        max_allowed = max([as_of] + list(content_updates.values()) + [site_meta.get("policy_updated") or as_of])
         for loc, value in lastmods.items():
             self.assertRegex(value, r"^\d{4}-\d{2}-\d{2}$", loc)
-            self.assertLessEqual(value, as_of, f"{loc}: lastmod {value} is after data_as_of {as_of}")
+            self.assertLessEqual(value, max_allowed, f"{loc}: lastmod {value} is after latest verified content date {max_allowed}")
+        # Only pages with substantive editorial changes move past data_as_of, and they
+        # carry their actual modification date (no bulk lastmod refresh).
+        refreshed = {
+            loc[len(SITE_URL):]: value
+            for loc, value in lastmods.items()
+            if value > as_of
+        }
+        expected_refreshed = {path: date for path, date in content_updates.items() if date > as_of}
+        self.assertEqual(refreshed, expected_refreshed, "sitemap lastmod must only advance on substantively edited pages")
+        self.assertEqual(len(refreshed), 7)
         for c in COMPACTS:
             for st in STATES:
                 rec = RECORD_BY[(c["slug"], st["code"])]
+                detail_path = f"/compacts/{c['slug']}/{st['slug']}/"
                 expected = rec["evidence"]["checked_at"]
-                loc = SITE_URL + f"/compacts/{c['slug']}/{st['slug']}/"
-                self.assertEqual(lastmods[loc], expected, f"{loc}: detail lastmod must match its record checked_at")
+                expected = max(expected, content_updates.get(detail_path, expected))
+                loc = SITE_URL + detail_path
+                self.assertEqual(lastmods[loc], expected, f"{loc}: detail lastmod must match its record checked_at or substantive content update date")
+        for detail_path in (
+            "/compacts/counseling/california/",
+            "/compacts/social-work/california/",
+        ):
+            self.assertEqual(lastmods[SITE_URL + detail_path], content_updates[detail_path])
         endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
         ca_nlc = next(e for e in endorsements if e["compact_slug"] == "nlc" and e["state_code"] == "CA")
         self.assertEqual(lastmods[SITE_URL + "/guides/california-rn-endorsement/"], ca_nlc["evidence"]["checked_at"])
@@ -2747,6 +2767,22 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(report["same_state_type_counts"].get("yes", 0), 0)
         self.assertEqual(report["duplicate_urls"]["results_with_duplicate_links"], 0)
         self.assertEqual(report["duplicate_urls"]["extra_duplicate_links"], 0)
+        self.assertEqual(report["duplicate_urls"]["same_state_results_with_duplicate_links"], 0)
+        self.assertEqual(report["duplicate_urls"]["same_state_extra_duplicate_links"], 0)
+        self.assertEqual(report["duplicate_urls"]["cross_state_results_with_duplicate_links"], 0)
+        self.assertEqual(report["duplicate_urls"]["cross_state_extra_duplicate_links"], 0)
+        ca_selector = report["ca_path_selector"]
+        self.assertEqual(ca_selector["cases_checked"], 100)
+        self.assertEqual(ca_selector["expected_cases"], 100)
+        self.assertEqual(ca_selector["cases_by_compact"], {"counseling": 50, "social-work": 50})
+        self.assertEqual(ca_selector["wrong_primary"], 0)
+        self.assertEqual(ca_selector["wrong_label"], 0)
+        self.assertEqual(ca_selector["pdf_links"], 0)
+        self.assertEqual(ca_selector["cross_profession_links"], 0)
+        self.assertEqual(ca_selector["expected_entries"]["counseling"]["url"], "https://www.bbs.ca.gov/applicants/lpcc")
+        self.assertEqual(ca_selector["expected_entries"]["social-work"]["url"], "https://www.bbs.ca.gov/applicants/lcsw")
+        self.assertEqual(ca_selector["expected_entries"]["counseling"]["label"], "Compare California LPCC application paths")
+        self.assertEqual(ca_selector["expected_entries"]["social-work"]["label"], "Compare California LCSW application paths")
         self.assertEqual(report["link_hygiene"]["empty_or_missing_links"], 0)
         self.assertEqual(report["link_hygiene"]["undefined_or_null_links"], 0)
         self.assertEqual(report["link_hygiene"]["undefined_or_null_html"], 0)
@@ -2760,7 +2796,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(report["yes_results"]["with_eligibility_note"], report["cross_type_counts"]["yes"])
         for check in report["scenario_checks"]:
             self.assertTrue(check["pass"], f"scenario failed: {check['name']} :: {check['detail']}")
-        self.assertEqual(len(report["scenario_checks"]), 29)
+        self.assertEqual(len(report["scenario_checks"]), 49)
 
 
 if __name__ == "__main__":

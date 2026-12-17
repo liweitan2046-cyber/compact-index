@@ -126,6 +126,36 @@ class PlaybookGateTests(unittest.TestCase):
         self.assertIn(tx["endorsement_url"], text)
         self.assertIn(tx["fee_note"], text)
         self.assertEqual(tx["route_type"], "independent_application_no_endorsement")
+        # California LPCC and LCSW are path selectors: primary entry is the official
+        # BBS comparison page; the archived PDF packet stays the evidence source.
+        ca_counseling = next(e for e in self.endorsements if e["state_code"] == "CA" and e["compact_slug"] == "counseling")
+        ca_social_work = next(e for e in self.endorsements if e["state_code"] == "CA" and e["compact_slug"] == "social-work")
+        for rec, expected_entry, expected_label, expected_packet in (
+            (ca_counseling, "https://www.bbs.ca.gov/applicants/lpcc", "Compare California LPCC application paths", "lpc_app_oos_path_b.pdf"),
+            (ca_social_work, "https://www.bbs.ca.gov/applicants/lcsw", "Compare California LCSW application paths", "lcsapp_oos.pdf"),
+        ):
+            self.assertEqual(rec["route_type"], "single_state_application")
+            self.assertEqual(rec["entry_type"], "path_selector")
+            self.assertEqual(rec["endorsement_url"], expected_entry)
+            self.assertEqual(rec["entry_label"], expected_label)
+            self.assertTrue(rec["evidence"]["source_url"].endswith(expected_packet))
+            self.assertNotEqual(rec["endorsement_url"], rec["evidence"]["source_url"])
+            self.assertEqual(rec["path_evidence"]["source_url"], expected_entry)
+            for token in (expected_label, expected_entry, rec["entry_note"], rec["path_evidence"]["verbatim_quote"]):
+                self.assertIn(token, self.html_unescaped, f"playbook HTML missing CA path selector token: {token}")
+            for form in rec["listed_forms"]:
+                self.assertIn(form["label"], self.html_unescaped)
+                self.assertIn(form["url"], self.html_unescaped)
+        self.assertIn("Choose a path first.", self.html_unescaped)
+        self.assertEqual(self.html_text.count("Choose a path first."), 2)
+        # Product copy: HTML manual is print-ready and static; CSV is filled locally.
+        for token in (
+            "print-ready HTML manual",
+            "CSV fill-in worksheets",
+            "The HTML file is a static document, not an interactive form; it does not accept typed input or save entries",
+            "open the worksheet CSV in Excel, Google Sheets or another spreadsheet tool",
+        ):
+            self.assertIn(token, self.html_unescaped, f"playbook missing print/CSV usage wording: {token}")
         # Hawaii and Vermont IMLC scope wording is unambiguous.
         self.assertNotIn("only through the IMLC", text)
         self.assertNotIn("issuing licenses only", text)
@@ -258,6 +288,34 @@ class PlaybookGateTests(unittest.TestCase):
         self.assertTrue(by_key[("counseling", "NY")]["conditional_endorsement_note"].startswith("The official page describes a conditional"))
         self.assertEqual(by_key[("psypact", "CA")]["conditional_endorsement_note"], "")
         self.assertEqual(by_key[("psypact", "CA")]["official_entry_url"], "https://psychology.ca.gov/applicants/out_of_state_app.html")
+        for field in ("entry_label", "entry_note", "listed_forms", "path_source_url", "path_official_quote", "path_checked_at"):
+            self.assertIn(field, efields, f"worksheet CSV missing CA path selector field {field}")
+        ca_c = by_key[("counseling", "CA")]
+        ca_sw = by_key[("social-work", "CA")]
+        self.assertEqual(ca_c["official_entry_url"], "https://www.bbs.ca.gov/applicants/lpcc")
+        self.assertEqual(ca_c["entry_label"], "Compare California LPCC application paths")
+        self.assertEqual(ca_c["path_source_url"], "https://www.bbs.ca.gov/applicants/lpcc")
+        self.assertEqual(ca_c["official_source_url"], "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf")
+        self.assertEqual(ca_c["verification_date"], "2026-12-15")
+        self.assertEqual(ca_c["path_checked_at"], "2026-12-17")
+        for form_url in (
+            "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_01012016.pdf",
+            "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf",
+        ):
+            self.assertIn(form_url, ca_c["listed_forms"])
+        self.assertEqual(ca_sw["official_entry_url"], "https://www.bbs.ca.gov/applicants/lcsw")
+        self.assertEqual(ca_sw["entry_label"], "Compare California LCSW application paths")
+        self.assertEqual(ca_sw["path_source_url"], "https://www.bbs.ca.gov/applicants/lcsw")
+        self.assertEqual(ca_sw["official_source_url"], "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf")
+        self.assertEqual(ca_sw["verification_date"], "2026-12-15")
+        self.assertEqual(ca_sw["path_checked_at"], "2026-12-17")
+        for form_url in (
+            "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf",
+            "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos_path_b.pdf",
+        ):
+            self.assertIn(form_url, ca_sw["listed_forms"])
+        self.assertEqual(by_key[("psypact", "CA")]["entry_label"], "")
+        self.assertEqual(by_key[("psypact", "CA")]["listed_forms"], "")
 
         with (BUNDLE_DIR / MATRIX_CSV_NAME).open(encoding="utf-8", newline="") as handle:
             mreader = csv.DictReader(handle)
@@ -332,6 +390,64 @@ class PlaybookGateTests(unittest.TestCase):
         lines[1] = lines[1][:-1] + "IN PROGRESS"
         bad_blank[ENDORSE_CSV_NAME] = "\n".join(lines) + "\n"
         self.assertTrue(playbook.route_copy_violations(bad_blank))
+        # California path selectors: reverting the primary entry to a single-path PDF must fail.
+        old_lpcc_pdf = "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf"
+        old_lcsw_pdf = "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf"
+        bad_html_pdf = dict(files)
+        bad_html_pdf[HTML_NAME] = files[HTML_NAME].replace(
+            "https://www.bbs.ca.gov/applicants/lpcc", old_lpcc_pdf
+        )
+        violations = playbook.route_copy_violations(bad_html_pdf)
+        self.assertTrue(any("COUNSELING CA" in v and ("path comparison URL" in v or "entry label" in v) for v in violations), violations)
+        bad_csv_pdf = dict(files)
+        bad_csv_pdf[ENDORSE_CSV_NAME] = files[ENDORSE_CSV_NAME].replace(
+            "https://www.bbs.ca.gov/,https://www.bbs.ca.gov/applicants/lpcc,",
+            f"https://www.bbs.ca.gov/,{old_lpcc_pdf},",
+            1,
+        )
+        violations = playbook.route_copy_violations(bad_csv_pdf)
+        self.assertTrue(any("counseling|CA" in v and "official_entry_url" in v for v in violations), violations)
+        bad_csv_pdf_sw = dict(files)
+        bad_csv_pdf_sw[ENDORSE_CSV_NAME] = files[ENDORSE_CSV_NAME].replace(
+            "https://www.bbs.ca.gov/,https://www.bbs.ca.gov/applicants/lcsw,",
+            f"https://www.bbs.ca.gov/,{old_lcsw_pdf},",
+            1,
+        )
+        violations = playbook.route_copy_violations(bad_csv_pdf_sw)
+        self.assertTrue(any("social-work|CA" in v and "official_entry_url" in v for v in violations), violations)
+        # Cross-profession swap (LPCC <-> LCSW) must fail in both directions.
+        bad_html_cross = dict(files)
+        bad_html_cross[HTML_NAME] = (
+            files[HTML_NAME]
+            .replace("https://www.bbs.ca.gov/applicants/lpcc", "https://www.bbs.ca.gov/applicants/lcsw")
+            .replace("Compare California LPCC application paths", "Compare California LCSW application paths")
+        )
+        violations = playbook.route_copy_violations(bad_html_cross)
+        self.assertTrue(any("COUNSELING CA" in v for v in violations), violations)
+        bad_html_cross_sw = dict(files)
+        bad_html_cross_sw[HTML_NAME] = (
+            files[HTML_NAME]
+            .replace("https://www.bbs.ca.gov/applicants/lcsw", "https://www.bbs.ca.gov/applicants/lpcc")
+            .replace("Compare California LCSW application paths", "Compare California LPCC application paths")
+        )
+        violations = playbook.route_copy_violations(bad_html_cross_sw)
+        self.assertTrue(any("SOCIAL-WORK CA" in v for v in violations), violations)
+        bad_csv_cross = dict(files)
+        bad_csv_cross[ENDORSE_CSV_NAME] = (
+            files[ENDORSE_CSV_NAME]
+            .replace("CA,California,counseling,single_state_application,path_selector,State license application,California Board of Behavioral Sciences,https://www.bbs.ca.gov/,https://www.bbs.ca.gov/applicants/lpcc,Compare California LPCC application paths",
+                     "CA,California,counseling,single_state_application,path_selector,State license application,California Board of Behavioral Sciences,https://www.bbs.ca.gov/,https://www.bbs.ca.gov/applicants/lcsw,Compare California LCSW application paths", 1)
+        )
+        violations = playbook.route_copy_violations(bad_csv_cross)
+        self.assertTrue(any("counseling|CA" in v and ("official_entry_url" in v or "entry_label" in v) for v in violations), violations)
+        bad_csv_cross_sw = dict(files)
+        bad_csv_cross_sw[ENDORSE_CSV_NAME] = (
+            files[ENDORSE_CSV_NAME]
+            .replace("CA,California,social-work,single_state_application,path_selector,State license application,California Board of Behavioral Sciences,https://www.bbs.ca.gov/,https://www.bbs.ca.gov/applicants/lcsw,Compare California LCSW application paths",
+                     "CA,California,social-work,single_state_application,path_selector,State license application,California Board of Behavioral Sciences,https://www.bbs.ca.gov/,https://www.bbs.ca.gov/applicants/lpcc,Compare California LPCC application paths", 1)
+        )
+        violations = playbook.route_copy_violations(bad_csv_cross_sw)
+        self.assertTrue(any("social-work|CA" in v and ("official_entry_url" in v or "entry_label" in v) for v in violations), violations)
 
 
 if __name__ == "__main__":

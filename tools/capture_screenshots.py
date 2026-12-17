@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Capture 16 full-page screenshots and audit layout/interactions via Chrome CDP.
+"""Capture 18 full-page screenshots and audit layout/interactions via Chrome CDP.
 
-For eight core pages, capture a 1440x900 desktop screenshot and a 390x844 mobile
-emulation screenshot (deviceScaleFactor=2, mobile=True), all full-page. The
-script also checks horizontal overflow inside the browser, exercises every
+For each configured page, capture a 1440x900 desktop screenshot and a 390x844
+mobile emulation screenshot (deviceScaleFactor=2, mobile=True), all full-page.
+The script also checks horizontal overflow inside the browser, exercises every
 1-click preset on the home and checker pages, audits desktop data tables on all
-seven table pages (including detail_nlc_ca and detail_counseling_tx), and
-writes .tmp/screenshots/report.json.
+table pages (including detail_nlc_ca, detail_counseling_tx and the two
+California path-selector detail pages), and writes a report.json.
 
 Pure Python orchestration; screenshots come from a local Chrome instance over
 the DevTools Protocol. No Node.js dependency.
@@ -33,7 +33,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "site" / "dist"
-OUT_DIR = ROOT / ".tmp" / "screenshots"
+OUT_DIR = Path(os.environ.get("COMPACT_SHOT_OUT_DIR", str(ROOT / ".tmp" / "screenshots")))
 PORT = int(os.environ.get("COMPACT_SHOT_CDP_PORT", "9333"))
 CDP_URL = f"http://127.0.0.1:{PORT}"
 
@@ -43,6 +43,8 @@ PAGES = [
     {"name": "compact_social_work", "path": "/compacts/social-work/", "interactive": False},
     {"name": "detail_nlc_ca", "path": "/compacts/nlc/california/", "interactive": False},
     {"name": "detail_counseling_tx", "path": "/compacts/counseling/texas/", "interactive": False},
+    {"name": "detail_counseling_ca", "path": "/compacts/counseling/california/", "interactive": False},
+    {"name": "detail_social_work_ca", "path": "/compacts/social-work/california/", "interactive": False},
     {"name": "detail_imlc_ca", "path": "/compacts/imlc/california/", "interactive": False},
     {"name": "state_ca", "path": "/states/california/", "interactive": False},
     {"name": "pricing", "path": "/pricing/", "interactive": False},
@@ -57,7 +59,30 @@ PAGES = [
         "interactive": False,
         "expect_result": {
             "type": "no",
-            "terms": ["Texas is not a member of the Counseling Compact", "bbs.ca.gov"],
+            "terms": [
+                "Texas is not a member of the Counseling Compact",
+                "Compare California LPCC application paths",
+                "Path A and Path B",
+                "bbs.ca.gov/applicants/lpcc",
+            ],
+            "forbid_terms": [".pdf", "/lcsw", "/pdf/forms"],
+        },
+    },
+    {
+        "name": "checker_oh_ca_social_work",
+        "path": "/tools/checker/?compact=social-work&home=OH&target=CA",
+        "expect_path": "/tools/checker/",
+        "wait_checker": True,
+        "interactive": False,
+        "expect_result": {
+            "type": "no",
+            "terms": [
+                "No pathway yet — California is not a member, and Ohio is not yet issuing",
+                "Compare California LCSW application paths",
+                "Path A and Path B",
+                "bbs.ca.gov/applicants/lcsw",
+            ],
+            "forbid_terms": [".pdf", "/lpcc", "/pdf/forms"],
         },
     },
     {
@@ -724,7 +749,9 @@ def capture() -> dict:
                             deep_text = (str(deep_raw.get("text", "")) + " " + " ".join(deep_raw.get("links", []))).lower()
                             exp = page["expect_result"]
                             terms_ok = all(term.lower() in deep_text for term in exp.get("terms", []))
-                            deep_ok = deep_raw.get("type") == exp.get("type") and terms_ok
+                            forbid_hits = [term for term in exp.get("forbid_terms", []) if term.lower() in deep_text]
+                            forbid_ok = not forbid_hits
+                            deep_ok = deep_raw.get("type") == exp.get("type") and terms_ok and forbid_ok
                             report.setdefault("deep_links", []).append({
                                 "page": page["name"],
                                 "viewport": vp_name,
@@ -734,6 +761,9 @@ def capture() -> dict:
                                 "links": deep_raw.get("links", []),
                                 "text": deep_raw.get("text", ""),
                                 "terms_ok": terms_ok,
+                                "forbid_terms": exp.get("forbid_terms", []),
+                                "forbid_hits": forbid_hits,
+                                "forbid_ok": forbid_ok,
                                 "passed": deep_ok,
                             })
                         style_checked, style_ok = validate_style_checks(cdp.evaluate(STYLE_CHECK_JS) or [])
@@ -859,7 +889,8 @@ def capture() -> dict:
     audited_pages = {a["page"] for a in table_audits}
     required_table_pages = {
         "compact_nlc", "compact_social_work", "detail_nlc_ca", "detail_counseling_tx",
-        "detail_imlc_ca", "state_ca", "pricing", "checker",
+        "detail_counseling_ca", "detail_social_work_ca", "detail_imlc_ca", "state_ca",
+        "pricing", "checker",
     }
     table_audit_ok = (
         bool(table_audits)
@@ -868,13 +899,15 @@ def capture() -> dict:
         and any(a["page"] == "state_ca" and a["tables"] > 0 and a["cell_notes_checked"] > 0 for a in table_audits)
         and any(a["page"] == "detail_nlc_ca" and a["tables"] > 0 for a in table_audits)
         and any(a["page"] == "detail_counseling_tx" and a["tables"] > 0 for a in table_audits)
+        and any(a["page"] == "detail_counseling_ca" and a["tables"] > 0 for a in table_audits)
+        and any(a["page"] == "detail_social_work_ca" and a["tables"] > 0 for a in table_audits)
     )
     table_notes_checked = sum(a["cell_notes_checked"] for a in table_audits)
     table_cells_checked = sum(a["cells_checked"] for a in table_audits)
     home_metrics = report.get("home_mobile_metrics") or {}
     home_first_screen_ok = bool(home_metrics.get("first_screen_ok"))
     deep_links = report.get("deep_links", [])
-    deep_links_ok = bool(deep_links) and all(d["passed"] for d in deep_links) and len(deep_links) == 4 * len(VIEWPORTS)
+    deep_links_ok = bool(deep_links) and all(d["passed"] for d in deep_links) and len(deep_links) == 5 * len(VIEWPORTS)
     report["summary"] = {
         "screenshots_expected": len(expected_names),
         "screenshots_captured": len(shots),
