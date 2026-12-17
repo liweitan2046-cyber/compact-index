@@ -858,6 +858,7 @@ def site_footer() -> str:
       <span>&copy; {data_year()} Compact Index. Data verified {fmt_date_long()}.</span>
       <span>Independent research reference. Always confirm final licensure decisions with the official state board or commission.</span>
       <span>Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
+      <span>Featured on <a href="https://twelve.tools" target="_blank" rel="noopener">Twelve Tools</a> &middot; <a href="https://findly.tools" target="_blank" rel="noopener">Findly</a></span>
     </div>
   </div>
 </footer>"""
