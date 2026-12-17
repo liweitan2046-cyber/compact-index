@@ -1833,6 +1833,11 @@ class SiteGateTests(unittest.TestCase):
         ):
             self.assertIn(heading, terms, f"/terms/ missing section heading: {heading}")
         self.assertIn("mailto:support@compactindex.com", terms)
+        self.assertIn("Cloudflare Web Analytics is enabled on the production site", terms)
+        self.assertIn("without cookies and without tracking visitors across other websites", terms)
+        self.assertIn("aggregate web analytics enabled on the production site", terms)
+        self.assertNotIn("has not confirmed in this release", terms)
+        self.assertNotIn("only if enabled in production", terms)
         self.assertIn("$39", terms)
         self.assertNotIn("$99", terms)
         self.assertIn("14 days", terms)
