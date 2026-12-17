@@ -137,6 +137,42 @@ def validate_endorsement_url(url: str) -> None:
             raise DataGateError(f"Third-party domain used for state board source: {url!r}")
 
 
+
+def validate_route_metadata(e: dict[str, Any]) -> None:
+    """Validate route_type, entry_type and conditional endorsement metadata."""
+    ctx = f"{e.get('state_code')}/{e.get('compact_slug')}"
+    rt = e.get("route_type")
+    et = e.get("entry_type")
+    if rt not in {"endorsement", "single_state_application", "independent_application_no_endorsement"}:
+        raise DataGateError(f"{ctx}: invalid route_type {rt!r}")
+    if et not in {"application", "requirements", "fee_schedule"}:
+        raise DataGateError(f"{ctx}: invalid entry_type {et!r}")
+    prov = e.get("endorsement_provision")
+    if rt == "endorsement":
+        if prov is not None:
+            raise DataGateError(f"{ctx}: endorsement route must not carry endorsement_provision")
+        blob = " ".join(str(e.get(k, "")) for k in ("summary", "fee_note")) + " " + str((e.get("evidence") or {}).get("verbatim_quote", ""))
+        low = blob.lower()
+        if "endorse" not in low and "reciproc" not in low:
+            raise DataGateError(f"{ctx}: endorsement route lacks official endorsement/reciprocity evidence wording")
+    elif rt == "independent_application_no_endorsement":
+        if prov is not None:
+            raise DataGateError(f"{ctx}: no-endorsement route must not carry endorsement_provision")
+    elif prov is not None:
+        if not isinstance(prov, dict) or prov.get("conditional") is not True:
+            raise DataGateError(f"{ctx}: endorsement_provision must declare conditional=true")
+        for key in ("label", "summary", "evidence"):
+            if not prov.get(key):
+                raise DataGateError(f"{ctx}: endorsement_provision missing {key}")
+        ev = prov["evidence"]
+        for key in ("source_url", "raw_file", "verbatim_quote", "checked_at"):
+            if not ev.get(key):
+                raise DataGateError(f"{ctx}: endorsement_provision.evidence missing {key}")
+        validate_endorsement_url(ev["source_url"])
+        if ev["checked_at"] != "2026-12-15":
+            raise DataGateError(f"{ctx}: endorsement_provision checked_at mismatch")
+
+
 def quote_holders_in_compact(comp: dict[str, Any]):
     """Yield (label, holder_dict) for every dict carrying a verbatim_quote."""
     for key in ("summary_quote", "commission_fees", "domain_notice"):
@@ -544,10 +580,31 @@ class CompactIndexDataGates(unittest.TestCase):
                 for key in ("source_url", "raw_file", "verbatim_quote", "checked_at"):
                     self.assertTrue(fe.get(key), f"{ctx}: fee_evidence missing {key}")
                 self.assertEqual(fe["checked_at"], "2026-12-15", ctx)
-        # Texas LPC record: verified no-endorsement independent application.
+        # Route metadata is explicit on all 26 records and classified per official evidence.
         route_counts = Counter(e["route_type"] for e in self.endorsements)
-        self.assertEqual(route_counts["endorsement"] + route_counts["single_state_application"], 25)
+        entry_counts = Counter(e["entry_type"] for e in self.endorsements)
+        self.assertEqual(route_counts["endorsement"], 14)
+        self.assertEqual(route_counts["single_state_application"], 11)
         self.assertEqual(route_counts["independent_application_no_endorsement"], 1)
+        self.assertEqual(entry_counts["application"], 16)
+        self.assertEqual(entry_counts["requirements"], 5)
+        self.assertEqual(entry_counts["fee_schedule"], 5)
+        provision_pairs = set()
+        for e in self.endorsements:
+            ctx = f"{e['state_code']}/{e['compact_slug']}"
+            validate_route_metadata(e)
+            self.assertIn("entry_type", e, ctx)
+            if e.get("endorsement_provision"):
+                provision_pairs.add((e["compact_slug"], e["state_code"]))
+                self.assertEqual(e["route_type"], "single_state_application", ctx)
+                self.assertIn("endorsement_provision", e, ctx)
+            else:
+                self.assertIsNone(e.get("endorsement_provision"), ctx)
+        self.assertEqual(provision_pairs, {
+            ("psypact", "NY"), ("counseling", "NY"), ("social-work", "NY"),
+            ("pt", "NY"), ("imlc", "NY"),
+        })
+        # Texas LPC record: verified no-endorsement independent application.
         tx = next(e for e in self.endorsements if e["state_code"] == "TX" and e["compact_slug"] == "counseling")
         self.assertEqual(tx["route_type"], "independent_application_no_endorsement")
         self.assertIsNone(tx["application_fee_usd"])
@@ -653,6 +710,41 @@ class CompactIndexDataGates(unittest.TestCase):
         with self.assertRaises(DataGateError):
             validate_endorsement_url("https://imlcc.org/")
         validate_endorsement_url("https://www.rn.ca.gov/applicants/lic-end.shtml")
+
+
+    # ------------------------------------------------------------------
+    # 13. Reverse validation: route metadata tampering is rejected
+    # ------------------------------------------------------------------
+    def test_13_reverse_route_metadata_rejected(self) -> None:
+        ca_psy = next(e for e in self.endorsements if e["compact_slug"] == "psypact" and e["state_code"] == "CA")
+        validate_route_metadata(ca_psy)
+        # Reclassifying a single-state application as an endorsement route without evidence fails.
+        bad = copy.deepcopy(ca_psy)
+        bad["route_type"] = "endorsement"
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad)
+        # A no-endorsement record must not claim a conditional endorsement provision.
+        ny_c = next(e for e in self.endorsements if e["compact_slug"] == "counseling" and e["state_code"] == "NY")
+        tx = next(e for e in self.endorsements if e["compact_slug"] == "counseling" and e["state_code"] == "TX")
+        bad_tx = copy.deepcopy(tx)
+        bad_tx["endorsement_provision"] = copy.deepcopy(ny_c["endorsement_provision"])
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_tx)
+        # Conditional provision must declare conditional=true and carry its official source.
+        validate_route_metadata(ny_c)
+        bad_ny = copy.deepcopy(ny_c)
+        bad_ny["endorsement_provision"]["conditional"] = False
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_ny)
+        bad_ny2 = copy.deepcopy(ny_c)
+        bad_ny2["endorsement_provision"]["evidence"]["source_url"] = "https://www.indeed.com/jobs"
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_ny2)
+        # Unknown entry_type is rejected.
+        bad_entry = copy.deepcopy(ca_psy)
+        bad_entry["entry_type"] = "portal"
+        with self.assertRaises(DataGateError):
+            validate_route_metadata(bad_entry)
 
 
 def fetch_official_states() -> list[str]:

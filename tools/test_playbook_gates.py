@@ -134,6 +134,30 @@ class PlaybookGateTests(unittest.TestCase):
         self.assertIn("independent traditional application pathway", text)
         for heading in ("Executive Summary", "Part 1", "Part 2", "Part 3", "Part 4", "Pre-Application Verification Checklist"):
             self.assertIn(heading, text, f"playbook section missing: {heading}")
+        # Route classification is accurate: no blanket "endorsement routes" framing for all 25 records.
+        for token in (
+            "Verified State Licensing Routes & Application Reference",
+            "Part 2B",
+            "Fill-In Application Worksheets",
+            "25 verified state licensing routes",
+            "state license application",
+            "endorsement route",
+            "conditional endorsement provision",
+            "not 25 separately written state-by-state application guides",
+        ):
+            self.assertIn(token, text, f"playbook missing route classification token: {token}")
+        for retired in (
+            "25 verified endorsement routes",
+            "25 verified single-state endorsement routes",
+            "Verified Endorsement Application Manual",
+            "25 verified single-state license-by-endorsement routes",
+        ):
+            self.assertNotIn(retired, text, f"playbook retains blanket endorsement framing: {retired}")
+        # Spot-check classified headings for endorsement vs state application records.
+        self.assertIn("California &middot; PSYPACT &middot; state license application", self.html_text)
+        self.assertIn("New York &middot; COUNSELING &middot; state license application", self.html_text)
+        self.assertIn("California &middot; PT &middot; endorsement route", self.html_text)
+        self.assertIn("Conditional licensure by endorsement", text)
         # T06-4 executable checklist, scope boundaries, conditional fee breakdown, corrections and rights.
         for heading in (
             "Executable 5-Column Action Checklist",
@@ -211,6 +235,29 @@ class PlaybookGateTests(unittest.TestCase):
         self.assertNotIn("evidence_kind", efields)
         self.assertNotIn("verbatim_quote", efields)
         self.assertIn("official_quote", efields)
+        self.assertEqual(ENDORSE_CSV_NAME, "state-licensing-worksheets-ca-ny-fl-il-ma.csv")
+        for field in (
+            "route_type", "entry_type", "licensing_route", "official_entry_url",
+            "conditional_endorsement_note", "preparation_status", "application_date",
+            "receipt_number", "outstanding_materials", "next_review_date",
+        ):
+            self.assertIn(field, efields, f"worksheet CSV missing {field}")
+        by_key = {(r["compact_slug"], r["state_code"]): r for r in erows}
+        route_counts = {}
+        for row in erows:
+            route_counts[row["route_type"]] = route_counts.get(row["route_type"], 0) + 1
+            for blank in ("preparation_status", "application_date", "receipt_number", "outstanding_materials", "next_review_date"):
+                self.assertEqual(row[blank], "", f"{row['state_code']}/{row['compact_slug']} worksheet field {blank} must ship blank")
+            self.assertNotIn("endorsement-worksheets", row["official_entry_url"])
+        self.assertEqual(route_counts.get("endorsement"), 14)
+        self.assertEqual(route_counts.get("single_state_application"), 11)
+        self.assertEqual(route_counts.get("independent_application_no_endorsement"), None)
+        self.assertEqual(by_key[("psypact", "CA")]["licensing_route"], "State license application")
+        self.assertEqual(by_key[("pt", "CA")]["licensing_route"], "Endorsement route")
+        self.assertEqual(by_key[("counseling", "NY")]["licensing_route"], "State license application (conditional endorsement provision)")
+        self.assertTrue(by_key[("counseling", "NY")]["conditional_endorsement_note"].startswith("The official page describes a conditional"))
+        self.assertEqual(by_key[("psypact", "CA")]["conditional_endorsement_note"], "")
+        self.assertEqual(by_key[("psypact", "CA")]["official_entry_url"], "https://psychology.ca.gov/applicants/out_of_state_app.html")
 
         with (BUNDLE_DIR / MATRIX_CSV_NAME).open(encoding="utf-8", newline="") as handle:
             mreader = csv.DictReader(handle)
@@ -254,6 +301,37 @@ class PlaybookGateTests(unittest.TestCase):
         # Real bundle untouched.
         self.assertEqual(scan_disallowed(src.read_text(encoding="utf-8")), [])
         self.assertIsNone(zipfile.ZipFile(BUNDLE_DIR / ZIP_NAME).testzip())
+
+    # 7. Reverse test: misclassifying a state application as endorsement must fail validation.
+    def test_07_reverse_route_classification_rejected(self) -> None:
+        files = {
+            name: (BUNDLE_DIR / name).read_text(encoding="utf-8")
+            for name in CORE_FILES
+        }
+        self.assertEqual(playbook.route_copy_violations(files), [])
+        bad_html = dict(files)
+        bad_html[HTML_NAME] = files[HTML_NAME].replace(
+            "California &middot; PSYPACT &middot; state license application</h3>",
+            "California &middot; PSYPACT &middot; endorsement route</h3>",
+            1,
+        )
+        violations = playbook.route_copy_violations(bad_html)
+        self.assertTrue(any("single_state_application" in v or "missing route heading" in v for v in violations), violations)
+        bad_csv = dict(files)
+        bad_csv[ENDORSE_CSV_NAME] = files[ENDORSE_CSV_NAME].replace(
+            "CA,California,psypact,single_state_application,application,State license application",
+            "CA,California,psypact,single_state_application,application,Endorsement route",
+            1,
+        )
+        violations = playbook.route_copy_violations(bad_csv)
+        self.assertTrue(any("licensing_route" in v for v in violations), violations)
+        # Filling a worksheet field in the shipped bundle must be rejected.
+        bad_blank = dict(files)
+        lines = files[ENDORSE_CSV_NAME].splitlines()
+        self.assertTrue(lines[1].endswith(","), "worksheet CSV must end with an empty next_review_date field")
+        lines[1] = lines[1][:-1] + "IN PROGRESS"
+        bad_blank[ENDORSE_CSV_NAME] = "\n".join(lines) + "\n"
+        self.assertTrue(playbook.route_copy_violations(bad_blank))
 
 
 if __name__ == "__main__":

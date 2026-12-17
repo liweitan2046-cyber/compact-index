@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -553,15 +554,26 @@ def _is_no_endorsement(rec: dict[str, Any]) -> bool:
 
 
 def simulate_checker_result(compact: dict[str, Any], home: dict[str, Any], target: dict[str, Any]) -> dict[str, Any]:
-    """Pure-Python mirror of site/static/checker.js buildResult() classification."""
+    """Pure-Python mirror of site/static/checker.js buildResult() classification.
+
+    Production direction logic is additionally executed directly by
+    test_31_production_checker_js_regression via node.
+    """
     if home["code"] == target["code"]:
         return {"type": "same_state", "branch": "same-state"}
-    if compact["slug"] == "counseling" and (_is_no_endorsement(home) or _is_no_endorsement(target)):
-        rec = target if _is_no_endorsement(target) else home
+    if _is_no_endorsement(target):
         return {
             "type": "no",
-            "branch": "tx-lpc-no-endorsement",
-            "endorsement_url": rec.get("endorsement_url") or "",
+            "branch": "target-lpc-no-endorsement",
+            "endorsement_url": target.get("endorsement_url") or "",
+            "copy_marker": "does not offer licensure by endorsement",
+        }
+    if _is_no_endorsement(home):
+        target_url = target.get("endorsement_url") or f"/compacts/{compact['slug']}/{target['state_slug']}/"
+        return {
+            "type": "no",
+            "branch": "home-lpc-no-endorsement",
+            "target_url": target_url,
             "copy_marker": "does not offer licensure by endorsement",
         }
     if compact["slug"] == "imlc" and home["status"] == "active" and home.get("special_role") == "non_spl_member":
@@ -583,6 +595,43 @@ def simulate_checker_result(compact: dict[str, Any], home: dict[str, Any], targe
     if target["status"] == "implementing":
         return {"type": "not-yet", "branch": "target-implementing"}
     return {"type": "not-yet", "branch": "target-pending"}
+
+
+def validate_route_type_page(e: dict[str, Any], raw: str, text: str) -> None:
+    """Single validator for route_type -> reader-facing pathway rendering."""
+    rt = e.get("route_type")
+    rel = f"{e['compact_slug']}/{e['state_code']}"
+    if rt == "independent_application_no_endorsement":
+        if "License by Endorsement Path" in raw:
+            raise GateError(f"{rel}: no-endorsement route rendered as License by Endorsement Path")
+        if "by endorsement instead" in text.lower():
+            raise GateError(f"{rel}: no-endorsement route instructs an endorsement application")
+        if "Verified state licensing board and application requirements" not in raw:
+            raise GateError(f"{rel}: no-endorsement route missing independent application panel")
+    elif rt == "endorsement":
+        if "License by Endorsement Path" not in raw and "Current Single-State Licensure Path" not in raw:
+            raise GateError(f"{rel}: endorsement route missing endorsement pathway heading")
+        if "Verified state licensing board and endorsement fees" not in raw:
+            raise GateError(f"{rel}: endorsement route missing endorsement fee panel")
+    elif rt == "single_state_application":
+        if "License by Endorsement Path" in raw:
+            raise GateError(f"{rel}: single_state_application rendered as License by Endorsement Path")
+        if "Verified state licensing board and state application requirements" not in raw:
+            raise GateError(f"{rel}: single_state_application missing state application panel")
+        if "Verified state licensing board and endorsement fees" in raw:
+            raise GateError(f"{rel}: single_state_application labelled as endorsement fees")
+        if "apply for a single-state license by endorsement" in text.lower():
+            raise GateError(f"{rel}: single_state_application tells all applicants to apply by endorsement")
+        prov = e.get("endorsement_provision")
+        if prov:
+            if prov.get("label") not in text:
+                raise GateError(f"{rel}: conditional endorsement provision label missing")
+            if prov.get("summary") not in text:
+                raise GateError(f"{rel}: conditional endorsement provision summary missing")
+        elif "Conditional licensure by endorsement" in raw:
+            raise GateError(f"{rel}: unverified conditional endorsement block rendered")
+    else:
+        raise GateError(f"{rel}: unknown route_type {rt!r}")
 
 
 class SiteGateTests(unittest.TestCase):
@@ -711,7 +760,16 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn("Available now", pricing_text)
             self.assertNotIn("early access", pricing_text.lower())
         else:
-            self.assertIn("Early Access Preview", pricing_text)
+            self.assertIn("Purchase temporarily unavailable", pricing_text)
+        for retired in (
+            "Early Access Preview",
+            "Checkout opens soon",
+            "Preview terms",
+            "One-time guide preview",
+            "Billing preview",
+            "What “preview” means",
+        ):
+            self.assertNotIn(retired, pricing_text, f"retired preview copy still on /pricing/: {retired}")
         self.assertIn("$39", pricing_text)
         self.assertIn("$199", pricing_text)
         self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy.", pricing_text)
@@ -731,7 +789,8 @@ class SiteGateTests(unittest.TestCase):
             )
             self.assertNotIn("<form", pricing_text.lower(), "configured pricing must not contain payment forms")
         else:
-            self.assertIn("Checkout opens soon", pricing_text)
+            self.assertIn("Purchase temporarily unavailable", pricing_text)
+            self.assertIn('aria-disabled="true"', pricing_text)
         self.assertIn("table-scroll", pricing_text)
         self.assertGreaterEqual(max(t["tbody_rows"] for t in self.pages["pricing/index.html"].tables), 5)
         self.assertNotIn("<form", pricing_text.lower(), "pricing preview must not contain payment forms")
@@ -782,10 +841,12 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("Verified state licensing board and application requirements", raw)
         self.assertIn("Not published", text)
         self.assertNotIn("Get the Playbook", text)
-        # (b) 17 verified endorsement or single-state application non-member pages keep board evidence.
+        # (b) 17 verified non-member records are classified by route_type, never one blanket
+        #     "License by Endorsement Path" label.
         # (c) 30 unverified non-member pages use the neutral independent requirements template.
         verified_count = 0
         neutral_count = 0
+        route_counts: Counter[str] = Counter()
         for r in not_members:
             key = (r["compact_slug"], r["state_code"])
             if key == ("counseling", "TX"):
@@ -796,15 +857,29 @@ class SiteGateTests(unittest.TestCase):
             e = verified.get(key)
             if e:
                 verified_count += 1
-                self.assertIn("License by Endorsement Path", raw, rel)
+                route_counts[e["route_type"]] += 1
+                validate_route_type_page(e, raw, text)
                 self.assertIn(e["board_name"], text, rel)
                 self.assertIn(e["board_url"], text, rel)
                 self.assertIn(e["endorsement_url"], text, rel)
-                self.assertIn("Verified state licensing board and endorsement fees", raw, rel)
                 self.assertNotIn("Independent State Licensing Requirements", raw, rel)
+                if e["route_type"] == "endorsement":
+                    self.assertIn("License by Endorsement Path", raw, rel)
+                    self.assertIn("Verified state licensing board and endorsement fees", raw, rel)
+                else:
+                    self.assertEqual(e["route_type"], "single_state_application", rel)
+                    self.assertIn("State License Application", raw, rel)
+                    self.assertIn("Verified state licensing board and state application requirements", raw, rel)
+                    self.assertNotIn("License by Endorsement Path", raw, rel)
+                    if e.get("endorsement_provision"):
+                        self.assertIn(e["endorsement_provision"]["label"], text, rel)
+                        self.assertIn(e["endorsement_provision"]["summary"], text, rel)
+                    else:
+                        self.assertNotIn("Conditional licensure by endorsement", raw, rel)
             else:
                 neutral_count += 1
                 self.assertNotIn("License by Endorsement Path", raw, rel)
+                self.assertNotIn("State License Application", raw, rel)
                 self.assertNotIn("apply for a single-state license by endorsement", text.lower(), rel)
                 self.assertNotIn("Get the Playbook", text, rel)
                 self.assertIn("Independent State Licensing Requirements", raw, rel)
@@ -816,6 +891,8 @@ class SiteGateTests(unittest.TestCase):
                 self.assertIn("state licensing board's independent application requirements", text, rel)
         self.assertEqual(verified_count, 17)
         self.assertEqual(neutral_count, 30)
+        self.assertEqual(route_counts["endorsement"], 9)
+        self.assertEqual(route_counts["single_state_application"], 8)
         # Pending and active detail pages carry their distinct wording
         pending = [r for r in RECORDS if r["status"] == "pending_legislation"]
         for r in pending:
@@ -1159,6 +1236,9 @@ class SiteGateTests(unittest.TestCase):
             raw = (DIST / rel).read_text(encoding="utf-8")
             text = html_unescape(raw)
             no_end = e.get("route_type") == "independent_application_no_endorsement"
+            rt = e.get("route_type")
+            rec = RECORD_BY[(e["compact_slug"], e["state_code"])]
+            validate_route_type_page(e, raw, text)
             if no_end:
                 self.assertIn("Verified state licensing board and application requirements", raw, rel)
                 self.assertNotIn("Verified state licensing board and endorsement fees", raw, rel)
@@ -1166,8 +1246,29 @@ class SiteGateTests(unittest.TestCase):
                 self.assertIn("Review Texas LPC requirements", text, rel)
                 self.assertNotIn("License by Endorsement Path", raw, rel)
                 self.assertNotIn("Get the Playbook", text, rel)
-            else:
+            elif rt == "endorsement":
                 self.assertIn("Verified state licensing board and endorsement fees", raw, rel)
+                self.assertNotIn("State License Application", raw, rel)
+                self.assertNotIn("Verified state licensing board and state application requirements", raw, rel)
+                if rec["status"] == "not_member":
+                    self.assertIn("License by Endorsement Path", text, rel)
+                else:
+                    self.assertIn("Current Single-State Licensure Path", text, rel)
+            else:
+                self.assertEqual(rt, "single_state_application", rel)
+                self.assertIn("Verified state licensing board and state application requirements", raw, rel)
+                self.assertNotIn("Verified state licensing board and endorsement fees", raw, rel)
+                self.assertNotIn("License by Endorsement Path", raw, rel)
+                self.assertNotIn("apply for a single-state license by endorsement", text.lower(), rel)
+                if rec["status"] == "not_member":
+                    self.assertIn("State License Application", text, rel)
+                else:
+                    self.assertIn("Current Single-State Licensure Path", text, rel)
+                if e.get("endorsement_provision"):
+                    self.assertIn(e["endorsement_provision"]["label"], text, rel)
+                    self.assertIn(e["endorsement_provision"]["summary"], text, rel)
+                else:
+                    self.assertNotIn("Conditional licensure by endorsement", raw, rel)
             self.assertIn(e["board_name"], text, rel)
             self.assertIn(e["board_url"], text, rel)
             self.assertIn(e["endorsement_url"], text, rel)
@@ -1178,23 +1279,32 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn(e["evidence"]["source_url"], text, rel)
             if e["application_fee_usd"] is None:
                 self.assertIn("Not published", text, rel)
-            rec = RECORD_BY[(e["compact_slug"], e["state_code"])]
-            if no_end:
-                pass
-            elif rec["status"] == "not_member":
-                self.assertIn("License by Endorsement Path", text, rel)
-            else:
-                self.assertIn("Current Single-State Licensure Path", text, rel)
         per_state = {"california": 6, "new-york": 6, "florida": 3, "illinois": 4, "massachusetts": 6, "texas": 1}
+        entry_labels = {
+            "application": "Official application page",
+            "requirements": "Official license requirements page",
+            "fee_schedule": "Official fee schedule",
+        }
         for slug, count in per_state.items():
             raw = (DIST / f"states/{slug}/index.html").read_text(encoding="utf-8")
+            state_records = [e for e in records if e["state_slug"] == slug]
+            self.assertEqual(len(state_records), count, slug)
+            all_endorsement = all(e["route_type"] == "endorsement" for e in state_records)
             if slug == "texas":
                 self.assertIn("Verified state licensing boards &amp; application requirements", raw, slug)
                 self.assertIn("bhec.texas.gov", raw, slug)
                 self.assertIn("Texas does not offer licensure by endorsement for LPCs", html_unescape(raw), slug)
-            else:
+            elif all_endorsement:
                 self.assertIn("Verified state licensing boards &amp; endorsement fees", raw, slug)
-            self.assertEqual(raw.count("Official application page"), count + 0, slug)
+            else:
+                self.assertIn("Verified state licensing boards &amp; application requirements", raw, slug)
+                self.assertNotIn("Verified state licensing boards &amp; endorsement fees", raw, slug)
+            for entry_type, label in entry_labels.items():
+                expected = sum(1 for e in state_records if e["entry_type"] == entry_type)
+                if expected:
+                    self.assertGreaterEqual(raw.count(label), expected, f"{slug}: missing {label} x{expected}")
+                else:
+                    self.assertNotIn(label, raw, f"{slug}: unexpected {label}")
             self.assertIn("Not published" if slug in ("illinois", "massachusetts", "texas") else "$", raw, slug)
             self.assertEqual(raw.count("<tfoot"), 0, slug)
         # default pricing page: free 1-row executable checklist sample + focused $39 Playbook; no payment form
@@ -1213,7 +1323,10 @@ class SiteGateTests(unittest.TestCase):
                 "configured pricing page must render external checkout links",
             )
         else:
-            self.assertIn("Checkout opens soon", pricing_text)
+            self.assertIn("Purchase temporarily unavailable", pricing_text)
+        self.assertIn("$39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase.", pricing_text)
+        self.assertIn('href="#supported-scope"', pricing)
+        self.assertIn('href="/terms/#refund-policy"', pricing)
         # dataset + llms advertise endorsements exports
         dataset = (DIST / "dataset/index.html").read_text(encoding="utf-8")
         self.assertIn("endorsements.csv", dataset)
@@ -1238,8 +1351,11 @@ class SiteGateTests(unittest.TestCase):
                 os.environ.pop(k, None)
             html0 = site_build.page_pricing()
             self.assertNotIn("<form", html0.lower())
-            self.assertIn("Checkout opens soon", html0)
+            self.assertIn("Purchase temporarily unavailable", html0)
+            self.assertIn("Purchase link temporarily unavailable in this build", html0)
             self.assertIn("aria-disabled=\"true\"", html0)
+            for retired in ("Checkout opens soon", "Preview terms", "Billing preview", "One-time guide preview", "Early Access Preview"):
+                self.assertNotIn(retired, html0)
             # invalid protocols are rejected
             self.assertIsNone(site_build.valid_checkout_url("http://pay.example.com/playbook"))
             self.assertIsNone(site_build.valid_checkout_url("javascript:alert(1)"))
@@ -1256,6 +1372,12 @@ class SiteGateTests(unittest.TestCase):
             self.assertEqual(site_build.checkout_urls()["alerts"], "https://alerts.example.com/subscribe")
             self.assertIn('href="https://data.example.com/contact" target="_blank" rel="noopener"', html1)
             self.assertNotIn("<form", html1.lower())
+            self.assertIn("Available now", html1)
+            self.assertIn("$39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase.", html1)
+            self.assertIn('href="#supported-scope"', html1)
+            self.assertIn('href="/terms/#refund-policy"', html1)
+            for retired in ("Checkout opens soon", "Preview terms", "Billing preview", "One-time guide preview", "Early Access Preview"):
+                self.assertNotIn(retired, html1)
             home_html = site_build.page_home()
             self.assertIn(f'href="{valid}" target="_blank" rel="noopener"', home_html)
             # invalid env values are rejected and fall back to preview state
@@ -1265,7 +1387,8 @@ class SiteGateTests(unittest.TestCase):
             html2 = site_build.page_pricing()
             self.assertNotIn("insecure.example.com", html2)
             self.assertNotIn("javascript:alert", html2)
-            self.assertIn("Checkout opens soon", html2)
+            self.assertIn("Purchase temporarily unavailable", html2)
+            self.assertIn("Purchase link temporarily unavailable in this build", html2)
         finally:
             for k, v in saved.items():
                 if v is None:
@@ -1387,25 +1510,23 @@ class SiteGateTests(unittest.TestCase):
 
             walk(payload)
 
-        # Pricing page footnotes must not repeat their bold prefixes.
+        # Pricing page footnotes use live-sale wording, never duplicated prefixes or retired preview labels.
         pricing = (DIST / "pricing" / "index.html").read_text(encoding="utf-8")
         pricing_text = html_unescape(pricing)
-        self.assertNotIn("Preview terms: Preview terms:", pricing_text)
-        self.assertNotIn("Billing preview: Billing preview:", pricing_text)
-        self.assertNotRegex(pricing_text, r"Preview terms:\s*Preview terms:")
-        self.assertNotRegex(pricing_text, r"Billing preview:\s*Billing preview:")
+        visible_text = re.sub(r"<[^>]+>", " ", pricing_text)
+        self.assertNotIn("Checkout and billing: Checkout and billing:", pricing_text)
+        self.assertNotIn("Billing: Billing:", pricing_text)
         checkout = configured_checkout_urls()
         if checkout.get("playbook"):
-            self.assertIn("<strong>Preview terms:</strong> The Playbook button opens an external checkout page", pricing_text)
-            self.assertIn("<strong>Billing preview:</strong> The only paid product currently offered is the $39 one-time Playbook", pricing_text)
-        elif any(checkout.values()):
-            self.assertIn("<strong>Preview terms:</strong> Configured buttons open an external checkout", pricing_text)
-            self.assertIn("<strong>Billing preview:</strong> The only planned paid product at launch is the $39 one-time Playbook", pricing_text)
+            self.assertIn("<strong>Checkout and billing:</strong> The Playbook button opens Creem's external checkout in a new tab.", pricing_text)
         else:
-            self.assertIn("<strong>Preview terms:</strong> Prices and feature lists are planned", pricing_text)
-            self.assertIn("<strong>Billing preview:</strong> The only planned paid product at launch is the $39 one-time Playbook", pricing_text)
-        self.assertEqual(pricing_text.count("Preview terms:"), 1)
-        self.assertEqual(pricing_text.count("Billing preview:"), 1)
+            self.assertIn("<strong>Checkout and billing:</strong> The Playbook purchase button is disabled because no checkout link is configured", pricing_text)
+        self.assertIn("<strong>Billing:</strong> The only paid product currently offered is the $39 one-time State-to-State Licensure Playbook", pricing_text)
+        self.assertEqual(pricing_text.count("Checkout and billing:"), 1)
+        self.assertEqual(pricing_text.count("Billing:"), 1)
+        for retired in ("Preview terms:", "Billing preview:", "Checkout opens soon", "One-time guide preview", "What “preview” means"):
+            self.assertNotIn(retired, pricing_text, f"retired preview copy still on /pricing/: {retired}")
+        self.assertNotIn("rel=noopener", visible_text, "visible page text must not explain rel=noopener")
 
         # Shipped stylesheet must explicitly wrap .cell-note even inside .fee-cell nowrap rows.
         css = (DIST / "assets" / "site.css").read_text(encoding="utf-8")
@@ -1782,6 +1903,7 @@ class SiteGateTests(unittest.TestCase):
                 "status": r["status"],
                 "special_role": r.get("special_role"),
                 "route_type": r.get("route_type"),
+                "entry_type": r.get("entry_type"),
                 "board_name": r.get("board_name"),
                 "endorsement_url": r.get("endorsement_url"),
             }
@@ -1815,14 +1937,27 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(result("nlc", "TX", "CA")["type"], "no")
         self.assertEqual(result("nlc", "TX", "FL")["type"], "yes")
         self.assertEqual(result("psypact", "NY", "FL")["type"], "not-yet")
+        # Direction: Texas home state must never offer the Texas BHEC link as the target entry.
         tx_co = result("counseling", "TX", "CO")
         self.assertEqual(tx_co["type"], "no")
-        self.assertEqual(tx_co["branch"], "tx-lpc-no-endorsement")
-        self.assertIn("bhec.texas.gov", tx_co["endorsement_url"])
+        self.assertEqual(tx_co["branch"], "home-lpc-no-endorsement")
+        self.assertEqual(tx_co["target_url"], "/compacts/counseling/colorado/")
+        self.assertNotIn("bhec.texas.gov", tx_co["target_url"])
+        tx_ca = result("counseling", "TX", "CA")
+        self.assertEqual(tx_ca["type"], "no")
+        self.assertEqual(tx_ca["branch"], "home-lpc-no-endorsement")
+        self.assertIn("bbs.ca.gov", tx_ca["target_url"])
+        self.assertNotIn("bhec.texas.gov", tx_ca["target_url"])
+        # Direction: destination Texas keeps the no-endorsement notice and BHEC entry.
         co_tx = result("counseling", "CO", "TX")
         self.assertEqual(co_tx["type"], "no")
-        self.assertEqual(co_tx["branch"], "tx-lpc-no-endorsement")
+        self.assertEqual(co_tx["branch"], "target-lpc-no-endorsement")
         self.assertIn("bhec.texas.gov", co_tx["endorsement_url"])
+        ca_tx = result("counseling", "CA", "TX")
+        self.assertEqual(ca_tx["branch"], "target-lpc-no-endorsement")
+        self.assertIn("bhec.texas.gov", ca_tx["endorsement_url"])
+        # Reversal guard: home and target branches must differ for the same pair.
+        self.assertNotEqual(tx_co["branch"], co_tx["branch"])
         self.assertEqual(result("social-work", "TX", "TX")["type"], "same_state")
         self.assertEqual(result("social-work", "OH", "FL")["type"], "no")
         hi_wa = result("imlc", "HI", "WA")
@@ -2206,7 +2341,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(offer.get("url"), checkout.get("playbook") or SITE_URL + "/pricing/")
         self.assertEqual(
             offer.get("availability"),
-            "https://schema.org/InStock" if checkout.get("playbook") else "https://schema.org/PreOrder",
+            "https://schema.org/InStock" if checkout.get("playbook") else "https://schema.org/OutOfStock",
         )
         self.assertIn("State-to-State Licensure Playbook", product.get("description", ""))
 
@@ -2372,7 +2507,13 @@ class SiteGateTests(unittest.TestCase):
                     self.assertNotIn("$49", table_text)
                 if e is not None and not _is_no_endorsement(e):
                     self.assertIn(e["board_name"], table_text, rel)
-                    self.assertIn("Application fee" if e["application_fee_usd"] is not None else "Not published", table_text, rel)
+                    if e["application_fee_usd"] is None:
+                        fee_label = "Not published"
+                    elif e["route_type"] == "endorsement":
+                        fee_label = f"Endorsement application fee ${e['application_fee_usd']}"
+                    else:
+                        fee_label = f"State application fee ${e['application_fee_usd']}"
+                    self.assertIn(fee_label, table_text, rel)
         self.assertTrue(tx_checked, "TX counseling comparison table was not checked")
         self.assertEqual(neutral_count, 30, f"expected 30 unarchived non-member comparison rows, got {neutral_count}")
 
@@ -2426,11 +2567,13 @@ class SiteGateTests(unittest.TestCase):
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = saved
-        # Default (unconfigured) state keeps preview wording and no early-access claim about a live product.
+        # Default (unconfigured) state degrades to a disabled purchase button, never retired preview copy.
         if not saved:
             default_pricing = (DIST / "pricing/index.html").read_text(encoding="utf-8")
             if not configured_checkout_urls().get("playbook"):
-                self.assertIn("Early Access Preview", default_pricing)
+                self.assertIn("Purchase temporarily unavailable", default_pricing)
+                for retired in ("Early Access Preview", "Checkout opens soon", "Preview terms", "One-time guide preview", "Billing preview"):
+                    self.assertNotIn(retired, default_pricing)
 
         # 3) Home milestone cards badge future scheduled dates (e.g. 2027-01-01) as Upcoming.
         home_raw = (DIST / "index.html").read_text(encoding="utf-8")
@@ -2538,6 +2681,86 @@ class SiteGateTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertNotIn("is a placeholder", readme)
         self.assertIn("/guides/california-rn-endorsement/", readme)
+
+
+    # 30. Reverse test: mis-rendering a route_type must fail the shared validator.
+    def test_30_route_type_misrendering_is_rejected(self) -> None:
+        endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+        ca_psy = next(e for e in endorsements if e["compact_slug"] == "psypact" and e["state_code"] == "CA")
+        raw = (DIST / "compacts/psypact/california/index.html").read_text(encoding="utf-8")
+        text = html_unescape(raw)
+        validate_route_type_page(ca_psy, raw, text)
+        nlc_ca = next(e for e in endorsements if e["compact_slug"] == "nlc" and e["state_code"] == "CA")
+        raw_end = (DIST / "compacts/nlc/california/index.html").read_text(encoding="utf-8")
+        validate_route_type_page(nlc_ca, raw_end, html_unescape(raw_end))
+        # Mutating a single_state_application page into an endorsement page must fail.
+        with self.assertRaises(GateError):
+            validate_route_type_page(
+                ca_psy,
+                raw.replace("State License Application", "License by Endorsement Path"),
+                text.replace("State License Application", "License by Endorsement Path"),
+            )
+        # Appending an unconditional endorsement instruction must fail.
+        with self.assertRaises(GateError):
+            validate_route_type_page(
+                ca_psy,
+                raw,
+                text + " apply for a single-state license by endorsement",
+            )
+        # Removing the verified conditional-endorsement provision must fail.
+        ny_c = next(e for e in endorsements if e["compact_slug"] == "counseling" and e["state_code"] == "NY")
+        raw_ny = (DIST / "compacts/counseling/new-york/index.html").read_text(encoding="utf-8")
+        text_ny = html_unescape(raw_ny)
+        validate_route_type_page(ny_c, raw_ny, text_ny)
+        label = ny_c["endorsement_provision"]["label"]
+        with self.assertRaises(GateError):
+            validate_route_type_page(ny_c, raw_ny.replace(label, ""), text_ny.replace(label, ""))
+        # Removing endorsement wording from a real endorsement page must fail.
+        with self.assertRaises(GateError):
+            validate_route_type_page(
+                nlc_ca,
+                raw_end.replace("License by Endorsement Path", "State License Application"),
+                html_unescape(raw_end).replace("License by Endorsement Path", "State License Application"),
+            )
+
+    # 31. Production checker.js 15,606-combination regression executed with node.
+    def test_31_production_checker_js_regression(self) -> None:
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "node is required to execute the production checker.js regression")
+        harness = ROOT / "tools" / "checker_regression.js"
+        self.assertTrue(harness.is_file(), "tools/checker_regression.js missing")
+        out_path = ROOT / ".tmp" / "checker-regression-test.json"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        proc = subprocess.run(
+            [node, str(harness), str(DIST / "assets/checker.js"), str(DIST / "assets/data/checker.json"), str(out_path), "current"],
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        self.assertEqual(proc.returncode, 0, f"checker regression failed: {proc.stdout} {proc.stderr}")
+        report = json.loads(out_path.read_text(encoding="utf-8"))
+        self.assertTrue(report["pass"], f"checker regression failures: {report.get('failure_counts')}")
+        self.assertEqual(report["totals"]["combinations"], 15606)
+        self.assertEqual(report["totals"]["same_state"], 306)
+        self.assertEqual(report["totals"]["cross_state"], 15300)
+        self.assertEqual(report["same_state_type_counts"].get("same_state"), 306)
+        self.assertEqual(report["same_state_type_counts"].get("yes", 0), 0)
+        self.assertEqual(report["duplicate_urls"]["results_with_duplicate_links"], 0)
+        self.assertEqual(report["duplicate_urls"]["extra_duplicate_links"], 0)
+        self.assertEqual(report["link_hygiene"]["empty_or_missing_links"], 0)
+        self.assertEqual(report["link_hygiene"]["undefined_or_null_links"], 0)
+        self.assertEqual(report["link_hygiene"]["undefined_or_null_html"], 0)
+        self.assertEqual(report["direction"]["tx_home_wrong_board_links"], 0)
+        self.assertEqual(report["direction"]["into_tx_cases"], 50)
+        self.assertEqual(report["direction"]["into_tx_missing_limit"], 0)
+        self.assertEqual(report["direction"]["into_tx_missing_target_entry"], 0)
+        self.assertEqual(report["direction"]["target_entry_first_mismatch"], 0)
+        self.assertEqual(report["direction"]["reversal_violations"], 0)
+        self.assertEqual(report["yes_results"]["without_eligibility_note"], 0)
+        self.assertEqual(report["yes_results"]["with_eligibility_note"], report["cross_type_counts"]["yes"])
+        for check in report["scenario_checks"]:
+            self.assertTrue(check["pass"], f"scenario failed: {check['name']} :: {check['detail']}")
+        self.assertEqual(len(report["scenario_checks"]), 29)
 
 
 if __name__ == "__main__":

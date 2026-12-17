@@ -43,9 +43,56 @@ PAGES = [
     {"name": "compact_social_work", "path": "/compacts/social-work/", "interactive": False},
     {"name": "detail_nlc_ca", "path": "/compacts/nlc/california/", "interactive": False},
     {"name": "detail_counseling_tx", "path": "/compacts/counseling/texas/", "interactive": False},
+    {"name": "detail_imlc_ca", "path": "/compacts/imlc/california/", "interactive": False},
     {"name": "state_ca", "path": "/states/california/", "interactive": False},
     {"name": "pricing", "path": "/pricing/", "interactive": False},
+    {"name": "terms", "path": "/terms/", "interactive": False},
+    {"name": "guide_ca_rn", "path": "/guides/california-rn-endorsement/", "interactive": False},
     {"name": "checker", "path": "/tools/checker/", "interactive": True},
+    {
+        "name": "checker_tx_ca_counseling",
+        "path": "/tools/checker/?compact=counseling&home=TX&target=CA",
+        "expect_path": "/tools/checker/",
+        "wait_checker": True,
+        "interactive": False,
+        "expect_result": {
+            "type": "no",
+            "terms": ["Texas is not a member of the Counseling Compact", "bbs.ca.gov"],
+        },
+    },
+    {
+        "name": "checker_ca_tx_counseling",
+        "path": "/tools/checker/?compact=counseling&home=CA&target=TX",
+        "expect_path": "/tools/checker/",
+        "wait_checker": True,
+        "interactive": False,
+        "expect_result": {
+            "type": "no",
+            "terms": ["does not offer licensure by endorsement for LPCs", "bhec.texas.gov"],
+        },
+    },
+    {
+        "name": "checker_tx_ca_nursing",
+        "path": "/tools/checker/?compact=nlc&home=TX&target=CA",
+        "expect_path": "/tools/checker/",
+        "wait_checker": True,
+        "interactive": False,
+        "expect_result": {
+            "type": "no",
+            "terms": ["California is not an NLC state", "rn.ca.gov"],
+        },
+    },
+    {
+        "name": "checker_same_state",
+        "path": "/tools/checker/?compact=nlc&home=TX&target=TX",
+        "expect_path": "/tools/checker/",
+        "wait_checker": True,
+        "interactive": False,
+        "expect_result": {
+            "type": "same_state",
+            "terms": ["Same state selected"],
+        },
+    },
 ]
 
 VIEWPORTS = {
@@ -56,8 +103,8 @@ VIEWPORTS = {
 EXPECTED_PRESETS = {
     "tx-ca-nursing": {"type": "no", "terms": ["California", "not an NLC state"]},
     "ny-fl-psypact": {"type": "not-yet", "terms": ["New York", "not yet effective"]},
-    "tx-co-counseling": {"type": "no", "terms": ["Texas does not offer licensure by endorsement for LPCs", "not a member", "Colorado has enacted the compact but is not yet issuing"]},
-    "tx-fl-nursing": {"type": "yes", "terms": ["Texas", "Florida", "compact pathway available", "multistate license"]},
+    "tx-co-counseling": {"type": "no", "terms": ["Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs", "Colorado has enacted the Counseling Compact but is not yet issuing"]},
+    "tx-fl-nursing": {"type": "yes", "terms": ["Texas", "Florida", "compact pathway may be available", "multistate license"]},
     "ca-tx-medicine": {"type": "no", "terms": ["California", "not a member of IMLC"]},
     "oh-fl-social-work": {"type": "no", "terms": ["Florida", "not a member", "Ohio", "not yet issuing"]},
 }
@@ -123,9 +170,7 @@ class ChromeSession:
         binary = chrome_binary()
         if not binary:
             raise RuntimeError("Chrome or Edge is required for screenshot capture (CDP).")
-        profile = ROOT / ".tmp" / "chrome-shots"
-        if profile.exists():
-            shutil.rmtree(profile, ignore_errors=True)
+        profile = ROOT / ".tmp" / f"chrome-shots-{os.getpid()}-{int(time.time())}"
         profile.mkdir(parents=True, exist_ok=True)
         self.proc = subprocess.Popen(
             [
@@ -329,6 +374,20 @@ IMLC_SCENARIO_JS = r"""
   return { results };
 })()
 """
+
+DEEP_LINK_JS = r"""
+(() => {
+  const box = document.querySelector("[data-checker-result]");
+  if (!box) return { error: "no result container" };
+  return {
+    type: box.getAttribute("data-result-type") || "",
+    text: box.innerText || "",
+    links: Array.from(box.querySelectorAll("a")).map(a => a.getAttribute("href") || ""),
+    html: box.innerHTML || ""
+  };
+})()
+"""
+
 
 STYLE_CHECK_JS = r"""
 (() => {
@@ -659,7 +718,24 @@ def capture() -> dict:
                     cdp.set_viewport(vp)
                     for page in PAGES:
                         url = base_url + page["path"]
-                        cdp.navigate(url, page["path"], wait_checker=page["interactive"])
+                        cdp.navigate(url, page.get("expect_path", page["path"]), wait_checker=page.get("wait_checker", page["interactive"]))
+                        if page.get("expect_result"):
+                            deep_raw = cdp.evaluate(DEEP_LINK_JS) or {}
+                            deep_text = (str(deep_raw.get("text", "")) + " " + " ".join(deep_raw.get("links", []))).lower()
+                            exp = page["expect_result"]
+                            terms_ok = all(term.lower() in deep_text for term in exp.get("terms", []))
+                            deep_ok = deep_raw.get("type") == exp.get("type") and terms_ok
+                            report.setdefault("deep_links", []).append({
+                                "page": page["name"],
+                                "viewport": vp_name,
+                                "path": page["path"],
+                                "result_type": deep_raw.get("type"),
+                                "expected_type": exp.get("type"),
+                                "links": deep_raw.get("links", []),
+                                "text": deep_raw.get("text", ""),
+                                "terms_ok": terms_ok,
+                                "passed": deep_ok,
+                            })
                         style_checked, style_ok = validate_style_checks(cdp.evaluate(STYLE_CHECK_JS) or [])
                         if style_checked:
                             report["style_checks"].append(
@@ -783,7 +859,7 @@ def capture() -> dict:
     audited_pages = {a["page"] for a in table_audits}
     required_table_pages = {
         "compact_nlc", "compact_social_work", "detail_nlc_ca", "detail_counseling_tx",
-        "state_ca", "pricing", "checker",
+        "detail_imlc_ca", "state_ca", "pricing", "checker",
     }
     table_audit_ok = (
         bool(table_audits)
@@ -797,6 +873,8 @@ def capture() -> dict:
     table_cells_checked = sum(a["cells_checked"] for a in table_audits)
     home_metrics = report.get("home_mobile_metrics") or {}
     home_first_screen_ok = bool(home_metrics.get("first_screen_ok"))
+    deep_links = report.get("deep_links", [])
+    deep_links_ok = bool(deep_links) and all(d["passed"] for d in deep_links) and len(deep_links) == 4 * len(VIEWPORTS)
     report["summary"] = {
         "screenshots_expected": len(expected_names),
         "screenshots_captured": len(shots),
@@ -817,7 +895,9 @@ def capture() -> dict:
         "home_mobile_checker_form_top": home_metrics.get("checker_form_top"),
         "home_mobile_submit_bottom": home_metrics.get("submit_bottom"),
         "home_mobile_first_screen_ok": home_first_screen_ok,
-        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and table_audit_ok and interactions_ok and imlc_ok and style_ok and home_first_screen_ok,
+        "deep_links_checked": len(deep_links),
+        "deep_links_all_passed": deep_links_ok,
+        "all_ok": sorted(actual_names) == sorted(expected_names) and overflow_ok and table_audit_ok and interactions_ok and imlc_ok and style_ok and home_first_screen_ok and deep_links_ok,
     }
     report_path = OUT_DIR / "report.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

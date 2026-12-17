@@ -303,21 +303,90 @@ def cta_link(kind: str, external_label: str, fallback_label: str, cls: str, fall
     return f'<a class="{cls}" href="{fallback_href}">{esc(fallback_label)} &rarr;</a>'
 
 
+ROUTE_TYPE_LABELS = {
+    "endorsement": "License by endorsement",
+    "single_state_application": "State license application",
+    "independent_application_no_endorsement": "Independent application — no endorsement route",
+}
+
+ENTRY_TYPE_LABELS = {
+    "application": ("Official application entry", "Official application page"),
+    "requirements": ("Official requirements page", "Official license requirements page"),
+    "fee_schedule": ("Official fee source", "Official fee schedule"),
+}
+
+
+def route_kind(e: dict | None) -> str:
+    """Single source of truth for a state board record's application pathway."""
+    if not e:
+        return "unverified"
+    rt = e.get("route_type")
+    if rt not in ROUTE_TYPE_LABELS:
+        raise ValueError(f"Unknown route_type: {rt!r}")
+    return rt
+
+
 def is_no_endorsement(e: dict | None) -> bool:
-    return bool(e) and e.get("route_type") == "independent_application_no_endorsement"
+    return route_kind(e) == "independent_application_no_endorsement"
+
+
+def is_endorsement_route(e: dict | None) -> bool:
+    return route_kind(e) == "endorsement"
+
+
+def is_single_state_application(e: dict | None) -> bool:
+    return route_kind(e) == "single_state_application"
+
+
+def entry_type(e: dict | None) -> str | None:
+    if not e:
+        return None
+    et = e.get("entry_type") or "application"
+    return et if et in ENTRY_TYPE_LABELS else "application"
+
+
+def entry_labels(e: dict | None) -> tuple[str, str]:
+    """Return (field label, link label) for the verified official URL."""
+    return ENTRY_TYPE_LABELS[entry_type(e) or "application"]
+
+
+def conditional_endorsement(e: dict | None) -> dict | None:
+    """Official conditional endorsement provision on a single-state application page, if any."""
+    if not e or route_kind(e) != "single_state_application":
+        return None
+    return e.get("endorsement_provision") or None
+
+
+def purchase_disclaimer_html(dark: bool = False) -> str:
+    if dark:
+        return (
+            '<p class="purchase-disclaimer" style="color:rgba(255,255,255,0.82);margin:10px 0 0;">'
+            '$39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase. '
+            '<a href="/pricing/#supported-scope" style="color:#fff;">What is included and scope</a> &middot; '
+            '<a href="/terms/#refund-policy" style="color:#fff;">14-day refund policy</a>.</p>'
+        )
+    return (
+        '<p class="purchase-disclaimer">$39 one-time purchase. Board fees are separate. '
+        'Review what is included and refund terms before purchase. '
+        '<a href="/pricing/#supported-scope">What is included and scope</a> &middot; '
+        '<a href="/terms/#refund-policy">14-day refund policy</a>.</p>'
+    )
 
 
 def endorsement_panel(e: dict) -> str:
     fee_display = fmt_fee(e.get("application_fee_usd"))
     ev = e["evidence"]
-    no_end = is_no_endorsement(e)
-    heading = (
-        "Verified state licensing board and application requirements"
-        if no_end
-        else "Verified state licensing board and endorsement fees"
-    )
-    entry_label = "Official application page" if no_end else "Official state licensing page"
-    fee_label = "Application fee" if no_end else "Verified application fee"
+    kind = route_kind(e)
+    if kind == "independent_application_no_endorsement":
+        heading = "Verified state licensing board and application requirements"
+        fee_label = "Application fee"
+    elif kind == "single_state_application":
+        heading = "Verified state licensing board and state application requirements"
+        fee_label = "State application fee"
+    else:
+        heading = "Verified state licensing board and endorsement fees"
+        fee_label = "Endorsement application fee"
+    entry_field, entry_label = entry_labels(e)
     fee_html = ""
     fee_ev = e.get("fee_evidence")
     if fee_ev:
@@ -325,15 +394,27 @@ def endorsement_panel(e: dict) -> str:
             fee_ev["verbatim_quote"], fee_ev["source_url"], fee_ev["checked_at"],
             "Official fee excerpt", small=True,
         )
+    provision_html = ""
+    prov = conditional_endorsement(e)
+    if prov:
+        pev = prov["evidence"]
+        provision_html = (
+            '<div class="endorsement-provision">'
+            f'<span class="small muted" style="display:block;font-weight:700;">{esc(prov["label"])}</span>'
+            f'<p class="small" style="margin:4px 0 0;">{esc(prov["summary"])}</p>'
+            + quote_block(pev["verbatim_quote"], pev["source_url"], pev["checked_at"], "Official endorsement provision excerpt", small=True)
+            + "</div>"
+        )
     return f"""
 <div class="endorsement-data" id="endorsement-data">
   <h3>{esc(heading)}</h3>
   <div class="endorsement-grid">
     <div><span>State licensing board</span><b><a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a></b></div>
-    <div><span>Official application entry</span><b><a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">{esc(entry_label)} &nearr;</a></b></div>
+    <div><span>{esc(entry_field)}</span><b><a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">{esc(entry_label)} &nearr;</a></b></div>
     <div><span>{esc(fee_label)}</span><b>{esc(fee_display)}</b><p class="small muted">{esc(e['fee_note'])}</p></div>
     <div><span>Fingerprint / background check</span><b>{esc(e['fingerprint_or_background_note'])}</b></div>
   </div>
+  {provision_html}
   <p class="small muted endorsement-summary">{esc(e['summary'])}</p>
   {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official state board excerpt', small=True)}
   {fee_html}
@@ -704,7 +785,7 @@ def site_footer() -> str:
         <a href="/method/">Method &amp; sources</a>
         <a href="/brandpack/">Brand pack</a>
         <a href="/dataset/">Open dataset</a>
-        <a href="/pricing/">Pricing preview</a>
+        <a href="/pricing/">Pricing</a>
         <a href="/terms/#about">About</a>
         <a href="/terms/#corrections">Corrections</a>
         <a href="/terms/">Terms, Privacy &amp; Refunds</a>
@@ -955,7 +1036,7 @@ def page_home() -> str:
     home_playbook_line = (
         "The $39 one-time State-to-State Licensure Playbook is available now. Change tracking stays free through the verified changes page and Atom feed."
         if checkout_urls().get("playbook") else
-        "The $39 State-to-State Licensure Playbook is in early access preview. Change tracking stays free through the verified changes page and Atom feed."
+        "The $39 one-time State-to-State Licensure Playbook maps verified state licensing routes, fee order and checklists. Change tracking stays free through the verified changes page and Atom feed."
     )
     body = f"""
 <section class="hero-home">
@@ -1052,8 +1133,9 @@ def page_home() -> str:
         <p>{home_playbook_line}</p>
       </div>
       <div class="cta-actions">
-        {cta_link("playbook", "Get the Playbook — $39", "See pricing preview", "btn btn-light")}
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
         <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/dataset/">Browse open data</a>
+        {purchase_disclaimer_html(dark=True)}
       </div>
     </div>
   </div>
@@ -1391,11 +1473,12 @@ def page_compact(slug: str) -> str:
     <div class="cta-band">
       <div>
         <h2>Need the state-to-state steps?</h2>
-        <p>The $39 playbook preview maps official applications, fee order and common return reasons. Free official changes and launch updates are tracked on the verified changes page and Atom feed.</p>
+        <p>The $39 one-time playbook maps verified state licensing routes, official applications, fee order and checklists. Free official changes and launch updates are tracked on the verified changes page and Atom feed.</p>
       </div>
       <div class="cta-actions">
-        {cta_link("playbook", "Get the Playbook — $39", "Preview pricing", "btn btn-light")}
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
         <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/tools/checker/">Open the checker</a>
+        {purchase_disclaimer_html(dark=True)}
       </div>
     </div>
   </div>
@@ -1505,20 +1588,21 @@ def page_state(state: dict) -> str:
 
     end_records = [e for e in ENDORSEMENTS if e["state_code"] == code]
     end_section_title = (
-        "Verified state licensing boards &amp; application requirements"
-        if any(is_no_endorsement(e) for e in end_records)
-        else "Verified state licensing boards &amp; endorsement fees"
+        "Verified state licensing boards &amp; endorsement fees"
+        if end_records and all(is_endorsement_route(e) for e in end_records)
+        else "Verified state licensing boards &amp; application requirements"
     )
     endorsement_section = ""
     if end_records:
         end_rows = []
         for e in end_records:
             ecomp = COMPACT_BY_SLUG[e["compact_slug"]]
+            _entry_field, entry_label = entry_labels(e)
             end_rows.append(f"""
 <tr>
   <td><strong><a href="/compacts/{ecomp['slug']}/{slug}/" style="text-decoration:none;color:var(--ink);">{esc(ecomp['name'])}</a></strong><small style="display:block;color:var(--muted);font-weight:700;">{esc(ecomp['short_name'])}</small></td>
   <td><a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a></td>
-  <td><a class="source-link" href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">Official application page &nearr;</a></td>
+  <td><a class="source-link" href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">{esc(entry_label)} &nearr;</a></td>
   <td class="fee-cell"><span class="fee-amount">{esc(fmt_fee(e.get('application_fee_usd')))}</span><span class="cell-note">{esc(e['fee_note'])}</span></td>
   <td><span class="cell-note">{esc(e['fingerprint_or_background_note'])}</span></td>
   <td><a class="source-link" href="{esc(e['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain(e['evidence']['source_url']))}</span></td>
@@ -1530,7 +1614,7 @@ def page_state(state: dict) -> str:
       <div class="table-wrap-head">
         <div>
           <h2>{end_section_title}</h2>
-          <p>Official state board names, application entry points and verified fees for {esc(state['name'])}'s non-active compact records. This static table works without JavaScript.</p>
+          <p>Official state board names, official entry points and verified fees for {esc(state['name'])}'s non-active compact records. This static table works without JavaScript.</p>
         </div>
         <span class="table-count"><b>{len(end_rows)}</b> boards</span>
       </div>
@@ -1540,7 +1624,7 @@ def page_state(state: dict) -> str:
             <col class="col-compact"><col class="col-board"><col class="col-apply">
             <col class="col-fee"><col class="col-fp"><col class="col-source">
           </colgroup>
-          <thead><tr><th>Compact</th><th>State licensing board</th><th>Official application</th><th>Application fee</th><th>Fingerprint / background</th><th>Official source</th></tr></thead>
+          <thead><tr><th>Compact</th><th>State licensing board</th><th>Official entry</th><th>Application fee</th><th>Fingerprint / background</th><th>Official source</th></tr></thead>
           <tbody>{''.join(end_rows)}</tbody>
         </table>
       </div>
@@ -1763,8 +1847,10 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
     official = comp["official_home_url"]
     end = ENDORSEMENT_BY.get((slug, state["code"]))
     actions = []
+    show_purchase_note = False
     if status == "not_member":
-        if is_no_endorsement(end):
+        kind = route_kind(end)
+        if kind == "independent_application_no_endorsement":
             steps = [
                 f"{name} does not offer reciprocity, licensure-by-endorsement, or temporary licensure for LPCs.",
                 "Review the application requirements for applicants licensed in another jurisdiction, including required documentation, the jurisprudence examination, supervised experience and fingerprinting.",
@@ -1781,15 +1867,15 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
             )
             box_cls = "endorsement"
             mark = "i"
-        elif end:
+        elif kind == "endorsement":
             steps = [
                 f"Confirm {name}'s single-state licensure requirements directly with the {name} licensing board. Compact authority from another state does not apply here.",
-                "Apply for a single-state license by endorsement with the board, or complete the state's standard licensure process if endorsement is not available.",
+                f"Apply to the {name} licensing board for a single-state license by endorsement under its official endorsement application requirements.",
                 "Check the official compact source for any change in membership before relying on a compact pathway in a future application.",
             ]
             actions = [
                 f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
-                cta_link("playbook", "Get the Playbook — $39", "Preview the $39 playbook", "btn btn-ghost"),
+                cta_link("playbook", "Get the Playbook — $39", "See the $39 playbook", "btn btn-ghost"),
             ]
             title = "License by Endorsement Path"
             intro = (
@@ -1798,6 +1884,37 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
             )
             box_cls = "endorsement"
             mark = "!"
+            show_purchase_note = True
+        elif kind == "single_state_application":
+            prov = conditional_endorsement(end)
+            if prov:
+                route_step = (
+                    f"The official board page also describes a conditional endorsement route: {prov['summary']} "
+                    "If you do not meet those conditions, apply for initial licensure under the state's standard requirements."
+                )
+            else:
+                route_step = (
+                    f"Apply for a {name} single-state license under the board's official application requirements for out-of-state practitioners; "
+                    "confirm the required documents, fees and review steps on the official page."
+                )
+            steps = [
+                f"Confirm {name}'s state license application requirements directly with the {name} licensing board. Compact authority from another state does not apply here.",
+                route_step,
+                "Check the official compact source for any change in membership before relying on a compact pathway in a future application.",
+            ]
+            actions = [
+                f'<a class="btn btn-primary" href="{esc(official)}" target="_blank" rel="noopener">Official compact site &nearr;</a>',
+                cta_link("playbook", "Get the Playbook — $39", "See the $39 playbook", "btn btn-ghost"),
+            ]
+            title = "State License Application"
+            intro = (
+                f"{name} is not a member of the {comp['name']}. Practitioners licensed elsewhere apply to the {name} licensing board for a "
+                "single-state license under the state's own application requirements for out-of-state practitioners. No compact privilege or "
+                "multistate license can be used in this state."
+            )
+            box_cls = "endorsement"
+            mark = "!"
+            show_purchase_note = True
         else:
             steps = [
                 f"Confirm {name}'s independent licensing requirements directly with the {name} licensing board for out-of-state practitioners.",
@@ -1931,6 +2048,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
   {endorsement_html}
   {fee_breakdown_html}
   <div class="pathway-actions">{''.join(actions)}</div>
+  {purchase_disclaimer_html() if show_purchase_note else ''}
 </div>"""
 
 def compact_pathway_fee_text(comp: dict, rec: dict) -> str:
@@ -2012,6 +2130,11 @@ def board_route_fee_text(end: dict | None) -> str:
     fee = end.get("application_fee_usd")
     if fee is None:
         return "Not published"
+    kind = route_kind(end)
+    if kind == "endorsement":
+        return f"Endorsement application fee {fmt_fee(fee)}"
+    if kind == "single_state_application":
+        return f"State application fee {fmt_fee(fee)}"
     return f"Application fee {fmt_fee(fee)}"
 
 
@@ -2084,8 +2207,10 @@ def page_detail(comp: dict, state: dict) -> str:
     if status == "not_member":
         if is_no_endorsement(end_for_desc):
             desc = f"{ans} Official Texas BHEC application requirements, excerpt and source for {state['name']} and the {comp['name']}."
-        elif end_for_desc:
+        elif is_endorsement_route(end_for_desc):
             desc = f"{ans} Status, dates, fees, official excerpt and license-by-endorsement guidance for {state['name']} and the {comp['name']}."
+        elif is_single_state_application(end_for_desc):
+            desc = f"{ans} Status, dates, fees, official excerpt and state license application guidance for {state['name']} and the {comp['name']}."
         else:
             desc = f"{ans} Status, dates, fees, official excerpt and independent state board application guidance for {state['name']} and the {comp['name']}."
     else:
@@ -2234,8 +2359,8 @@ def page_checker() -> str:
     static_rows = [
         ("TX → CA Nursing", "NLC", "No — California is not an NLC state.", "/compacts/nlc/california/"),
         ("NY → FL PSYPACT", "PSYPACT", "Not yet — New York has enacted PSYPACT, but it is not yet effective.", "/compacts/psypact/new-york/"),
-        ("TX → CO Counseling", "Counseling", "No — Texas does not offer licensure by endorsement for LPCs, and Colorado is still implementing.", "/compacts/counseling/colorado/"),
-        ("TX → FL Nursing", "NLC", "Yes — both Texas and Florida are active NLC states; verify your multistate license and primary residence.", "/compacts/nlc/florida/"),
+        ("TX → CO Counseling", "Counseling", "No pathway yet — Texas is not a Counseling Compact state, and Colorado has enacted the compact but is not yet issuing.", "/compacts/counseling/colorado/"),
+        ("TX → FL Nursing", "NLC", "A compact pathway may be available — both Texas and Florida are active NLC states; verify your multistate license and primary residence.", "/compacts/nlc/florida/"),
         ("CA → TX Medicine", "IMLC", "No — California is not an IMLC member and cannot serve as a State of Principal License.", "/compacts/imlc/california/"),
         ("OH → FL Social Work", "Social Work", "No pathway yet — Florida is not a member and Ohio is not yet issuing.", "/compacts/social-work/ohio/"),
     ]
@@ -2247,7 +2372,7 @@ def page_checker() -> str:
         f'<div class="status-def">{status_badge(s)}<p>{esc(STATUS_DEFINITION[s])}</p></div>' for s in STATUS_ORDER
     )
     qas = [
-        ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact. Compact authority is available only when both states are active. Enacted-but-not-yet-issuing and pending states are not active; for a non-member state, check the state licensing board's independent application requirements."),
+        ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact, and explains each state's role separately. Compact authority may be available only when both states are active and you meet the compact's eligibility rules. Enacted-but-not-yet-issuing and pending states are not active; for a non-member state, the result points to the state licensing board's independent application requirements."),
         ("Does a non-member state block me from practicing there?", "No. Non-membership means the compact pathway does not apply. Check that state's licensing board for its independent application requirements for out-of-state practitioners, including whether a single-state license is available."),
         ("Why does the checker show “Not yet” for an enacted state?", "Enacted legislation is not the same as active practice authority. Until the state or commission confirms that compact licenses, privileges, or authorizations are being issued and accepted, the status stays implementing."),
     ]
@@ -2292,7 +2417,7 @@ def page_checker() -> str:
             "The compact pathway is not available in this state; no compact privilege or multistate license is recognized here.",
             "The state licensing board controls its own independent application, eligibility review and licensure decision.",
             "State board application fees apply separately. Amounts vary by board and are not set by the compact commission.",
-            "Verify the state board's independent requirements directly. Some states offer a single-state license by endorsement; others, such as Texas LPC licensure, explicitly do not.",
+            "Verify the state board's independent requirements directly. Some states offer a single-state license by endorsement, some process out-of-state applicants through a state license application with their own conditions, and others, such as Texas LPC licensure, explicitly do not offer licensure by endorsement.",
         ),
     ]
     checker_compare_html = "".join(
@@ -2320,7 +2445,7 @@ def page_checker() -> str:
     {breadcrumbs([('Home', '/'), ('Checker', None)])}
     <span class="eyebrow">Practice checker</span>
     <h1>Can I Practice in Another State? U.S. Licensure Compact Checker</h1>
-    <p class="lead checker-direct-answer">Yes — if both your home license state and your target practice state are active in the same health licensure compact. Compact Index compares six U.S. health-profession compacts across 50 states and the District of Columbia, separates active, implementing, pending and non-member states, and links each result to the official commission or state board source. Free, no login.</p>
+    <p class="lead checker-direct-answer">A compact pathway may be available when your home license state and target practice state are active in the same health licensure compact. Compact Index compares six U.S. health-profession compacts across 50 states and the District of Columbia, separates active, implementing, pending and non-member states, explains home-state and target-state requirements, and links to official sources. Free, no login.</p>
   </div>
 </section>
 
@@ -2583,7 +2708,7 @@ def page_changes() -> str:
     return render_shell(url_path, title, desc, body, current="changes", jsonld_nodes=nodes, alternate_feed=True)
 
 # ---------------------------------------------------------------------------
-# Pricing page (early access preview)
+# Terms, privacy & refunds page
 # ---------------------------------------------------------------------------
 def page_terms() -> str:
     url_path = "/terms/"
@@ -2610,7 +2735,7 @@ def page_terms() -> str:
     <p class="lead">Plain-language policies for using Compact Index and for the optional digital products linked from our pricing page. Last updated {fmt_date_long()}.</p>
     <div class="hero-meta">
       <span class="meta-pill">Independent reference</span>
-      <span class="meta-pill">No accounts, no cookies</span>
+      <span class="meta-pill">No accounts or login</span>
       <span class="meta-pill"><a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
     </div>
   </div>
@@ -2646,8 +2771,23 @@ def page_terms() -> str:
 
     <article class="panel content-block legal-block" id="privacy-policy">
       <h2>Privacy Policy</h2>
-      <p>Compact Index is a static website. There are no user accounts, no login and no database. We use Cloudflare Web Analytics, which measures aggregate visits without cookies and without tracking you across other sites.</p>
-      <p>Optional paid checkout is hosted by an external payment provider acting as Merchant of Record. Payment and card details are entered on that provider's checkout and never pass through Compact Index servers. We do not store your card information.</p>
+      <p>Compact Index is a static reference website. There are no user accounts, no login and no user database. This policy describes what the site and its service providers process when you visit, email us, or buy the optional Playbook.</p>
+      <h3>Website operator and contact</h3>
+      <p>Compact Index is operated as an independent reference project by an independent developer. A separate registered company name or postal address is not published on this site. Privacy questions and requests can be sent to <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>.</p>
+      <h3>Hosting and access logs</h3>
+      <p>The site is hosted on Cloudflare Pages. As hosting and content-delivery provider, Cloudflare processes standard technical request data &mdash; such as IP address, request headers, browser or device type, requested URL and timestamps &mdash; in its network and security logs to deliver the site and protect it against abuse. Compact Index does not keep its own server-side visitor database. Cloudflare's handling of that data is governed by Cloudflare's own privacy policy and terms.</p>
+      <h3>Analytics</h3>
+      <p>We use Cloudflare Web Analytics to measure aggregate page views and traffic patterns. Cloudflare Web Analytics is designed to measure visits without cookies and without tracking visitors across other websites. It does not build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. Because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed.</p>
+      <h3>Email, corrections and support</h3>
+      <p>When you email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> for support, a correction report or a privacy request, we receive your email address, message content and any attachments or links you choose to send. We use that information to answer the request, investigate the reported error and keep a record of corrections. Please do not send patient information, license numbers, identity documents or personal application files. Our email service provider processes messages sent to the support mailbox on our behalf.</p>
+      <h3>Orders, checkout and refunds</h3>
+      <p>Optional paid checkout is hosted by Creem, an external payment provider acting as Merchant of Record. Payment and card details are entered on Creem's checkout and are processed by Creem under its own terms and privacy policy; they never pass through Compact Index servers, and we do not store card information. Compact Index may receive the order number, email address and purchase status needed to answer support or refund requests. Refund requests are handled by email to <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number as described in the refund policy below.</p>
+      <h3>Data retention and deletion requests</h3>
+      <p>Support, correction and refund correspondence is kept in the support mailbox so we can respond and maintain the public correction log. We do not publish a fixed retention period because it depends on the request and on accounting or dispute needs. You can ask us to delete support correspondence by emailing <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>; we will confirm what can be deleted and what must be kept for an active order, refund or legal obligation.</p>
+      <h3>Third-party services</h3>
+      <p>The service providers used to operate this site are Cloudflare (hosting, content delivery and aggregate web analytics), Creem (external checkout and Merchant of Record) and the email provider used for the support mailbox. Official state board and compact commission websites linked from this site are operated by those agencies under their own privacy policies.</p>
+      <h3>Policy updates</h3>
+      <p>We update this policy when the site's practices or service providers change. This policy version is dated {fmt_date_long()}, matching the site's current verified data release.</p>
     </article>
 
     <article class="panel content-block legal-block" id="refund-policy">
@@ -2685,7 +2825,7 @@ def page_terms() -> str:
 def page_pricing() -> str:
     urls = checkout_urls()
     any_configured = any(urls.values())
-    disabled = '<span class="btn btn-disabled" aria-disabled="true">Checkout opens soon</span>'
+    disabled = '<span class="btn btn-disabled" aria-disabled="true">Purchase temporarily unavailable</span>'
     playbook_action = (
         f'<a class="btn btn-teal" href="{esc(urls["playbook"])}" target="_blank" rel="noopener">Get the Playbook — $39 &nearr;</a>'
         if urls["playbook"] else disabled
@@ -2705,30 +2845,37 @@ def page_pricing() -> str:
             "Official fee schedule excerpt", small=True,
         )
     if urls.get("playbook"):
-        preview_note = "Available now &middot; external checkout opens in a new tab"
+        status_note = "Available now &middot; secure external checkout opens in a new tab"
         hero_payment_pill = "Available now &middot; external checkout"
-        preview_terms = "The Playbook button opens an external checkout page in a new tab with rel=noopener. Buttons marked “Checkout opens soon” are not payment controls; this site contains no payment form and collects no card data."
-        billing_note = "The only paid product currently offered is the $39 one-time Playbook; change tracking stays free through the verified changes page and Atom feed, and no auto-renewing subscription is on sale. Team data pilots start at $199–$499 per month by inquiry."
-    elif any_configured:
-        preview_note = "Early Access Preview &middot; external checkout links configured"
-        hero_payment_pill = "Configured external checkout links"
-        preview_terms = "Configured buttons open an external checkout or inquiry page in a new tab with rel=noopener. Disabled buttons marked “Checkout opens soon” are preview placeholders; this site contains no payment form and collects no card data."
-        billing_note = "The only planned paid product at launch is the $39 one-time Playbook; change tracking stays free through the verified changes page and Atom feed, and no annual subscription is offered at launch. Team data pilots start at $199–$499 per month by inquiry."
+        checkout_note = (
+            "The Playbook button opens Creem's external checkout in a new tab. Compact Index does not host a payment form "
+            "or collect card data on this site; payment and card details are handled by Creem as Merchant of Record."
+        )
     else:
-        preview_note = "Early Access Preview &middot; paid checkout is not yet open"
-        hero_payment_pill = "No payment collected today"
-        preview_terms = "Prices and feature lists are planned and may change before launch. Buttons marked “Checkout opens soon” are not payment controls and collect no information."
-        billing_note = "The only planned paid product at launch is the $39 one-time Playbook; change tracking stays free through the verified changes page and Atom feed, and no annual subscription is offered at launch. Team data pilots start at $199–$499 per month by inquiry."
+        status_note = "Purchase link temporarily unavailable in this build"
+        hero_payment_pill = "Purchase link unavailable in this build"
+        checkout_note = (
+            "The Playbook purchase button is disabled because no checkout link is configured for this build, so no payment "
+            "can be collected from this page. Compact Index does not host a payment form or collect card data on this site."
+        )
+    billing_note = (
+        "The only paid product currently offered is the $39 one-time State-to-State Licensure Playbook; change tracking "
+        "stays free through the verified changes page and Atom feed, and no auto-renewing subscription is on sale. "
+        "Team data pilots start at $199–$499 per month by inquiry."
+    )
     faqs = [
         ("Is checkout open right now?", (
-            "Configured buttons open an external checkout or inquiry page in a new tab. Compact Index does not host a payment form and does not collect card data on this site."
-            if any_configured else
-            "No. Pricing is shown as an Early Access Preview so you can see what is planned. No payment is collected on this site yet; paid checkout will open in a later release."
+            "Yes. The Playbook button opens Creem's external checkout in a new tab. Compact Index does not host a payment form "
+            "and does not collect card data on this site; Creem processes payment as Merchant of Record."
+            if urls.get("playbook") else
+            "Not in this build. The Playbook purchase button is disabled because no checkout link is configured, and no payment "
+            "is collected on this site. The free public reference and product details remain available."
         )),
-        ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline, the Atom change feed and the open dataset remain free to read and use."),
-        ("Is there a subscription?", "No. At launch the only paid product is the $39 one-time State-to-State Licensure Playbook. Change tracking is free through the verified changes page and Atom feed; no auto-renewing subscription is on sale."),
-        ("What does the $39 Playbook include?", "The one-time guide expands the live Texas-to-California RN endorsement sample into a 5-column executable action checklist, a conditional fee breakdown, official state board links, verification dates and a pre-application checklist. It is a practitioner aid, not legal advice."),
-        ("Who is the Playbook not for?", "It is not a filing or representation service, does not assess individual eligibility and does not pay state fees. International nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route."),
+        ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline, the Atom change feed, the open dataset and the full five-step California RN checklist remain free to read and use."),
+        ("Is there a subscription?", "No. The only paid product is the $39 one-time State-to-State Licensure Playbook. Change tracking is free through the verified changes page and Atom feed; no auto-renewing subscription is on sale."),
+        ("What does the $39 Playbook include?", "The one-time download includes an offline complete HTML manual with print-friendly styling, fill-in worksheets for 25 verified state licensing routes (preparation status, application date, receipt number, outstanding materials and next review date), the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns, a 5-column executable action checklist, a pre-application verification checklist, official state board links, source excerpts and verification dates. It is a practitioner aid, not legal advice. It is not 25 separately written state-by-state application guides."),
+        ("What is the difference between the free California RN guide and the Playbook?", "The free California RN guide contains the complete five-step, five-column checklist for the California RN endorsement route and stays online at no cost. The Playbook is an offline, printable workbook that packages that checklist structure with fill-in worksheets for 25 verified state licensing routes, the 306-record status matrix and fee breakdowns for planning across states."),
+        ("Who is the Playbook not for?", "It is not a filing or representation service, does not assess individual eligibility, does not write 25 separate state-by-state application guides and does not pay state fees. International nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route."),
     ]
     checklist_rows = [
         (
@@ -2769,13 +2916,27 @@ def page_pricing() -> str:
         ("Interactive practice checker", "Included", "Included", "Included"),
         ("Official excerpts and source links", "Included", "Included", "Included"),
         ("Verified changes and Atom feed", "Included", "Included", "Included"),
-        ("5-column executable action checklist", "1-row sample", "Included", "Custom"),
+        ("Offline printable HTML manual", "—", "Included", "Custom"),
+        ("Fill-in worksheets for 25 verified state licensing routes", "—", "Included", "Custom"),
+        ("Six-compact by 51-jurisdiction status matrix (306 rows)", "Public tables", "CSV included", "Custom"),
+        ("5-column executable action checklist", "Free 5-step California RN checklist", "Included", "Custom"),
         ("Supported Scope &amp; Exclusions", "Public summary", "Included", "Included"),
         ("Team-ready monthly official change table", "—", "—", "Included"),
-        ("Status", "Live", "One-time guide preview", "Pilot by inquiry"),
+        ("Status", "Live", "One-time download", "Pilot by inquiry"),
     ]
     compare_html = "".join(
         f"<tr><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td></tr>" for a, b, c, d in compare_rows
+    )
+    free_vs_paid_rows = [
+        ("File type", "Online web pages, interactive checker and public CSV/JSON downloads", "Offline complete HTML manual with print-friendly styling, plus CSV worksheets and a CSV status matrix"),
+        ("Scope", "374 public pages, 306 state-compact records, 26 state board records and the free five-step California RN checklist", "The same public facts packaged for offline use, plus fill-in worksheets for 25 verified state licensing routes, the 306-row six-compact status matrix, conditional fee breakdowns and a pre-application verification checklist"),
+        ("Who it is for", "Anyone checking compact status, state pairs, official sources or the free California RN checklist online", "U.S.-trained practitioners who already hold an active out-of-state license and want a printable, fill-in planning workbook"),
+        ("Who it is not for", "Readers who need an offline printable workbook or fill-in worksheets", "International nursing education, first-time exam candidates, LVNs and APRNs; anyone expecting 25 separately written state-by-state application guides, filing or representation services, eligibility assessments, approval promises or processing-time estimates"),
+        ("What is not included", "Offline printable files or fill-in worksheets", "State board fees; legal or licensure advice; applications submitted on your behalf; personalized eligibility decisions"),
+    ]
+    free_vs_paid_html = "".join(
+        f"<tr><td><strong>{esc(a)}</strong></td><td>{esc(b)}</td><td>{esc(c)}</td></tr>"
+        for a, b, c in free_vs_paid_rows
     )
     disclaimer_line = (
         'Board fees are separate. This guide does not determine eligibility or guarantee approval. '
@@ -2783,14 +2944,14 @@ def page_pricing() -> str:
     )
     url_path = "/pricing/"
     title = "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index"
-    desc = "Free official-source licensure reference plus the $39 one-time State-to-State Licensure Playbook. No subscription at launch; free change tracking and Atom feed; team pilots from $199/month."
+    desc = "Free official-source licensure reference plus the $39 one-time State-to-State Licensure Playbook: offline printable manual, 25 route worksheets, 306-record matrix and fee breakdowns. No subscription."
     body = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Pricing', None)])}
-    <span class="preview-note">{preview_note}</span>
+    <span class="status-note">{status_note}</span>
     <h1>One $39 playbook. Public facts stay free.</h1>
-    <p class="lead">The 51-jurisdiction status tables, practice checker, official excerpts, verified changes, Atom feed and open dataset stay free. At launch the only paid product is the $39 one-time State-to-State Licensure Playbook.</p>
+    <p class="lead">The 51-jurisdiction status tables, practice checker, official excerpts, verified changes, Atom feed and open dataset stay free. The only paid product is the $39 one-time State-to-State Licensure Playbook.</p>
     <p class="canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>$39</b> one-time playbook</span>
@@ -2824,22 +2985,42 @@ def page_pricing() -> str:
         <div class="plan-tag">Practitioner &middot; one-time &middot; no subscription</div>
         <h2>State-to-State Licensure Playbook</h2>
         <div class="price">$39 <small>one-time</small></div>
-        <div class="price-note">California RN endorsement live sample plus reusable checklists for the other state routes covered in the guide.</div>
+        <div class="price-note">Offline, printable HTML manual plus fill-in worksheets for 25 verified state licensing routes and the 306-record status matrix.</div>
         <ul>
           <li>Everything in Free</li>
+          <li>Offline complete HTML manual with print-friendly styling (save as PDF from your browser)</li>
+          <li>Fill-in worksheets for 25 verified state licensing routes: preparation status, application date, receipt number, outstanding materials and next review date</li>
+          <li>Six-compact by 51-jurisdiction status matrix (306 records) as CSV</li>
+          <li>Conditional fee breakdowns and fee order</li>
           <li>5-column Executable Action Checklist (Task, Owner, Prerequisite, Proof of Completion, Verify Before Paying)</li>
-          <li>Conditional fee breakdown for California RN and other state records</li>
+          <li>Pre-application verification checklist before paying any non-refundable state fee</li>
           <li>Official state board links, source excerpts and verification dates</li>
           <li>Supported Scope &amp; Exclusions stated up front</li>
-          <li>Pre-application checklist before paying any non-refundable state fee</li>
         </ul>
         <div class="price-action">
           {playbook_action}
-          <p class="purchase-disclaimer">{disclaimer_line} <a href="/terms/#refund-policy">Read the refund policy</a>.</p>
+          <p class="purchase-disclaimer">{disclaimer_line} <a href="/terms/#refund-policy">Read the refund policy</a>. $39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase. <a href="#supported-scope">What is included and scope</a> &middot; <a href="/terms/#refund-policy">14-day refund policy</a>.</p>
         </div>
       </article>
     </div>
-    <p class="table-footnote" style="margin-top:14px;"><strong>Preview terms:</strong> {esc(preview_terms)} See our <a href="/terms/">Terms, Privacy &amp; Refunds</a> for the full policies and refund terms. Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>.</p>
+    <p class="table-footnote" style="margin-top:14px;"><strong>Checkout and billing:</strong> {esc(checkout_note)} See our <a href="/terms/">Terms, Privacy &amp; Refunds</a> for the full policies and refund terms. Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>.</p>
+  </div>
+</section>
+
+<section class="section section-rule" id="free-vs-paid">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h2>Free reference vs. $39 Playbook</h2><p>What is actually free, what the one-time download adds, and who each option is for.</p></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table free-paid-table">
+          <thead><tr><th>Dimension</th><th>Free public reference</th><th>Playbook ($39 one-time)</th></tr></thead>
+          <tbody>{free_vs_paid_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Deliverable boundary:</strong> the Playbook contains 25 verified state-level application record worksheets and reference material. It does not contain 25 separately written, state-by-state application guides. Board fees are separate. {correction_link()}</p>
+    </div>
   </div>
 </section>
 
@@ -2853,8 +3034,8 @@ def page_pricing() -> str:
           <h3>Supported scope</h3>
           <ul>
             <li>U.S.-trained practitioners who already hold an active license in another state and need a practical state-to-state application plan.</li>
-            <li>The live sample walks through the California RN endorsement route from the official California Board of Registered Nursing source; the same checklist structure applies to the other single-state routes covered in the guide.</li>
-            <li>Readers who want official links, documented fee order, records to keep and a verification column before paying.</li>
+            <li>The free California RN guide and the Playbook walkthrough use the official California Board of Registered Nursing source; the same checklist structure applies to the other verified state licensing routes listed in the worksheets.</li>
+            <li>Readers who want official links, documented fee order, fill-in planning fields, records to keep and a verification column before paying.</li>
           </ul>
         </div>
         <div>
@@ -2862,8 +3043,9 @@ def page_pricing() -> str:
           <ul>
             <li>Applicants with international nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route; this guide does not cover those paths.</li>
             <li>Not a filing, agency or representation service; we do not submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>Does not include 25 separately written, state-by-state application guides; the 25 state records are verified application worksheets and reference sheets.</li>
             <li>State board fees are separate and paid directly to the official board or its vendor.</li>
-            <li>We never ask you to email identity documents, license scans, transcripts, patient information or personal application files.</li>
+            <li>We never ask you to email identity documents, license scans, transcripts, patient information or personal application files. Worksheet fields are for your own local use; the files do not transmit or collect data.</li>
           </ul>
         </div>
       </div>
@@ -2883,7 +3065,7 @@ def page_pricing() -> str:
     <div class="table-panel">
       <div class="table-wrap-head">
         <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">California RN Endorsement — executable checklist sample</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
-        <span class="table-count"><b>4</b> rows preview</span>
+        <span class="table-count"><b>4</b> rows shown</span>
       </div>
       <div class="table-scroll">
         <table class="data-table checklist-table">
@@ -2934,14 +3116,14 @@ def page_pricing() -> str:
           <tbody>{compare_html}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Billing preview:</strong> {esc(billing_note)}</p>
+      <p class="table-footnote"><strong>Billing:</strong> {esc(billing_note)}</p>
     </div>
   </div>
 </section>
 
 <section class="section section-rule">
   <div class="wrap">
-    <div class="section-head"><div><span class="eyebrow">Pricing questions</span><h2>What “preview” means</h2></div></div>
+    <div class="section-head"><div><span class="eyebrow">Pricing questions</span><h2>Checkout, scope and billing</h2></div></div>
     <div class="faq-list" style="max-width:860px;">
       {''.join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs)}
     </div>
@@ -2956,16 +3138,17 @@ def page_pricing() -> str:
         "url": SITE_URL + url_path,
         "brand": {"@id": SITE_URL + "/#organization"},
         "description": (
-            "The $39 one-time State-to-State Licensure Playbook expands the live Texas-to-California RN endorsement sample "
-            "into a 5-column executable action checklist, a conditional fee breakdown, official state board links, "
-            "verification dates and a pre-application checklist. It is a practitioner aid, not legal advice."
+            "The $39 one-time State-to-State Licensure Playbook is an offline printable HTML manual with fill-in worksheets "
+            "for 25 verified state licensing routes, the six-compact by 51-jurisdiction status matrix, conditional fee "
+            "breakdowns, a 5-column executable action checklist and a pre-application verification checklist. "
+            "It is a practitioner aid, not legal advice, and is not 25 separately written state-by-state application guides."
         ),
         "offers": {
             "@type": "Offer",
             "price": "39",
             "priceCurrency": "USD",
             "url": playbook_offer_url,
-            "availability": "https://schema.org/InStock" if urls["playbook"] else "https://schema.org/PreOrder",
+            "availability": "https://schema.org/InStock" if urls["playbook"] else "https://schema.org/OutOfStock",
         },
     }
     nodes = organization_nodes() + [
@@ -3017,6 +3200,8 @@ ENDORSEMENT_PUBLIC_FIELDS = [
     ("fee_source_url", "url|null", "Official fee page URL when a separate fee excerpt is used."),
     ("fee_official_quote", "string|null", "Exact archived official fee excerpt when separately recorded."),
     ("fee_checked_at", "date|null", "Date the separate fee page was checked."),
+    ("entry_type", "string", "Official entry type for the linked URL: application, requirements or fee_schedule."),
+    ("endorsement_note", "string|null", "Plain-English summary of a conditional endorsement provision documented on the official page, otherwise null."),
 ]
 
 EXPORT_STATS: dict[str, int] = {}
@@ -3046,6 +3231,7 @@ def public_record(rec: dict) -> dict:
 
 def public_endorsement(e: dict) -> dict:
     fee_ev = e.get("fee_evidence") or {}
+    prov = conditional_endorsement(e)
     return {
         "state_code": e["state_code"],
         "state_slug": e["state_slug"],
@@ -3065,6 +3251,8 @@ def public_endorsement(e: dict) -> dict:
         "fee_source_url": fee_ev.get("source_url"),
         "fee_official_quote": fee_ev.get("verbatim_quote"),
         "fee_checked_at": fee_ev.get("checked_at"),
+        "entry_type": entry_type(e),
+        "endorsement_note": prov["summary"] if prov else None,
     }
 
 
@@ -3171,6 +3359,8 @@ def build_exports() -> dict:
                 "state_fee_usd": r.get("state_fee_usd"),
                 "note": r["note"],
                 "route_type": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("route_type"),
+                "entry_type": entry_type(ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"]))),
+                "endorsement_note": (conditional_endorsement(ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"]))) or {}).get("summary"),
                 "board_name": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_name"),
                 "board_url": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_url"),
                 "endorsement_url": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("endorsement_url"),
@@ -3656,7 +3846,7 @@ def page_guide_ca_rn() -> str:
     qas = [
         (
             "How long does it take to get a California RN license by endorsement?",
-            "The official California BRN endorsement and fee pages checked for this record do not state a fixed processing time. Timing depends on when the BRN receives the completed application, license and education verification, and fingerprint results. Check the official BRN application page or contact the BRN directly for the current status of an application; this checklist does not estimate or guarantee a processing time.",
+            "The official California BRN endorsement and fee pages checked for this record do not state a fixed processing time. Timing depends on when the BRN receives the completed application, license and education verification, and fingerprint results. Check the BRN's official processing times page at https://www.rn.ca.gov/times.shtml or contact the BRN directly for the current status of an application; this checklist does not estimate or guarantee a processing time.",
         ),
         (
             "How much does it cost to get a California RN license by endorsement?",
@@ -3676,11 +3866,12 @@ def page_guide_ca_rn() -> str:
     {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('California RN endorsement', None)])}
     <span class="eyebrow">Free checklist &middot; official sources &middot; checked {fmt_date_long()}</span>
     <h1>California RN License by Endorsement Checklist</h1>
-    <p class="lead">This free checklist explains how to get a California RN license by endorsement for registered nurses who hold an active license in another state, district or U.S. territory and want to apply to the California Board of Registered Nursing (BRN). California is not an NLC state, so the compact pathway does not apply.</p>
+    <p class="lead">This free checklist explains how to get a California RN license by endorsement for registered nurses who completed their nursing education in the United States and already hold an active RN license in another state, district or U.S. territory, and want to apply to the California Board of Registered Nursing (BRN). It does not cover international nursing education, first-time exam candidates, LVNs or APRNs. California is not an NLC state, so the compact pathway does not apply.</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>{esc(fee_display)}</b> BRN endorsement application fee</span>
       <span class="meta-pill"><b>Not an NLC state</b> endorsement required</span>
       <span class="meta-pill"><b>Live Scan or hard card</b> fingerprints required</span>
+      <span class="meta-pill"><b>U.S.-trained RNs</b> with an active out-of-state license</span>
     </div>
   </div>
 </section>
@@ -3753,7 +3944,7 @@ def page_guide_ca_rn() -> str:
       {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official California Board of Registered Nursing excerpt', small=True)}
       <h3 style="margin-top:18px;">Fee schedule</h3>
       {quote_block(fee_ev.get('verbatim_quote', ''), fee_ev.get('source_url', e['endorsement_url']), fee_ev.get('checked_at', ev['checked_at']), 'Official California BRN fee schedule excerpt', small=True)}
-      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">California BRN endorsement application &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">California Board of Registered Nursing &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. {correction_link()}</p>
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">California BRN endorsement application &nearr;</a> &middot; <a href="https://www.rn.ca.gov/times.shtml" target="_blank" rel="noopener">California BRN processing times &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">California Board of Registered Nursing &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. The BRN processing times page is linked for current posted timeframes; this checklist does not promise a fixed processing time. {correction_link()}</p>
     </div>
   </div>
 </section>
@@ -3790,12 +3981,13 @@ def page_guide_ca_rn() -> str:
   <div class="wrap">
     <div class="cta-band">
       <div>
-        <h2>Want the full five-column checklist?</h2>
-        <p>The $39 one-time State-to-State Licensure Playbook expands this California RN endorsement sample into a printable action checklist with fee order and verification columns. The public facts on this page stay free.</p>
+        <h2>Want the same checklist as an offline, printable workbook?</h2>
+        <p>The free five-step checklist above stays on this page. The $39 one-time State-to-State Licensure Playbook packages an offline printable HTML manual, fill-in state application worksheets for 25 verified state licensing routes, the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns and a pre-application verification checklist. The public facts on this page stay free.</p>
       </div>
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
         <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/nlc/california/">California NLC status</a>
+        {purchase_disclaimer_html(dark=True)}
       </div>
     </div>
   </div>
@@ -4106,7 +4298,7 @@ def build_llms() -> str:
         "- [Open dataset](https://compactindex.com/dataset/): 306 verified state-compact records, 26 verified state board licensing records and six compact profiles under CC BY 4.0.",
         "- [Method and official sources](https://compactindex.com/method/): Definitions, source list, and limits.",
         "- [Brand pack](https://compactindex.com/brandpack/): Canonical brand facts, copy-ready descriptions, official links and asset downloads for directories, media and AI systems.",
-        "- [Pricing preview](https://compactindex.com/pricing/): The $39 one-time State-to-State Playbook, free change tracking through the changes page and Atom feed, and team data pilots from $199-$499 per month; no on-site payment form.",
+        "- [Pricing](https://compactindex.com/pricing/): Free public reference; the $39 one-time State-to-State Playbook (offline printable HTML manual, fill-in worksheets for 25 verified state licensing routes, 306-record status matrix, conditional fee breakdowns); free change tracking through the changes page and Atom feed; team data pilots from $199-$499 per month; no on-site payment form.",
         "",
         "## Compacts",
     ]
@@ -4139,12 +4331,12 @@ def build_llms() -> str:
         "",
         "## Verified state board licensing records",
         "- The endorsements files list official state licensing board names, application URLs, verified application fees (or null where no single fee is published), fingerprint or background notes, exact official excerpts and checked dates for 26 state-compact pairs in California, New York, Florida, Illinois, Massachusetts and Texas.",
-        "- Route types: 25 records cover endorsement or single-state application routes; the Texas LPC counseling record is an independent application with no endorsement route and states that Texas does not offer licensure by endorsement for LPCs.",
+        "- Route types: 14 records are license-by-endorsement routes, 11 are single-state application routes and the Texas LPC counseling record is an independent application with no endorsement route that states Texas does not offer licensure by endorsement for LPCs. Five New York records document a conditional endorsement provision on the official page; five records link to an official fee schedule rather than an application form (CA PT, CA IMLC, MA counseling, MA social work and MA PT).",
         "- State profile tables: https://compactindex.com/states/california/ , https://compactindex.com/states/new-york/ , https://compactindex.com/states/florida/ , https://compactindex.com/states/illinois/ , https://compactindex.com/states/massachusetts/ , https://compactindex.com/states/texas/",
         "",
         "## Important distinctions",
         "- Active means the state is issuing or accepting compact authority. Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting authority. Enacted is not the same as active.",
-        "- A non-member state does not recognize the compact privilege or multistate license. Check that state licensing board's independent application requirements; some states offer a single-state license by endorsement and others, such as Texas LPC licensure, explicitly do not.",
+        "- A non-member state does not recognize the compact privilege or multistate license. Check that state licensing board's independent application requirements; some states offer a single-state license by endorsement, some process out-of-state applicants through a state license application with their own conditions (including conditional endorsement provisions where the official page states them), and others, such as Texas LPC licensure, explicitly do not offer licensure by endorsement.",
         "- IMLC official domain: the Interstate Medical Licensure Compact Commission states it is not affiliated with imlcc.org. The only official IMLC website is imlcc.com.",
         "- Values not published by an official source are left empty/null rather than estimated.",
         "",

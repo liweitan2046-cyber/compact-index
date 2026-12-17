@@ -23,6 +23,7 @@
     { id: "ca-tx-medicine", compact: "imlc", home: "CA", target: "TX" },
     { id: "oh-fl-social-work", compact: "social-work", home: "OH", target: "FL" }
   ];
+  var ELIGIBILITY_NOTE = "Your eligibility depends on your license, residence and the applicable compact requirements. Confirm your authorization with the relevant board before practicing.";
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -57,54 +58,166 @@
     return !!rec && rec.route_type === "independent_application_no_endorsement";
   }
 
+  function isEndorsementRoute(rec) {
+    return !!rec && rec.route_type === "endorsement";
+  }
+
+  function hasRouteRecord(rec) {
+    return !!(rec && rec.route_type && rec.endorsement_url);
+  }
+
+  function detailHref(compact, rec) {
+    return "/compacts/" + compact.slug + "/" + rec.state_slug + "/";
+  }
+
+  function recordLink(compact, rec) {
+    return { label: compact.short_name + " " + rec.name + " record", href: detailHref(compact, rec) };
+  }
+
+  function compactLink(compact) {
+    return { label: "All " + compact.short_name + " states", href: "/compacts/" + compact.slug + "/" };
+  }
+
+  function officialLinkLabel(compact, rec) {
+    if (isNoEndorsementRoute(rec)) {
+      return compact.slug === "counseling" ? "Review " + rec.name + " LPC requirements" : "Review " + rec.name + " application requirements";
+    }
+    if (rec.entry_type === "fee_schedule") return "Open " + rec.name + " official fee schedule";
+    if (rec.entry_type === "requirements") return "Open " + rec.name + " license requirements";
+    if (isEndorsementRoute(rec)) return "Open " + rec.name + " official endorsement application";
+    return "Open " + rec.name + " state license application";
+  }
+
+  function targetEntryLink(compact, target) {
+    if (hasRouteRecord(target)) {
+      return { label: officialLinkLabel(compact, target), href: target.endorsement_url };
+    }
+    return { label: "Open " + target.name + " " + compact.short_name + " record", href: detailHref(compact, target) };
+  }
+
+  function dedupeLinks(links) {
+    var seen = {};
+    var out = [];
+    (links || []).forEach(function (link) {
+      if (!link || !link.href || !link.label) return;
+      var href = String(link.href);
+      if (!href || href === "undefined" || href === "null") return;
+      if (seen[href]) return;
+      seen[href] = true;
+      out.push({ label: String(link.label), href: href });
+    });
+    return out;
+  }
+
   function independentApplicationCopy(compact, rec) {
     var licenseWord = compact.slug === "counseling" ? " for LPCs" : "";
     var board = rec.board_name ? " (" + rec.board_name + ")" : "";
     return rec.name + " does not offer licensure by endorsement" + licenseWord + ". The " + rec.name + " licensing board" + board + " publishes application requirements for applicants licensed in another jurisdiction; review the board's instructions before providing services.";
   }
 
-  function noEndorsementResult(compact, home, target, links) {
-    var isTarget = isNoEndorsementRoute(target);
-    var rec = isTarget ? target : home;
-    var verdict = "No — " + rec.name + " does not offer licensure by endorsement for LPCs";
-    var copy, note;
-    if (isTarget) {
-      var lead = home.status === "active"
-        ? articleShortCap(compact) + " " + unitLabel(compact.slug) + " from " + home.name + " does not authorize practice in " + target.name + ". "
-        : home.name + " is " + STATUS_SHORT[home.status] + " under " + compact.name + ", while " + target.name + " is not a member. ";
-      copy = lead + independentApplicationCopy(compact, target);
-      note = target.name + " is not a member of the " + compact.name + ". The " + target.name + " board publishes an independent application pathway; compact rules do not apply there.";
-    } else {
-      copy = home.name + " is not a member of the " + compact.name + ". " + independentApplicationCopy(compact, home) + " ";
-      if (target.status === "active") {
-        copy += "A " + target.name + " license would require meeting the " + target.name + " board's own licensure requirements.";
-      } else if (target.status === "implementing") {
-        copy += target.name + " has enacted the compact but is not yet issuing, so no compact " + unitLabel(compact.slug) + " connects " + home.name + " to " + target.name + ".";
-      } else if (target.status === "pending_legislation") {
-        copy += target.name + " has pending legislation and is not yet a member.";
-      } else {
-        copy += "Compact rules do not apply between these states.";
-      }
-      note = home.name + " is not a member of the " + compact.name + ". The " + home.name + " board publishes an independent application pathway.";
+  function targetRoutePhrase(compact, target) {
+    var tail = target.entry_type === "fee_schedule"
+      ? "the board's official fee schedule is linked below."
+      : "the board's verified application requirements page is linked below.";
+    if (isEndorsementRoute(target)) {
+      return "apply to the " + target.name + " licensing board for a single-state license by endorsement; " + tail;
     }
+    if (target.route_type === "single_state_application") {
+      var note = target.endorsement_note
+        ? " The official page also describes a conditional endorsement provision; review the target record for the official conditions."
+        : "";
+      return "apply to the " + target.name + " licensing board under its state license application requirements." + note + " " + tail.charAt(0).toUpperCase() + tail.slice(1);
+    }
+    return "apply to the " + target.name + " licensing board under its own state license application requirements; " + tail;
+  }
+
+  // Destination state explicitly states it does not offer licensure by endorsement.
+  function targetNoEndorsementResult(compact, home, target) {
+    var verdict = "No — " + target.name + " does not offer licensure by endorsement for LPCs";
+    var copy;
+    if (home.status === "active") {
+      copy = articleShortCap(compact) + " " + unitLabel(compact.slug) + " from " + home.name + " does not authorize practice in " + target.name + ". " + independentApplicationCopy(compact, target);
+    } else if (home.status === "not_member") {
+      copy = home.name + " is not a member of the " + compact.name + ", and " + independentApplicationCopy(compact, target);
+    } else {
+      copy = home.name + " is " + STATUS_SHORT[home.status] + " under the " + compact.name + ", and " + independentApplicationCopy(compact, target);
+    }
+    copy += " To practice in " + target.name + ", review the " + target.name + " board's application requirements for applicants licensed in another jurisdiction.";
     return {
       type: "no",
       verdict: verdict,
       copy: copy,
-      note: note,
-      links: links.concat([{ label: "Review Texas LPC requirements", href: rec.endorsement_url }])
+      note: target.name + " is not a member of the " + compact.name + " and does not offer licensure by endorsement for LPCs. The target state board controls its own licensure requirements; compact rules do not apply there.",
+      links: dedupeLinks([targetEntryLink(compact, target), recordLink(compact, target), recordLink(compact, home), compactLink(compact)])
     };
+  }
+
+  // Home state does not participate in the compact (no compact pathway can start there).
+  // The result stays focused on the target state and never substitutes a home-state board link.
+  function homeNoEndorsementResult(compact, home, target) {
+    var homeLimit = home.name + " is not a member of the " + compact.name + " and does not offer licensure by endorsement for LPCs.";
+    var unit = unitLabel(compact.slug);
+    var verdict;
+    var copy;
+    if (target.status === "implementing") {
+      verdict = "No pathway yet — " + home.name + " is not a " + compact.short_name + " state, and " + target.name + " is not yet issuing";
+      copy = homeLimit + " " + target.name + " has enacted the " + compact.name + " but is not yet issuing, so no compact " + unit + " connects " + home.name + " to " + target.name + ". To practice in " + target.name + ", apply to the " + target.name + " licensing board under its own state license requirements.";
+    } else if (target.status === "pending_legislation") {
+      verdict = "No — " + home.name + " is not a " + compact.short_name + " state, and legislation is pending in " + target.name;
+      copy = homeLimit + " " + target.name + " has pending " + compact.short_name + " legislation and is not yet a member. No compact " + unit + " connects these states. To practice in " + target.name + ", apply to the " + target.name + " licensing board under its own state license requirements.";
+    } else if (target.status === "not_member") {
+      verdict = "No — " + home.name + " is not a " + compact.short_name + " state, so no compact pathway to " + target.name + " is available";
+      if (hasRouteRecord(target)) {
+        copy = homeLimit + " A " + home.name + " license cannot support a compact " + unit + " to practice in " + target.name + ". To practice in " + target.name + ", " + targetRoutePhrase(compact, target);
+      } else {
+        copy = homeLimit + " A " + home.name + " license cannot support a compact " + unit + " to practice in " + target.name + ". Verify the " + target.name + " licensing board's independent application requirements for out-of-state practitioners before providing services.";
+      }
+    } else {
+      verdict = "No — " + home.name + " is not a " + compact.short_name + " state, so no compact pathway to " + target.name + " is available";
+      copy = homeLimit + " A " + home.name + " license cannot support a compact " + unit + " to practice in " + target.name + ". To practice in " + target.name + ", apply to the " + target.name + " licensing board under its own state license requirements.";
+    }
+    var links = [targetEntryLink(compact, target)];
+    if (hasRouteRecord(target)) links.push(recordLink(compact, target));
+    links.push(recordLink(compact, home), compactLink(compact));
+    return {
+      type: "no",
+      verdict: verdict,
+      copy: copy,
+      note: homeLimit + " The target state's board controls its own licensure requirements.",
+      links: dedupeLinks(links)
+    };
+  }
+
+  function yesCopy(compact, home, target) {
+    if (compact.slug === "nlc") {
+      return "A multistate license may be available through your primary residence state, " + home.name + ". NLC multistate licenses require primary residence in an active NLC state and an active multistate license; once issued, the multistate license is recognized in other active NLC states, including " + target.name + ". Confirm your multistate license status and primary residence with your home-state board of nursing.";
+    }
+    if (compact.slug === "psypact") {
+      return "Using your " + home.name + " license, you may apply to the PSYPACT Commission for an Authority to Practice Interjurisdictional Telepsychology (APIT) for telepsychology into " + target.name + ", or a Temporary Authorization to Practice (TAP) for temporary in-person practice in " + target.name + ". APIT and TAP have separate eligibility and practice rules; confirm which authorization fits your practice and verify the authorization before providing services.";
+    }
+    if (compact.slug === "counseling") {
+      return "Apply for a Counseling Compact privilege to practice in " + target.name + " through CompactConnect using your home-state " + home.name + " license. The privilege requires a qualifying home-state license and must be issued for the target state before you practice there; confirm the privilege status in your CompactConnect account and with the " + target.name + " board.";
+    }
+    if (compact.slug === "pt") {
+      return "Purchase a PT Compact privilege for " + target.name + " through the PT Compact portal using your active " + home.name + " license. You must hold a qualifying license, meet the compact's privilege requirements for " + target.name + ", and pass any jurisprudence exam the state requires; confirm the privilege and exam requirement before practicing.";
+    }
+    if (compact.slug === "imlc") {
+      var imlcCopy = "Use your active " + home.name + " license as your State of Principal License to apply for an IMLC Letter of Qualification (LOQ), then obtain a separate " + target.name + " license through the expedited pathway. The IMLC requires an SPL-eligible license and an LOQ, and the " + target.name + " medical board still issues the individual state license.";
+      if (target.special_role === "non_spl_member") {
+        imlcCopy += " Within the IMLC, " + target.name + " can issue a license but cannot serve as your State of Principal License.";
+      }
+      return imlcCopy;
+    }
+    if (compact.slug === "social-work") {
+      return "The Social Work Licensure Compact is not yet issuing multistate licenses. Before relying on this pathway, confirm that the compact has begun issuing licenses and that both " + home.name + " and " + target.name + " are open and issuing states; eligibility depends on your license and residence.";
+    }
+    return "Apply for the compact " + unitLabel(compact.slug) + " through your " + home.name + " licensing board before practicing in " + target.name + ".";
   }
 
   function buildResult(compact, home, target) {
     var h = home, t = target;
     var unit = unitLabel(compact.slug);
     var aShort = articleShort(compact);
-    var links = [
-      { label: compact.short_name + " " + h.name + " record", href: "/compacts/" + compact.slug + "/" + h.state_slug + "/" },
-      { label: compact.short_name + " " + t.name + " record", href: "/compacts/" + compact.slug + "/" + t.state_slug + "/" }
-    ];
-    var compactLink = { label: "All " + compact.short_name + " states", href: "/compacts/" + compact.slug + "/" };
 
     if (h.code === t.code) {
       return {
@@ -112,12 +225,19 @@
         verdict: "Same state selected — no interstate pathway to check",
         copy: "You selected " + h.name + " as both the home state and the target state. The cross-state compact pathway does not apply to a same-state selection. Change the target state to check a different state, or open the " + h.name + " record for state licensing information.",
         note: "A same-state selection never produces a compact practice result, regardless of " + compact.short_name + " membership or active status.",
-        links: links.concat([compactLink])
+        links: dedupeLinks([recordLink(compact, h), compactLink(compact)])
       };
     }
 
-    if (compact.slug === "counseling" && (isNoEndorsementRoute(h) || isNoEndorsementRoute(t))) {
-      return noEndorsementResult(compact, h, t, links);
+    // Destination state explicitly offers no endorsement route (e.g., Texas LPC counseling).
+    if (isNoEndorsementRoute(t)) {
+      return targetNoEndorsementResult(compact, h, t);
+    }
+
+    // Home state explicitly offers no endorsement route (e.g., Texas LPC counseling).
+    // Explain the home-state limit and keep every primary action focused on the target state.
+    if (isNoEndorsementRoute(h)) {
+      return homeNoEndorsementResult(compact, h, t);
     }
 
     if (compact.slug === "imlc" && h.status === "active" && h.special_role === "non_spl_member") {
@@ -126,36 +246,19 @@
         verdict: "No — " + h.name + " cannot serve as State of Principal License (non-SPL IMLC state)",
         copy: "Within the IMLC, " + h.name + " can issue a license but cannot serve as your State of Principal License (SPL). It cannot accept a Letter of Qualification (LOQ) application as a State of Principal License. You need a qualifying license in another SPL-eligible IMLC state to obtain an LOQ before requesting licenses in other IMLC states. Physicians can also verify the state medical board's independent traditional application pathway; the IMLC is not the only route to a state license.",
         note: "Within the IMLC, a non-SPL member state can issue licenses, but it cannot serve as a physician's State of Principal License.",
-        links: links.concat([compactLink])
+        links: dedupeLinks([targetEntryLink(compact, t), recordLink(compact, h), compactLink(compact)])
       };
     }
 
     if (h.status === "active" && t.status === "active") {
-      var copyYes;
-      if (compact.slug === "nlc") {
-        copyYes = "A multistate license issued by " + h.name + " is recognized in other active NLC states, including " + t.name + ". Confirm your multistate license status with your home-state board of nursing.";
-      } else if (compact.slug === "psypact") {
-        copyYes = "You can apply to the PSYPACT Commission for an Authority to Practice Interjurisdictional Telepsychology (APIT) or a Temporary Authorization to Practice (TAP) using your " + h.name + " license, then practice into " + t.name + ".";
-      } else if (compact.slug === "counseling") {
-        copyYes = "Apply for a Counseling Compact privilege to practice in " + t.name + " through CompactConnect using your " + h.name + " license.";
-      } else if (compact.slug === "pt") {
-        copyYes = "Purchase a PT Compact privilege for " + t.name + " through the PT Compact portal using your active " + h.name + " license.";
-      } else if (compact.slug === "imlc") {
-        copyYes = "Use your active " + h.name + " license as your State of Principal License to apply for an IMLC Letter of Qualification, then obtain a separate " + t.name + " license through the expedited pathway.";
-        if (t.special_role === "non_spl_member") {
-          copyYes += " Within the IMLC, " + t.name + " can issue a license but cannot serve as your State of Principal License.";
-        }
-      } else {
-        copyYes = "Apply for the compact " + unit + " through your " + h.name + " licensing board before practicing in " + t.name + ".";
-      }
       return {
         type: "yes",
-        verdict: "Yes — compact pathway available from " + h.name + " to " + t.name,
-        copy: copyYes,
-        note: compact.slug === "imlc"
-          ? "IMLC issues a Letter of Qualification; each target state board still issues its own license."
-          : "The target state must be active for this compact; verify your authorization before providing services.",
-        links: links.concat([compactLink])
+        verdict: "A compact pathway may be available from " + h.name + " to " + t.name + ".",
+        copy: yesCopy(compact, h, t),
+        note: ELIGIBILITY_NOTE + (compact.slug === "imlc"
+          ? " IMLC issues a Letter of Qualification; each target state board still issues its own license."
+          : " The target state must be active for this compact."),
+        links: dedupeLinks([recordLink(compact, t), recordLink(compact, h), compactLink(compact)])
       };
     }
 
@@ -166,35 +269,38 @@
       } else {
         combinedVerdict = "No — " + t.name + " is not a member, and " + h.name + " is " + STATUS_SHORT[h.status];
       }
-      var targetPath = t.route_type
-        ? "A practitioner would need a single-state license from the " + t.name + " licensing board."
-        : "A practitioner should verify the " + t.name + " licensing board's independent application requirements for out-of-state practitioners.";
+      var targetStep = hasRouteRecord(t)
+        ? targetRoutePhrase(compact, t)
+        : "verify the " + t.name + " licensing board's independent application requirements for out-of-state practitioners.";
+      var combinedLinks = [targetEntryLink(compact, t)];
+      if (hasRouteRecord(t)) combinedLinks.push(recordLink(compact, t));
+      combinedLinks.push(recordLink(compact, h), compactLink(compact));
       return {
         type: "no",
         verdict: combinedVerdict,
-        copy: h.name + " is " + STATUS_SHORT[h.status] + " under " + compact.name + ", while " + t.name + " is not a member. No compact " + unit + " connects these states. " + targetPath,
+        copy: h.name + " is " + STATUS_SHORT[h.status] + " under " + compact.name + ", while " + t.name + " is not a member. No compact " + unit + " connects these states. To practice in " + t.name + ", " + targetStep,
         note: "Compact rules do not apply in non-member states; confirm the target board's independent application requirements.",
-        links: links.concat([compactLink])
+        links: dedupeLinks(combinedLinks)
       };
     }
 
     if (t.status === "not_member") {
-      if (t.route_type) {
-        var routeWord = t.route_type === "endorsement" ? " by endorsement" : "";
-        return {
-          type: "no",
-          verdict: "No — " + t.name + " is not " + aShort + " state",
-          copy: articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Apply to the " + t.name + " licensing board for a single-state license" + routeWord + "; the board's verified application page is linked on its record.",
-          note: "Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls state licensure.",
-          links: links.concat([{ label: "Open " + t.name + " record", href: "/compacts/" + compact.slug + "/" + t.state_slug + "/" }])
-        };
+      var verdictNM = "No — " + t.name + " is not " + aShort + " state";
+      var copyNM;
+      if (hasRouteRecord(t)) {
+        copyNM = articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". To practice in " + t.name + ", " + targetRoutePhrase(compact, t);
+      } else {
+        copyNM = articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Verify the " + t.name + " licensing board's independent application requirements for out-of-state practitioners before providing services.";
       }
+      var linksNM = [targetEntryLink(compact, t)];
+      if (hasRouteRecord(t)) linksNM.push(recordLink(compact, t));
+      linksNM.push(recordLink(compact, h), compactLink(compact));
       return {
         type: "no",
-        verdict: "No — " + t.name + " is not " + aShort + " state",
-        copy: articleShortCap(compact) + " " + unit + " from " + h.name + " does not authorize practice in " + t.name + ". Verify the " + t.name + " licensing board's independent application requirements for out-of-state practitioners before providing services.",
-        note: "Non-membership is not a ban on practice. It means the compact pathway does not apply; confirm the state board's requirements before providing services.",
-        links: links.concat([{ label: "Open " + t.name + " record", href: "/compacts/" + compact.slug + "/" + t.state_slug + "/" }])
+        verdict: verdictNM,
+        copy: copyNM,
+        note: "Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls state licensure.",
+        links: dedupeLinks(linksNM)
       };
     }
 
@@ -231,12 +337,15 @@
           }
         }
       }
+      var linksHome = [targetEntryLink(compact, t)];
+      if (hasRouteRecord(t)) linksHome.push(recordLink(compact, t));
+      linksHome.push(recordLink(compact, h), compactLink(compact));
       return {
         type: h.status === "implementing" || h.status === "pending_legislation" ? "not-yet" : "no",
         verdict: verdictHome,
         copy: copyHome,
         note: "Enacted legislation and operational authority are different. Check the official state board or commission before relying on any compact pathway.",
-        links: links.concat([compactLink])
+        links: dedupeLinks(linksHome)
       };
     }
 
@@ -249,28 +358,34 @@
       } else {
         notYetCopy = t.name + " has enacted " + compact.name + ", but it is not yet issuing or accepting compact " + unit + "s. A " + h.name + " compact " + unit + " cannot yet be used in " + t.name + ".";
       }
+      var linksNotYet = [targetEntryLink(compact, t)];
+      if (hasRouteRecord(t)) linksNotYet.push(recordLink(compact, t));
+      linksNotYet.push(recordLink(compact, h), compactLink(compact));
       return {
         type: "not-yet",
         verdict: "Not yet — " + t.name + " has enacted " + compact.short_name + ", but is not yet issuing",
         copy: notYetCopy,
         note: "Keep the enacted status separate from active practice authority. Wait for the official commission or board to confirm that issuance has begun.",
-        links: links.concat([compactLink])
+        links: dedupeLinks(linksNotYet)
       };
     }
 
+    var linksPending = [targetEntryLink(compact, t)];
+    if (hasRouteRecord(t)) linksPending.push(recordLink(compact, t));
+    linksPending.push(recordLink(compact, h), compactLink(compact));
     return {
       type: "not-yet",
       verdict: "Not yet — legislation is pending in " + t.name,
       copy: t.name + " has pending " + compact.short_name + " legislation and is not yet a member. Compact practice authority is not available in " + t.name + " at this time.",
       note: "Pending legislation can change; confirm the current status on the official commission site before applying.",
-      links: links.concat([compactLink])
+      links: dedupeLinks(linksPending)
     };
   }
 
   function renderResult(container, result, compact, home, target) {
     container.setAttribute("data-result-type", result.type);
     var tagText = result.type === "yes"
-      ? "Pathway available"
+      ? "Possible compact pathway"
       : (result.type === "no"
         ? "No compact pathway"
         : (result.type === "same_state" ? "Same state selected" : "Not yet available"));
@@ -278,7 +393,8 @@
       '<span class="result-status-chip"><b>' + esc(home.name) + '</b><span class="badge badge-' + esc(home.status) + '">' + esc(STATUS_WORD[home.status]) + '</span></span>' +
       '<span class="result-status-chip"><b>' + esc(target.name) + '</b><span class="badge badge-' + esc(target.status) + '">' + esc(STATUS_WORD[target.status]) + '</span></span>' +
       '</div>';
-    var links = '<div class="result-links">' + result.links.map(function (l) {
+    var unique = dedupeLinks(result.links);
+    var links = '<div class="result-links">' + unique.map(function (l) {
       return '<a href="' + esc(l.href) + '">' + esc(l.label) + ' &rarr;</a>';
     }).join("") + '</div>';
     container.innerHTML =
@@ -336,6 +452,8 @@
         special_role: base.special_role,
         note: base.note,
         route_type: base.route_type || null,
+        entry_type: base.entry_type || null,
+        endorsement_note: base.endorsement_note || null,
         board_name: base.board_name || null,
         board_url: base.board_url || null,
         endorsement_url: base.endorsement_url || null

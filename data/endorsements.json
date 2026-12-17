@@ -26,7 +26,8 @@
         "raw_file": "endorse_ca_nlc_fee.txt",
         "verbatim_quote": "Registered Nurse Endorsement Application - RN from Another State, District or U.S. Territory NOTE: These are not the fees for verification of California RN licensure; see Miscellaneous Fees. $350",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "CA",
@@ -52,7 +53,9 @@
         "raw_file": "endorse_ca_psypact_fee.txt",
         "verbatim_quote": "Psychologist – Initial Application $236.00",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application",
+      "endorsement_provision": null
     },
     {
       "state_code": "CA",
@@ -78,7 +81,9 @@
         "raw_file": "endorse_ca_bbs_fee.txt",
         "verbatim_quote": "Application for Licensure LMFT, LCSW, LPCC, LEP $250 $125",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application",
+      "endorsement_provision": null
     },
     {
       "state_code": "CA",
@@ -92,7 +97,7 @@
       "application_fee_usd": 125,
       "fee_note": "Official BBS fee reduction FAQ effective July 1, 2026 lists the reduced Application for Licensure fee for LCSW as $125 (50% reduction from July 1, 2026 through June 30, 2030). The FAQ also lists a reduced $100 initial license issuance fee and a $75 California Law and Ethics Exam fee.",
       "fingerprint_or_background_note": "Out-of-state LCSW applicants must submit fingerprints using a California Live Scan site or fingerprint hard cards. The Board application packet lists a $49 out-of-state fingerprint hard card fee and requires fingerprint clearance through DOJ and FBI.",
-      "summary": "Clinical social workers licensed in another state apply to the California Board of Behavioral Sciences for LCSW licensure. Out-of-state applicants submit the Board application packet, license verification, degree documentation, exam results and fingerprint clearance.",
+      "summary": "Clinical social workers licensed in another state apply to the California Board of Behavioral Sciences for LCSW licensure. Out-of-state applicants use the Board's out-of-state application packet, which includes the Path A — Licensure via Credential route, and submit license verification, degree documentation, exam results and fingerprint clearance.",
       "evidence": {
         "source_url": "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf",
         "raw_file": "endorse_ca_social-work.txt",
@@ -104,7 +109,9 @@
         "raw_file": "endorse_ca_bbs_fee.txt",
         "verbatim_quote": "Application for Licensure LMFT, LCSW, LPCC, LEP $250 $125",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application",
+      "endorsement_provision": null
     },
     {
       "state_code": "CA",
@@ -124,7 +131,8 @@
         "raw_file": "endorse_ca_pt.txt",
         "verbatim_quote": "Physical Therapist Application Processing Fee: $300 The application processing fee is nonrefundable.",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "fee_schedule"
     },
     {
       "state_code": "CA",
@@ -144,7 +152,9 @@
         "raw_file": "endorse_ca_imlc.txt",
         "verbatim_quote": "The application fee of $674 is non-refundable and includes the required $49 fingerprint-processing fee.",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "fee_schedule",
+      "endorsement_provision": null
     },
     {
       "state_code": "NY",
@@ -164,7 +174,8 @@
         "raw_file": "endorse_ny_nlc.txt",
         "verbatim_quote": "If you are licensed as an R.N. or L.P.N. in another state and have completed your professional nursing education in another state, you must submit the following: Form 1 - Application for Licensure* along with the $143 fee",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "NY",
@@ -178,12 +189,24 @@
       "application_fee_usd": 294,
       "fee_note": "Official license requirements page states the fee for licensure is $294. A limited permit, if applicable, is $70 (non-refundable).",
       "fingerprint_or_background_note": "The Board page requires coursework or training in the identification and reporting of child abuse and maltreatment; it does not list a fingerprint requirement. Applicants must also meet education and examination requirements. Check the official checklist for current background-check requirements.",
-      "summary": "Psychologists licensed in another jurisdiction apply to the New York State Board for Psychology through the Office of the Professions. Submit Form 1 with the $294 licensure fee, verify education and credentials, complete child abuse identification training and meet New York examination requirements.",
+      "summary": "Psychologists licensed in another jurisdiction apply to the New York State Board for Psychology through the Office of the Professions. The official page describes a conditional licensure-by-endorsement route for applicants with at least 5 years of licensed practice in the 10 years before applying who also meet New York's education, supervised experience, examination and child-abuse coursework requirements; applicants who cannot certify that experience apply for initial licensure. The fee for licensure is $294.",
       "evidence": {
         "source_url": "https://www.op.nysed.gov/professions/psychology/license-requirements",
         "raw_file": "endorse_ny_psypact.txt",
         "verbatim_quote": "The fee for licensure is $294. The fee for a limited permit is $70 (the limited permit fee is not refundable).",
         "checked_at": "2026-12-15"
+      },
+      "entry_type": "requirements",
+      "endorsement_provision": {
+        "conditional": true,
+        "label": "Conditional licensure by endorsement",
+        "summary": "The official page describes a conditional licensure-by-endorsement route: the applicant must show at least 5 years of licensed practice in the 10 years before applying, plus the education, supervised experience, examination and child-abuse coursework requirements. Applicants who cannot certify that experience must apply for initial licensure instead.",
+        "evidence": {
+          "source_url": "https://www.op.nysed.gov/professions/psychology/license-requirements",
+          "raw_file": "endorse_ny_psypact.txt",
+          "verbatim_quote": "An applicant seeking endorsement of a license in psychology issued by another jurisdiction must present evidence of having completed 5 years of licensed practice in the 10 years prior to applying for licensure in New York State.",
+          "checked_at": "2026-12-15"
+        }
       }
     },
     {
@@ -198,12 +221,24 @@
       "application_fee_usd": 371,
       "fee_note": "Official license requirements page states the fee for licensure and first registration is $371. A limited permit, if applicable, is $70 (non-refundable).",
       "fingerprint_or_background_note": "The Board page requires coursework or training in the identification and reporting of child abuse offered by a New York State approved provider; it does not list a fingerprint requirement. Check the official checklist for current background-check requirements.",
-      "summary": "Mental health counselors licensed in another state apply to the New York State Board for Mental Health Practitioners for a New York license. Submit Form 1 with the $371 fee, verify education and experience, complete child abuse training and meet examination requirements.",
+      "summary": "Mental health counselors licensed in another state apply to the New York State Board for Mental Health Practitioners for a New York license. The official page describes a conditional licensure-by-endorsement route for applicants with at least 5 years of licensed practice in the 10 years before applying who also meet New York's graduate degree, supervised experience, examination and child-abuse coursework requirements; applicants who cannot certify that experience apply for initial licensure. The fee for licensure and first registration is $371.",
       "evidence": {
         "source_url": "https://www.op.nysed.gov/professions/mental-health-counselors/license-requirements",
         "raw_file": "endorse_ny_counseling.txt",
         "verbatim_quote": "The fee for licensure and first registration is $371. The fee for a limited permit is $70 (the limited permit fee is not refundable).",
         "checked_at": "2026-12-15"
+      },
+      "entry_type": "requirements",
+      "endorsement_provision": {
+        "conditional": true,
+        "label": "Conditional licensure by endorsement",
+        "summary": "The official page describes a conditional licensure-by-endorsement route: the applicant must show at least 5 years of licensed practice in the 10 years before applying, plus the graduate degree, supervised experience, examination and child-abuse coursework requirements. Applicants who cannot certify that experience must apply for initial licensure instead.",
+        "evidence": {
+          "source_url": "https://www.op.nysed.gov/professions/mental-health-counselors/license-requirements",
+          "raw_file": "endorse_ny_counseling.txt",
+          "verbatim_quote": "An applicant seeking endorsement of a license in Mental Health Counseling issued by another jurisdiction must present evidence of having completed 5 years of licensed practice in the 10 years prior to applying for licensure in New York State.",
+          "checked_at": "2026-12-15"
+        }
       }
     },
     {
@@ -218,12 +253,24 @@
       "application_fee_usd": 294,
       "fee_note": "Official license requirements page states the fee for licensure and first registration is $294. A limited permit, if applicable, is $70 (non-refundable).",
       "fingerprint_or_background_note": "The Board page requires coursework or training in the identification and reporting of child abuse offered by a New York State approved provider; it does not list a fingerprint requirement. Check the official checklist for current background-check requirements.",
-      "summary": "Clinical social workers licensed in another state apply to the New York State Board for Social Work for LCSW licensure. Submit Form 1 with the $294 fee, verify the MSW degree and supervised experience, complete child abuse training and meet clinical examination requirements.",
+      "summary": "Clinical social workers licensed in another state apply to the New York State Board for Social Work for LCSW licensure. The official page states that endorsement, often referred to as reciprocity, is available to an LCSW applicant with at least 10 years of practice in the 15 years before applying who met similar MSW, supervised clinical experience and ASWB examination requirements; applicants who do not meet the endorsement requirements must apply for LCSW through the standard initial licensure methods. The fee for licensure and first registration is $294.",
       "evidence": {
         "source_url": "https://www.op.nysed.gov/professions/licensed-clinical-social-worker/license-requirements",
         "raw_file": "endorse_ny_social-work.txt",
         "verbatim_quote": "The fee for licensure and first registration is $294. The fee for a limited permit is $70 (the limited permit fee is not refundable).",
         "checked_at": "2026-12-15"
+      },
+      "entry_type": "requirements",
+      "endorsement_provision": {
+        "conditional": true,
+        "label": "Conditional licensure by endorsement",
+        "summary": "The official page states that endorsement, often referred to as reciprocity, is available to an LCSW applicant licensed in another jurisdiction with at least 10 years of practice in the 15 years before applying, where the initial license was based on similar MSW, supervised clinical experience and ASWB examination requirements. Applicants who do not meet the endorsement requirements must apply for LCSW through the standard initial licensure methods.",
+        "evidence": {
+          "source_url": "https://www.op.nysed.gov/professions/licensed-clinical-social-worker/license-requirements",
+          "raw_file": "endorse_ny_social-work.txt",
+          "verbatim_quote": "Endorsement, often referred to as reciprocity, is available to an applicant for LCSW who was licensed as a clinical social worker in another jurisdiction and has at least 10 years of practice in the 15 years prior to application.",
+          "checked_at": "2026-12-15"
+        }
       }
     },
     {
@@ -238,12 +285,24 @@
       "application_fee_usd": 294,
       "fee_note": "Official license requirements page states the fee for licensure as a physical therapist is $294. A limited permit for a physical therapist is $70 (non-refundable).",
       "fingerprint_or_background_note": "The Board page requires good moral character and states that applicants must meet education and examination requirements; it does not list a fingerprint requirement. Check the official checklist for current background-check requirements.",
-      "summary": "Physical therapists licensed in another jurisdiction apply to the New York State Board for Physical Therapy through the Office of the Professions. Submit Form 1 with the $294 fee, verify education and credentials and satisfy New York examination and good moral character requirements.",
+      "summary": "Physical therapists licensed in another jurisdiction apply to the New York State Board for Physical Therapy through the Office of the Professions. The official page describes a conditional licensure-by-endorsement route for applicants who do not meet current New York education requirements but have at least 3 years of practice in the 7 years immediately before applying and complete education acceptable to the Department; applicants who do not meet the endorsement requirements apply for initial licensure under the standard methods. The fee for licensure as a physical therapist is $294.",
       "evidence": {
         "source_url": "https://www.op.nysed.gov/professions/physical-therapists/license-requirements",
         "raw_file": "endorse_ny_pt.txt",
         "verbatim_quote": "The fee for licensure as a physical therapist is $294. The fee for a limited permit for a physical therapist is $70 (the limited permit fee is not refundable).",
         "checked_at": "2026-12-15"
+      },
+      "entry_type": "requirements",
+      "endorsement_provision": {
+        "conditional": true,
+        "label": "Conditional licensure by endorsement",
+        "summary": "The official page describes a conditional licensure-by-endorsement route for an applicant licensed in another jurisdiction who does not meet current New York education requirements: the applicant must have at least 3 years of practice acceptable to the State Board for Physical Therapy in the 7 years immediately before applying and complete education acceptable to the Department. Applicants who do not meet the endorsement requirements must apply for initial licensure under the standard methods.",
+        "evidence": {
+          "source_url": "https://www.op.nysed.gov/professions/physical-therapists/license-requirements",
+          "raw_file": "endorse_ny_pt.txt",
+          "verbatim_quote": "If you have been licensed to practice physical therapy in another jurisdiction but do not meet current New York education requirements, you may apply for a New York State license in physical therapy by endorsement.",
+          "checked_at": "2026-12-15"
+        }
       }
     },
     {
@@ -258,12 +317,24 @@
       "application_fee_usd": 735,
       "fee_note": "Official license requirements page states the fee for licensure is $735. A limited permit is $105 (non-refundable).",
       "fingerprint_or_background_note": "The Board page requires coursework or training in the identification and reporting of child abuse and maltreatment and Infection Control and Barrier Precautions; it does not list a fingerprint requirement. Check the official checklist for current background-check requirements.",
-      "summary": "New York has not enacted the IMLC, so physicians licensed elsewhere apply directly to the New York State Board for Medicine through the Office of the Professions. Submit Form 1 with the $735 fee, verify medical education and training, and complete required New York coursework.",
+      "summary": "New York has not enacted the IMLC, so physicians licensed elsewhere apply directly to the New York State Board for Medicine through the Office of the Professions. In New York, \"endorsement\" refers to satisfying the New York licensure examination requirement by acceptance of licensure by examination in another jurisdiction, subject to the official conditions such as a license in another state, two years of satisfactory professional experience and a comparable acceptable examination; other applicants complete the standard requirements. The fee for licensure is $735.",
       "evidence": {
         "source_url": "https://www.op.nysed.gov/professions/physicians/license-requirements",
         "raw_file": "endorse_ny_imlc.txt",
         "verbatim_quote": "The fee for licensure is $735. The fee for a limited permit is $105 (the limited permit fee is not refundable).",
         "checked_at": "2026-12-15"
+      },
+      "entry_type": "requirements",
+      "endorsement_provision": {
+        "conditional": true,
+        "label": "Conditional endorsement of examination requirement",
+        "summary": "In New York, \"endorsement\" refers to satisfying the New York licensure examination requirement by accepting licensure by examination in another jurisdiction. The official page describes conditions that include a license in another state, two years of satisfactory professional experience and a comparable acceptable licensing examination; other applicants complete the standard application and examination requirements.",
+        "evidence": {
+          "source_url": "https://www.op.nysed.gov/professions/physicians/license-requirements",
+          "raw_file": "endorse_ny_imlc.txt",
+          "verbatim_quote": "In New York State \"endorsement\" refers to satisfaction of the New York State licensure exam requirement by acceptance of licensure by examination in another jurisdiction.",
+          "checked_at": "2026-12-15"
+        }
       }
     },
     {
@@ -284,7 +355,8 @@
         "raw_file": "endorse_fl_counseling.txt",
         "verbatim_quote": "Application Fee $100.00 (non-refundable) Initial Licensure Fee $75.00 Unlicensed Activity Fee $5.00 Total $180.00",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "FL",
@@ -304,7 +376,8 @@
         "raw_file": "endorse_fl_social-work.txt",
         "verbatim_quote": "Application Fee $100.00 (non-refundable) Initial Licensure Fee $75.00 Unlicensed Activity Fee $5.00 Total $180.00",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "FL",
@@ -324,7 +397,8 @@
         "raw_file": "endorse_fl_pt.txt",
         "verbatim_quote": "$180.00 Application and Licensing Fee to Board of Physical Therapy $485.00 NPTE fee and $65.00 Florida Laws and Rules Exam fee to FSBPT",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "IL",
@@ -344,7 +418,8 @@
         "raw_file": "endorse_il_nlc.txt",
         "verbatim_quote": "Endorsement (041) Registered Professional Nurse (RN) …………......…..…………………….…………… $50.00",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "IL",
@@ -364,7 +439,8 @@
         "raw_file": "endorse_il_counseling.txt",
         "verbatim_quote": "$150 Licensure Application fee - The license application fee can be paid with a US check or money order made payable to IDFPR,",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "IL",
@@ -384,7 +460,8 @@
         "raw_file": "endorse_il_social-work.txt",
         "verbatim_quote": "ENDORSEMENT - The applicant in this situation is actively licensed as an LSW or LCSW (or equivalent license) in another state or US jurisdiction. This candidate has successfully completed the required licensure examination or may be required to complete it as part of the licensure process. License Application Fee $200",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "IL",
@@ -404,7 +481,8 @@
         "raw_file": "endorse_il_pt.txt",
         "verbatim_quote": "Individuals applying for a license by endorsement must be actively licensed as a physical therapist in the United States or its territories.",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "MA",
@@ -424,7 +502,8 @@
         "raw_file": "endorse_ma_nlc.txt",
         "verbatim_quote": "Fees Name Fee Unit Application fee $275 per application License verification fee $30 per license",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     },
     {
       "state_code": "MA",
@@ -450,7 +529,9 @@
         "raw_file": "endorse_ma_psypact_fee.txt",
         "verbatim_quote": "LICENSE TYPE EXAMINATION & PROCESSING FEE APPLICATION FEE LICENSE FEE SUBTOTAL Psychologist $282 $150 $270 $702",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application",
+      "endorsement_provision": null
     },
     {
       "state_code": "MA",
@@ -470,7 +551,8 @@
         "raw_file": "endorse_ma_counseling.txt",
         "verbatim_quote": "Mental Health Counselor Initial Licensure / Reciprocity $117 $155 $272",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "fee_schedule"
     },
     {
       "state_code": "MA",
@@ -490,7 +572,8 @@
         "raw_file": "endorse_ma_social-work.txt",
         "verbatim_quote": "Licensed Independent Clinical Social Worker (LICSW) Reciprocity $105 $162 $82 $349",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "fee_schedule"
     },
     {
       "state_code": "MA",
@@ -510,7 +593,8 @@
         "raw_file": "endorse_ma_pt.txt",
         "verbatim_quote": "Physical Therapist (PT) License by Reciprocity $121.00 $100.00 $221.00",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "fee_schedule"
     },
     {
       "state_code": "MA",
@@ -530,7 +614,9 @@
         "raw_file": "endorse_ma_imlc.txt",
         "verbatim_quote": "Fees Name Fee Unit Initial Full Physician License $600 each",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application",
+      "endorsement_provision": null
     },
     {
       "state_code": "TX",
@@ -550,7 +636,8 @@
         "raw_file": "endorse_tx_counseling.txt",
         "verbatim_quote": "Texas does not offer reciprocity, licensure-by-endorsement, or temporary licensure.",
         "checked_at": "2026-12-15"
-      }
+      },
+      "entry_type": "application"
     }
   ]
 }

@@ -494,7 +494,7 @@ table.data-table td strong { font-weight: 700; }
 .price-card li::before { content: ""; position: absolute; left: 1px; top: 6px; width: 8px; height: 5px; border-left: 2px solid var(--teal); border-bottom: 2px solid var(--teal); transform: rotate(-45deg); }
 .price-card .price-action { margin-top: auto; }
 .price-card .btn { width: 100%; }
-.preview-note { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7a5100; background: var(--gold-soft); border-radius: 999px; padding: 5px 10px; margin-bottom: 12px; }
+.preview-note, .status-note { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7a5100; background: var(--gold-soft); border-radius: 999px; padding: 5px 10px; margin-bottom: 12px; }
 .compare-table td:first-child { font-weight: 700; }
 .tick { color: var(--teal-dark); font-weight: 800; }
 .dash { color: #9aa39e; }
