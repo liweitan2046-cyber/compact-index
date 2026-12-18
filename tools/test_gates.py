@@ -64,6 +64,7 @@ PUBLIC_EXTERNAL_HOSTS = {
     "rn.ca.gov", "bbs.ca.gov", "psychology.ca.gov", "ptbc.ca.gov", "mbc.ca.gov",
     "op.nysed.gov", "floridasmentalhealthprofessions.gov", "floridasphysicaltherapy.gov",
     "idfpr.illinois.gov", "mass.gov", "bhec.texas.gov",
+    "twelve.tools", "findly.tools",
 }
 CHECKOUT_ENV_VARS = (
     "COMPACT_CHECKOUT_PLAYBOOK_URL",
