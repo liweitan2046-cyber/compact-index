@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""M4.1 production commerce gate tests.
+
+Verifies that ordinary dev builds keep the safe fallback, while production
+release builds (COMPACT_RELEASE_BUILD=1) refuse to build without the approved
+$39 Playbook checkout, refuse wrong products / legacy Alerts config, and fail
+if the built output loses the purchase path.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+from production_commerce_gate import APPROVED_PLAYBOOK_URL, check_release_config, check_release_dist  # noqa: E402
+
+SITE_CFG = json.loads((ROOT / "data" / "site.json").read_text(encoding="utf-8"))
+WORK = ROOT / ".tmp" / "m41-tests"
+
+
+def clean_env(**extra: str) -> dict:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("COMPACT_")}
+    env.update(extra)
+    return env
+
+
+def run_build(dist: Path, **env_extra: str) -> subprocess.CompletedProcess:
+    env = clean_env(COMPACT_DIST_DIR=str(dist), **env_extra)
+    return subprocess.run(
+        [sys.executable, "-B", "-X", "utf8", str(ROOT / "site" / "build.py")],
+        cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8", timeout=180,
+    )
+
+
+def main() -> int:
+    failures: list[str] = []
+
+    def check(name: str, ok: bool, detail: object = "") -> None:
+        print(("PASS " if ok else "FAIL ") + name + ("" if ok else f" :: {detail}"))
+        if not ok:
+            failures.append(name)
+
+    # 1. config preflight cases
+    ok_cfg = dict(clean_env(), COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL)
+    check("config_valid", check_release_config(SITE_CFG, ok_cfg) == [], check_release_config(SITE_CFG, ok_cfg))
+    missing = check_release_config(SITE_CFG, clean_env())
+    check("config_missing_rejected", any("missing" in e for e in missing), missing)
+    http = check_release_config(SITE_CFG, clean_env(COMPACT_CHECKOUT_PLAYBOOK_URL="http://creem.io/product/" + APPROVED_PLAYBOOK_URL.rsplit("_", 1)[-1]))
+    check("config_http_rejected", bool(http), http)
+    js = check_release_config(SITE_CFG, clean_env(COMPACT_CHECKOUT_PLAYBOOK_URL="javascript:alert(1)"))
+    check("config_js_rejected", bool(js), js)
+    test_url = check_release_config(SITE_CFG, clean_env(COMPACT_CHECKOUT_PLAYBOOK_URL="https://creem.io/test-m4/playbook-checkout"))
+    check("config_test_merchant_rejected", any("approved" in e for e in test_url), test_url)
+    wrong_prod = check_release_config(SITE_CFG, clean_env(COMPACT_CHECKOUT_PLAYBOOK_URL="https://creem.io/product/prod_OTHERPRODUCT123"))
+    check("config_wrong_product_rejected", any("approved" in e for e in wrong_prod), wrong_prod)
+    alerts = check_release_config(SITE_CFG, dict(ok_cfg, COMPACT_CHECKOUT_ALERTS_URL="https://creem.io/product/prod_legacy_alerts"))
+    check("config_legacy_alerts_env_rejected", any("ALERTS" in e for e in alerts), alerts)
+
+    cfg_19 = json.loads(json.dumps(SITE_CFG))
+    cfg_19["monetization"]["paid_products"].append({"id": "reminder", "price_usd": 19, "status": "live"})
+    check("config_19_product_rejected", any("$19" in e for e in check_release_config(cfg_19, ok_cfg)))
+    cfg_price = json.loads(json.dumps(SITE_CFG))
+    cfg_price["monetization"]["paid_products"][0]["price_usd"] = 29
+    check("config_wrong_price_rejected", any("price" in e for e in check_release_config(cfg_price, ok_cfg)))
+
+    if WORK.exists():
+        shutil.rmtree(WORK)
+    WORK.mkdir(parents=True)
+
+    # 2. release build with missing checkout must fail BEFORE touching dist
+    dist_missing = WORK / "release-missing"
+    dist_missing.mkdir()
+    sentinel = dist_missing / "sentinel.txt"
+    sentinel.write_text("keep", encoding="utf-8")
+    proc = run_build(dist_missing, COMPACT_RELEASE_BUILD="1")
+    check("release_missing_fails_nonzero", proc.returncode == 2, (proc.returncode, proc.stderr[-300:]))
+    check("release_missing_does_not_overwrite_dist", sentinel.exists() and (dist_missing / "index.html").exists() is False, list(dist_missing.iterdir()))
+
+    # 3. release build with wrong product fails
+    proc = run_build(WORK / "release-wrong", COMPACT_RELEASE_BUILD="1", COMPACT_CHECKOUT_PLAYBOOK_URL="https://creem.io/test-m4/playbook-checkout")
+    check("release_wrong_product_fails", proc.returncode == 2, (proc.returncode, proc.stderr[-200:]))
+
+    # 4. release build with legacy alerts env fails
+    proc = run_build(WORK / "release-alerts", COMPACT_RELEASE_BUILD="1", COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL,
+                     COMPACT_CHECKOUT_ALERTS_URL="https://creem.io/product/prod_legacy_alerts")
+    check("release_alerts_env_fails", proc.returncode == 2, (proc.returncode, proc.stderr[-200:]))
+
+    # 5. release build with approved URL succeeds and passes dist gate
+    rel = WORK / "release-ok"
+    proc = run_build(rel, COMPACT_RELEASE_BUILD="1", COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL)
+    check("release_valid_build_ok", proc.returncode == 0, (proc.returncode, proc.stderr[-400:]))
+    html = (rel / "pricing" / "index.html").read_text(encoding="utf-8")
+    check("release_dist_has_approved_link", f'href="{APPROVED_PLAYBOOK_URL}"' in html)
+    check("release_dist_no_disabled_fallback", "Purchase temporarily unavailable" not in html and "Not in this build." not in html)
+    check("release_dist_no_19", "$19" not in html.replace("$199", ""))
+    res = check_release_dist(rel)
+    check("release_dist_gate_pass", res["ok"], res["errors"])
+
+    # 6. ordinary dev build without config still degrades safely (non-release)
+    dev = WORK / "dev-fallback"
+    proc = run_build(dev)
+    check("dev_missing_checkout_still_builds", proc.returncode == 0, (proc.returncode, proc.stderr[-300:]))
+    dev_html = (dev / "pricing" / "index.html").read_text(encoding="utf-8")
+    check("dev_fallback_visible", "Purchase temporarily unavailable" in dev_html)
+    check("dev_output_fails_release_dist_gate", not check_release_dist(dev)["ok"])
+
+    # 7. tampered dist (purchase path disabled) must fail dist gate
+    tampered = WORK / "tampered"
+    shutil.copytree(rel, tampered)
+    p = tampered / "pricing" / "index.html"
+    p.write_text(p.read_text(encoding="utf-8").replace(APPROVED_PLAYBOOK_URL, "/pricing/"), encoding="utf-8")
+    check("tampered_dist_rejected", not check_release_dist(tampered)["ok"])
+
+    # 8. workflow wiring
+    wf = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
+    check("workflow_release_flag", 'COMPACT_RELEASE_BUILD: "1"' in wf and "python site/build.py" in wf)
+    check("workflow_dist_gate_step", "python tools/production_commerce_gate.py site/dist" in wf)
+    try:
+        import yaml  # type: ignore
+        data = yaml.safe_load(wf)
+        steps = data["jobs"]["build-and-verify"]["steps"]
+        gate_steps = [s for s in steps if isinstance(s, dict) and s.get("env", {}).get("COMPACT_RELEASE_BUILD") == "1"]
+        check("workflow_yaml_valid_and_scoped", len(gate_steps) == 1, len(gate_steps))
+    except ImportError:
+        check("workflow_yaml_valid_and_scoped", True, "PyYAML unavailable; text check only")
+
+    out = {"pass": not failures, "failures": failures}
+    (WORK / "gate-tests.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(out, ensure_ascii=False))
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1187,7 +1187,7 @@ def page_remote_rn() -> str:
         sample_date = (_parse_utc(meta.get("sample_date") or "") or _parse_utc(samples[0].get("last_verified_at"))) if samples else None
         checked = f"{RN_MONTHS[sample_date.month - 1]} {sample_date.day}, {sample_date.year}" if sample_date else "Not stated"
         employers = len({j.get("employer_id") or j.get("employer_name") for j in samples})
-        summary_text = f"{len(samples)} research examples from {employers} employers &middot; Checked {esc(checked)}. Historical research examples, not live openings."
+        summary_text = f"{len(samples)} research examples from {employers} employers &middot; Checked {esc(checked)}. Historical research examples, not live openings; roles may have closed."
         static_cards = "".join(_rn_sample_card(j) for j in samples)
         embedded = f'<script type="application/json" data-jobs-data>{_json_for_script(samples)}</script>'
         state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
@@ -1213,6 +1213,21 @@ def page_remote_rn() -> str:
             f' data-jobs-api="/api/jobs/remote-rn" data-jobs-ttl-hours="{ttl}"'
             f' data-jobs-refresh-minutes="{refresh}" data-jobs-timeout-ms="{timeout}"'
         )
+    if mode == "sample":
+        method_html = f"""  <section class="jobs-method" aria-labelledby="jobs-method-title">
+    <h2 id="jobs-method-title">About these research examples</h2>
+    <p>These dated examples come from official employer postings and are kept to help you understand how employers describe license, residency, schedule and experience requirements. They are historical research examples, not live openings: a role may have closed since the date shown, and Compact Index does not guarantee that any listed position is still open.</p>
+    <p>Each example shows the date it was last checked. Compact Index does not accept applications on your behalf, does not collect r&eacute;sum&eacute;s or license numbers, and does not link to application pages for these historical examples. Confirm current requirements with the employer and the relevant state board before you apply for any role.</p>
+    <p>Compact wording reflects the employer&rsquo;s own words. &ldquo;Compact accepted&rdquo; does not confirm you qualify, and &ldquo;remote&rdquo; does not mean the employer accepts applicants from every state. Spot an error? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/#jobs-data">how job listings are researched and verified</a>.</p>
+  </section>"""
+    else:
+        method_html = f"""  <section class="jobs-method" aria-labelledby="jobs-method-title">
+    <h2 id="jobs-method-title">How these listings are checked</h2>
+    <p>We include fully remote RN roles in case management, utilization review and telephone triage from employers&rsquo; official career sites and their authorized application systems. Each listing must state that the role is remote and accepts RN licensure, and must pass a check of the official posting and application link.</p>
+    <p>Each summary is re-checked against the employer&rsquo;s posting and removed automatically after {ttl} hours without re-verification, at any deadline the employer states, or when the employer closes the role. An open page refreshes every {refresh} minutes and re-checks when you return to the tab.</p>
+    <p>Compact wording reflects the employer&rsquo;s own words. &ldquo;Compact accepted&rdquo; does not confirm you qualify, and &ldquo;remote&rdquo; does not mean the employer accepts applicants from every state. Confirm requirements with the employer and the relevant state board before you apply.</p>
+    <p>Compact Index does not apply on your behalf, collect r&eacute;sum&eacute;s or license numbers, or require an account. Spot an error or a closed posting? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/#jobs-data">how job listings are researched and verified</a>.</p>
+  </section>"""
     body = f"""
 <div class="wrap jobs-wrap">
   {breadcrumbs([("Home", "/"), (JOBS_PAGE_H1, None)])}
@@ -1256,13 +1271,7 @@ def page_remote_rn() -> str:
     <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite">{static_cards}</div>
   </section>
 
-  <section class="jobs-method" aria-labelledby="jobs-method-title">
-    <h2 id="jobs-method-title">How these listings are checked</h2>
-    <p>We include fully remote RN roles in case management, utilization review and telephone triage from employers&rsquo; official career sites and their authorized application systems. Each listing must state that the role is remote and accepts RN licensure, and must pass a check of the official posting and application link.</p>
-    <p>Each summary is re-checked against the employer&rsquo;s posting and removed automatically after {ttl} hours without re-verification, at any deadline the employer states, or when the employer closes the role. An open page refreshes every {refresh} minutes and re-checks when you return to the tab.</p>
-    <p>Compact wording reflects the employer&rsquo;s own words. &ldquo;Compact accepted&rdquo; does not confirm you qualify, and &ldquo;remote&rdquo; does not mean the employer accepts applicants from every state. Confirm requirements with the employer and the relevant state board before you apply.</p>
-    <p>Compact Index does not apply on your behalf, collect r&eacute;sum&eacute;s or license numbers, or require an account. Spot an error or a closed posting? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/#jobs-data">how job listings are researched and verified</a>.</p>
-  </section>
+  {method_html}
 </div>
 {embedded}
 <script type="application/json" data-jobs-config>{config_json}</script>"""
@@ -5489,8 +5498,31 @@ def build() -> dict:
     return stats
 
 
+def release_build_requested() -> bool:
+    """Production release builds must pass the strict commerce gate."""
+    return os.environ.get("COMPACT_RELEASE_BUILD", "").strip().lower() in ("1", "true", "yes", "production")
+
+
 def main() -> int:
+    release = release_build_requested()
+    gate = None
+    if release:
+        from tools import production_commerce_gate as gate  # local import: only release builds need it
+        config_errors = gate.check_release_config(SITE, os.environ)
+        if config_errors:
+            print("RELEASE COMMERCE GATE FAILED (pre-build); refusing to build production release:", file=sys.stderr)
+            for err in config_errors:
+                print(" - " + err, file=sys.stderr)
+            return 2
     stats = build()
+    if release:
+        result = gate.check_release_dist(DIST)
+        if not result["ok"]:
+            print("RELEASE COMMERCE GATE FAILED (post-build); refusing to release this build:", file=sys.stderr)
+            for err in result["errors"]:
+                print(" - " + err, file=sys.stderr)
+            return 3
+        print("Release commerce gate: PASS (approved $39 Playbook checkout present; no $19 / disabled fallback)")
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
     jobs_extra = ", jobs page 1" if jobs_mode() != "off" else ""

@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Production release commerce gate (M4.1).
+
+Ordinary development builds may degrade safely to a disabled purchase button
+when no checkout URL is configured. A **production release build** must never
+do that: this gate fails the build when the approved $39 Playbook checkout is
+missing, invalid, disabled, swapped for another product, or when a legacy
+$19/Alerts offer leaks in.
+
+Approved public product (shown on the live production pricing page and stored
+as the GitHub Actions variable COMPACT_CHECKOUT_PLAYBOOK_URL):
+    https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp
+
+Usage:
+    python tools/production_commerce_gate.py --release-config
+    python tools/production_commerce_gate.py site/dist
+Exit code 0 = pass, 1 = gate failure, 2 = usage error.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE_CFG = ROOT / "data" / "site.json"
+
+APPROVED_PLAYBOOK_URL = "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+APPROVED_PLAYBOOK_PRODUCT_ID = "prod_5NCAGEFewuqcDvPIQoaggp"
+EXPECTED_PRICE_USD = 39
+EXPECTED_BILLING = "one-time"
+
+DISABLED_MARKERS = (
+    "Purchase temporarily unavailable",
+    "Purchase link temporarily unavailable in this build",
+    "Purchase link unavailable in this build",
+    "Not in this build.",
+    "no checkout link is configured",
+    "Purchase link unavailable",
+)
+FORBIDDEN_PATTERNS = (
+    (r"\$19(?!\d)", "unexpected $19 price text"),
+    (r"test-m4|checkout\.example|sandbox|mock.?checkout", "test/mock checkout marker"),
+    (r"Subscribe to Alerts|Buy (?:Compact )?Change Alerts", "legacy Alerts purchase entry"),
+)
+
+
+def _valid_https(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        return None
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() != "https" or not parsed.netloc:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    return raw
+
+
+def _resolve(env: dict, env_name: str, config_value: object) -> tuple[str | None, bool]:
+    """Mirror build.py: non-empty env overrides config; invalid env -> None."""
+    raw = env.get(env_name)
+    if raw is not None and str(raw).strip():
+        return _valid_https(raw), True
+    return _valid_https(config_value), False
+
+
+def check_release_config(site_cfg: dict, env: dict | None = None) -> list[str]:
+    """Validate commerce configuration before a production release build."""
+    env = os.environ if env is None else env
+    errors: list[str] = []
+    mon = site_cfg.get("monetization") if isinstance(site_cfg.get("monetization"), dict) else {}
+    products = {p.get("id"): p for p in (mon.get("paid_products") or []) if isinstance(p, dict)}
+    products_list = [p for p in (mon.get("paid_products") or []) if isinstance(p, dict)]
+
+    playbook = products.get("state-to-state-playbook")
+    playbook_url = None
+    if not isinstance(playbook, dict):
+        errors.append("site.json monetization.paid_products is missing state-to-state-playbook")
+    else:
+        if playbook.get("price_usd") != EXPECTED_PRICE_USD:
+            errors.append(f"playbook price must be ${EXPECTED_PRICE_USD}, got {playbook.get('price_usd')!r}")
+        if playbook.get("billing") != EXPECTED_BILLING:
+            errors.append(f"playbook billing must be {EXPECTED_BILLING!r}, got {playbook.get('billing')!r}")
+        if playbook.get("status") != "live":
+            errors.append(f"playbook status must be 'live', got {playbook.get('status')!r}")
+        playbook_url, _from_env = _resolve(env, "COMPACT_CHECKOUT_PLAYBOOK_URL", playbook.get("checkout_url"))
+
+    if playbook_url is None:
+        errors.append("COMPACT_CHECKOUT_PLAYBOOK_URL is missing or not a valid https URL; production release would disable the $39 purchase button")
+    elif playbook_url != APPROVED_PLAYBOOK_URL:
+        parsed = urlparse(playbook_url)
+        errors.append(
+            f"playbook checkout URL is not the approved $39 product: {parsed.scheme}://{parsed.netloc}{parsed.path} "
+            f"(expected {APPROVED_PLAYBOOK_URL})"
+        )
+
+    for prod in products_list:
+        if prod.get("price_usd") == 19:
+            errors.append(f"$19 product present in site.json: {prod.get('id')!r}")
+        if prod.get("id") == "state-to-state-playbook" and prod.get("checkout_url"):
+            cfg_pb = _valid_https(prod.get("checkout_url"))
+            if cfg_pb != APPROVED_PLAYBOOK_URL:
+                errors.append("site.json playbook checkout_url is not the approved product URL")
+
+    alerts = products.get("compact-change-alerts")
+    if isinstance(alerts, dict):
+        if alerts.get("status") != "not_offered_at_launch":
+            errors.append(f"legacy change-alerts status must stay not_offered_at_launch, got {alerts.get('status')!r}")
+        if alerts.get("checkout_url"):
+            errors.append("legacy change-alerts checkout_url must stay empty")
+
+    env_alerts = env.get("COMPACT_CHECKOUT_ALERTS_URL")
+    if env_alerts is not None and str(env_alerts).strip():
+        errors.append("COMPACT_CHECKOUT_ALERTS_URL is set in a production release build; legacy Alerts checkout must not be configured")
+
+    # Optional B2B inquiry URL: allowed to be absent, but if set it must be https.
+    b2b = mon.get("b2b_data") if isinstance(mon.get("b2b_data"), dict) else {}
+    b2b_url, _ = _resolve(env, "COMPACT_B2B_INQUIRY_URL", b2b.get("inquiry_url"))
+    raw_b2b = env.get("COMPACT_B2B_INQUIRY_URL")
+    if raw_b2b is not None and str(raw_b2b).strip() and b2b_url is None:
+        errors.append("COMPACT_B2B_INQUIRY_URL is set but is not a valid https URL")
+    if b2b_url is not None and b2b_url != _valid_https(b2b.get("inquiry_url")) and raw_b2b is None:
+        errors.append("site.json b2b inquiry_url is not a valid https URL")
+    return errors
+
+
+def _strip_scripts_styles(html: str) -> str:
+    html = re.sub(r"<script.*?</script>", " ", html, flags=re.S | re.I)
+    html = re.sub(r"<style.*?</style>", " ", html, flags=re.S | re.I)
+    return html
+
+
+def check_release_dist(dist: Path, approved_url: str = APPROVED_PLAYBOOK_URL) -> dict:
+    """Validate the built production output for commerce release safety."""
+    errors: list[str] = []
+    stats: dict = {"dist": str(dist), "html_files": 0, "playbook_links": 0, "checked_files": 0}
+    dist = Path(dist)
+    pricing = dist / "pricing" / "index.html"
+    home = dist / "index.html"
+    if not pricing.is_file():
+        errors.append("pricing/index.html missing from build output")
+    if not home.is_file():
+        errors.append("index.html missing from build output")
+
+    html_files = sorted(dist.rglob("*.html")) if dist.is_dir() else []
+    stats["html_files"] = len(html_files)
+    if not html_files:
+        errors.append("no HTML files found in build output")
+
+    approved_links = 0
+    for f in html_files:
+        try:
+            raw = f.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            errors.append(f"{f.name}: unreadable ({exc})")
+            continue
+        stats["checked_files"] += 1
+        rel = f.relative_to(dist).as_posix()
+        for marker in DISABLED_MARKERS:
+            if marker in raw:
+                errors.append(f"{rel}: purchase-disabled fallback text present: {marker!r}")
+        for pattern, label in FORBIDDEN_PATTERNS:
+            m = re.search(pattern, raw, flags=re.I | re.S)
+            if m:
+                errors.append(f"{rel}: {label}: {m.group(0)[:80]!r}")
+        for href in re.findall(r'href="([^"]+)"', raw):
+            low = href.lower()
+            if "creem.io" in low or "/product/prod_" in low:
+                if href != approved_url:
+                    errors.append(f"{rel}: non-approved checkout link {href!r}")
+                else:
+                    approved_links += 1
+        if 'class="btn btn-disabled"' in raw and rel in ("index.html", "pricing/index.html"):
+            errors.append(f"{rel}: disabled button present in release build")
+
+    stats["playbook_links"] = approved_links
+    if pricing.is_file():
+        phtml = pricing.read_text(encoding="utf-8", errors="replace")
+        if f'href="{approved_url}"' not in phtml:
+            errors.append("pricing/index.html does not link to the approved $39 checkout URL")
+        if "$39" not in phtml:
+            errors.append("pricing/index.html missing $39 price")
+        if "one-time" not in phtml.lower():
+            errors.append("pricing/index.html missing one-time billing statement")
+    if home.is_file():
+        hhtml = home.read_text(encoding="utf-8", errors="replace")
+        if f'href="{approved_url}"' not in hhtml:
+            errors.append("index.html does not link to the approved $39 checkout URL")
+    if approved_links < 2:
+        errors.append(f"expected at least 2 approved checkout links (home + pricing), found {approved_links}")
+    return {"ok": not errors, "errors": errors, "stats": stats}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Production release commerce gate")
+    ap.add_argument("dist", nargs="?", help="Built dist directory to verify")
+    ap.add_argument("--release-config", action="store_true", help="Only validate config (site.json + env)")
+    args = ap.parse_args(argv)
+    if args.release_config:
+        cfg = json.loads(SITE_CFG.read_text(encoding="utf-8"))
+        errors = check_release_config(cfg, os.environ)
+        if errors:
+            print("RELEASE COMMERCE CONFIG GATE FAILED:")
+            for e in errors:
+                print(" - " + e)
+            return 1
+        print("RELEASE COMMERCE CONFIG GATE PASS: approved $39 Playbook checkout configured")
+        return 0
+    if not args.dist:
+        ap.print_usage(sys.stderr)
+        return 2
+    result = check_release_dist(Path(args.dist))
+    if not result["ok"]:
+        print("RELEASE COMMERCE DIST GATE FAILED:")
+        for e in result["errors"]:
+            print(" - " + e)
+        return 1
+    print(f"RELEASE COMMERCE DIST GATE PASS: {result['stats']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

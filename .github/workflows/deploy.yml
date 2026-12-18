@@ -28,8 +28,12 @@ jobs:
           python-version: '3.13'
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip curl_cffi beautifulsoup4 lxml pypdf
-      - name: Build static site
+      - name: Build static site (production release, strict commerce gate)
+        env:
+          COMPACT_RELEASE_BUILD: "1"
         run: python site/build.py
+      - name: Enforce production release commerce gate on build output
+        run: python tools/production_commerce_gate.py site/dist
       - name: Build CC BY 4.0 release bundle
         run: python tools/build_release_bundle.py
       - name: Build $39 Playbook digital deliverable bundle
