@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A21 用户理解测试表 — Compact Index M4.1</title>
+<style>
+  :root { --bg:#f5f2ea; --card:#fffdf8; --ink:#16241f; --muted:#5d6b64; --line:#d9d4c6; --brand:#0e5a4f; --brand-soft:#e3f1ed; --warn:#8a4b00; --bad:#8f1d1d; --bad-soft:#fbe9e7; --ok:#0e5a4f; --ok-soft:#e3f1ed; --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(22,36,31,.06); }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; line-height:1.55; }
+  header { background:#10231e; color:#f5f2ea; padding:22px 20px; }
+  header .wrap, main { max-width:1180px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:24px; letter-spacing:-.01em; }
+  header p { margin:0; color:#b9cbc4; font-size:13px; }
+  main { padding:20px; display:grid; gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:18px; }
+  h2 { margin:0 0 10px; font-size:17px; }
+  h3 { margin:0 0 8px; font-size:15px; }
+  p { margin:0 0 8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:800px){ .grid2,.grid3{ grid-template-columns:1fr; } }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; }
+  .pill.ok { background:var(--ok-soft); color:var(--ok); }
+  .pill.warn { background:#fff3d9; color:var(--warn); }
+  .pill.bad { background:var(--bad-soft); color:var(--bad); }
+  .pill.neutral { background:#eeeae0; color:#4c574f; }
+  a.btn, button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); padding:7px 12px; }
+  a.btn { text-decoration:none; display:inline-block; }
+  button.primary, a.btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.timer { padding:4px 9px; font-size:12px; }
+  button.timer.running { background:#fff3d9; border-color:#e0b04a; color:#6b3a00; font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .spread { justify-content:space-between; }
+  input[type=text], input[type=date], input[type=number] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); }
+  input[type=number] { width:84px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  .task-meta { font-size:12px; color:var(--muted); }
+  .judgement { background:#fbf8f0; border-left:3px solid #c8b98a; padding:8px 12px; margin:8px 0 0; font-size:13px; }
+  .p-card { border:1px solid var(--line); border-radius:10px; padding:14px; background:#fff; }
+  .p-card.done { border-color:#8ab8ab; background:#f6fbf9; }
+  .p-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .p-head h3 { margin:0; }
+  .task { border-top:1px dashed var(--line); padding:9px 0; }
+  .task:first-of-type { border-top:0; }
+  .task-title { font-weight:600; font-size:13px; }
+  .task.en .task-title { font-weight:500; color:#32413a; }
+  .task-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:5px; }
+  .task-result { font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; }
+  .task-result.pass { background:var(--ok-soft); color:var(--ok); }
+  .task-result.fail { background:var(--bad-soft); color:var(--bad); }
+  .task-result.pending { background:#eeeae0; color:#5d6b64; }
+  .mis { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin-top:8px; }
+  .mis label { font-size:12.5px; display:flex; gap:6px; align-items:flex-start; padding:4px 6px; border-radius:6px; }
+  .mis label.checked { background:var(--bad-soft); color:var(--bad); font-weight:600; }
+  .summary-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+  @media (max-width:900px){ .summary-grid{ grid-template-columns:repeat(2,1fr); } }
+  .stat { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff; }
+  .stat b { display:block; font-size:22px; line-height:1.1; margin-bottom:2px; }
+  .stat span { font-size:12px; color:var(--muted); }
+  .verdict { border-radius:10px; padding:12px 14px; font-weight:600; margin-top:10px; border:1px solid var(--line); background:#fbf8f0; }
+  .verdict.pass { background:var(--ok-soft); border-color:#8ab8ab; color:var(--ok); }
+  .verdict.fail { background:var(--bad-soft); border-color:#d9a29c; color:var(--bad); }
+  textarea { width:100%; min-height:46px; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:7px; resize:vertical; background:#fff; }
+  .save-note { font-size:12px; color:var(--muted); }
+  .no-print { }
+  @media print { header { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .no-print { display:none !important; } body { background:#fff; } .card { box-shadow:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>A21 用户理解测试表 · Compact Index M4.1</h1>
+    <p>真实目标用户 5 人 · 不收集姓名 / 执照号 / 任何个人敏感信息 · 仅记录 P1–P5 编号与任务结果</p>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <div class="row spread">
+      <div>
+        <h2>测试说明（站长执行）</h2>
+        <p class="muted" style="margin:0;">预览环境：<a href="https://v2-sample-preview.compact-index.pages.dev/" target="_blank" rel="noopener">https://v2-sample-preview.compact-index.pages.dev/</a>（独立预览，全站 <code>X-Robots-Tag: noindex</code>，不影响生产）。</p>
+      </div>
+      <div class="row no-print">
+        <a class="btn primary" href="https://v2-sample-preview.compact-index.pages.dev/" target="_blank" rel="noopener">打开预览站</a>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:12px;">
+      <div>
+        <h3>标准流程</h3>
+        <ol style="margin:0; padding-left:20px; font-size:13.5px;">
+          <li>邀请 5 名真实目标用户（美国执照医护人员 / 跨州执业评估者），使用各自日常设备与浏览器。</li>
+          <li>先让参与者自行打开预览首页，不做任何站内引导。</li>
+          <li>依次完成下方 3 个任务；每个任务由站长点击“开始计时”，参与者完成或说出答案后点击“停止计时”。</li>
+          <li>站长按判定参考勾选“正确 / 不正确”，并在出现的严重误解项中如实勾选。</li>
+          <li>全部 5 人完成后，本页自动汇总；导出 JSON 或 CSV 留档。</li>
+        </ol>
+      </div>
+      <div>
+        <h3>通过标准（A21）</h3>
+        <ul style="margin:0; padding-left:20px; font-size:13.5px;">
+          <li><b>T1</b>：5 秒内理解网站主要用途（正确 + ≤5.0 秒）。</li>
+          <li><b>T2</b>：10 秒内找到执照查询入口（正确 + ≤10.0 秒）。</li>
+          <li><b>T3</b>：10 秒内找到招聘要求比较入口（正确 + ≤10.0 秒）。</li>
+          <li>至少 <b>4 / 5</b> 人在每个任务上达标，且 <b>0</b> 项严重误解，才可判 PASS。</li>
+          <li>未完成 5 名真实用户前，状态保持 <b>INCOMPLETE / 待确认</b>，不得视为通过或豁免。</li>
+        </ul>
+      </div>
+    </div>
+    <p class="save-note" style="margin-top:10px;">数据只保存在本机浏览器 localStorage（键名 <code>compact-index-a21-m41-v1</code>），不上传任何服务器。清除浏览器数据前请先导出 JSON/CSV。</p>
+    <div class="row" style="margin-top:10px;">
+      <label class="muted">测试负责人（可选）：<input type="text" id="tester" placeholder="例如：站长" style="width:160px; margin-left:4px;"></label>
+      <label class="muted">测试日期：<input type="date" id="testDate"></label>
+      <span class="save-note" id="saveState">已就绪</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>自动汇总</h2>
+    <div class="summary-grid">
+      <div class="stat"><b id="sCompleted">0 / 5</b><span>已记录参与者</span></div>
+      <div class="stat"><b id="sT1">0 / 5</b><span>T1 达标（≤5s 且正确）</span></div>
+      <div class="stat"><b id="sT2">0 / 5</b><span>T2 达标（≤10s 且正确）</span></div>
+      <div class="stat"><b id="sT3">0 / 5</b><span>T3 达标（≤10s 且正确）</span></div>
+      <div class="stat"><b id="sMis">0</b><span>严重误解记录数</span></div>
+    </div>
+    <div id="verdict" class="verdict">状态：INCOMPLETE — 尚未完成 5 名真实用户测试（A21 保持待确认）。</div>
+    <div class="row no-print" style="margin-top:12px;">
+      <button class="primary" id="btnExportJson">导出 JSON</button>
+      <button id="btnExportCsv">导出 CSV</button>
+      <button id="btnCopy">复制汇总文本</button>
+      <button id="btnReset" style="color:#8f1d1d; border-color:#d9a29c;">清空全部记录</button>
+      <span class="save-note" id="exportNote"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>判定参考（仅供站长，不展示给参与者）</h2>
+    <div class="judgement">
+      <b>T1 预期理解：</b>独立第三方（非政府）的官方来源执照 compact / 跨州执业要求查询与参考站；可用于查执照路径、比较州政策。<br>
+      <b>T2 预期目标：</b>点击顶部导航 “License Checker” 或首页的执照路径查询表单（/tools/checker/）。<br>
+      <b>T3 预期目标：</b>点击顶部导航 “RN Job Examples” 或首页的 “Compare example RN job requirements” 入口（/jobs/remote-rn/）。<br>
+      <b>严重误解（任一勾选即需按 P0 整改文案并复测）：</b>误认为政府机构；误认为已获得个人执业许可/资格；误认为历史研究样例正在实时招聘；误认为 $39 Playbook 商品包含求职/招聘服务。
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5 名参与者记录</h2>
+    <div id="participants" class="grid2"></div>
+  </section>
+
+  <section class="card no-print">
+    <details>
+      <summary style="cursor:pointer; font-weight:600;">导出数据预览（JSON）</summary>
+      <pre id="preview" style="white-space:pre-wrap; font-size:12px; background:#f7f4ec; padding:10px; border-radius:8px; max-height:260px; overflow:auto;"></pre>
+    </details>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "compact-index-a21-m41-v1";
+  var TASKS = [
+    { id:"t1", limit:5,  zh:"网站主要用途是什么？（5 秒内说出大意）", en:"In your own words, what is this website for?" },
+    { id:"t2", limit:10, zh:"找到执照查询入口（进入查询器即可）", en:"Find where you can check your license pathway." },
+    { id:"t3", limit:10, zh:"找到招聘要求比较入口", en:"Find where you can compare RN job requirements." }
+  ];
+  var MIS = [
+    { id:"gov",    zh:"误认为这是政府机构 / 官方网站" },
+    { id:"license",zh:"误认为自己已经获得个人执业许可或资格" },
+    { id:"hiring", zh:"误认为历史研究样例正在实时招聘" },
+    { id:"product",zh:"误认为 $39 商品包含求职 / 招聘服务" }
+  ];
+  var state = { tester:"", testDate:"", participants:{} };
+  var running = {}; // key -> start ms
+
+  function todayISO(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === "object") state = Object.assign({ tester:"", testDate:"", participants:{} }, parsed); }
+      if (!state.participants) state.participants = {};
+    } catch(e) { /* ignore */ }
+  }
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); document.getElementById("saveState").textContent = "已自动保存 " + new Date().toLocaleTimeString(); }
+    catch(e){ document.getElementById("saveState").textContent = "无法写入 localStorage（请导出 JSON）"; }
+  }
+  function blankParticipant(){
+    var p = { tasks:{}, mis:{}, notes:"" };
+    TASKS.forEach(function(t){ p.tasks[t.id] = { seconds:"", correct:false }; });
+    MIS.forEach(function(m){ p.mis[m.id] = false; });
+    return p;
+  }
+  function pState(id){
+    if (!state.participants[id]) state.participants[id] = blankParticipant();
+    var p = state.participants[id];
+    TASKS.forEach(function(t){ if (!p.tasks[t.id]) p.tasks[t.id] = { seconds:"", correct:false }; });
+    MIS.forEach(function(m){ if (typeof p.mis[m.id] !== "boolean") p.mis[m.id] = false; });
+    if (typeof p.notes !== "string") p.notes = "";
+    return p;
+  }
+  function taskPass(t, rec){
+    var sec = parseFloat(rec.seconds);
+    return rec.correct === true && isFinite(sec) && sec > 0 && sec <= t.limit;
+  }
+  function participantRecorded(p){
+    return TASKS.some(function(t){ return p.tasks[t.id].correct || String(p.tasks[t.id].seconds) !== ""; }) || MIS.some(function(m){ return p.mis[m.id]; }) || p.notes.trim() !== "";
+  }
+  function summarize(){
+    var done=0, tPass={t1:0,t2:0,t3:0}, misCount=0;
+    Object.keys(state.participants).forEach(function(id){
+      var p = state.participants[id];
+      if (!participantRecorded(p)) return;
+      done++;
+      TASKS.forEach(function(t){ if (taskPass(t, p.tasks[t.id])) tPass[t.id]++; });
+      MIS.forEach(function(m){ if (p.mis[m.id]) misCount++; });
+    });
+    var pass = done === 5 && tPass.t1 >= 4 && tPass.t2 >= 4 && tPass.t3 >= 4 && misCount === 0;
+    var fail = misCount > 0 || (done === 5 && !pass);
+    return { done:done, tPass:tPass, misCount:misCount, pass:pass, fail:fail };
+  }
+
+  function render(){
+    var root = document.getElementById("participants");
+    root.innerHTML = "";
+    for (var n=1; n<=5; n++) {
+      (function(id){
+        var p = pState(id);
+        var card = document.createElement("div");
+        card.className = "p-card" + (participantRecorded(p) ? " done" : "");
+        var h = document.createElement("div");
+        h.className = "p-head";
+        h.innerHTML = '<h3>参与者 ' + id + '</h3><span class="pill ' + (participantRecorded(p) ? 'ok' : 'neutral') + '">' + (participantRecorded(p) ? '已记录' : '待测试') + '</span>';
+        card.appendChild(h);
+
+        TASKS.forEach(function(t){
+          var rec = p.tasks[t.id];
+          var wrap = document.createElement("div");
+          wrap.className = "task";
+          var pass = taskPass(t, rec);
+          var pending = String(rec.seconds) === "" && !rec.correct;
+          var resCls = pending ? "pending" : (pass ? "pass" : "fail");
+          var resTxt = pending ? "未记录" : (pass ? "达标" : "未达标");
+          wrap.innerHTML = '<div class="task-title">' + t.id.toUpperCase() + '：' + t.zh + ' <span class="task-meta">（≤' + t.limit + 's）</span></div>'
+            + '<div class="task-meta" style="font-style:italic;">“' + t.en + '”</div>';
+          var ctr = document.createElement("div");
+          ctr.className = "task-controls";
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "timer"; btn.textContent = "开始计时";
+          btn.dataset.p = id; btn.dataset.t = t.id; btn.dataset.role = "timer";
+          ctr.appendChild(btn);
+          ctr.insertAdjacentHTML("beforeend", '<label class="muted">耗时 <input type="number" min="0" step="0.1" data-p="'+id+'" data-t="'+t.id+'" data-role="seconds" value="'+String(rec.seconds).replace(/"/g,"")+'"> 秒</label>'
+            + '<label class="muted"><input type="checkbox" data-p="'+id+'" data-t="'+t.id+'" data-role="correct" '+(rec.correct?"checked":"")+'> 回答/操作正确</label>'
+            + '<span class="task-result '+resCls+'" data-result="'+id+'-'+t.id+'">'+resTxt+'</span>');
+          wrap.appendChild(ctr);
+          card.appendChild(wrap);
+        });
+
+        var misWrap = document.createElement("div");
+        misWrap.className = "mis";
+        MIS.forEach(function(m){
+          var lab = document.createElement("label");
+          if (p.mis[m.id]) lab.className = "checked";
+          lab.innerHTML = '<input type="checkbox" data-p="'+id+'" data-mis="'+m.id+'" '+(p.mis[m.id]?"checked":"")+'> <span>'+m.zh+'</span>';
+          misWrap.appendChild(lab);
+        });
+        var misTitle = document.createElement("div");
+        misTitle.className = "task-title"; misTitle.style.marginTop = "8px"; misTitle.textContent = "严重误解记录（勾选即视为发生）";
+        card.appendChild(misTitle);
+        card.appendChild(misWrap);
+
+        var note = document.createElement("textarea");
+        note.placeholder = "观察备注（不要填写姓名、执照号、邮箱等个人敏感信息）";
+        note.dataset.p = id; note.dataset.role = "notes";
+        note.value = p.notes;
+        note.style.marginTop = "8px";
+        card.appendChild(note);
+
+        root.appendChild(card);
+      })( "P" + n );
+    }
+    document.getElementById("tester").value = state.tester || "";
+    document.getElementById("testDate").value = state.testDate || todayISO();
+    updateSummary();
+  }
+
+  function updateSummary(){
+    var s = summarize();
+    document.getElementById("sCompleted").textContent = s.done + " / 5";
+    document.getElementById("sT1").textContent = s.tPass.t1 + " / 5";
+    document.getElementById("sT2").textContent = s.tPass.t2 + " / 5";
+    document.getElementById("sT3").textContent = s.tPass.t3 + " / 5";
+    document.getElementById("sMis").textContent = String(s.misCount);
+    var v = document.getElementById("verdict");
+    if (s.done < 5) {
+      v.className = "verdict";
+      v.textContent = "状态：INCOMPLETE — 已记录 " + s.done + " / 5 名真实用户；A21 保持待确认，不得视为通过或豁免。" + (s.misCount > 0 ? "（已出现 " + s.misCount + " 项严重误解，需按 P0 整改文案并复测）" : "");
+    } else if (s.pass) {
+      v.className = "verdict pass";
+      v.textContent = "状态：PASS — 5 名真实用户均已完成记录，三项任务达标人数为 " + s.tPass.t1 + " / " + s.tPass.t2 + " / " + s.tPass.t3 + "（各需 ≥4），严重误解 0 项。仍需由站长/独立验收复核记录后确认 A21。";
+    } else {
+      v.className = "verdict fail";
+      v.textContent = "状态：FAIL — 5 名用户已完成记录，但仍未达标（T1=" + s.tPass.t1 + "，T2=" + s.tPass.t2 + "，T3=" + s.tPass.t3 + "，严重误解=" + s.misCount + "）。请整改文案后重新招募测试。";
+    }
+    // refresh per-task result badges
+    TASKS.forEach(function(t){
+      for (var n=1; n<=5; n++) {
+        var id = "P"+n; var p = pState(id); var rec = p.tasks[t.id];
+        var el = document.querySelector('[data-result="'+id+'-'+t.id+'"]');
+        if (!el) continue;
+        var pending = String(rec.seconds) === "" && !rec.correct;
+        var pass = taskPass(t, rec);
+        el.className = "task-result " + (pending ? "pending" : (pass ? "pass" : "fail"));
+        el.textContent = pending ? "未记录" : (pass ? "达标" : "未达标");
+      }
+    });
+  }
+
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest ? ev.target.closest('button[data-role="timer"]') : null;
+    if (!btn) return;
+    var id = btn.dataset.p, tid = btn.dataset.t;
+    var key = id + "-" + tid;
+    if (running[key]) {
+      var elapsed = (performance.now() - running[key]) / 1000;
+      delete running[key];
+      btn.textContent = "开始计时"; btn.classList.remove("running");
+      var input = document.querySelector('input[data-role="seconds"][data-p="'+id+'"][data-t="'+tid+'"]');
+      input.value = (Math.round(elapsed * 10) / 10).toFixed(1);
+      pState(id).tasks[tid].seconds = input.value;
+    } else {
+      running[key] = performance.now();
+      btn.textContent = "停止计时"; btn.classList.add("running");
+    }
+    save(); updateSummary();
+  });
+
+  document.addEventListener("change", function(ev){
+    var el = ev.target;
+    if (el.id === "tester") { state.tester = el.value; save(); refreshPreview(); return; }
+    if (el.id === "testDate") { state.testDate = el.value; save(); refreshPreview(); return; }
+    if (el.dataset && el.dataset.role === "correct") {
+      pState(el.dataset.p).tasks[el.dataset.t].correct = !!el.checked; save(); updateSummary(); refreshPreview(); return;
+    }
+    if (el.dataset && el.dataset.mis) {
+      pState(el.dataset.p).mis[el.dataset.mis] = !!el.checked;
+      if (el.parentElement) el.parentElement.className = el.checked ? "checked" : "";
+      save(); updateSummary(); refreshPreview(); return;
+    }
+    if (el.dataset && el.dataset.role === "seconds") {
+      pState(el.dataset.p).tasks[el.dataset.t].seconds = el.value; save(); updateSummary(); refreshPreview(); return;
+    }
+  });
+  document.addEventListener("input", function(ev){
+    var el = ev.target;
+    if (el.dataset && el.dataset.role === "seconds") {
+      pState(el.dataset.p).tasks[el.dataset.t].seconds = el.value; save(); updateSummary(); refreshPreview();
+    }
+    if (el.dataset && el.dataset.role === "notes") {
+      pState(el.dataset.p).notes = el.value; save(); refreshPreview();
+    }
+  });
+
+  function buildPayload(){
+    var s = summarize();
+    var clean = { schema:"compact-index-a21-m41", generatedAt:new Date().toISOString(), tester:state.tester||"", testDate:state.testDate||"", passCriteria:"5 participants; >=4 pass each task (T1<=5s, T2<=10s, T3<=10s, correct); 0 serious misconceptions", status:s.done<5?"INCOMPLETE":(s.pass?"PASS":"FAIL"), summary:{completed:s.done, t1Pass:s.tPass.t1, t2Pass:s.tPass.t2, t3Pass:s.tPass.t3, misconceptions:s.misCount, pass:s.pass}, participants:{} };
+    for (var n=1; n<=5; n++) {
+      var id="P"+n, p=pState(id);
+      clean.participants[id] = { recorded:participantRecorded(p), tasks:{}, misconceptions:{}, notes:p.notes };
+      TASKS.forEach(function(t){ var r=p.tasks[t.id]; clean.participants[id].tasks[t.id] = { seconds: r.seconds === "" ? null : Number(r.seconds), correct: !!r.correct, pass: taskPass(t, r), limit_s: t.limit }; });
+      MIS.forEach(function(m){ clean.participants[id].misconceptions[m.id] = !!p.mis[m.id]; });
+    }
+    return clean;
+  }
+  function refreshPreview(){ document.getElementById("preview").textContent = JSON.stringify(buildPayload(), null, 2); }
+  function download(name, text, mime){
+    var blob = new Blob([text], {type:mime||"application/json;charset=utf-8"});
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    document.getElementById("exportNote").textContent = "已导出 " + name;
+  }
+  document.getElementById("btnExportJson").addEventListener("click", function(){ download("compact-index-a21-user-test.json", JSON.stringify(buildPayload(), null, 2)); });
+  document.getElementById("btnExportCsv").addEventListener("click", function(){
+    var rows = [["participant","task","seconds","correct","pass","limit_s","mis_gov","mis_license","mis_hiring","mis_product","notes"]];
+    for (var n=1; n<=5; n++) {
+      var id="P"+n, p=pState(id);
+      TASKS.forEach(function(t){ var r=p.tasks[t.id]; rows.push([id,t.id,r.seconds,r.correct?"yes":"no",taskPass(t,r)?"yes":"no",t.limit,p.mis.gov?"yes":"no",p.mis.license?"yes":"no",p.mis.hiring?"yes":"no",p.mis.product?"yes":"no",(p.notes||"").replace(/["\r\n]+/g," ")]); });
+    }
+    var csv = rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(","); }).join("\r\n");
+    download("compact-index-a21-user-test.csv", "\ufeff"+csv, "text/csv;charset=utf-8");
+  });
+  document.getElementById("btnCopy").addEventListener("click", function(){
+    var s = summarize();
+    var txt = "Compact Index M4.1 A21 用户理解测试\n日期："+(state.testDate||"")+"\n已记录："+s.done+"/5\nT1 达标："+s.tPass.t1+"/5（≤5s 且正确）\nT2 达标："+s.tPass.t2+"/5（≤10s 且正确）\nT3 达标："+s.tPass.t3+"/5（≤10s 且正确）\n严重误解："+s.misCount+" 项\n状态："+(s.done<5?"INCOMPLETE":(s.pass?"PASS":"FAIL"));
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ document.getElementById("exportNote").textContent="汇总文本已复制"; }, function(){});
+    document.getElementById("exportNote").textContent = txt.replace(/\n/g, " · ");
+  });
+  document.getElementById("btnReset").addEventListener("click", function(){
+    if (!confirm("确定清空全部 5 名参与者记录？此操作不可撤销（建议先导出 JSON/CSV）。")) return;
+    state = { tester:"", testDate: todayISO(), participants:{} };
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+    render(); refreshPreview(); document.getElementById("saveState").textContent = "已清空";
+  });
+
+  load();
+  if (!state.testDate) state.testDate = todayISO();
+  render();
+  refreshPreview();
+})();
+</script>
+</body>
+</html>

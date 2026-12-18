@@ -1,0 +1,107 @@
+{
+ "artifact": "compact-index-m4.1-release-candidates",
+ "generated_at_utc": "2026-12-18T17:11:11Z",
+ "branch": "feature/v2-release-candidate",
+ "source_commit": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+ "working_tree_dirty_at_build": false,
+ "untracked_files_present_at_build": true,
+ "approved_checkout_url": "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp",
+ "checkout_url_source": "GitHub Actions variable COMPACT_CHECKOUT_PLAYBOOK_URL (public; shown on live compactindex.com/pricing/) and live production page href",
+ "build_host": {
+  "platform": "win32",
+  "python": "3.13.14"
+ },
+ "candidate_modes": {
+  "off": {
+   "zip": {
+    "file": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
+    "bytes": 2110032,
+    "sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
+    "entries": 395,
+    "root_contains_index_html": true,
+    "publish_root": ".",
+    "unexpected_prefix_entries": [],
+    "root_entries": [
+     "404.html",
+     "_headers",
+     "assets",
+     "brandpack",
+     "changes",
+     "compacts",
+     "dataset",
+     "guides",
+     "index.html",
+     "llms.txt",
+     "method",
+     "pricing",
+     "robots.txt",
+     "sitemap.xml",
+     "states",
+     "terms",
+     "tools"
+    ],
+    "file_hashes_verified_after_extract": true,
+    "mismatches": []
+   },
+   "html_files": 375,
+   "sitemap_urls": 374,
+   "jobs_page_present": false,
+   "purpose": "Emergency degradation / verified fallback build (jobs.mode=off, no recruitment feature, $39 purchase path enabled).",
+   "direct_production_usable": true
+  },
+  "sample": {
+   "zip": {
+    "file": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
+    "bytes": 2154271,
+    "sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
+    "entries": 396,
+    "root_contains_index_html": true,
+    "publish_root": ".",
+    "unexpected_prefix_entries": [],
+    "root_entries": [
+     "404.html",
+     "_headers",
+     "assets",
+     "brandpack",
+     "changes",
+     "compacts",
+     "dataset",
+     "guides",
+     "index.html",
+     "jobs",
+     "llms.txt",
+     "method",
+     "pricing",
+     "robots.txt",
+     "sitemap.xml",
+     "states",
+     "terms",
+     "tools"
+    ],
+    "file_hashes_verified_after_extract": true,
+    "mismatches": []
+   },
+   "html_files": 376,
+   "sitemap_urls": 374,
+   "jobs_page_present": true,
+   "purpose": "Stage-one sample release candidate: dated historical research examples at /jobs/remote-rn/ (noindex,follow; not in sitemap), $39 purchase path enabled, no live jobs API.",
+   "direct_production_usable": true
+  },
+  "live": {
+   "zip": null,
+   "html_files": 376,
+   "sitemap_urls": 374,
+   "jobs_page_present": true,
+   "purpose": "Local-only live-mode acceptance build. NOT a stage-one release package; not packaged for publication.",
+   "direct_production_usable": false,
+   "manifest": "docs/M4.1/live-local-manifest.json",
+   "local_build_dir": ".tmp/m41-release/live (not committed)"
+  }
+ },
+ "production_release_note": "The official production path remains GitHub Actions on main; the build step now runs COMPACT_RELEASE_BUILD=1 and tools/production_commerce_gate.py. Both off/sample ZIPs are root-level (index.html at ZIP root) and pass the strict commerce dist gate in this repository.",
+ "manifest_files": {
+  "off": "docs/M4.1/release-candidate/manifest-off.json",
+  "sample": "docs/M4.1/release-candidate/manifest-sample.json",
+  "live_local": "docs/M4.1/live-local-manifest.json"
+ }
+}

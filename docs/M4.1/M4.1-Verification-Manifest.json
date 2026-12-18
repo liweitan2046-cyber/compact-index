@@ -1,0 +1,410 @@
+{
+ "artifact": "compact-index-m4.1-verification-manifest",
+ "generated_at_utc": "2026-12-18T17:20:23Z",
+ "project": "compact-index",
+ "branch": "feature/v2-release-candidate",
+ "m4_archive_commit": "656fbb36b2aa6ccd37a3bb8a0c3672021fca5db2",
+ "m4_archive_branch_pushed": "origin/feature/v2-release-candidate",
+ "m41_code_commits": [
+  "f42ec77548e13500cdbc283d9d92b4e12f8d84e8",
+  "8e028ccfab977de9e05bfaa63fdcb5d7f42dd781",
+  "3966ca01ee3fcd9fe73233c295e30463637fbe7b"
+ ],
+ "candidate_source_commit": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+ "candidate_build_time_utc": "2026-12-18T17:11:11Z",
+ "working_tree_dirty_at_candidate_build": false,
+ "origin_main": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+ "production": {
+  "deployment_id": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
+  "commit": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+  "branch": "main",
+  "domains": [
+   "compact-index.pages.dev",
+   "compactindex.com"
+  ],
+  "unchanged_by_m41": true,
+  "jobs_route_status": 404
+ },
+ "preview": {
+  "url": "https://b8fb17af.compact-index.pages.dev",
+  "alias_url": "https://v2-sample-preview.compact-index.pages.dev",
+  "deployment_id": "b8fb17af-674e-443e-8392-620e98969884",
+  "environment": "preview",
+  "branch": "v2-sample-preview",
+  "commit": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+  "isolation_headers": {
+   "X-Robots-Tag": "noindex, nofollow",
+   "X-Preview-Environment": "m41-v2-sample-preview"
+  },
+  "robots_txt": "User-agent: * / Disallow: /",
+  "preview_only_files": [
+   "_headers",
+   "robots.txt"
+  ],
+  "preview_files_count": 396,
+  "preview_manifest_sha256": "2cd873293e3d327b5b03156ec1f67ff1966db3db33b914be47bf27ad5cd616a7"
+ },
+ "candidates": {
+  "off": {
+   "file": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
+   "sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
+   "bytes": 2110032,
+   "entries": 395,
+   "publish_root": ".",
+   "root_contains_index_html": true,
+   "direct_production_usable": true,
+   "manifest": "docs/M4.1/release-candidate/manifest-off.json"
+  },
+  "sample": {
+   "file": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
+   "sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
+   "bytes": 2154271,
+   "entries": 396,
+   "publish_root": ".",
+   "root_contains_index_html": true,
+   "direct_production_usable": true,
+   "manifest": "docs/M4.1/release-candidate/manifest-sample.json"
+  },
+  "live": {
+   "file": null,
+   "packaged": false,
+   "purpose": "local-only live mode acceptance build",
+   "manifest": "docs/M4.1/live-local-manifest.json"
+  }
+ },
+ "counts": {
+  "static_audit": {
+   "total": 24,
+   "passed": 24,
+   "failed": []
+  },
+  "browser_checks": {
+   "checks_total": 39,
+   "checks_passed": 39,
+   "checks_failed": [],
+   "screenshots": 53
+  },
+  "url_audit": {
+   "rows": 377,
+   "sitemap_rows": 374,
+   "sitemap_http_200": 374,
+   "sitemap_200_ok": 374,
+   "all_ok": 377,
+   "preview_headers_seen": 377,
+   "x_robots_noindex_seen": 377
+  },
+  "gate_tests": {
+   "pass": 35,
+   "fail": 0
+  },
+  "legacy_site_gates": {
+   "tools/test_gates.py": "31/31 OK (includes 15,606-combination checker regression)"
+  },
+  "m3_regression": {
+   "tools/test_m3.py": "15/15 OK"
+  },
+  "check_links": "PASS"
+ },
+ "deliverables": {
+  "docs/M4.1/evidence/browser-m41.json": {
+   "sha256": "7e25e57f9d34eb627dcdd1b034cf9d027c65db5a20e908877b5651a926b95589",
+   "bytes": 44457
+  },
+  "docs/M4.1/evidence/cloudflare-preview.json": {
+   "sha256": "57f1e25b19dfcaa43532e37b62fb00331af0193b5e809fb363548bb48b73dae4",
+   "bytes": 1360
+  },
+  "docs/M4.1/evidence/gate-tests-output.txt": {
+   "sha256": "63e4b31ea21355381c8fe6ff050933ba5aaa17f680f8c73af3abf6744aaaa476",
+   "bytes": 1187
+  },
+  "docs/M4.1/evidence/preview-url-audit.json": {
+   "sha256": "1be85d4582dc1b4c5a2af61a06a6c99295726123c681b56692e72aea027e261f",
+   "bytes": 2045
+  },
+  "docs/M4.1/evidence/production-baseline.json": {
+   "sha256": "5a719c052527f158ee068325baf7f887b440b1ce95303ae64a446ef691e7352c",
+   "bytes": 490
+  },
+  "docs/M4.1/evidence/static-audit.json": {
+   "sha256": "0f0b4258dc439c231436817b6a05b20bd2bfa9ade4c0be135c870f6879bedf5d",
+   "bytes": 10546
+  },
+  "docs/M4.1/live-local-manifest.json": {
+   "sha256": "1293502fff7c36f4a5722ebc47f22b81ced3005cdd18644e908ead22a18fba04",
+   "bytes": 43712
+  },
+  "docs/M4.1/M4.1-Build-Matrix.md": {
+   "sha256": "385f2f4ab6e50621df158828bdd6130c26a09ac8f85d1892c6d1bf59b1143f22",
+   "bytes": 4948
+  },
+  "docs/M4.1/M4.1-Commerce-Gate.md": {
+   "sha256": "1eff581160fa162b508992634a139c6ec258731115bc7a17c084147e5918c855",
+   "bytes": 6617
+  },
+  "docs/M4.1/M4.1-Final-QA.md": {
+   "sha256": "1dfc9ef7ca2777e8918be59483b59db54d7da5bcf65f891d53bd44594c182f20",
+   "bytes": 9861
+  },
+  "docs/M4.1/M4.1-Preview-Report.md": {
+   "sha256": "3d66c7da2062854045bf827bd4a488b59f7f4785120e9c6de74c304b18a9ef79",
+   "bytes": 6789
+  },
+  "docs/M4.1/M4.1-Production-Runbook.md": {
+   "sha256": "ea027de09f961e30b95e1e00cdf547b1b466a8ddc30f243335de5f83aa3dc2fe",
+   "bytes": 8335
+  },
+  "docs/M4.1/M4.1-Rollback.md": {
+   "sha256": "65a51b81451b7f51781cf42a9da754c5341e865aed5184a34a469f14a7cf93cf",
+   "bytes": 5370
+  },
+  "docs/M4.1/M4.1-URL-Audit.csv": {
+   "sha256": "ebd60d449fcfdab87f86e4aff33e8ddae4c29227a9f6f83f48303b89002799a0",
+   "bytes": 109255
+  },
+  "docs/M4.1/release-candidate/compact-index-v2-off.zip": {
+   "sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
+   "bytes": 2110032
+  },
+  "docs/M4.1/release-candidate/compact-index-v2-sample.zip": {
+   "sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
+   "bytes": 2154271
+  },
+  "docs/M4.1/release-candidate/manifest-off.json": {
+   "sha256": "f775d633577142304aff9711775518222fa6708c17cad3d5105442c0b161b2f2",
+   "bytes": 43611
+  },
+  "docs/M4.1/release-candidate/manifest-sample.json": {
+   "sha256": "9dfd77155393ea37e744acf583cbaa5994f9711309ea4066eeb5e87c658914b5",
+   "bytes": 43716
+  },
+  "docs/M4.1/release-candidate/release-manifest.json": {
+   "sha256": "b209949f980c59fda74199671809c9d7576bd0af782bdeac980bc1e129806359",
+   "bytes": 3578
+  },
+  "docs/M4.1/release-candidate/SHA256SUMS.txt": {
+   "sha256": "496fa9b2ab1efb87c8ed068ec1a1ba3ca84651ed8582fc78050f20e703911443",
+   "bytes": 449
+  },
+  "docs/M4.1/screenshots/01-home-desktop.jpg": {
+   "sha256": "301375e96eec8a8e49c739ae5d3c963a151cd5b9c8d1cd915e605dcee2baf06c",
+   "bytes": 107945
+  },
+  "docs/M4.1/screenshots/01-home-laptop.jpg": {
+   "sha256": "c5e44c87abfc254b5e5afc3368b53106885c66c22fcc8c147f7d41aff3a8cc86",
+   "bytes": 84143
+  },
+  "docs/M4.1/screenshots/01-home-mobile-small.jpg": {
+   "sha256": "6c3efdbe866c4a779bedcf58f11d07bedd0f88763b77d491d5fff4679b19fb87",
+   "bytes": 109641
+  },
+  "docs/M4.1/screenshots/01-home-mobile.jpg": {
+   "sha256": "04cea301f85bd2bc5c32fdbac318942c865379c282c4e7f3e3c8add93b7bc119",
+   "bytes": 119071
+  },
+  "docs/M4.1/screenshots/02-home-full-desktop.jpg": {
+   "sha256": "c423a573de4355a36af3ac04b919c8462974bee30c8a421b8b8374c5c5d71710",
+   "bytes": 674348
+  },
+  "docs/M4.1/screenshots/02-home-full-mobile.jpg": {
+   "sha256": "adfcbbc9ebdaa90f15856a7157dbd7d8af3e90aa9af581f74b7fbaaabd11f39b",
+   "bytes": 1397229
+  },
+  "docs/M4.1/screenshots/03-compacts-desktop.jpg": {
+   "sha256": "3a48e7cd0a515904bd5d8c933761d57279fab74393ec16eec2bc46748ff01dc7",
+   "bytes": 100868
+  },
+  "docs/M4.1/screenshots/03-compacts-laptop.jpg": {
+   "sha256": "89cf96c442d34dec34d0169e22377410c12dc4777cb1fdc3fb51474ca4dbba52",
+   "bytes": 78904
+  },
+  "docs/M4.1/screenshots/03-compacts-mobile-small.jpg": {
+   "sha256": "666bf6f1107fc90fa11bceede27b86157298a04cd4da0c87f0a0f0bfc6654270",
+   "bytes": 106768
+  },
+  "docs/M4.1/screenshots/03-compacts-mobile.jpg": {
+   "sha256": "4c3e398ad289e19d63b622b19437b1008f30183fc1a596019fa1410c8c1819e9",
+   "bytes": 118639
+  },
+  "docs/M4.1/screenshots/04-checker-nlc-desktop.jpg": {
+   "sha256": "2e0e1261790a3dca8ab5189b82e701c7a6d86fd17b7cfea34fee59ca9b418936",
+   "bytes": 128167
+  },
+  "docs/M4.1/screenshots/04-checker-nlc-laptop.jpg": {
+   "sha256": "8c7912acd37a0ad754a0241c05bde57490ae3a62c2017397c09b632e614b18f1",
+   "bytes": 115662
+  },
+  "docs/M4.1/screenshots/04-checker-nlc-mobile-small.jpg": {
+   "sha256": "f9191ea2ada0a48e5297a4ba1fc11c206a30a7f4e36f057411e9e7eb78e979ea",
+   "bytes": 131362
+  },
+  "docs/M4.1/screenshots/04-checker-nlc-mobile.jpg": {
+   "sha256": "cf5f6ca0d1eecefbd1b432aa5285840e738d53ddb60d3a6d44a781fafbe751dd",
+   "bytes": 142030
+  },
+  "docs/M4.1/screenshots/05-checker-ca-desktop.jpg": {
+   "sha256": "5cb3d94897c9d1968586c9c5fe62b6090f52eb41e61b3965c78f8f15b862cf76",
+   "bytes": 129146
+  },
+  "docs/M4.1/screenshots/05-checker-ca-laptop.jpg": {
+   "sha256": "c3171e1320135e4f30d8aa2e8fa2610fc17d756390aa97aeef19b0ef8c9a16fc",
+   "bytes": 119465
+  },
+  "docs/M4.1/screenshots/05-checker-ca-mobile-small.jpg": {
+   "sha256": "77056b281f2e1f727bb90bb281434eaf59d7fd0029603e09f634c081c9c76ff5",
+   "bytes": 127297
+  },
+  "docs/M4.1/screenshots/05-checker-ca-mobile.jpg": {
+   "sha256": "35a3cf151c6fcf56bf03b97a4bbabb77a27f997686cb3ceebb1676448abe5085",
+   "bytes": 133258
+  },
+  "docs/M4.1/screenshots/06-checker-non-nursing-desktop.jpg": {
+   "sha256": "739f416a2c0fccde6787f6fdfdb68f4fb83708f707ba60f7ea2eab453975bb64",
+   "bytes": 124265
+  },
+  "docs/M4.1/screenshots/06-checker-non-nursing-laptop.jpg": {
+   "sha256": "72013f55a5d41f4613de756a64768516ef4641d37c133d93a98e53e5e4119389",
+   "bytes": 108523
+  },
+  "docs/M4.1/screenshots/06-checker-non-nursing-mobile-small.jpg": {
+   "sha256": "595b130612f36193c44b27ecd853066a2a3e0826d9713c7e6acd7f651116a6e7",
+   "bytes": 107440
+  },
+  "docs/M4.1/screenshots/06-checker-non-nursing-mobile.jpg": {
+   "sha256": "c5ae2368e9279fe7d651199b41d8206991068da3f241d0b2ad51484c5b69e2aa",
+   "bytes": 115955
+  },
+  "docs/M4.1/screenshots/07-nlc-state-detail-desktop.jpg": {
+   "sha256": "c99cc98ef86c806a61899347269ca02f03b4e1657927cff527a15ce2d4fadf9e",
+   "bytes": 111795
+  },
+  "docs/M4.1/screenshots/07-nlc-state-detail-laptop.jpg": {
+   "sha256": "159314ee2021fe5c5f2650e76f115a1a6791fba683116f25b48698a34f7061cf",
+   "bytes": 85410
+  },
+  "docs/M4.1/screenshots/07-nlc-state-detail-mobile-small.jpg": {
+   "sha256": "5e4fd5054db23308da64639e3a3f8066d587a507a51f4129c5c0155ef961da33",
+   "bytes": 93023
+  },
+  "docs/M4.1/screenshots/07-nlc-state-detail-mobile.jpg": {
+   "sha256": "711db1df04bba5e7c63002b1ffc8d9c1133f0dcbb4b9e92316800dc3b4aa6d7e",
+   "bytes": 103171
+  },
+  "docs/M4.1/screenshots/08-state-page-desktop.jpg": {
+   "sha256": "a517abd0f3eedb1497691353218a1aaa5079d7f44d0eea4d7a07dd3ab7bd21ba",
+   "bytes": 100754
+  },
+  "docs/M4.1/screenshots/08-state-page-laptop.jpg": {
+   "sha256": "4d75c894ad2f0b6bb0f494c4f415e759c6fd18912313d6590dcb3e2c68b85e9c",
+   "bytes": 77479
+  },
+  "docs/M4.1/screenshots/08-state-page-mobile-small.jpg": {
+   "sha256": "bf5c7bdde23a6c5f16727480803431b322ecf06a6b31bb234d014a4f8572079f",
+   "bytes": 95358
+  },
+  "docs/M4.1/screenshots/08-state-page-mobile.jpg": {
+   "sha256": "70cea32f5fc9b3a2d235edef0259a2743aeadec228b984f6eeaf7987e7fa2b83",
+   "bytes": 108064
+  },
+  "docs/M4.1/screenshots/09-jobs-list-desktop.jpg": {
+   "sha256": "a0df1b0a3ce330f0d422464050dc3675013bb8cd90ebf7f5f418026c51684f4c",
+   "bytes": 116459
+  },
+  "docs/M4.1/screenshots/09-jobs-list-laptop.jpg": {
+   "sha256": "46a5d1ebd2a3f152e5db38295dc3aa4dfbab4e5bb87eb2cb16f22355d2af702a",
+   "bytes": 94986
+  },
+  "docs/M4.1/screenshots/09-jobs-list-mobile-small.jpg": {
+   "sha256": "8de344db3104d3bda219e9206eb0e361e6dd32df85b46ad18ef36d0a4e1eacf1",
+   "bytes": 135747
+  },
+  "docs/M4.1/screenshots/09-jobs-list-mobile.jpg": {
+   "sha256": "d2b43ba48c50b8cde1063482fb62ab00b571cf9e9e4916868907a5c9a4d98989",
+   "bytes": 146670
+  },
+  "docs/M4.1/screenshots/10-jobs-full-desktop.jpg": {
+   "sha256": "18aeb4c5c103bbfb935fbd8577567fa3643acb0e723daf7d55f1384a915cf975",
+   "bytes": 231388
+  },
+  "docs/M4.1/screenshots/10-jobs-full-mobile.jpg": {
+   "sha256": "6d825b74fde1d6a394098d2fbc50a742522bcb2e1529524641ea09754a4a01ea",
+   "bytes": 471608
+  },
+  "docs/M4.1/screenshots/11-jobs-expanded-filter-desktop.jpg": {
+   "sha256": "3898cad387234347b091501f466e14238d59b85a5e8157492a113b0730aea127",
+   "bytes": 116245
+  },
+  "docs/M4.1/screenshots/11-jobs-expanded-filter-laptop.jpg": {
+   "sha256": "5d516dc2c3886191c5cafe74201f90ce1a8ef440df661c6af6b307adaf57912b",
+   "bytes": 94817
+  },
+  "docs/M4.1/screenshots/11-jobs-expanded-filter-mobile-small.jpg": {
+   "sha256": "2400d39cac40345d6bf0feb5ccfa42c695c16b28e41f2af87508d3b1f59ceabb",
+   "bytes": 131691
+  },
+  "docs/M4.1/screenshots/11-jobs-expanded-filter-mobile.jpg": {
+   "sha256": "ff69abc3187fd95e2bbabe443b95aa962fa7e3809c272d921d107144a06c7283",
+   "bytes": 140657
+  },
+  "docs/M4.1/screenshots/12-pricing-desktop.jpg": {
+   "sha256": "f13f6408d0e93b4353fade964c089f5a5a48870cabafd8fb22900c2f08c491ba",
+   "bytes": 99428
+  },
+  "docs/M4.1/screenshots/12-pricing-laptop.jpg": {
+   "sha256": "e10b79155c256dc966c9f3f3e588e2add4ddbc0619d98b1618044f35bf405be8",
+   "bytes": 74738
+  },
+  "docs/M4.1/screenshots/12-pricing-mobile-small.jpg": {
+   "sha256": "a4570026688a530bce37efeaafa8250624b33703251b5208140fc3cbf8530f25",
+   "bytes": 101763
+  },
+  "docs/M4.1/screenshots/12-pricing-mobile.jpg": {
+   "sha256": "05967a690f4b9ca9b6c57cb039126177160de214ea3efb2b339d8a8ad5d4e0d3",
+   "bytes": 104602
+  },
+  "docs/M4.1/screenshots/13-method-desktop.jpg": {
+   "sha256": "4a21a04620ccc204dcc61631dcf082616db461561242365a37d113e5e34b78f2",
+   "bytes": 96629
+  },
+  "docs/M4.1/screenshots/13-method-laptop.jpg": {
+   "sha256": "efdbdc121896841bd4ee6306577ba6e3b4472bbaa8b4dc83351d59789e6cbab2",
+   "bytes": 79999
+  },
+  "docs/M4.1/screenshots/13-method-mobile-small.jpg": {
+   "sha256": "f7f4aa024f92349da0a0ded95b009509181be89dbb5f523fa4296df7e1f34a22",
+   "bytes": 109186
+  },
+  "docs/M4.1/screenshots/13-method-mobile.jpg": {
+   "sha256": "51e1f9227a00f8b4e96c06c9e7b9e7550273d34ea22901b60657aeea3e92b6d8",
+   "bytes": 112568
+  },
+  "docs/M4.1/screenshots/14-mobile-menu-mobile-small.jpg": {
+   "sha256": "041a0d626915b467cf21ce4f41f10ee0075bfcd74f152b6ce1fce34d1cf4d5b2",
+   "bytes": 70853
+  },
+  "docs/M4.1/screenshots/14-mobile-menu-mobile.jpg": {
+   "sha256": "35affa8c3c44a249963074163acfbbe88bf47de9b588c4c06ef1f63e064dfad0",
+   "bytes": 77062
+  },
+  "docs/M4.1/screenshots/15-guide-ca-rn-desktop.jpg": {
+   "sha256": "90a2e737af3f409b55c67adca626644582e5c0015d8246e5f71e97b537b92afc",
+   "bytes": 126603
+  },
+  "docs/M4.1/screenshots/16-terms-desktop.jpg": {
+   "sha256": "9627f57516a0b90a41a62525b66a4ff9d8fea705de865ce3d33176e165240149",
+   "bytes": 95706
+  },
+  "docs/M4.1/screenshots/18-404-desktop.jpg": {
+   "sha256": "2223a8baf84443c0dcff41da3853eb2c52c349bd8712fcfc4536707310d2fbf3",
+   "bytes": 84198
+  },
+  "docs/M4.1/User-Test.html": {
+   "sha256": "228024de72326dcc077116d1a6a4a14851c4443fb744e4483850dc3fe2c18c55",
+   "bytes": 25599
+  },
+  "docs/M4.1/visual-review.html": {
+   "sha256": "03f464382e66bdd4918099a94d86a6e61756296f494b0c385ebc9892daa8bf1a",
+   "bytes": 21787
+  }
+ }
+}

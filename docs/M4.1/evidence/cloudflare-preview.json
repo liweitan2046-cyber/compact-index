@@ -1,0 +1,44 @@
+{
+ "project": "compact-index",
+ "account_id": "8b8a94697d066a985098d7e46ce5dce4",
+ "production_branch": "main",
+ "domains": [
+  "compact-index.pages.dev",
+  "compactindex.com"
+ ],
+ "preview_deployment": {
+  "id": "b8fb17af-674e-443e-8392-620e98969884",
+  "environment": "preview",
+  "branch": "v2-sample-preview",
+  "commit_hash": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+  "url": "https://b8fb17af.compact-index.pages.dev",
+  "aliases": [
+   "https://v2-sample-preview.compact-index.pages.dev"
+  ],
+  "created_on": "2026-12-18T17:13:21.718889Z",
+  "preview_only_changes": [
+   "_headers",
+   "robots.txt"
+  ],
+  "global_header": "X-Robots-Tag: noindex, nofollow; X-Preview-Environment: m41-v2-sample-preview",
+  "robots_txt": "User-agent: * / Disallow: /"
+ },
+ "production_deployment_before_and_after": {
+  "id": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
+  "environment": "production",
+  "branch": "main",
+  "commit_hash": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+  "url": "https://b8c4c75b.compact-index.pages.dev",
+  "aliases": [
+   "https://compactindex.com"
+  ],
+  "created_on": "2026-12-17T07:38:02.161274Z",
+  "changed_by_m41": false
+ },
+ "previous_production_deployment": {
+  "id": "bbb64187-9a49-47c9-8c25-7140f18571fd",
+  "commit_hash": "fd1581e5",
+  "environment": "production",
+  "branch": "main"
+ }
+}

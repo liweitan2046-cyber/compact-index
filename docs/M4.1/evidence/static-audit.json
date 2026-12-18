@@ -1,0 +1,432 @@
+{
+ "checks": [
+  {
+   "id": "STATIC-01",
+   "ok": true,
+   "detail": {
+    "baseline": 374,
+    "m4": 374
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-02",
+   "ok": true,
+   "detail": {
+    "m0": 374
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-03",
+   "ok": true,
+   "detail": {
+    "off": 375,
+    "sample": 376,
+    "live": 376
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-04",
+   "ok": true,
+   "detail": {
+    "off": true,
+    "sample": true,
+    "live": true
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-05",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-06",
+   "ok": true,
+   "detail": {
+    "off": 14,
+    "sample": 14,
+    "live": 14
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-07",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-08",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-09",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-10",
+   "ok": true,
+   "detail": {
+    "off": [],
+    "sample": [],
+    "live": []
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-11",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-12",
+   "ok": true,
+   "detail": {
+    "off": [],
+    "sample": [],
+    "live": []
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-13",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-14",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-15",
+   "ok": true,
+   "detail": "n/a",
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-15",
+   "ok": true,
+   "detail": {
+    "off": {
+     "assets/data/checker.json": true,
+     "assets/data/compact-states.csv": true,
+     "assets/data/compact-states.jsonl": true,
+     "assets/data/compacts.json": true,
+     "assets/data/datapackage.json": true,
+     "assets/data/endorsements.csv": true,
+     "assets/data/endorsements.json": true
+    },
+    "sample": {
+     "assets/data/checker.json": true,
+     "assets/data/compact-states.csv": true,
+     "assets/data/compact-states.jsonl": true,
+     "assets/data/compacts.json": true,
+     "assets/data/datapackage.json": true,
+     "assets/data/endorsements.csv": true,
+     "assets/data/endorsements.json": true
+    },
+    "live": {
+     "assets/data/checker.json": true,
+     "assets/data/compact-states.csv": true,
+     "assets/data/compact-states.jsonl": true,
+     "assets/data/compacts.json": true,
+     "assets/data/datapackage.json": true,
+     "assets/data/endorsements.csv": true,
+     "assets/data/endorsements.json": true
+    }
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-16",
+   "ok": true,
+   "detail": {
+    "robots_meta": [
+     "noindex,follow"
+    ],
+    "headers_rule_noindex": true,
+    "api_refs": 0,
+    "embedded_jobs_data": true,
+    "apply_or_canonical_external_hrefs": [],
+    "sample_phrase_not_live_openings": true,
+    "sample_phrase_guarantee": true,
+    "sample_phrase_understand_requirements": true,
+    "sample_phrase_may_have_closed": true,
+    "live_claims_hiring_now": false,
+    "sample_cards_checked_date_present": true,
+    "sample_titles_present": [
+     "Case Manager RN (Remote)",
+     "Clinical Review Nurse - Concurrent Review NICU",
+     "Care Manager, BH - Remote (Louisiana license required)"
+    ],
+    "live_titles_leaked": [
+     "Care Manager, BH - Remote (Louisiana license required)",
+     "Case Manager RN (Remote)",
+     "Case Manager",
+     "Clinical Review Nurse - Concurrent Review NICU",
+     "Case Manager"
+    ]
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-17",
+   "ok": true,
+   "detail": [],
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-18",
+   "ok": true,
+   "detail": {
+    "robots_meta": [
+     "noindex,follow"
+    ],
+    "headers_rule_noindex": true,
+    "api_refs": 0,
+    "embedded_jobs_data": true,
+    "apply_or_canonical_external_hrefs": [],
+    "sample_phrase_not_live_openings": true,
+    "sample_phrase_guarantee": true,
+    "sample_phrase_understand_requirements": true,
+    "sample_phrase_may_have_closed": true,
+    "live_claims_hiring_now": false,
+    "sample_cards_checked_date_present": true,
+    "sample_titles_present": [
+     "Case Manager RN (Remote)",
+     "Clinical Review Nurse - Concurrent Review NICU",
+     "Care Manager, BH - Remote (Louisiana license required)"
+    ],
+    "live_titles_leaked": [
+     "Care Manager, BH - Remote (Louisiana license required)",
+     "Case Manager RN (Remote)",
+     "Case Manager",
+     "Clinical Review Nurse - Concurrent Review NICU",
+     "Case Manager"
+    ]
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-19",
+   "ok": true,
+   "detail": {
+    "embedded_jobs_data": false,
+    "api_refs": 2,
+    "robots_meta": [
+     "noindex,follow"
+    ]
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-20",
+   "ok": true,
+   "detail": [],
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-21",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-22",
+   "ok": true,
+   "detail": null,
+   "severity": "P0"
+  },
+  {
+   "id": "STATIC-23",
+   "ok": true,
+   "detail": "2026-12-18",
+   "severity": "P0"
+  }
+ ],
+ "modes": {
+  "off": {
+   "html_files": 375,
+   "sitemap_urls": 374,
+   "sitemap_url_set_equals_baseline": true,
+   "sitemap_excludes_jobs": true,
+   "feed_entries": 14,
+   "jobs_page_present": false,
+   "commerce_gate": {
+    "ok": true,
+    "errors": [],
+    "stats": {
+     "dist": "D:\\codex\\compact-index\\.tmp\\m41-release\\off",
+     "html_files": 375,
+     "playbook_links": 26,
+     "checked_files": 375
+    }
+   },
+   "pricing_disabled_text": false,
+   "pricing_approved_link": true,
+   "home_approved_link": true,
+   "standalone_19_text_any_page": [],
+   "noindex_pages": [
+    "404.html"
+   ],
+   "non_jobs_noindex_pages": [],
+   "canonical_mismatches": [],
+   "exports_match_m4": {
+    "assets/data/checker.json": true,
+    "assets/data/compact-states.csv": true,
+    "assets/data/compact-states.jsonl": true,
+    "assets/data/compacts.json": true,
+    "assets/data/datapackage.json": true,
+    "assets/data/endorsements.csv": true,
+    "assets/data/endorsements.json": true
+   },
+   "headers_global_noindex": false,
+   "jobs_links_home": 0,
+   "live_posting_titles_leaked_any_html": [],
+   "live_source_ids_leaked_any_html": []
+  },
+  "sample": {
+   "html_files": 376,
+   "sitemap_urls": 374,
+   "sitemap_url_set_equals_baseline": true,
+   "sitemap_excludes_jobs": true,
+   "feed_entries": 14,
+   "jobs_page_present": true,
+   "commerce_gate": {
+    "ok": true,
+    "errors": [],
+    "stats": {
+     "dist": "D:\\codex\\compact-index\\.tmp\\m41-release\\sample",
+     "html_files": 376,
+     "playbook_links": 26,
+     "checked_files": 376
+    }
+   },
+   "pricing_disabled_text": false,
+   "pricing_approved_link": true,
+   "home_approved_link": true,
+   "standalone_19_text_any_page": [],
+   "noindex_pages": [
+    "404.html",
+    "jobs/remote-rn/index.html"
+   ],
+   "non_jobs_noindex_pages": [],
+   "canonical_mismatches": [],
+   "exports_match_m4": {
+    "assets/data/checker.json": true,
+    "assets/data/compact-states.csv": true,
+    "assets/data/compact-states.jsonl": true,
+    "assets/data/compacts.json": true,
+    "assets/data/datapackage.json": true,
+    "assets/data/endorsements.csv": true,
+    "assets/data/endorsements.json": true
+   },
+   "headers_global_noindex": false,
+   "jobs_links_home": 4,
+   "live_posting_titles_leaked_any_html": [],
+   "live_source_ids_leaked_any_html": [],
+   "jobs": {
+    "robots_meta": [
+     "noindex,follow"
+    ],
+    "headers_rule_noindex": true,
+    "api_refs": 0,
+    "embedded_jobs_data": true,
+    "apply_or_canonical_external_hrefs": [],
+    "sample_phrase_not_live_openings": true,
+    "sample_phrase_guarantee": true,
+    "sample_phrase_understand_requirements": true,
+    "sample_phrase_may_have_closed": true,
+    "live_claims_hiring_now": false,
+    "sample_cards_checked_date_present": true,
+    "sample_titles_present": [
+     "Case Manager RN (Remote)",
+     "Clinical Review Nurse - Concurrent Review NICU",
+     "Care Manager, BH - Remote (Louisiana license required)"
+    ],
+    "live_titles_leaked": [
+     "Care Manager, BH - Remote (Louisiana license required)",
+     "Case Manager RN (Remote)",
+     "Case Manager",
+     "Clinical Review Nurse - Concurrent Review NICU",
+     "Case Manager"
+    ]
+   }
+  },
+  "live": {
+   "html_files": 376,
+   "sitemap_urls": 374,
+   "sitemap_url_set_equals_baseline": true,
+   "sitemap_excludes_jobs": true,
+   "feed_entries": 14,
+   "jobs_page_present": true,
+   "commerce_gate": {
+    "ok": true,
+    "errors": [],
+    "stats": {
+     "dist": "D:\\codex\\compact-index\\.tmp\\m41-release\\live",
+     "html_files": 376,
+     "playbook_links": 26,
+     "checked_files": 376
+    }
+   },
+   "pricing_disabled_text": false,
+   "pricing_approved_link": true,
+   "home_approved_link": true,
+   "standalone_19_text_any_page": [],
+   "noindex_pages": [
+    "404.html",
+    "jobs/remote-rn/index.html"
+   ],
+   "non_jobs_noindex_pages": [],
+   "canonical_mismatches": [],
+   "exports_match_m4": {
+    "assets/data/checker.json": true,
+    "assets/data/compact-states.csv": true,
+    "assets/data/compact-states.jsonl": true,
+    "assets/data/compacts.json": true,
+    "assets/data/datapackage.json": true,
+    "assets/data/endorsements.csv": true,
+    "assets/data/endorsements.json": true
+   },
+   "headers_global_noindex": false,
+   "jobs_links_home": 4,
+   "live_posting_titles_leaked_any_html": [],
+   "live_source_ids_leaked_any_html": [],
+   "jobs": {
+    "robots_meta": [
+     "noindex,follow"
+    ],
+    "headers_rule_noindex": true,
+    "api_refs": 2,
+    "embedded_jobs_data": false,
+    "apply_or_canonical_external_hrefs": [],
+    "sample_phrase_not_live_openings": false,
+    "sample_phrase_guarantee": false,
+    "sample_phrase_understand_requirements": false,
+    "sample_phrase_may_have_closed": false,
+    "live_claims_hiring_now": false,
+    "sample_cards_checked_date_present": null,
+    "sample_titles_present": null,
+    "live_titles_leaked": []
+   }
+  }
+ },
+ "summary": {
+  "total": 24,
+  "passed": 24,
+  "failed": []
+ }
+}
