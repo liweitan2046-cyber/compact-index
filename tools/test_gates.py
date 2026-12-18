@@ -2671,7 +2671,8 @@ class SiteGateTests(unittest.TestCase):
         }
         expected_refreshed = {path: date for path, date in content_updates.items() if date > as_of}
         self.assertEqual(refreshed, expected_refreshed, "sitemap lastmod must only advance on substantively edited pages")
-        self.assertEqual(len(refreshed), 7)
+        # Home page was substantively rebuilt in M1 (2026-12-18); the other seven pages keep their T08 dates.
+        self.assertEqual(len(refreshed), 8)
         for c in COMPACTS:
             for st in STATES:
                 rec = RECORD_BY[(c["slug"], st["code"])]

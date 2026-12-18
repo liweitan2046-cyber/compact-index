@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CompactIndex M1 视觉验收对照（本地）</title>
+<style>
+  :root {
+    --bg: #f5f7f6; --surface: #ffffff; --ink: #101c1b; --ink-2: #33413f; --muted: #5b6966;
+    --line: #dfe6e3; --accent: #0c6b63; --accent-dark: #084b46; --accent-wash: #e7f1ee;
+    --warn-bg: #fdf3ee; --warn-ink: #6b2f1a; --warn-line: #eab9a5;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; }
+  a { color: var(--accent-dark); }
+  header.top { background: #0c2527; color: #d6e4e0; padding: 28px 0 22px; }
+  .wrap { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+  header.top h1 { margin: 0 0 6px; font-size: 26px; color: #fff; letter-spacing: -0.01em; }
+  header.top p { margin: 0; color: #a9bdb8; font-size: 13px; max-width: 900px; }
+  nav.toc { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.95); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+  nav.toc .wrap { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 8px 0; }
+  nav.toc a { text-decoration: none; color: var(--ink-2); font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; }
+  nav.toc a:hover { background: var(--bg); color: var(--ink); }
+  main { padding: 26px 0 60px; }
+  section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px 24px; margin: 0 0 22px; }
+  section.card > h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.01em; }
+  section.card > p.lead { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; max-width: 980px; }
+  h3.sub { margin: 22px 0 10px; font-size: 15px; color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+  .stats li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fbfcfc; }
+  .stats b { display: block; font-size: 18px; color: var(--accent-dark); }
+  .stats span { font-size: 12px; color: var(--muted); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  figure { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fbfcfc; }
+  figure .cap { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 9px 12px; font-size: 12.5px; color: var(--ink-2); border-bottom: 1px solid var(--line); background: #fff; }
+  figure .cap b { font-size: 13px; }
+  figure .cap span { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  figure .frame { padding: 10px; background: repeating-linear-gradient(45deg, #f2f5f4 0 10px, #f7f9f8 10px 20px); }
+  figure img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: zoom-in; }
+  figure.tall .frame { max-height: 760px; overflow: auto; }
+  figure.tall img { width: 100%; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: start; }
+  .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; align-items: start; }
+  .note { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--ink-2); margin: 14px 0 0; }
+  .note.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 4px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  td code { font: 12px Consolas, monospace; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  ul.changes { margin: 6px 0 0; padding-left: 18px; }
+  ul.changes li { margin: 4px 0; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); white-space: nowrap; }
+  .tag.ok { background: var(--accent-wash); border-color: #b9d9d1; color: var(--accent-dark); }
+  .tag.warn { background: #fdf6e7; border-color: #e8d3a3; color: #6b4b08; }
+  footer.foot { color: var(--muted); font-size: 12px; padding: 0 0 40px; }
+  #zoom { position: fixed; inset: 0; background: rgba(10, 20, 20, .82); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 100; cursor: zoom-out; }
+  #zoom.open { display: flex; }
+  #zoom img { max-width: 96vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.45); background: #fff; }
+  #zoom .hint { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); color: #d6e4e0; font-size: 12px; }
+  @media (max-width: 1000px) { .grid-5 { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) { .pair, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; } section.card { padding: 16px 14px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>CompactIndex M1 视觉验收对照（本地页面）</h1>
+    <p>分支 <code>feature/v2-homepage</code> · 基线合并提交 <code>7761065</code> · 生成于 2026-12-18 · 所有截图均为本地构建 + Chrome 158 headless 真实页面截图（非设计稿、非 AI 生成图）。点击任意截图可放大查看。</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="页面目录">
+  <div class="wrap">
+    <a href="#summary">概览</a>
+    <a href="#desktop-compare">桌面前后对照</a>
+    <a href="#mobile-compare">手机前后对照</a>
+    <a href="#fullpages">完整长截图</a>
+    <a href="#viewports">五种视口</a>
+    <a href="#nav-state">导航菜单状态</a>
+    <a href="#checker-state">查询结果状态</a>
+    <a href="#jobs-modes">招聘四种模式</a>
+    <a href="#sections">分区块细节</a>
+    <a href="#changes">主要变化说明</a>
+    <a href="#caveats">未实测与限制</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section class="card" id="summary">
+    <h2>概览</h2>
+    <p class="lead">M1.1（全站导航、页脚、招聘模式开关）与 M1.2（首页 H1–H7、六职业目录、查询器优化、响应式、FAQ 与信任说明）已完成并通过自测与回归。当前停止在待独立验收状态：未推送、未合并 main、未部署生产。</p>
+    <ul class="stats">
+      <li><b>375 / 374</b><span>HTML 页面 / Sitemap URL，与改版前一致</span></li>
+      <li><b>0</b><span>五种视口 × 10 页面横向溢出</span></li>
+      <li><b>28</b><span>新增 M1 专项测试（全部通过）</span></li>
+      <li><b>204 + 17</b><span>Python 测试 + 招聘 JS 用例全部通过</span></li>
+      <li><b>15,606</b><span>查询器组合回归通过</span></li>
+      <li><b>1,380 ms</b><span>移动限速 LCP 中位（目标 ≤2,500 ms）</span></li>
+      <li><b>0</b><span>CLS（目标 ≤0.1）</span></li>
+      <li><b>15 + 15</b><span>必需截图 + 补充截图</span></li>
+    </ul>
+    <div class="note">验收证据：<code>docs/M1/M1-QA.md</code>、<code>M1-Design.md</code>、<code>M1-SEO-Diff.md</code>、<code>M1-Performance.md</code>、<code>M1-Test-Results.json</code>、<code>M1-Browser-Audit.json</code>、<code>M511-Final-Fixes.md</code>、<code>M1-Verification-Manifest.json</code>。</div>
+  </section>
+
+  <section class="card" id="desktop-compare">
+    <h2>桌面改版前后对照（1440×900，同尺寸）</h2>
+    <p class="lead">改版前：暖米色背景、单列长首屏、无主导航与统一页脚。改版后：白底、sticky 主导航、左文案右查询卡片双列首屏，1440×900 内无需滚动即可完成一次查询。</p>
+    <div class="pair">
+      <figure>
+        <div class="cap"><b>改版前 · 桌面首屏</b><span>1440×900 · before-desktop.png</span></div>
+        <div class="frame"><img src="screenshots/before-desktop.png" alt="改版前首页桌面首屏截图" width="1440" height="900" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>改版后 · 桌面首屏</b><span>1440×900 · after-desktop.png</span></div>
+        <div class="frame"><img src="screenshots/after-desktop.png" alt="改版后首页桌面首屏截图" width="1440" height="900" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" id="mobile-compare">
+    <h2>手机改版前后对照（390×844 @2x）</h2>
+    <p class="lead">改版前：顶部导航链接平铺拥挤、首屏文字与查询器距离远。改版后：品牌 + Menu 按钮一行，首屏先说明用途，再给出完整查询卡片；菜单展开为全宽下拉面板，可 Escape 关闭并归还焦点。</p>
+    <div class="pair">
+      <figure>
+        <div class="cap"><b>改版前 · 手机首屏</b><span>390×844@2x · before-mobile.png</span></div>
+        <div class="frame"><img src="screenshots/before-mobile.png" alt="改版前首页手机首屏截图" width="390" height="844" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>改版后 · 手机首屏</b><span>390×844@2x · after-mobile.png</span></div>
+        <div class="frame"><img src="screenshots/after-mobile.png" alt="改版后首页手机首屏截图" width="390" height="844" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" id="fullpages">
+    <h2>完整首页长截图</h2>
+    <p class="lead">整页截图来自真实运行的本地页面（<code>site/dist</code> 与四模式预览构建），下方为可滚动查看的完整长图。</p>
+    <div class="pair">
+      <figure class="tall">
+        <div class="cap"><b>改版后 · 桌面整页</b><span>1440×5258 · after-desktop-full.png</span></div>
+        <div class="frame"><img src="screenshots/after-desktop-full.png" alt="改版后桌面首页完整长截图" width="1440" height="5258" loading="lazy"></div>
+      </figure>
+      <figure class="tall">
+        <div class="cap"><b>改版后 · 手机整页</b><span>390×8555@2x · after-mobile-full.png</span></div>
+        <div class="frame"><img src="screenshots/after-mobile-full.png" alt="改版后手机首页完整长截图" width="780" height="17110" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" id="viewports">
+    <h2>五种响应式视口</h2>
+    <p class="lead">1440×900、1280×800、768×1024、390×844、360×800。每个视口在 10 个核心页面均实测 <code>scrollWidth ≤ innerWidth</code>，无横向滚动、无导航重叠、无按钮溢出。</p>
+    <div class="grid-5">
+      <figure>
+        <div class="cap"><b>1440×900</b><span>desktop</span></div>
+        <div class="frame"><img src="screenshots/after-desktop.png" alt="1440x900 桌面视口" width="1440" height="900" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>1280×800</b><span>laptop</span></div>
+        <div class="frame"><img src="screenshots/after-laptop.png" alt="1280x800 笔记本视口" width="1280" height="800" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>768×1024</b><span>tablet</span></div>
+        <div class="frame"><img src="screenshots/after-tablet.png" alt="768x1024 平板视口" width="768" height="1024" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>390×844</b><span>mobile</span></div>
+        <div class="frame"><img src="screenshots/after-mobile.png" alt="390x844 手机视口" width="390" height="844" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>360×800</b><span>mobile-small</span></div>
+        <div class="frame"><img src="screenshots/after-mobile-small.png" alt="360x800 小屏手机视口" width="360" height="800" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" id="nav-state">
+    <h2>导航菜单状态</h2>
+    <p class="lead">390×844 打开菜单：<code>aria-expanded=true</code>、按钮变为 Close、面板显示 6 个链接、焦点进入首个链接 "License Checker"；按 Escape 后关闭并把焦点还给按钮；放大到桌面宽度自动关闭。</p>
+    <div class="pair">
+      <figure>
+        <div class="cap"><b>手机菜单展开态</b><span>390×844@2x · mobile-navigation.png</span></div>
+        <div class="frame"><img src="screenshots/mobile-navigation.png" alt="手机导航菜单展开截图" width="390" height="844" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>桌面主导航与首屏</b><span>1440×900 · after-desktop.png</span></div>
+        <div class="frame"><img src="screenshots/after-desktop.png" alt="桌面主导航截图" width="1440" height="900" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" id="checker-state">
+    <h2>查询结果状态</h2>
+    <p class="lead">查询器保持 <code>GET /tools/checker/?compact=&amp;home=&amp;target=</code> 与既有判定逻辑不变。首页内联出结果（URL 不变）；<code>/tools/checker/</code> 深链自动运行；六个预设全部通过真实浏览器点击验证。</p>
+    <div class="pair">
+      <figure>
+        <div class="cap"><b>首页内联结果（NLC · TX → CA）</b><span>1440×900 · home-checker-result.png</span></div>
+        <div class="frame"><img src="screenshots/home-checker-result.png" alt="首页内联查询结果截图" width="1440" height="900" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>查询页深链结果</b><span>1440×900 · checker-result.png</span></div>
+        <div class="frame"><img src="screenshots/checker-result.png" alt="查询页深链结果截图" width="1440" height="900" loading="lazy"></div>
+      </figure>
+    </div>
+    <div class="note">六个预设实测：TX→CA Nursing = No（California is not an NLC state）；TX→FL Nursing = 可用；NY→FL PSYPACT = Not yet；TX→CO Counseling = No pathway yet；CA→TX Medicine = No；OH→FL Social Work = No pathway yet。</div>
+  </section>
+
+  <section class="card" id="jobs-modes">
+    <h2>招聘四种模式（H4 本地验证）</h2>
+    <p class="lead">由 <code>COMPACT_JOBS_MODE</code> / <code>data/site.json</code> 统一控制；默认 off。off 完整隐藏且无空白；sample 明确标注带日期的研究样例；live 只展示本地已发布且 48 小时内、未过期的岗位；数据缺失或损坏时只降级招聘区块，不影响查询器。</p>
+    <div class="grid-4">
+      <figure>
+        <div class="cap"><b>off（默认）</b><span>无区块 · jobs-off.png</span></div>
+        <div class="frame"><img src="screenshots/jobs-off.png" alt="招聘 off 模式截图" width="1440" height="520" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>sample（研究样例）</b><span>3 条 · jobs-sample.png</span></div>
+        <div class="frame"><img src="screenshots/jobs-sample.png" alt="招聘 sample 模式截图" width="1440" height="1057" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>live（本地发布数据）</b><span>3 条 · jobs-live-local.png</span></div>
+        <div class="frame"><img src="screenshots/jobs-live-local.png" alt="招聘 live 模式截图" width="1440" height="1065" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>error（数据异常降级）</b><span>0 条 · jobs-error.png</span></div>
+        <div class="frame"><img src="screenshots/jobs-error.png" alt="招聘 error 模式截图" width="1440" height="373" loading="lazy"></div>
+      </figure>
+    </div>
+    <div class="note">off 截图为 <code>#explore</code> 末尾与 <code>#changes</code> 开头之间的区域：两个区块直接衔接，没有为隐藏的招聘区块留下空白。live/error 使用同一时间点的本地发布数据与空数据目录构建。</div>
+  </section>
+
+  <section class="card" id="sections">
+    <h2>分区块细节（桌面 1440）</h2>
+    <p class="lead">按首页信息架构顺序：首屏 → 职业目录 → 州/协议探索 → 政策更新 → 指南与方法 → Playbook → FAQ → 独立声明 → 页脚。</p>
+    <div class="grid-3">
+      <figure>
+        <div class="cap"><b>H1 首屏</b><span>sec-hero.png</span></div>
+        <div class="frame"><img src="screenshots/sec-hero.png" alt="首屏区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>H2 职业目录</b><span>sec-professions.png</span></div>
+        <div class="frame"><img src="screenshots/sec-professions.png" alt="职业目录区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>H3 州与协议探索</b><span>sec-explore.png</span></div>
+        <div class="frame"><img src="screenshots/sec-explore.png" alt="州与协议探索区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>H5 政策更新</b><span>sec-changes.png</span></div>
+        <div class="frame"><img src="screenshots/sec-changes.png" alt="政策更新区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>H6 指南与方法</b><span>sec-guides.png</span></div>
+        <div class="frame"><img src="screenshots/sec-guides.png" alt="指南与方法区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>H6 Playbook $39</b><span>sec-playbook.png</span></div>
+        <div class="frame"><img src="screenshots/sec-playbook.png" alt="Playbook 商品区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>H7 FAQ</b><span>sec-faq.png</span></div>
+        <div class="frame"><img src="screenshots/sec-faq.png" alt="FAQ 区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>H7 独立声明</b><span>sec-trust.png</span></div>
+        <div class="frame"><img src="screenshots/sec-trust.png" alt="信任说明区块" loading="lazy"></div>
+      </figure>
+      <figure>
+        <div class="cap"><b>页脚五列 + 外链</b><span>sec-footer.png</span></div>
+        <div class="frame"><img src="screenshots/sec-footer.png" alt="页脚区块" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card" id="changes">
+    <h2>主要视觉及功能变化说明</h2>
+    <table>
+      <thead><tr><th style="width:16%">方面</th><th style="width:34%">改版前</th><th>改版后</th></tr></thead>
+      <tbody>
+        <tr><td>首屏任务</td><td>口号式 H1 + 单列说明，查询卡片位置靠后</td><td>H1 直接说明跨州执照查询用途；左文案右查询卡片，1440×900 内完整可见；独立声明与三项事实列表建立可信度</td></tr>
+        <tr><td>导航</td><td>无统一主导航，链接平铺；无移动菜单</td><td>sticky 主导航六入口（License Checker / Compacts / States / Updates / Guides / Pricing）；≤900px 菜单按钮 + 下拉面板，Escape 关闭、焦点归还；无 JS 时链接平铺可见</td></tr>
+        <tr><td>页脚</td><td>单层链接堆叠</td><td>五列分组（品牌声明 / Licensing tools / Reference / About &amp; support / Health-profession compacts）；保留 Twelve Tools 与 Findly 外链徽章</td></tr>
+        <tr><td>职业目录</td><td>六张大卡片，信息密度低</td><td>六行专业目录：缩写徽标、协议全称与官方总数、四段状态条 + 计数（数字 + 文字）、详情链接；数据实时计算</td></tr>
+        <tr><td>州探索</td><td>首页缺少完整 51 州入口</td><td><code>#explore</code> 提供 51 州/DC 与 6 协议全部入口，指向既有页面</td></tr>
+        <tr><td>查询器</td><td>字段标签 "Compact / Home state / Target state"；6 个预设平铺</td><td>任务导向标签与 NLC 居住提示；主按钮 "Check pathway →"；2 个预设直显 + 4 个收进 "More examples"；GET 参数与判定逻辑不变</td></tr>
+        <tr><td>招聘（H4）</td><td>无</td><td>统一模式开关 off/sample/live；off 完全隐藏；sample 带日期研究样例；live 读取本地已发布岗位并按 48h/截止/雇主去重过滤；异常与空态独立提示</td></tr>
+        <tr><td>政策更新（H5）</td><td>列表混排</td><td>最近 3 条已确认变化 + Upcoming 分组（<code>Upcoming · Scheduled</code> 徽章），每条含州/协议/日期/摘要/详情入口</td></tr>
+        <tr><td>FAQ（H7）</td><td>4 条静态问答</td><td>5 条可折叠 <code>&lt;details&gt;</code>（招聘模式 6 条），与 JSON-LD FAQPage 逐条一致</td></tr>
+        <tr><td>SEO 保护</td><td>—</td><td>374 URL、canonical、robots、feed、llms.txt 不变；仅首页 Title/Description/H1 与 sitemap 首页 lastmod 更新；373/375 页正文逐字节一致</td></tr>
+        <tr><td>性能</td><td>LCP（限速移动）1,336 ms</td><td>1,380 ms（目标 ≤2,500 ms），CLS 0；不加载 Webfont、无第三方脚本、招聘数据不阻塞首屏</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card" id="caveats">
+    <h2>未实测与限制</h2>
+    <ul class="changes">
+      <li><span class="tag warn">NOT TESTED</span> 真实用户字段指标（CrUX / RUM）、生产 CDN/TLS 条件、Safari/Firefox/真机、生产发布后的搜索表现。</li>
+      <li>独立 <code>/jobs/remote-rn/</code> 列表页、筛选与返回状态恢复属于 M2；当前岗位导航入口指向首页 <code>#rn-examples</code>，不产生 404。</li>
+      <li>live 模式真实公网数据依赖本地 <code>data/jobs/published/remote-rn.json</code>（不随提交分发）；干净克隆中 live 构建显示 empty 状态。</li>
+      <li>无 JS 时仅保留导航、目录与表单 GET 跳转，查询结果计算仍由既有 <code>checker.js</code> 完成（静态站既有设计）。</li>
+      <li>视觉品质是否达到验收标准由站长与独立验收人判断；本页仅呈现实现事实与真实截图。</li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    本页面为本地验收辅助页，仅引用同目录 <code>screenshots/</code> 下的真实截图与内联样式，无任何外部资源。截图采集脚本：<code>tools/capture_m1_screenshots.py</code>；完整数据：<code>M1-Browser-Audit.json</code>、<code>M1-Test-Results.json</code>。
+  </footer>
+</main>
+
+<div id="zoom" role="dialog" aria-modal="true" aria-label="截图放大预览">
+  <span class="hint">点击任意处或按 Esc 关闭</span>
+  <img alt="">
+</div>
+
+<script>
+(function () {
+  var zoom = document.getElementById("zoom");
+  var img = zoom.querySelector("img");
+  function close() { zoom.classList.remove("open"); img.removeAttribute("src"); }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (t && t.tagName === "IMG" && t.closest("figure")) {
+      img.src = t.currentSrc || t.src;
+      img.alt = t.alt || "";
+      zoom.classList.add("open");
+      return;
+    }
+    if (zoom.classList.contains("open")) close();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && zoom.classList.contains("open")) close();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,757 @@
+{
+  "generated_at_utc": "2026-12-18T05:11:02Z",
+  "stage": "M1 homepage information architecture and visual rebuild",
+  "branch": "feature/v2-homepage",
+  "base_merge_commit": "7761065edd2216210224d73886f923184ea5fc16",
+  "environment": {
+    "os": "Windows",
+    "python": "Python 3.13.14",
+    "node": "v22.23.4",
+    "chrome": "Google Chrome 158.0.8127.37 (headless=new, CDP)"
+  },
+  "summary": {
+    "python_suites_total": 204,
+    "python_suites_passed": 204,
+    "python_suites_failed": 0,
+    "m1_new_python_tests": 28,
+    "jobs_python_tests": 118,
+    "jobs_js_tests": 17,
+    "jobs_js_passed": 17,
+    "checker_regression": "PASS (15,606 combinations)",
+    "link_check": "PASS",
+    "build": "375 HTML pages / 374 sitemap URLs / 14 Atom feed entries / assets: checker.js, favicon.svg, nav.js, og-default.png, site.css"
+  },
+  "suites": [
+    {
+      "id": "m1_homepage",
+      "scope": "M1 homepage, navigation, jobs modes, SEO/link protection (new)",
+      "command": "python -B -X utf8 -m unittest tools.test_m1_homepage -v",
+      "tests": 28,
+      "passed": 28,
+      "failed": 0,
+      "duration_s": 106.302,
+      "status": "PASS",
+      "log": "console output (28 tests, OK)"
+    },
+    {
+      "id": "test_data_gates",
+      "scope": "Original data gates",
+      "command": "python -B -X utf8 tools/test_data_gates.py",
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "duration_s": 6.249,
+      "status": "PASS",
+      "log": ".tmp/m1-regress/data_gates.log"
+    },
+    {
+      "id": "test_gates",
+      "scope": "Original site gates (31 checks)",
+      "command": "python -B -X utf8 tools/test_gates.py",
+      "tests": 31,
+      "passed": 31,
+      "failed": 0,
+      "duration_s": 54.409,
+      "status": "PASS",
+      "log": ".tmp/m1-regress/test_gates.log"
+    },
+    {
+      "id": "test_playbook_gates",
+      "scope": "Original Playbook deliverable gates",
+      "command": "python -B -X utf8 tools/test_playbook_gates.py",
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "duration_s": 0.182,
+      "status": "PASS",
+      "log": ".tmp/m1-regress/playbook_gates.log"
+    },
+    {
+      "id": "test_release_gates",
+      "scope": "Original release/metadata gates",
+      "command": "python -B -X utf8 tools/test_release_gates.py",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "duration_s": 2.443,
+      "status": "PASS",
+      "log": ".tmp/m1-regress/release_gates.log"
+    },
+    {
+      "id": "jobs_python",
+      "scope": "M5.1 + M5.1.1 jobs pipeline (Python)",
+      "command": "python -B -X utf8 -m unittest discover -s tools/jobs/tests -t .",
+      "tests": 118,
+      "passed": 118,
+      "failed": 0,
+      "duration_s": 18.017,
+      "status": "PASS",
+      "log": ".tmp/m1-regress/jobs_py.log"
+    },
+    {
+      "id": "jobs_js",
+      "scope": "M5.1.1 frontend JS harness",
+      "command": "node tools/jobs/tests/js_harness.js",
+      "tests": 17,
+      "passed": 17,
+      "failed": 0,
+      "status": "PASS",
+      "log": ".tmp/m1-regress/jobs_js.log"
+    },
+    {
+      "id": "check_links",
+      "scope": "Static link/anchor/external-host/sitemap check",
+      "command": "python -B -X utf8 tools/check_links.py",
+      "result": "PASS",
+      "status": "PASS",
+      "log": ".tmp/m1-regress/check_links.log"
+    },
+    {
+      "id": "checker_regression",
+      "scope": "Production checker JS regression (15,606 combinations)",
+      "command": "node tools/checker_regression.js site/static/checker.js site/dist/assets/data/checker.json .tmp/checker-main-rn.json current",
+      "combinations": 15606,
+      "pass": true,
+      "status": "PASS",
+      "log": ".tmp/m1-regress/checker_regression.log"
+    }
+  ],
+  "browser_audit": {
+    "script": "tools/capture_m1_screenshots.py",
+    "raw": "docs/M1/M1-Browser-Audit.json",
+    "viewports": {
+      "desktop": {
+        "viewport": "1440x900",
+        "dpr": 1,
+        "mobile": false,
+        "pages_checked": 10,
+        "horizontal_overflow_pages": [],
+        "status": "PASS"
+      },
+      "laptop": {
+        "viewport": "1280x800",
+        "dpr": 1,
+        "mobile": false,
+        "pages_checked": 10,
+        "horizontal_overflow_pages": [],
+        "status": "PASS"
+      },
+      "tablet": {
+        "viewport": "768x1024",
+        "dpr": 1,
+        "mobile": true,
+        "pages_checked": 10,
+        "horizontal_overflow_pages": [],
+        "status": "PASS"
+      },
+      "mobile": {
+        "viewport": "390x844",
+        "dpr": 2,
+        "mobile": true,
+        "pages_checked": 10,
+        "horizontal_overflow_pages": [],
+        "status": "PASS"
+      },
+      "mobile-small": {
+        "viewport": "360x800",
+        "dpr": 2,
+        "mobile": true,
+        "pages_checked": 10,
+        "horizontal_overflow_pages": [],
+        "status": "PASS"
+      }
+    },
+    "mobile_navigation": {
+      "before": {
+        "toggle_display": "flex",
+        "toggle_hidden_attr": false,
+        "expanded": "false",
+        "nav_display": "none",
+        "html_class": "has-js"
+      },
+      "open": {
+        "expanded": "true",
+        "label": "Close menu",
+        "nav_display": "flex",
+        "links": 6,
+        "focused": "License Checker",
+        "focused_in_nav": true
+      },
+      "after_escape": {
+        "expanded": "false",
+        "nav_display": "none",
+        "focus_on_toggle": true,
+        "focused": "nav-toggle"
+      },
+      "after_resize_desktop": {
+        "expanded": "false",
+        "toggle_display": "none",
+        "nav_display": "flex"
+      }
+    },
+    "no_js": {
+      "html_class": "no-js",
+      "toggle_display": "none",
+      "nav_display": "flex",
+      "nav_links": 6,
+      "form_action": "/tools/checker/",
+      "form_method": "GET",
+      "form_fields": [
+        "compact",
+        "home",
+        "target"
+      ],
+      "dir_rows": 6,
+      "h1": "Check your path to practice in another state.",
+      "details_count": 6
+    },
+    "checker": {
+      "deep_link": {
+        "url": "/tools/checker/?compact=nlc&home=TX&target=CA",
+        "compact": "nlc",
+        "home": "TX",
+        "target": "CA",
+        "type": "no",
+        "verdict": "No — California is not an NLC state",
+        "links": [
+          "https://www.rn.ca.gov/applicants/lic-end.shtml",
+          "/compacts/nlc/california/",
+          "/compacts/nlc/texas/",
+          "/compacts/nlc/"
+        ],
+        "ready": "1"
+      },
+      "presets": [
+        {
+          "id": "tx-ca-nursing",
+          "type": "no",
+          "verdict": "No — California is not an NLC state"
+        },
+        {
+          "id": "tx-fl-nursing",
+          "type": "yes",
+          "verdict": "A compact pathway may be available from Texas to Florida."
+        },
+        {
+          "id": "ny-fl-psypact",
+          "type": "not-yet",
+          "verdict": "Not yet — New York has enacted PSYPACT, but it is not yet effective"
+        },
+        {
+          "id": "tx-co-counseling",
+          "type": "no",
+          "verdict": "No pathway yet — Texas is not a Counseling Compact state, and Colorado is not yet issuing"
+        },
+        {
+          "id": "ca-tx-medicine",
+          "type": "no",
+          "verdict": "No — California is not a member of IMLC"
+        },
+        {
+          "id": "oh-fl-social-work",
+          "type": "no",
+          "verdict": "No pathway yet — Florida is not a member, and Ohio is not yet issuing"
+        }
+      ],
+      "preset_layout": {
+        "direct_visible": [
+          "tx-ca-nursing",
+          "tx-fl-nursing"
+        ],
+        "more_present": true,
+        "more_summary": "More examples",
+        "more_closed": true,
+        "more_buttons": [
+          "ny-fl-psypact",
+          "tx-co-counseling",
+          "ca-tx-medicine",
+          "oh-fl-social-work"
+        ]
+      },
+      "home_form": {
+        "action": "/tools/checker/",
+        "method": "GET",
+        "fields": [
+          "compact",
+          "home",
+          "target"
+        ],
+        "submit_label": "Check pathway →",
+        "first_label": "PROFESSION & COMPACT",
+        "h2_rn_present": false,
+        "details_preset_more": true
+      },
+      "home_submit": {
+        "url": "/",
+        "type": "no",
+        "verdict": "No — California is not an NLC state"
+      }
+    },
+    "keyboard_tab_sequence": [
+      {
+        "tag": "a",
+        "cls": "skip-link",
+        "text": "Skip to content",
+        "href": "#main-content"
+      },
+      {
+        "tag": "a",
+        "cls": "brand",
+        "text": "CI\nCompactIndex",
+        "href": "/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "License Checker",
+        "href": "/tools/checker/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Compacts",
+        "href": "/compacts/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "States",
+        "href": "/states/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Updates",
+        "href": "/changes/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Guides",
+        "href": "/guides/california-rn-endorsement/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Pricing",
+        "href": "/pricing/"
+      },
+      {
+        "tag": "select",
+        "cls": "",
+        "text": "Select a compact...\nNursing — NLC (Nurse",
+        "href": ""
+      },
+      {
+        "tag": "select",
+        "cls": "",
+        "text": "Select your home state...\nAlabama\nAlaska",
+        "href": ""
+      },
+      {
+        "tag": "select",
+        "cls": "",
+        "text": "Select a target state...\nAlabama\nAlaska\n",
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "cls": "btn btn-teal",
+        "text": "Check pathway →",
+        "href": ""
+      }
+    ],
+    "jobs_modes": {
+      "off": {
+        "cards": 0,
+        "notice": "",
+        "section_present": false,
+        "gap_px": 0.0
+      },
+      "sample": {
+        "mode": "sample",
+        "top": 2465.40625,
+        "height": 996.703125,
+        "cards": 3,
+        "notice": "",
+        "clip": {
+          "y": 2435.4,
+          "height": 1056.7,
+          "width": 1440
+        }
+      },
+      "live": {
+        "mode": "live",
+        "top": 2465.40625,
+        "height": 1005.25,
+        "cards": 3,
+        "notice": "",
+        "clip": {
+          "y": 2435.4,
+          "height": 1065.2,
+          "width": 1440
+        }
+      },
+      "error": {
+        "mode": "live",
+        "top": 2465.40625,
+        "height": 313.140625,
+        "cards": 0,
+        "notice": "Verified job summaries are temporarily unavailable. The license checker above is unaffected.",
+        "clip": {
+          "y": 2435.4,
+          "height": 373.1,
+          "width": 1440
+        }
+      }
+    },
+    "capture": {
+      "full_page_heights": {
+        "desktop": {
+          "width": 1440,
+          "height": 5258
+        },
+        "laptop": {
+          "width": 1280,
+          "height": 5258
+        },
+        "tablet": {
+          "width": 768,
+          "height": 7125
+        },
+        "mobile": {
+          "width": 390,
+          "height": 8555
+        },
+        "mobile-small": {
+          "width": 360,
+          "height": 9051
+        }
+      },
+      "jobs_off_gap_px": 0.0
+    }
+  },
+  "performance": {
+    "perf_before_desktop": {
+      "median": {
+        "lcp_ms": 320,
+        "cls": 0,
+        "fcp_ms": 320,
+        "dom_content_loaded_ms": 328,
+        "load_ms": 1332,
+        "transfer_bytes": 330169
+      },
+      "lcp_element": "h1",
+      "throttled": false,
+      "runs": 3
+    },
+    "perf_after_desktop": {
+      "median": {
+        "lcp_ms": 100,
+        "cls": 0,
+        "fcp_ms": 100,
+        "dom_content_loaded_ms": 70,
+        "load_ms": 1242,
+        "transfer_bytes": 365145
+      },
+      "lcp_element": "h1",
+      "throttled": false,
+      "runs": 3
+    },
+    "perf_before_mobile": {
+      "median": {
+        "lcp_ms": 152,
+        "cls": 0,
+        "fcp_ms": 152,
+        "dom_content_loaded_ms": 95,
+        "load_ms": 1238,
+        "transfer_bytes": 330169
+      },
+      "lcp_element": "p",
+      "throttled": false,
+      "runs": 3
+    },
+    "perf_after_mobile": {
+      "median": {
+        "lcp_ms": 84,
+        "cls": 0,
+        "fcp_ms": 84,
+        "dom_content_loaded_ms": 62,
+        "load_ms": 1174,
+        "transfer_bytes": 365145
+      },
+      "lcp_element": "h1",
+      "throttled": false,
+      "runs": 3
+    },
+    "perf_before_desktop_throttled": {
+      "median": {
+        "lcp_ms": 1204,
+        "cls": 0,
+        "fcp_ms": 1204,
+        "dom_content_loaded_ms": 1125,
+        "load_ms": 2338,
+        "transfer_bytes": 330169
+      },
+      "lcp_element": "h1",
+      "throttled": true,
+      "runs": 3
+    },
+    "perf_after_desktop_throttled": {
+      "median": {
+        "lcp_ms": 1376,
+        "cls": 0,
+        "fcp_ms": 1376,
+        "dom_content_loaded_ms": 1386,
+        "load_ms": 2260,
+        "transfer_bytes": 365145
+      },
+      "lcp_element": "h1",
+      "throttled": true,
+      "runs": 3
+    },
+    "perf_before_mobile_throttled": {
+      "median": {
+        "lcp_ms": 1336,
+        "cls": 0,
+        "fcp_ms": 1336,
+        "dom_content_loaded_ms": 1267,
+        "load_ms": 2362,
+        "transfer_bytes": 330169
+      },
+      "lcp_element": "p",
+      "throttled": true,
+      "runs": 3
+    },
+    "perf_after_mobile_throttled": {
+      "median": {
+        "lcp_ms": 1380,
+        "cls": 0,
+        "fcp_ms": 1380,
+        "dom_content_loaded_ms": 1372,
+        "load_ms": 2727,
+        "transfer_bytes": 365145
+      },
+      "lcp_element": "h1",
+      "throttled": true,
+      "runs": 3
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/M1/screenshots/after-desktop-full.png",
+      "width": 1440,
+      "height": 5258,
+      "bytes": 507220,
+      "sha256": "98287f93d59d91c311e7d39d70f9a38fdb6bd82b18754b28735008f82fa091cb"
+    },
+    {
+      "file": "docs/M1/screenshots/after-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 125147,
+      "sha256": "d159e27e22d0d62739c4417004e8e7ac23742f538d9b691378a60230682569a9"
+    },
+    {
+      "file": "docs/M1/screenshots/after-laptop-full.png",
+      "width": 1280,
+      "height": 5258,
+      "bytes": 498032,
+      "sha256": "5f55715eb3e512125fb637e1401b35bbb61bca9f8e2ba63273441223a48838ec"
+    },
+    {
+      "file": "docs/M1/screenshots/after-laptop.png",
+      "width": 1280,
+      "height": 800,
+      "bytes": 118059,
+      "sha256": "ad6a45086b761eb32545f0ba70948e26c39ca7114670d3fa20eeef5e353f0361"
+    },
+    {
+      "file": "docs/M1/screenshots/after-mobile-full.png",
+      "width": 780,
+      "height": 17110,
+      "bytes": 1466979,
+      "sha256": "bcb0a7cc2222757f5f73212287acba1881b12c9074f25b8c7e368071e3bfcc42"
+    },
+    {
+      "file": "docs/M1/screenshots/after-mobile-small-full.png",
+      "width": 720,
+      "height": 18102,
+      "bytes": 1487693,
+      "sha256": "00806fe5667b36a67493880363d222b55a147d37e263143c74cf189777ebacbb"
+    },
+    {
+      "file": "docs/M1/screenshots/after-mobile-small.png",
+      "width": 720,
+      "height": 1600,
+      "bytes": 170534,
+      "sha256": "ad15d9117b72d998b5c6f7ff5b6fc0d07e801394a1ed1a370c0d58407fe22ee9"
+    },
+    {
+      "file": "docs/M1/screenshots/after-mobile.png",
+      "width": 780,
+      "height": 1688,
+      "bytes": 180005,
+      "sha256": "20074f18de73014d2567bd929221bf0e0818de09305f40f894b002696e5896a2"
+    },
+    {
+      "file": "docs/M1/screenshots/after-tablet-full.png",
+      "width": 768,
+      "height": 7125,
+      "bytes": 463118,
+      "sha256": "7975a4643900056a7d82d4b44f41737d4d62d7124a58383977abbcd33f4e5b70"
+    },
+    {
+      "file": "docs/M1/screenshots/after-tablet.png",
+      "width": 768,
+      "height": 1024,
+      "bytes": 92139,
+      "sha256": "49b4a901e004c9cfebf90026de2170fdbd0ac457c1e02dd380dc8f51c6242887"
+    },
+    {
+      "file": "docs/M1/screenshots/before-desktop-full.png",
+      "width": 1440,
+      "height": 5468,
+      "bytes": 1004027,
+      "sha256": "aa6fda15dfeb7a9e1c6ea4d7ab13f003bcbe176b2ef29ef7cd58038d4209dc35"
+    },
+    {
+      "file": "docs/M1/screenshots/before-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 602198,
+      "sha256": "d5b2dfd00e49058c16f0a6311fa8f4534abac08ba78b62835e1512a7e099c750"
+    },
+    {
+      "file": "docs/M1/screenshots/before-mobile-full.png",
+      "width": 780,
+      "height": 16114,
+      "bytes": 1716959,
+      "sha256": "d20ac59c7258e6986eb33b7d9bd49bdf6c4e8f3411c7eea791987eca9da13ead"
+    },
+    {
+      "file": "docs/M1/screenshots/before-mobile.png",
+      "width": 780,
+      "height": 1688,
+      "bytes": 434700,
+      "sha256": "a73a465c882344bf051ef92ba47df18432e71d1406543da8c0e46086919ba598"
+    },
+    {
+      "file": "docs/M1/screenshots/checker-result.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 136622,
+      "sha256": "7d54604f22ee3b060c7da88b89fc976b7d986af56b4a24467005b29914d12b6b"
+    },
+    {
+      "file": "docs/M1/screenshots/home-checker-result.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 136768,
+      "sha256": "aee27117f83767928e09494aad2ddb7f55c409aaa0dfa8861544621be921fdc4"
+    },
+    {
+      "file": "docs/M1/screenshots/jobs-error.png",
+      "width": 1440,
+      "height": 373,
+      "bytes": 22012,
+      "sha256": "d4a30ae8886f30964077b8aaa929fe62b7d832caefaa07ddee1d6a7826f11007"
+    },
+    {
+      "file": "docs/M1/screenshots/jobs-live-local.png",
+      "width": 1440,
+      "height": 1065,
+      "bytes": 97061,
+      "sha256": "b65e5a9e408b72d46481144262616d98916983afc500c9dd896769e35b65a90b"
+    },
+    {
+      "file": "docs/M1/screenshots/jobs-off.png",
+      "width": 1440,
+      "height": 520,
+      "bytes": 40110,
+      "sha256": "812c488d79dcb61ec2942b300810ce1cf9913c903adcd371d240a3c239f875b2"
+    },
+    {
+      "file": "docs/M1/screenshots/jobs-sample.png",
+      "width": 1440,
+      "height": 1057,
+      "bytes": 99888,
+      "sha256": "5dc37faaffb0a5622510f0255baf3aed18c22d1070761b0f65898d1cff7e2773"
+    },
+    {
+      "file": "docs/M1/screenshots/mobile-navigation.png",
+      "width": 780,
+      "height": 1688,
+      "bytes": 128765,
+      "sha256": "f7c59f8a9cc10a5d3f7c2fa9ad4c7a7429b8c81f06d96fd7edbefcd261910f28"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-changes.png",
+      "width": 1440,
+      "height": 694,
+      "bytes": 54750,
+      "sha256": "b7e1fd210e7cb4a2f4d01474fd9b3476c7803a05046280c8969a1e0d53281686"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-explore.png",
+      "width": 1440,
+      "height": 816,
+      "bytes": 63447,
+      "sha256": "67d101e6ec0a07705455bd13a81fcf1b0cac6a5bf7d7a80c7bfc6446f17a45b6"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-faq.png",
+      "width": 1440,
+      "height": 596,
+      "bytes": 27746,
+      "sha256": "1e112d5c8f45a2bd409ce6ffc4094d5e7724e49651440f46ee52a81a6b61d9fe"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-footer.png",
+      "width": 1440,
+      "height": 376,
+      "bytes": 43784,
+      "sha256": "3bf514da0c5efc49f9bfd270571b424409b44632c87722927a74c2793d93d84c"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-guides.png",
+      "width": 1440,
+      "height": 541,
+      "bytes": 41629,
+      "sha256": "2b8bf27295fa54952c9b3f749a02d9d10015a3a20bc30509d096612381233d8a"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-hero.png",
+      "width": 1440,
+      "height": 857,
+      "bytes": 110954,
+      "sha256": "740b7eccb3be80d6a5788928cd81dff3a5da6a9f915f784b4ff871d927c3abc3"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-playbook.png",
+      "width": 1440,
+      "height": 498,
+      "bytes": 46074,
+      "sha256": "c242b82556a6a7009b80b5aef2f0248d6ac0b70373e3bb5a2defbdfb7a16a5bb"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-professions.png",
+      "width": 1440,
+      "height": 912,
+      "bytes": 78177,
+      "sha256": "abadd085bf0b69af5846434068f98e76b922d023509849f6da549efc041c2ca6"
+    },
+    {
+      "file": "docs/M1/screenshots/sec-trust.png",
+      "width": 1440,
+      "height": 487,
+      "bytes": 32015,
+      "sha256": "a9e65413ea4267c64eea6fa71145712d45169c85a2d1b3c1ddf0c00265a93075"
+    }
+  ],
+  "not_tested": [
+    "Real-user field metrics (CrUX / RUM p75 LCP, INP, CLS) — NOT TESTED",
+    "Safari, Firefox and real iOS/Android devices — NOT TESTED",
+    "Search console indexing effects after release — NOT TESTED (no production deployment in M1)"
+  ]
+}

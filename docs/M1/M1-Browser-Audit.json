@@ -1,0 +1,1177 @@
+{
+  "capture": {
+    "screenshots": {
+      "after-desktop.png": {
+        "width": 1440,
+        "height": 900,
+        "device_scale_factor": 1,
+        "mobile": false
+      },
+      "after-laptop.png": {
+        "width": 1280,
+        "height": 800,
+        "device_scale_factor": 1,
+        "mobile": false
+      },
+      "after-tablet.png": {
+        "width": 768,
+        "height": 1024,
+        "device_scale_factor": 1,
+        "mobile": true
+      },
+      "after-mobile.png": {
+        "width": 390,
+        "height": 844,
+        "device_scale_factor": 2,
+        "mobile": true
+      },
+      "after-mobile-small.png": {
+        "width": 360,
+        "height": 800,
+        "device_scale_factor": 2,
+        "mobile": true
+      }
+    },
+    "full_pages": {
+      "desktop": {
+        "width": 1440,
+        "height": 5258
+      },
+      "laptop": {
+        "width": 1280,
+        "height": 5258
+      },
+      "tablet": {
+        "width": 768,
+        "height": 7125
+      },
+      "mobile": {
+        "width": 390,
+        "height": 8555
+      },
+      "mobile-small": {
+        "width": 360,
+        "height": 9051
+      }
+    },
+    "jobs_off_clip": {
+      "y": 2205.4,
+      "height": 520.0,
+      "width": 1440
+    },
+    "jobs_off_gap_px": 0.0
+  },
+  "viewports": {
+    "desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "device_scale_factor": 1,
+        "mobile": false
+      },
+      "pages": {
+        "/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/?compact=nlc&home=TX&target=CA": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/nlc/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/social-work/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/states/california/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/changes/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/guides/california-rn-endorsement/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/pricing/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        },
+        "/terms/": {
+          "inner_width": 1440,
+          "doc_client_width": 1440,
+          "doc_scroll_width": 1440,
+          "body_scroll_width": 1440,
+          "overflow": false,
+          "offenders": []
+        }
+      }
+    },
+    "laptop": {
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "device_scale_factor": 1,
+        "mobile": false
+      },
+      "pages": {
+        "/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/?compact=nlc&home=TX&target=CA": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/nlc/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/social-work/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/states/california/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/changes/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/guides/california-rn-endorsement/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/pricing/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        },
+        "/terms/": {
+          "inner_width": 1280,
+          "doc_client_width": 1280,
+          "doc_scroll_width": 1280,
+          "body_scroll_width": 1280,
+          "overflow": false,
+          "offenders": []
+        }
+      }
+    },
+    "tablet": {
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "device_scale_factor": 1,
+        "mobile": true
+      },
+      "pages": {
+        "/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/?compact=nlc&home=TX&target=CA": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/nlc/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/social-work/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/states/california/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/changes/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/guides/california-rn-endorsement/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/pricing/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        },
+        "/terms/": {
+          "inner_width": 768,
+          "doc_client_width": 768,
+          "doc_scroll_width": 768,
+          "body_scroll_width": 768,
+          "overflow": false,
+          "offenders": []
+        }
+      }
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "device_scale_factor": 2,
+        "mobile": true
+      },
+      "pages": {
+        "/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/?compact=nlc&home=TX&target=CA": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/nlc/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/social-work/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/states/california/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/changes/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/guides/california-rn-endorsement/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/pricing/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        },
+        "/terms/": {
+          "inner_width": 390,
+          "doc_client_width": 390,
+          "doc_scroll_width": 390,
+          "body_scroll_width": 390,
+          "overflow": false,
+          "offenders": []
+        }
+      }
+    },
+    "mobile-small": {
+      "viewport": {
+        "width": 360,
+        "height": 800,
+        "device_scale_factor": 2,
+        "mobile": true
+      },
+      "pages": {
+        "/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/tools/checker/?compact=nlc&home=TX&target=CA": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/nlc/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/compacts/social-work/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/states/california/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/changes/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/guides/california-rn-endorsement/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/pricing/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        },
+        "/terms/": {
+          "inner_width": 360,
+          "doc_client_width": 360,
+          "doc_scroll_width": 360,
+          "body_scroll_width": 360,
+          "overflow": false,
+          "offenders": []
+        }
+      }
+    }
+  },
+  "mobile_nav": {
+    "before": {
+      "toggle_display": "flex",
+      "toggle_hidden_attr": false,
+      "expanded": "false",
+      "nav_display": "none",
+      "html_class": "has-js"
+    },
+    "open": {
+      "expanded": "true",
+      "label": "Close menu",
+      "nav_display": "flex",
+      "links": 6,
+      "focused": "License Checker",
+      "focused_in_nav": true
+    },
+    "after_escape": {
+      "expanded": "false",
+      "nav_display": "none",
+      "focus_on_toggle": true,
+      "focused": "nav-toggle"
+    },
+    "after_resize_desktop": {
+      "expanded": "false",
+      "toggle_display": "none",
+      "nav_display": "flex"
+    }
+  },
+  "no_js": {
+    "html_class": "no-js",
+    "toggle_display": "none",
+    "nav_display": "flex",
+    "nav_links": 6,
+    "form_action": "/tools/checker/",
+    "form_method": "GET",
+    "form_fields": [
+      "compact",
+      "home",
+      "target"
+    ],
+    "dir_rows": 6,
+    "h1": "Check your path to practice in another state.",
+    "details_count": 6
+  },
+  "checker": {
+    "deep_link": {
+      "url": "/tools/checker/?compact=nlc&home=TX&target=CA",
+      "compact": "nlc",
+      "home": "TX",
+      "target": "CA",
+      "type": "no",
+      "verdict": "No — California is not an NLC state",
+      "links": [
+        "https://www.rn.ca.gov/applicants/lic-end.shtml",
+        "/compacts/nlc/california/",
+        "/compacts/nlc/texas/",
+        "/compacts/nlc/"
+      ],
+      "ready": "1"
+    },
+    "presets": [
+      {
+        "id": "tx-ca-nursing",
+        "type": "no",
+        "verdict": "No — California is not an NLC state"
+      },
+      {
+        "id": "tx-fl-nursing",
+        "type": "yes",
+        "verdict": "A compact pathway may be available from Texas to Florida."
+      },
+      {
+        "id": "ny-fl-psypact",
+        "type": "not-yet",
+        "verdict": "Not yet — New York has enacted PSYPACT, but it is not yet effective"
+      },
+      {
+        "id": "tx-co-counseling",
+        "type": "no",
+        "verdict": "No pathway yet — Texas is not a Counseling Compact state, and Colorado is not yet issuing"
+      },
+      {
+        "id": "ca-tx-medicine",
+        "type": "no",
+        "verdict": "No — California is not a member of IMLC"
+      },
+      {
+        "id": "oh-fl-social-work",
+        "type": "no",
+        "verdict": "No pathway yet — Florida is not a member, and Ohio is not yet issuing"
+      }
+    ],
+    "preset_layout": {
+      "direct_visible": [
+        "tx-ca-nursing",
+        "tx-fl-nursing"
+      ],
+      "more_present": true,
+      "more_summary": "More examples",
+      "more_closed": true,
+      "more_buttons": [
+        "ny-fl-psypact",
+        "tx-co-counseling",
+        "ca-tx-medicine",
+        "oh-fl-social-work"
+      ]
+    },
+    "home_form": {
+      "action": "/tools/checker/",
+      "method": "GET",
+      "fields": [
+        "compact",
+        "home",
+        "target"
+      ],
+      "submit_label": "Check pathway →",
+      "first_label": "PROFESSION & COMPACT",
+      "h2_rn_present": false,
+      "details_preset_more": true
+    },
+    "home_submit": {
+      "url": "/",
+      "type": "no",
+      "verdict": "No — California is not an NLC state"
+    }
+  },
+  "keyboard": {
+    "sequence": [
+      {
+        "tag": "a",
+        "cls": "skip-link",
+        "text": "Skip to content",
+        "href": "#main-content"
+      },
+      {
+        "tag": "a",
+        "cls": "brand",
+        "text": "CI\nCompactIndex",
+        "href": "/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "License Checker",
+        "href": "/tools/checker/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Compacts",
+        "href": "/compacts/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "States",
+        "href": "/states/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Updates",
+        "href": "/changes/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Guides",
+        "href": "/guides/california-rn-endorsement/"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Pricing",
+        "href": "/pricing/"
+      },
+      {
+        "tag": "select",
+        "cls": "",
+        "text": "Select a compact...\nNursing — NLC (Nurse",
+        "href": ""
+      },
+      {
+        "tag": "select",
+        "cls": "",
+        "text": "Select your home state...\nAlabama\nAlaska",
+        "href": ""
+      },
+      {
+        "tag": "select",
+        "cls": "",
+        "text": "Select a target state...\nAlabama\nAlaska\n",
+        "href": ""
+      },
+      {
+        "tag": "button",
+        "cls": "btn btn-teal",
+        "text": "Check pathway →",
+        "href": ""
+      }
+    ]
+  },
+  "perf_after_desktop": {
+    "runs": [
+      {
+        "lcp_ms": 100,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 100,
+        "dom_content_loaded_ms": 75,
+        "load_ms": 1580,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 140,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 140,
+        "dom_content_loaded_ms": 61,
+        "load_ms": 1189,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 92,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 92,
+        "dom_content_loaded_ms": 70,
+        "load_ms": 1242,
+        "transfer_bytes": 365145,
+        "resources": 5
+      }
+    ],
+    "median": {
+      "lcp_ms": 100,
+      "cls": 0,
+      "fcp_ms": 100,
+      "dom_content_loaded_ms": 70,
+      "load_ms": 1242,
+      "transfer_bytes": 365145
+    },
+    "lcp_element": "h1",
+    "throttled": false,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 1,
+      "mobile": false
+    }
+  },
+  "perf_after_mobile": {
+    "runs": [
+      {
+        "lcp_ms": 104,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 104,
+        "dom_content_loaded_ms": 81,
+        "load_ms": 1174,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 72,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 72,
+        "dom_content_loaded_ms": 62,
+        "load_ms": 1155,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 84,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 84,
+        "dom_content_loaded_ms": 46,
+        "load_ms": 1191,
+        "transfer_bytes": 365145,
+        "resources": 5
+      }
+    ],
+    "median": {
+      "lcp_ms": 84,
+      "cls": 0,
+      "fcp_ms": 84,
+      "dom_content_loaded_ms": 62,
+      "load_ms": 1174,
+      "transfer_bytes": 365145
+    },
+    "lcp_element": "h1",
+    "throttled": false,
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "device_scale_factor": 2,
+      "mobile": true
+    }
+  },
+  "perf_after_desktop_throttled": {
+    "runs": [
+      {
+        "lcp_ms": 1412,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1412,
+        "dom_content_loaded_ms": 1404,
+        "load_ms": 2105,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 1284,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1284,
+        "dom_content_loaded_ms": 1268,
+        "load_ms": 2260,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 1376,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1376,
+        "dom_content_loaded_ms": 1386,
+        "load_ms": 2736,
+        "transfer_bytes": 365145,
+        "resources": 5
+      }
+    ],
+    "median": {
+      "lcp_ms": 1376,
+      "cls": 0,
+      "fcp_ms": 1376,
+      "dom_content_loaded_ms": 1386,
+      "load_ms": 2260,
+      "transfer_bytes": 365145
+    },
+    "lcp_element": "h1",
+    "throttled": true,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 1,
+      "mobile": false
+    }
+  },
+  "perf_after_mobile_throttled": {
+    "runs": [
+      {
+        "lcp_ms": 1308,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1308,
+        "dom_content_loaded_ms": 1310,
+        "load_ms": 2137,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 1380,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1380,
+        "dom_content_loaded_ms": 1372,
+        "load_ms": 2727,
+        "transfer_bytes": 365145,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 3704,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 3704,
+        "dom_content_loaded_ms": 3809,
+        "load_ms": 4409,
+        "transfer_bytes": 164661,
+        "resources": 4
+      }
+    ],
+    "median": {
+      "lcp_ms": 1380,
+      "cls": 0,
+      "fcp_ms": 1380,
+      "dom_content_loaded_ms": 1372,
+      "load_ms": 2727,
+      "transfer_bytes": 365145
+    },
+    "lcp_element": "h1",
+    "throttled": true,
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "device_scale_factor": 2,
+      "mobile": true
+    }
+  },
+  "perf_before_desktop": {
+    "runs": [
+      {
+        "lcp_ms": 320,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 320,
+        "dom_content_loaded_ms": 585,
+        "load_ms": 1281,
+        "transfer_bytes": 331027,
+        "resources": 5
+      },
+      {
+        "lcp_ms": 344,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 344,
+        "dom_content_loaded_ms": 328,
+        "load_ms": 1332,
+        "transfer_bytes": 330169,
+        "resources": 4
+      },
+      {
+        "lcp_ms": 220,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 220,
+        "dom_content_loaded_ms": 114,
+        "load_ms": 2016,
+        "transfer_bytes": 330169,
+        "resources": 4
+      }
+    ],
+    "median": {
+      "lcp_ms": 320,
+      "cls": 0,
+      "fcp_ms": 320,
+      "dom_content_loaded_ms": 328,
+      "load_ms": 1332,
+      "transfer_bytes": 330169
+    },
+    "lcp_element": "h1",
+    "throttled": false,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 1,
+      "mobile": false
+    }
+  },
+  "perf_before_mobile": {
+    "runs": [
+      {
+        "lcp_ms": 152,
+        "lcp_el": "p",
+        "cls": 0,
+        "fcp_ms": 152,
+        "dom_content_loaded_ms": 226,
+        "load_ms": 1238,
+        "transfer_bytes": 330169,
+        "resources": 4
+      },
+      {
+        "lcp_ms": 184,
+        "lcp_el": "p",
+        "cls": 0,
+        "fcp_ms": 184,
+        "dom_content_loaded_ms": 92,
+        "load_ms": 1267,
+        "transfer_bytes": 330169,
+        "resources": 4
+      },
+      {
+        "lcp_ms": 148,
+        "lcp_el": "p",
+        "cls": 0,
+        "fcp_ms": 148,
+        "dom_content_loaded_ms": 95,
+        "load_ms": 1191,
+        "transfer_bytes": 330169,
+        "resources": 4
+      }
+    ],
+    "median": {
+      "lcp_ms": 152,
+      "cls": 0,
+      "fcp_ms": 152,
+      "dom_content_loaded_ms": 95,
+      "load_ms": 1238,
+      "transfer_bytes": 330169
+    },
+    "lcp_element": "p",
+    "throttled": false,
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "device_scale_factor": 2,
+      "mobile": true
+    }
+  },
+  "perf_before_desktop_throttled": {
+    "runs": [
+      {
+        "lcp_ms": 1308,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1308,
+        "dom_content_loaded_ms": 1020,
+        "load_ms": 2367,
+        "transfer_bytes": 330169,
+        "resources": 4
+      },
+      {
+        "lcp_ms": 1204,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1204,
+        "dom_content_loaded_ms": 1142,
+        "load_ms": 2261,
+        "transfer_bytes": 330169,
+        "resources": 4
+      },
+      {
+        "lcp_ms": 1164,
+        "lcp_el": "h1",
+        "cls": 0,
+        "fcp_ms": 1164,
+        "dom_content_loaded_ms": 1125,
+        "load_ms": 2338,
+        "transfer_bytes": 330169,
+        "resources": 4
+      }
+    ],
+    "median": {
+      "lcp_ms": 1204,
+      "cls": 0,
+      "fcp_ms": 1204,
+      "dom_content_loaded_ms": 1125,
+      "load_ms": 2338,
+      "transfer_bytes": 330169
+    },
+    "lcp_element": "h1",
+    "throttled": true,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 1,
+      "mobile": false
+    }
+  },
+  "perf_before_mobile_throttled": {
+    "runs": [
+      {
+        "lcp_ms": 1336,
+        "lcp_el": "p",
+        "cls": 0,
+        "fcp_ms": 1336,
+        "dom_content_loaded_ms": 972,
+        "load_ms": 2362,
+        "transfer_bytes": 330169,
+        "resources": 4
+      },
+      {
+        "lcp_ms": 1304,
+        "lcp_el": "p",
+        "cls": 0,
+        "fcp_ms": 1304,
+        "dom_content_loaded_ms": 1267,
+        "load_ms": 2151,
+        "transfer_bytes": 330169,
+        "resources": 4
+      },
+      {
+        "lcp_ms": 1568,
+        "lcp_el": "p",
+        "cls": 0,
+        "fcp_ms": 1568,
+        "dom_content_loaded_ms": 1548,
+        "load_ms": 2381,
+        "transfer_bytes": 330169,
+        "resources": 4
+      }
+    ],
+    "median": {
+      "lcp_ms": 1336,
+      "cls": 0,
+      "fcp_ms": 1336,
+      "dom_content_loaded_ms": 1267,
+      "load_ms": 2362,
+      "transfer_bytes": 330169
+    },
+    "lcp_element": "p",
+    "throttled": true,
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "device_scale_factor": 2,
+      "mobile": true
+    }
+  },
+  "jobs": {
+    "off": {
+      "cards": 0,
+      "notice": "",
+      "section_present": false,
+      "gap_px": 0.0
+    },
+    "sample": {
+      "mode": "sample",
+      "top": 2465.40625,
+      "height": 996.703125,
+      "cards": 3,
+      "notice": "",
+      "clip": {
+        "y": 2435.4,
+        "height": 1056.7,
+        "width": 1440
+      }
+    },
+    "live": {
+      "mode": "live",
+      "top": 2465.40625,
+      "height": 1005.25,
+      "cards": 3,
+      "notice": "",
+      "clip": {
+        "y": 2435.4,
+        "height": 1065.2,
+        "width": 1440
+      }
+    },
+    "error": {
+      "mode": "live",
+      "top": 2465.40625,
+      "height": 313.140625,
+      "cards": 0,
+      "notice": "Verified job summaries are temporarily unavailable. The license checker above is unaffected.",
+      "clip": {
+        "y": 2435.4,
+        "height": 373.1,
+        "width": 1440
+      }
+    }
+  },
+  "error_mode_checker_check": {
+    "before": {
+      "jobs_mode": "live",
+      "notice": "Verified job summaries are temporarily unavailable. The license checker above is unaffected.",
+      "cards": 0,
+      "form_action": "/tools/checker/",
+      "selects": 3
+    },
+    "after_submit": {
+      "url": "/",
+      "type": "no",
+      "verdict": "No — California is not an NLC state",
+      "links": 4
+    }
+  }
+}

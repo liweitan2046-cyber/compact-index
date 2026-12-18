@@ -8,6 +8,7 @@
   "data_as_of": "2026-12-15",
   "policy_updated": "2026-12-17",
   "content_updates": {
+    "/": "2026-12-18",
     "/compacts/counseling/california/": "2026-12-17",
     "/compacts/social-work/california/": "2026-12-17",
     "/states/california/": "2026-12-17",
@@ -15,6 +16,16 @@
     "/pricing/": "2026-12-17",
     "/dataset/": "2026-12-17",
     "/terms/": "2026-12-17"
+  },
+  "jobs": {
+    "mode": "off",
+    "mode_env": "COMPACT_JOBS_MODE",
+    "data_dir_env": "COMPACT_JOBS_DATA_DIR",
+    "now_env": "COMPACT_JOBS_NOW",
+    "sample_file": "samples.json",
+    "published_file": "published/remote-rn.json",
+    "verification_ttl_hours": 48,
+    "max_homepage_items": 3
   },
   "positioning": {
     "tagline": "Verified official status of U.S. interstate professional licensure compacts",

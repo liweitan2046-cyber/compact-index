@@ -19,14 +19,14 @@ import re
 import shutil
 import sys
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = SITE_DIR / "static"
-DIST = SITE_DIR / "dist"
+DIST = Path(os.environ.get("COMPACT_DIST_DIR") or (SITE_DIR / "dist"))
 DATA_DIR = ROOT / "data"
 
 sys.path.insert(0, str(SITE_DIR))
@@ -765,38 +765,271 @@ def build_us_map(comp: dict, rows: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Jobs mode (single source of truth for the homepage recruitment block)
+# ---------------------------------------------------------------------------
+JOBS_MODES = ("off", "sample", "live")
+JOBS_MODE_ALIASES = {"examples": "sample"}
+
+
+def jobs_settings() -> dict:
+    cfg = SITE.get("jobs")
+    return cfg if isinstance(cfg, dict) else {}
+
+
+def jobs_mode() -> str:
+    """Resolve the public jobs mode from env or site.json; invalid -> off."""
+    cfg = jobs_settings()
+    env_name = str(cfg.get("mode_env") or "COMPACT_JOBS_MODE")
+    raw = os.environ.get(env_name)
+    if raw is None or not str(raw).strip():
+        raw = cfg.get("mode")
+    mode = str(raw or "off").strip().lower()
+    mode = JOBS_MODE_ALIASES.get(mode, mode)
+    return mode if mode in JOBS_MODES else "off"
+
+
+def jobs_data_dir() -> Path:
+    cfg = jobs_settings()
+    env_name = str(cfg.get("data_dir_env") or "COMPACT_JOBS_DATA_DIR")
+    override = os.environ.get(env_name)
+    if override and override.strip():
+        return Path(override.strip())
+    return DATA_DIR / "jobs"
+
+
+def _parse_utc(value) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def jobs_now() -> datetime:
+    cfg = jobs_settings()
+    env_name = str(cfg.get("now_env") or "COMPACT_JOBS_NOW")
+    raw = os.environ.get(env_name)
+    if raw and raw.strip():
+        parsed = _parse_utc(raw)
+        if parsed:
+            return parsed
+    return datetime.now(timezone.utc)
+
+
+def jobs_ttl_hours() -> int:
+    try:
+        return int(jobs_settings().get("verification_ttl_hours", 48))
+    except (TypeError, ValueError):
+        return 48
+
+
+def jobs_max_items() -> int:
+    try:
+        return max(1, min(5, int(jobs_settings().get("max_homepage_items", 3))))
+    except (TypeError, ValueError):
+        return 3
+
+
+def load_sample_jobs() -> tuple[list[dict], dict]:
+    """Load the committed, clearly dated research examples."""
+    cfg = jobs_settings()
+    path = jobs_data_dir() / str(cfg.get("sample_file") or "samples.json")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [], {}
+    samples = payload.get("samples") if isinstance(payload, dict) else None
+    if not isinstance(samples, list):
+        return [], {}
+    clean = [j for j in samples if isinstance(j, dict) and j.get("employer_name") and j.get("title")]
+    meta = {
+        "label": str(payload.get("label") or "Historical research examples"),
+        "note": str(payload.get("note") or "Dated research examples. These roles may have closed."),
+        "sample_date": str(payload.get("sample_date") or ""),
+    }
+    return clean[:jobs_max_items()], meta
+
+
+def load_live_jobs() -> tuple[str, list[dict]]:
+    """Read the local published job bundle; status is ok, empty or error."""
+    cfg = jobs_settings()
+    path = jobs_data_dir() / str(cfg.get("published_file") or "published/remote-rn.json")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "error", []
+    jobs = payload.get("jobs") if isinstance(payload, dict) else None
+    if not isinstance(jobs, list):
+        return "error", []
+    now = jobs_now()
+    ttl = jobs_ttl_hours()
+    valid = []
+    for job in jobs:
+        if not isinstance(job, dict):
+            continue
+        if not job.get("employer_name") or not job.get("title") or not job.get("source_job_id"):
+            continue
+        if job.get("remote_type") != "fully_remote":
+            continue
+        vu = _parse_utc(job.get("valid_until"))
+        lv = _parse_utc(job.get("last_verified_at"))
+        if vu is None or lv is None or vu <= now:
+            continue
+        if lv.timestamp() + ttl * 3600 <= now.timestamp():
+            continue
+        valid.append(job)
+    if not valid:
+        return "empty", []
+    valid.sort(key=lambda j: (_parse_utc(j.get("last_verified_at")).timestamp(), str(j.get("source_job_id"))), reverse=True)
+    picked: list[dict] = []
+    seen: set[str] = set()
+    for job in valid:
+        emp = str(job.get("employer_id") or job.get("employer_name"))
+        if emp in seen:
+            continue
+        seen.add(emp)
+        picked.append(job)
+        if len(picked) >= jobs_max_items():
+            break
+    return "ok", picked
+
+
+COMPACT_RULE_LABELS = {
+    "required": "Compact license required",
+    "accepted": "Compact license accepted",
+    "not_accepted": "Compact license not accepted",
+    "unclear": "Compact wording unclear",
+}
+RESIDENCE_RULE_LABELS = {
+    "not_stated": "Not stated",
+    "required_in_state": "Residence in a specific state required",
+    "restricted_states": "Restricted to listed states",
+    "restricted_to_posting_locations": "Restricted to posting locations",
+}
+
+
+def _job_value(value, fallback: str = "Not stated") -> str:
+    text = str(value or "").strip()
+    if not text or text.lower() in {"not stated", "not_stated", "unknown", "n/a"}:
+        return fallback
+    return text
+
+
+def _job_residence_text(job: dict) -> str:
+    rule = str(job.get("residence_rule") or "not_stated")
+    states = _job_value(job.get("allowed_residence_states"), "")
+    label = RESIDENCE_RULE_LABELS.get(rule, "Not stated")
+    if rule == "not_stated":
+        return "Not stated"
+    if states:
+        return f"{label}: {states}"
+    return label
+
+
+def _job_schedule_text(job: dict) -> str:
+    shift = _job_value(job.get("shift_text"), "")
+    tz = _job_value(job.get("work_timezone"), "")
+    if shift and tz:
+        return f"{shift} ({tz})"
+    return shift or tz or "Not stated"
+
+
+def _job_weekend_text(job: dict) -> str:
+    rule = str(job.get("weekend_rule") or "unclear")
+    if rule == "required":
+        return "Weekend availability required"
+    if rule == "explicitly_free":
+        return "No weekend requirement stated"
+    return "Not stated"
+
+
+def _job_decisive_text(job: dict) -> str:
+    if str(job.get("weekend_rule") or "") == "required":
+        return "Weekend availability is required."
+    rule = str(job.get("residence_rule") or "not_stated")
+    states = _job_value(job.get("allowed_residence_states"), "")
+    if rule in {"required_in_state", "restricted_states", "restricted_to_posting_locations"} and states:
+        return f"Residence is limited: {states}."
+    experience = _job_value(job.get("required_experience"), "")
+    if experience:
+        return experience
+    return _job_residence_text(job)
+
+
+def _job_card(job: dict, *, sample: bool, sample_date: str = "") -> str:
+    rule = str(job.get("compact_rule") or "unclear")
+    rule_label = COMPACT_RULE_LABELS.get(rule, "Compact wording unclear")
+    verified = _parse_utc(job.get("last_verified_at"))
+    verified_text = verified.strftime("%B %d, %Y").replace(" 0", " ") if verified else "Not stated"
+    tag = f'<span class="job-tag is-sample">Research example &middot; checked {esc(verified_text)}</span>' if sample else f'<span class="job-tag is-live">Verified {esc(verified_text)}</span>'
+    employer = esc(job.get("employer_name") or "")
+    title = esc(job.get("title") or "")
+    job_id = esc(job.get("source_job_id") or "")
+    evidence = esc(job.get("license_evidence_short") or "")
+    preferred = ""
+    if job.get("compact_preferred"):
+        preferred = '<span class="job-flag">Compact preferred</span>'
+    return f"""
+<article class="job-row" data-compact-rule="{esc(rule)}">
+  <div class="job-head">
+    <div>
+      <p class="job-employer">{employer} <span class="job-id">Job ID {job_id}</span></p>
+      <h3>{title}</h3>
+    </div>
+    <div class="job-tags">{tag}{preferred}</div>
+  </div>
+  <dl class="job-facts">
+    <div><dt>License requirement</dt><dd><strong>{esc(rule_label)}</strong>{('<br><span class="job-license">' + esc(_job_value(job.get('specified_licenses'), '')) + '</span>') if _job_value(job.get('specified_licenses'), '') else ''}</dd></div>
+    <div><dt>Decisive condition</dt><dd>{esc(_job_decisive_text(job))}</dd></div>
+    <div><dt>Residence</dt><dd>{esc(_job_residence_text(job))}</dd></div>
+    <div><dt>Schedule &amp; time zone</dt><dd>{esc(_job_schedule_text(job))} &middot; {esc(_job_weekend_text(job))}</dd></div>
+  </dl>
+  <blockquote class="job-quote">{evidence}</blockquote>
+</article>"""
+
+
+# ---------------------------------------------------------------------------
 # Shared UI fragments
 # ---------------------------------------------------------------------------
 NAV_ITEMS = [
+    ("checker", "License Checker", "/tools/checker/"),
     ("compacts", "Compacts", "/compacts/"),
     ("states", "States", "/states/"),
-    ("checker", "Checker", "/tools/checker/"),
-    ("changes", "Changes", "/changes/"),
+    ("changes", "Updates", "/changes/"),
+    ("guides", "Guides", "/guides/california-rn-endorsement/"),
     ("pricing", "Pricing", "/pricing/"),
-    ("dataset", "Dataset", "/dataset/"),
-    ("method", "Method", "/method/"),
 ]
+
+
+def nav_items() -> list[tuple[str, str, str]]:
+    items = list(NAV_ITEMS)
+    mode = jobs_mode()
+    if mode != "off":
+        label = "RN Job Examples" if mode == "sample" else "Remote RN Jobs"
+        # The standalone /jobs/remote-rn/ page is delivered in M2; until then the
+        # entry points to the homepage section so it is functional and never a 404.
+        items.insert(4, ("jobs", label, "/#rn-examples"))
+    return items
 
 
 def site_header(current: str) -> str:
     links = []
-    for key, label, href in NAV_ITEMS:
-        cls = []
-        if key == current:
-            cls.append("is-current")
-        if key == "checker":
-            cls.append("nav-pill")
-        cls_attr = f' class="{" ".join(cls)}"' if cls else ""
+    for key, label, href in nav_items():
+        cls = ' class="is-current"' if key == current else ""
         cur = ' aria-current="page"' if key == current else ""
-        links.append(f'<a href="{href}"{cls_attr}{cur}>{label}</a>')
+        links.append(f'<a href="{href}"{cls}{cur}>{esc(label)}</a>')
     return f"""
 <a class="skip-link" href="#main-content">Skip to content</a>
 <div class="topline">
   <div class="wrap">
     <span class="topline-dot" aria-hidden="true"></span>
-    <span>Official-source licensure data</span>
+    <span class="topline-source">Official-source licensure data</span>
     <span class="topline-sep">/</span>
-    <span>Verified {fmt_date_long()}</span>
+    <span>Licensure data verified {fmt_date_long()}</span>
     <span class="topline-right">Independent reference &middot; Not affiliated with any commission</span>
   </div>
 </div>
@@ -806,7 +1039,11 @@ def site_header(current: str) -> str:
       <span class="brand-mark" aria-hidden="true">CI</span>
       <span class="brand-text">Compact<span>Index</span></span>
     </a>
-    <nav class="main-nav" aria-label="Primary navigation">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu" hidden>
+      <span class="nav-toggle-icon" aria-hidden="true"></span>
+      <span class="nav-toggle-text">Menu</span>
+    </button>
+    <nav id="primary-nav" class="main-nav" aria-label="Primary navigation">
       {''.join(links)}
     </nav>
   </div>
@@ -814,6 +1051,11 @@ def site_header(current: str) -> str:
 
 
 def site_footer() -> str:
+    mode = jobs_mode()
+    job_link = ""
+    if mode != "off":
+        label = "RN job examples" if mode == "sample" else "Remote RN jobs"
+        job_link = f'\n        <a href="/#rn-examples">{label}</a>'
     return f"""
 <footer class="site-footer">
   <div class="wrap">
@@ -823,26 +1065,32 @@ def site_footer() -> str:
           <span class="brand-mark" aria-hidden="true">CI</span>
           <span class="brand-text">Compact<span>Index</span></span>
         </a>
-        <p>Official-source status, dates, fees and exact quotes for six U.S. interstate health-profession licensure compacts. Built for practitioners who need a straight answer.</p>
+        <p>Independent, official-source status, dates, fees and exact quotes for six U.S. interstate health-profession licensure compacts.</p>
+        <p class="footer-note">Not affiliated with any state board, compact commission, or employer. Licensure data verified {fmt_date_long()}.</p>
       </div>
       <div class="footer-col">
-        <h3>Explore</h3>
-        <a href="/compacts/">All compacts</a>
-        <a href="/states/">All states</a>
-        <a href="/tools/checker/">Practice checker</a>
-        <a href="/guides/california-rn-endorsement/">California RN guide</a>
-        <a href="/changes/">Verified changes</a>
+        <h3>Licensing tools</h3>
+        <a href="/tools/checker/">License Checker</a>
+        <a href="/compacts/">Explore compacts</a>
+        <a href="/states/">States</a>
+        <a href="/changes/">Updates</a>
+        <a href="/guides/california-rn-endorsement/">Guides</a>{job_link}
       </div>
       <div class="footer-col">
         <h3>Reference</h3>
         <a href="/method/">Method &amp; sources</a>
-        <a href="/brandpack/">Brand pack</a>
         <a href="/dataset/">Open dataset</a>
-        <a href="/pricing/">Pricing</a>
+        <a href="/brandpack/">Brand pack</a>
+        <a href="/pricing/">Pricing &amp; Playbook</a>
+        <a href="/changes/feed.xml">Updates Atom feed</a>
+      </div>
+      <div class="footer-col">
+        <h3>About &amp; support</h3>
         <a href="/terms/#about">About</a>
-        <a href="/terms/#corrections">Corrections</a>
+        <a href="/terms/#corrections">Report a correction</a>
         <a href="/terms/">Terms, Privacy &amp; Refunds</a>
-        <a href="/changes/feed.xml">Atom feed</a>
+        <a href="/terms/#privacy-policy">Privacy policy</a>
+        <a href="mailto:{esc(SUPPORT_EMAIL)}">Contact {esc(SUPPORT_EMAIL)}</a>
       </div>
       <div class="footer-col">
         <h3>Health-profession compacts</h3>
@@ -855,10 +1103,10 @@ def site_footer() -> str:
       </div>
     </div>
     <div class="footer-bottom">
-      <span>&copy; {data_year()} Compact Index. Data verified {fmt_date_long()}.</span>
-      <span>Independent research reference. Always confirm final licensure decisions with the official state board or commission.</span>
+      <span>&copy; {data_year()} Compact Index. Licensure data verified {fmt_date_long()}.</span>
+      <span>Independent research reference. Confirm final licensure decisions with the official state board or commission.</span>
       <span>Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
-      <span>Featured on <a href="https://twelve.tools" target="_blank" rel="noopener">Twelve Tools</a> &middot; <a href="https://findly.tools/compactindex?utm_source=compactindex&utm_medium=badge"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="Featured on Findly" height="28"></a></span>
+      <span class="footer-featured">Featured on <a href="https://twelve.tools" target="_blank" rel="noopener">Twelve Tools</a> &middot; <a href="https://findly.tools/compactindex?utm_source=compactindex&utm_medium=badge"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="Featured on Findly" height="28"></a></span>
     </div>
   </div>
 </footer>"""
@@ -893,7 +1141,7 @@ def render_shell(
     js = '\n  <script src="/assets/checker.js" defer></script>' if needs_js else ""
     body_cls = f' class="{body_class}"' if body_class else ""
     return f"""<!DOCTYPE html>
-<html lang="en-US">
+<html lang="en-US" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -915,7 +1163,8 @@ def render_shell(
   <meta name="twitter:image" content="{SITE_URL}/assets/og-default.png">
   <meta name="theme-color" content="#0c2527">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="stylesheet" href="/assets/site.css">{js}
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/nav.js" defer></script>{js}
   {ld}
 </head>
 <body{body_cls}>
@@ -958,7 +1207,7 @@ def breadcrumbs(crumbs: list[tuple[str, str | None]]) -> str:
 
 def checker_form(prefix: str = "home") -> str:
     compact_opts = '<option value="">Select a compact...</option>' + "".join(
-        f'<option value="{c["slug"]}">{esc(c["name"])} ({esc(c["short_name"])})</option>'
+        f'<option value="{c["slug"]}">{esc(c["profession"])} &mdash; {esc(c["short_name"])} ({esc(c["name"])})</option>'
         for c in COMPACTS
     )
     home_opts = '<option value="">Select your home state...</option>' + "".join(
@@ -971,48 +1220,55 @@ def checker_form(prefix: str = "home") -> str:
     )
     presets = [
         ("tx-ca-nursing", "Example: TX → CA Nursing"),
+        ("tx-fl-nursing", "Example: TX → FL Nursing"),
         ("ny-fl-psypact", "Example: NY → FL PSYPACT"),
         ("tx-co-counseling", "Example: TX → CO Counseling"),
-        ("tx-fl-nursing", "Example: TX → FL Nursing"),
         ("ca-tx-medicine", "Example: CA → TX Medicine"),
         ("oh-fl-social-work", "Example: OH → FL Social Work"),
     ]
-    preset_buttons = "".join(
-        f'<button type="button" class="preset-btn" data-preset="{pid}" aria-pressed="false">{label}</button>'
-        for pid, label in presets
-    )
+
+    def preset_btn(pid: str, label: str) -> str:
+        return f'<button type="button" class="preset-btn" data-preset="{pid}" aria-pressed="false">{label}</button>'
+
+    first_presets = "".join(preset_btn(pid, label) for pid, label in presets[:2])
+    extra_presets = "".join(preset_btn(pid, label) for pid, label in presets[2:])
     return f"""
 <form class="checker-form" data-checker action="/tools/checker/" method="get">
   <div class="field">
-    <label for="{prefix}-compact">Compact</label>
+    <label for="{prefix}-compact">Profession &amp; compact</label>
     <select id="{prefix}-compact" name="compact" data-checker-compact>{compact_opts}</select>
   </div>
   <div class="field-row">
     <div class="field">
-      <label for="{prefix}-home">Home state (license)</label>
-      <select id="{prefix}-home" name="home" data-checker-home>{home_opts}</select>
+      <label for="{prefix}-home">State where you hold a license</label>
+      <select id="{prefix}-home" name="home" data-checker-home aria-describedby="{prefix}-home-hint">{home_opts}</select>
+      <span class="field-hint" id="{prefix}-home-hint">For the NLC, this is your primary residence state.</span>
     </div>
     <div class="field">
-      <label for="{prefix}-target">Target state (practice)</label>
+      <label for="{prefix}-target">Target state</label>
       <select id="{prefix}-target" name="target" data-checker-target>{target_opts}</select>
     </div>
   </div>
   <div class="form-actions">
-    <button class="btn btn-teal" type="submit">Check practice pathway &rarr;</button>
+    <button class="btn btn-teal" type="submit">Check pathway &rarr;</button>
   </div>
   <p class="form-note">Official status only. No account, no email, no guesswork.</p>
   <div class="checker-result" data-checker-result data-result-type="idle" aria-live="polite">
     <div class="result-top"><span class="result-tag">Ready</span></div>
-    <p class="result-verdict">Can I practice across state lines?</p>
-    <p class="result-copy">Choose a compact, home state, and target state to see the pathway. Pick a popular check below for a one-click example.</p>
+    <p class="result-verdict">Your pathway will appear here</p>
+    <p class="result-copy">Choose a profession, your license state, and a target state to see the pathway and the official source to check next.</p>
     <div class="result-links">
       <a href="/compacts/">Browse all six compacts &rarr;</a>
       <a href="/states/">Browse state profiles &rarr;</a>
     </div>
   </div>
-  <div class="preset-row">
-    <span class="preset-label">1-click popular checks</span>
-    {preset_buttons}
+  <div class="preset-block">
+    <span class="preset-label">Quick examples</span>
+    <div class="preset-row">{first_presets}</div>
+    <details class="preset-more">
+      <summary>More examples</summary>
+      <div class="preset-row preset-row-extra">{extra_presets}</div>
+    </details>
   </div>
 </form>"""
 
@@ -1027,65 +1283,180 @@ def set_copy(key: str, title: str, description: str) -> None:
 # ---------------------------------------------------------------------------
 # Home page
 # ---------------------------------------------------------------------------
-def page_home() -> str:
-    counts = {c["slug"]: counts_for(c["slug"]) for c in COMPACTS}
-    total_records = len(RECORDS)
-    total_changes = len(CHANGES)
-
-    cards = []
-    for c in COMPACTS:
-        slug = c["slug"]
-        ctr = counts[slug]
-        total = sum(ctr.values())
-        implementing = c["compact_operational_status"] == "implementing"
-        segs = "".join(
-            f'<span class="seg-{s}" style="width:{ctr[s] / total * 100:.2f}%"></span>' for s in STATUS_ORDER if ctr[s] > 0
-        )
-        pill = '<span class="status-pill is-implementing">Implementing only</span>' if implementing else '<span class="status-pill">Active compact</span>'
-        cards.append(f"""
-<a class="compact-card card{' is-implementing' if implementing else ''}" href="/compacts/{slug}/">
-  <div class="compact-card-top">
-    <span class="compact-abbr">{esc(c['short_name'])}</span>
-    {pill}
-  </div>
-  <h3>{esc(c['name'])}</h3>
-  <p class="profession">{esc(c['profession'])} &middot; {esc(', '.join(c['license_types'][:1]))}</p>
-  <div class="stacked-bar" aria-hidden="true">{segs}</div>
-  <div class="mini-counts">
-    <div class="mini-count c-active"><b>{ctr['active']}</b><span>Active</span></div>
-    <div class="mini-count c-implementing"><b>{ctr['implementing']}</b><span>Implementing</span></div>
-    <div class="mini-count c-pending"><b>{ctr['pending_legislation']}</b><span>Pending</span></div>
-    <div class="mini-count"><b>{ctr['not_member']}</b><span>Not a member</span></div>
-  </div>
-  <div class="compact-card-foot">
-    <span>Official total: <b>{official_total_card_text(c)}</b></span>
-    <span class="go">View {esc(c['short_name'])} &rarr;</span>
-  </div>
-</a>""")
-
-    recent_changes = sorted(CHANGES, key=lambda x: x["date"], reverse=True)[:6]
-    change_rows = []
-    for ch in recent_changes:
-        comp = COMPACT_BY_SLUG[ch["compact_slug"]]
-        upcoming = ch["date"] > DATA_AS_OF
-        upcoming_badge = ' <span class="badge badge-upcoming">Upcoming &middot; Scheduled</span>' if upcoming else ""
-        row_cls = "change-row change-row-upcoming" if upcoming else "change-row"
-        change_rows.append(f"""
+def _home_change_row(ch: dict, upcoming: bool = False) -> str:
+    comp = COMPACT_BY_SLUG[ch["compact_slug"]]
+    upcoming_badge = ' <span class="badge badge-upcoming">Upcoming &middot; Scheduled</span>' if upcoming else ""
+    row_cls = "change-row change-row-upcoming" if upcoming else "change-row"
+    return f"""
 <a class="{row_cls}" href="/changes/#{esc(ch['id'])}">
   <div class="change-date">{fmt_date(ch['date'])}<small>{esc(comp['short_name'])}</small></div>
   <div>
     <h3>{esc(ch['title'])}{upcoming_badge}</h3>
     <p>{esc(ch['summary'])}</p>
   </div>
-</a>""")
+</a>"""
+
+
+def _home_jobs_section(mode: str) -> str:
+    if mode == "sample":
+        samples, meta = load_sample_jobs()
+        note = meta.get("note") or "Dated research examples. These roles may have closed."
+        if not samples:
+            inner = '<div class="jobs-notice is-error" role="status"><strong>Job examples are temporarily unavailable.</strong> The license checker above is unaffected.</div>'
+        else:
+            cards = "".join(_job_card(j, sample=True, sample_date=meta.get("sample_date", "")) for j in samples)
+            inner = f'<div class="job-list">{cards}</div>' + (
+                '<p class="jobs-footnote">Research examples from official employer postings, checked on the dates shown. '
+                'They are not a live openings count and may have closed. Remote does not mean open nationwide, and '
+                '&ldquo;Compact accepted&rdquo; does not confirm you meet the employer&rsquo;s requirements. '
+                'Confirm details with the employer and the relevant board.</p>'
+            )
+        heading_sub = esc(note)
+        right_link = '<a class="home-more" href="/method/">How we verify &rarr;</a>'
+    else:
+        status, live_jobs = load_live_jobs()
+        if status == "ok":
+            cards = "".join(_job_card(j, sample=False) for j in live_jobs)
+            inner = f'<div class="job-list">{cards}</div>' + (
+                '<p class="jobs-footnote">Each summary shows the date it was last verified. Roles are removed after 48 hours '
+                'or at the employer&rsquo;s stated deadline. Remote does not mean open nationwide, and '
+                '&ldquo;Compact accepted&rdquo; does not confirm you meet the employer&rsquo;s requirements. '
+                'Confirm details with the employer and the relevant board.</p>'
+            )
+        elif status == "empty":
+            inner = (
+                '<div class="jobs-notice" role="status"><strong>No recently verified remote RN roles right now.</strong> '
+                'You can still check licensing pathways above or browse the compact directory.</div>'
+            )
+        else:
+            inner = (
+                '<div class="jobs-notice is-error" role="status"><strong>Verified job summaries are temporarily unavailable.</strong> '
+                'The license checker above is unaffected.</div>'
+            )
+        heading_sub = "Verified remote RN summaries with license wording, residence limits and the date each role was last checked."
+        right_link = '<a class="home-more" href="/tools/checker/?compact=nlc">Check NLC rules &rarr;</a>'
+    return f"""
+<section class="home-section home-jobs" id="rn-examples" data-jobs-mode="{mode}" aria-labelledby="rn-jobs-title">
+  <div class="wrap">
+    <div class="home-section-head">
+      <div>
+        <p class="home-eyebrow">Remote RN roles</p>
+        <h2 id="rn-jobs-title">What does a remote RN job actually require?</h2>
+        <p class="home-sub">{heading_sub}</p>
+      </div>
+      {right_link}
+    </div>
+    {inner}
+  </div>
+</section>"""
+
+
+def page_home() -> str:
+    counts = {c["slug"]: counts_for(c["slug"]) for c in COMPACTS}
+    total_records = len(RECORDS)
+    total_changes = len(CHANGES)
+    mode = jobs_mode()
+
+    # H2: compact directory (compact list, not repeated large cards)
+    dir_rows = []
+    for c in COMPACTS:
+        slug = c["slug"]
+        ctr = counts[slug]
+        total = sum(ctr.values())
+        segs = "".join(
+            f'<span class="seg-{s}" style="width:{ctr[s] / total * 100:.2f}%"></span>'
+            for s in STATUS_ORDER if ctr[s] > 0
+        )
+        dir_rows.append(f"""
+<li class="dir-item">
+  <a class="dir-row" href="/compacts/{slug}/">
+    <span class="dir-abbr">{esc(c['short_name'])}</span>
+    <span class="dir-main">
+      <span class="dir-name">{esc(c['profession'])}</span>
+      <span class="dir-compact">{esc(c['name'])} &middot; Official total {esc(official_total_card_text(c))}</span>
+    </span>
+    <span class="dir-stats">
+      <span class="stacked-bar" aria-hidden="true">{segs}</span>
+      <span class="dir-counts">
+        <span><b>{ctr['active']}</b> Active</span>
+        <span><b>{ctr['implementing']}</b> Implementing</span>
+        <span><b>{ctr['pending_legislation']}</b> Pending</span>
+        <span><b>{ctr['not_member']}</b> Not a member</span>
+      </span>
+    </span>
+    <span class="dir-action">View {esc(c['short_name'])} &rarr;</span>
+  </a>
+</li>""")
+
+    state_links = "".join(
+        f'<li><a class="state-dir-link" href="/states/{s["slug"]}/">{esc(s["name"])}</a></li>'
+        for s in sorted(STATES, key=lambda x: x["name"])
+    )
+    compact_links = "".join(
+        (
+            f'<li><a href="/compacts/{c["slug"]}/"><b>{esc(c["name"])}</b> &rarr;</a></li>'
+            if c["short_name"].strip().lower() == c["name"].strip().lower()
+            else f'<li><a href="/compacts/{c["slug"]}/"><b>{esc(c["short_name"])}</b> {esc(c["name"])} &rarr;</a></li>'
+        )
+        for c in COMPACTS
+    )
+
+    # H4: remote RN block (hidden entirely when mode is off)
+    jobs_section = _home_jobs_section(mode) if mode != "off" else ""
+
+    rn_entry = ""
+    if mode != "off":
+        rn_label = "Compare example RN job requirements" if mode == "sample" else "Explore remote RN jobs"
+        rn_entry = f"""
+      <div class="home-rn-entry">
+        <a class="home-rn-link" href="#rn-examples">{rn_label} &rarr;</a>
+        <p>Compare license wording, shifts and experience before you apply.</p>
+      </div>"""
+
+    # H5: licensing changes (recent confirmed + upcoming kept separate)
+    confirmed_changes = sorted(
+        [ch for ch in CHANGES if ch["date"] <= DATA_AS_OF], key=lambda x: x["date"], reverse=True
+    )[:3]
+    upcoming_changes = sorted([ch for ch in CHANGES if ch["date"] > DATA_AS_OF], key=lambda x: x["date"])
+    change_rows = "".join(_home_change_row(ch) for ch in confirmed_changes)
+    if upcoming_changes:
+        change_rows += '<p class="change-group-label">Upcoming &middot; scheduled</p>'
+        change_rows += "".join(_home_change_row(ch, upcoming=True) for ch in upcoming_changes)
 
     faqs = [
-        ("What does “active” mean on Compact Index?", "Active means the compact is in force and the state is issuing or accepting the compact license, privilege, or authorization. Only states marked Active can participate in the compact pathway."),
-        ("What is the difference between implementing and pending legislation?", "Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting compact authority. Pending legislation means a bill has been introduced or is pending and the state is not a member yet."),
-        ("Can I practice in a state that is not a member?", "Not through the compact. A non-member state does not recognize the compact privilege or multistate license. Check that state licensing board's independent application requirements for out-of-state practitioners; requirements and fees are set by the board."),
-        ("How current is the data?", f"All six compacts were checked against official commission sources on {fmt_date_long()}. Every state record links to the official source and exact quote used for the status."),
+        (
+            "What does Active, Implementing, Pending, or Not a member mean?",
+            "Active means the compact is in force and the state is issuing or accepting the compact license, privilege, or authorization. Implementing means the legislature has enacted the compact, but the state is not yet issuing or accepting compact authority. Pending legislation means a bill has been introduced and the state is not a member yet. Not a member means the compact pathway does not apply in that state.",
+        ),
+        (
+            "What is the difference between my license state, residence state, and the state where I practice?",
+            "Your license state is where you hold a professional license. Your residence state is where you live, which can matter for compacts such as the NLC. The state where you practice (or where patients are located for telehealth) is the state whose rules apply to the service. Compact Index tracks compact status by state; it does not determine your personal eligibility.",
+        ),
+        (
+            "Does a compact let me practice in every member state?",
+            "Not automatically. Each compact has its own rules. For example, the Nurse Licensure Compact uses a multistate license tied to your primary residence state, while other compacts require a separate privilege or authorization for the target state. Check the specific compact page and the official commission source before you practice.",
+        ),
+        (
+            "How current is the data, and where is the official source?",
+            f"All six compacts were checked against official commission sources on {fmt_date_long()}. Every state record links to the official source and the exact excerpt used for its status, with the date it was verified. Each compact page and state profile shows the same source links.",
+        ),
+        (
+            "How do I report an error or a change?",
+            "Email support@compactindex.com or use the corrections page. Include the state, compact and official source if you have it. Reports are reviewed against the official commission or state board before a record is changed.",
+        ),
     ]
-    faq_html = "".join(f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs)
+    if mode != "off":
+        faqs.insert(
+            3,
+            (
+                "What do the remote RN job labels mean?",
+                "Job summaries describe how an employer posting describes the role. Compact accepted means the posting mentions a multistate or compact license as an option; it does not confirm you qualify. Remote describes the work arrangement, not a guarantee that the employer accepts applicants from every state. Always confirm with the employer and the relevant board.",
+            ),
+        )
+    faq_html = "".join(
+        f'<details class="faq-item"><summary><h3>{esc(q)}</h3></summary><p>{esc(a)}</p></details>'
+        for q, a in faqs
+    )
 
     home_playbook_line = (
         "The $39 one-time State-to-State Licensure Playbook is available now. Change tracking stays free through the verified changes page and Atom feed."
@@ -1093,115 +1464,176 @@ def page_home() -> str:
         "The $39 one-time State-to-State Licensure Playbook maps verified state licensing routes, fee order and checklists. Change tracking stays free through the verified changes page and Atom feed."
     )
     body = f"""
-<section class="hero-home">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <span class="hero-kicker"><span class="dot"></span> Independent &middot; Official-source licensure data</span>
-      <h1>Know where your license can <em>actually</em> practice.</h1>
-      <p>Six sprawling interstate licensure compacts, reduced to one verified view. Check a state pair, read the exact official rule, and see the difference between enacted law and real practice authority.</p>
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="wrap home-hero-grid">
+    <div class="home-hero-copy">
+      <p class="home-kicker"><span class="home-kicker-dot" aria-hidden="true"></span> Independent licensure reference</p>
+      <h1 id="home-title">Check your path to practice in another state.</h1>
+      <p class="home-lede">Compare licensing rules across 50 states and DC. See the official sources and what to check next.</p>{rn_entry}
+      <p class="home-trust">Independent reference. Confirm your requirements with the relevant board.</p>
+      <ul class="home-proof">
+        <li>Six health-profession compacts</li>
+        <li>50 states and DC</li>
+        <li>Dated official-source quotes</li>
+      </ul>
     </div>
-    <div class="checker-card">
+    <div class="checker-card home-checker">
       <div class="checker-card-head">
         <div>
-          <h2>Can I practice there?</h2>
-          <p>Pick a compact, your license state, and a target state.</p>
+          <h2>Check a licensing pathway</h2>
+          <p>Official status for six health-profession compacts.</p>
         </div>
-        <span class="checker-tag">Instant check</span>
       </div>
       {checker_form("home")}
     </div>
   </div>
 </section>
 
-<section class="section">
+<section class="home-section" id="professions" aria-labelledby="professions-title">
   <div class="wrap">
-    <div class="section-head">
+    <div class="home-section-head">
       <div>
-        <span class="eyebrow">Compact library</span>
-        <h2>Six compacts, zero guesswork.</h2>
-        <p>Counts cover the 50 states and DC. Official totals may also include territories, shown on each compact page.</p>
+        <p class="home-eyebrow">Licensing library</p>
+        <h2 id="professions-title">Explore licensing by profession</h2>
+        <p>Current status for the six interstate compacts. Open a compact for state-by-state rules, fees and official sources.</p>
       </div>
-      <a class="link-more" href="/compacts/">Compare all six &rarr;</a>
+      <a class="home-more" href="/compacts/">Compare all six compacts &rarr;</a>
     </div>
     <p class="library-stats"><b>6</b> compacts &middot; <b>51</b> U.S. jurisdictions &middot; <b>{total_records}</b> verified state-compact records &middot; <b>{total_changes}</b> verified changes &middot; checked <b>{fmt_date_long()}</b></p>
-    <div class="cards-3">{''.join(cards)}</div>
-  </div>
-</section>
-
-<section class="section section-rule">
-  <div class="wrap split-section">
-    <div>
-      <span class="eyebrow">Official changes</span>
-      <h2>Recently verified milestones.</h2>
-      <p class="lead" style="font-size:16px;margin-top:12px;">Enactments, effective dates and live launches, each tied to a dated official source and exact quote.</p>
-      <p style="margin-top:18px;"><a class="btn btn-ghost btn-sm" href="/changes/">View all {len(CHANGES)} changes &rarr;</a></p>
+    <ul class="dir-list">{''.join(dir_rows)}</ul>
+    <div class="dir-foot">
+      <div class="dir-legend" aria-label="Status legend">
+        <span class="legend-item"><span class="legend-swatch sw-active"></span> Active</span>
+        <span class="legend-item"><span class="legend-swatch sw-implementing"></span> Implementing</span>
+        <span class="legend-item"><span class="legend-swatch sw-pending_legislation"></span> Pending legislation</span>
+        <span class="legend-item"><span class="legend-swatch sw-not_member"></span> Not a member</span>
+      </div>
+      <p class="dir-note">Counts cover the 50 states and DC. Official totals may also include territories, shown on each compact page.</p>
     </div>
-    <div class="change-list">{''.join(change_rows)}</div>
   </div>
 </section>
 
-<section class="section section-rule">
+<section class="home-section home-section-alt" id="explore" aria-labelledby="explore-title">
   <div class="wrap">
-    <div class="section-head">
+    <div class="home-section-head">
       <div>
-        <span class="eyebrow">How it works</span>
-        <h2>Built for decisions that cross state lines.</h2>
+        <p class="home-eyebrow">States &amp; professions</p>
+        <h2 id="explore-title">Start from a state or a compact</h2>
+        <p>Know where you want to practice? Open a state profile to see all six compacts and the state board route. Know the profession? Open the compact page for state rules and official sources.</p>
       </div>
     </div>
-    <p class="canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
-    <div class="value-grid">
-      <div class="value-item"><div class="value-num">01</div><h3>Official sources only</h3><p>Every status comes from the compact commission or its official map. No blogs, directories or memory-based shortcuts.</p></div>
-      <div class="value-item"><div class="value-num">02</div><h3>Four states, no fuzzy labels</h3><p>Active, implementing, pending legislation, or not a member. Enacted law never gets promoted to active by accident.</p></div>
-      <div class="value-item"><div class="value-num">03</div><h3>Quotes you can check</h3><p>Each record shows the exact official excerpt and links straight to the source page. If a fee or date is not published, it is labeled “Not published.”</p></div>
+    <div class="explore-grid">
+      <div class="explore-panel">
+        <div class="explore-panel-head">
+          <h3>By state</h3>
+          <a href="/states/">All state profiles &rarr;</a>
+        </div>
+        <ul class="state-directory">{state_links}</ul>
+      </div>
+      <div class="explore-panel">
+        <div class="explore-panel-head">
+          <h3>By compact</h3>
+          <a href="/compacts/">All compacts &rarr;</a>
+        </div>
+        <ul class="compact-link-list">{compact_links}</ul>
+        <div class="explore-actions">
+          <a class="btn btn-teal" href="/tools/checker/">Open the full checker &rarr;</a>
+          <a class="text-link" href="/method/">How official sources are checked</a>
+        </div>
+      </div>
     </div>
   </div>
 </section>
+{jobs_section}
 
-<section class="section section-rule">
+<section class="home-section" id="changes" aria-labelledby="changes-title">
   <div class="wrap">
-    <div class="panel content-block">
-      <span class="eyebrow">Free state guide</span>
-      <h2>Applying in a non-compact state?</h2>
-      <p style="margin-bottom:0;">California is not an NLC state. If you hold an RN license in another state, use the free <a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> for the official BRN steps, the $350 application fee, fingerprint options and the proof to keep before paying.</p>
-    </div>
-  </div>
-</section>
-
-<section class="section section-rule">
-  <div class="wrap">
-    <div class="section-head">
+    <div class="home-section-head">
       <div>
-        <span class="eyebrow">Questions</span>
-        <h2>Quick answers</h2>
+        <p class="home-eyebrow">Policy updates</p>
+        <h2 id="changes-title">Licensing changes</h2>
+        <p>Enactments, effective dates and live launches, each tied to a dated official source and exact quote. Upcoming dates are shown separately.</p>
       </div>
+      <a class="home-more" href="/changes/">View all {total_changes} changes &rarr;</a>
     </div>
-    <div class="faq-list" style="max-width:860px;">{faq_html}</div>
+    <div class="change-list">{change_rows}</div>
   </div>
 </section>
 
-<section class="section section-rule">
+<section class="home-section home-section-alt" id="guides" aria-labelledby="guides-title">
+  <div class="wrap guide-method-grid">
+    <article class="guide-card">
+      <p class="home-eyebrow">Free state guide</p>
+      <h2 id="guides-title">Applying for a California RN license?</h2>
+      <p>California is not an NLC state. If you hold an RN license in another state, use the free <a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> for the official BRN steps, the $350 application fee, fingerprint options and the proof to keep before paying.</p>
+      <p class="guide-link"><a href="/guides/california-rn-endorsement/">Open the California RN guide &rarr;</a></p>
+    </article>
+    <article class="method-card">
+      <p class="home-eyebrow">Method &amp; data</p>
+      <h2>How these answers are verified</h2>
+      <p>Every status is checked against the compact commission or state board and stored with the exact quote and the date it was verified.</p>
+      <ul class="link-list">
+        <li><a href="/method/">Method &amp; official sources &rarr;</a></li>
+        <li><a href="/dataset/">Open dataset &amp; downloads &rarr;</a></li>
+        <li><a href="/terms/#corrections">Report a correction &rarr;</a></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="home-section" id="playbook" aria-labelledby="playbook-title">
+  <div class="wrap product-grid">
+    <div class="product-copy">
+      <p class="home-eyebrow">Playbook</p>
+      <h2 id="playbook-title">Take your licensing checklist offline.</h2>
+      <p>{home_playbook_line}</p>
+      <ul class="product-points">
+        <li>One-time $39 purchase. No subscription, no auto-renewal.</li>
+        <li>Downloadable checklist of verified routes, fees and documents to keep.</li>
+        <li>License checks, official sources and policy updates stay free.</li>
+      </ul>
+    </div>
+    <div class="product-panel">
+      <div class="product-price"><span class="product-amount">$39</span><span class="product-billing">one-time</span></div>
+      <p class="product-desc">State-to-State Licensure Playbook &mdash; a practical planning guide for moving a license to another state.</p>
+      {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-primary")}
+      <a class="product-secondary" href="/pricing/">See what is included &rarr;</a>
+      {purchase_disclaimer_html()}
+    </div>
+  </div>
+</section>
+
+<section class="home-section home-section-alt" id="faq" aria-labelledby="faq-title">
   <div class="wrap">
-    <div class="cta-band">
+    <div class="home-section-head">
       <div>
-        <h2>Plan the move before you need it.</h2>
-        <p>{home_playbook_line}</p>
+        <p class="home-eyebrow">Questions</p>
+        <h2 id="faq-title">Questions before you apply</h2>
       </div>
-      <div class="cta-actions">
-        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
-        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/dataset/">Browse open data</a>
-        {purchase_disclaimer_html(dark=True)}
-      </div>
+    </div>
+    <div class="faq-list home-faq">{faq_html}</div>
+  </div>
+</section>
+
+<section class="home-section home-trust-section" aria-labelledby="trust-title">
+  <div class="wrap">
+    <div class="trust-panel">
+      <p class="home-eyebrow">Independent reference</p>
+      <h2 id="trust-title">Rules, employer requirements and fees are different things.</h2>
+      <p>{esc(CANONICAL_DEFINITION)}</p>
+      <p>Compact Index is an independent information service. It is not a government agency, licensing board, compact commission, or employer. Final licensure decisions rest with the official state board or commission, and hiring decisions rest with the employer.</p>
+      <p class="trust-links"><a href="/method/">Read the method</a> &middot; <a href="/terms/#corrections">Report an error</a> &middot; <a href="/terms/#about">About &amp; independence</a> &middot; <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></p>
     </div>
   </div>
 </section>
 """
-    title = "Compact Index — Verified U.S. Interstate Licensure Compact Status"
-    desc = f"Check any U.S. state against six health licensure compacts. Official-source status, dates, fees and exact quotes, verified {fmt_date_long()}."
+    title = "U.S. Licensure Compact Checker — Compare Six Health Profession Compacts | Compact Index"
+    desc = "Check whether six U.S. health-profession licensure compacts connect your license state and target state. Official-source status, exact quotes and next steps."
     nodes = organization_nodes() + [
         webpage_node("/", title, desc),
         faq_node("/", faqs),
     ]
-    return render_shell("/", title, desc, body, current="", jsonld_nodes=nodes, needs_js=True)
+    return render_shell("/", title, desc, body, current="", jsonld_nodes=nodes, needs_js=True, body_class="page-home")
 
 
 # ---------------------------------------------------------------------------
@@ -4297,6 +4729,9 @@ def build_headers() -> str:
 /assets/checker.js
   Cache-Control: public, max-age=3600
 
+/assets/nav.js
+  Cache-Control: public, max-age=3600
+
 /assets/favicon.svg
   Cache-Control: public, max-age=3600
 
@@ -4448,7 +4883,7 @@ def build_llms() -> str:
 def copy_static_assets() -> None:
     assets = DIST / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    for name in ("site.css", "checker.js", "favicon.svg", "og-default.png"):
+    for name in ("site.css", "checker.js", "nav.js", "favicon.svg", "og-default.png"):
         shutil.copy2(STATIC_DIR / name, assets / name)
 
 
