@@ -1,27 +1,48 @@
 /* Production checker.js regression harness.
+ *
  * Loads the shipped checker.js (not a reimplementation), injects a read-only
  * test hook before the closing IIFE, and runs the full 6 x 51 x 51 matrix
  * against the generated checker.json.
  *
- * Usage: node tools/checker_regression.js <checker.js> <checker.json> <out.json> [current|baseline]
+ * M4 strengthening (supersedes the M3 quoting workaround):
+ *   - All anchors are parsed structurally (single quotes, double quotes,
+ *     unquoted values, any attribute order). No string-pattern counting of
+ *     `href="` remains.
+ *   - Policy anchors are verified separately from the contextual jobs entry:
+ *     order, href, label and count must match result.links exactly; the jobs
+ *     entry is checked per profession / state pair / mode / API state.
+ *   - Policy results are compared case-by-case against a frozen M0 baseline
+ *     (tools/baseline/checker-m0-policy-baseline.tsv, archived 2026-12-17
+ *     matrix at commit ddcfc3a), independent of the candidate build.
+ *   - The matrix is rendered in off mode, sample mode and live mode under
+ *     sixteen mocked API states (valid, empty, all-expired, empty objects,
+ *     missing fields, degraded, unavailable, unknown status, bad timestamps,
+ *     future verification, HTTP 503, bad apply link, partial valid, bad total,
+ *     empty-with-jobs).
+ *
+ * Usage: node tools/checker_regression.js <checker.js> <checker.json> <out.json> [current|baseline] [baseline.tsv]
  */
 "use strict";
 
 const fs = require("fs");
+const path = require("path");
 const vm = require("vm");
+const crypto = require("crypto");
 
 const jsPath = process.argv[2];
 const dataPath = process.argv[3];
 const outPath = process.argv[4];
 const mode = process.argv[5] || "current";
+const baselinePath = process.argv[6] || path.join(__dirname, "baseline", "checker-m0-policy-baseline.tsv");
 
 if (!jsPath || !dataPath || !outPath) {
-  console.error("Usage: node tools/checker_regression.js <checker.js> <checker.json> <out.json> [current|baseline]");
+  console.error("Usage: node tools/checker_regression.js <checker.js> <checker.json> <out.json> [current|baseline] [baseline.tsv]");
   process.exit(2);
 }
 
 const source = fs.readFileSync(jsPath, "utf8");
 const data = JSON.parse(fs.readFileSync(dataPath, "utf8"));
+const validityCore = require(path.join(__dirname, "..", "site", "static", "jobs", "jobs-validity.js"));
 
 const hook = `
 globalThis.__CHECKER_TEST__ = {
@@ -40,19 +61,42 @@ if (idx === -1) {
 }
 const instrumented = source.slice(0, idx) + hook + "\n" + source.slice(idx);
 
+// ---- sandbox with switchable jobs config + fetch state ---------------------
+let activeConfig = null;
+let fetchMode = { kind: "reject" };
 const noop = function () {};
 const sandbox = {
   console: console,
   URLSearchParams: URLSearchParams,
+  Promise: Promise,
+  setTimeout: setTimeout,
+  clearTimeout: clearTimeout,
   document: {
     readyState: "complete",
     documentElement: { setAttribute: noop },
     addEventListener: noop,
     querySelectorAll: function () { return []; },
-    querySelector: function () { return null; }
+    querySelector: function (sel) {
+      if (sel === "[data-checker-jobs]" && activeConfig) return { textContent: JSON.stringify(activeConfig) };
+      return null;
+    }
   },
-  window: { location: { search: "", href: "" } },
-  fetch: function () { return Promise.reject(new Error("offline test harness")); }
+  window: {
+    location: { search: "", pathname: "/tools/checker/", href: "" },
+    history: { replaceState: noop, pushState: noop },
+    addEventListener: noop,
+    CompactJobsValidity: validityCore
+  },
+  fetch: function () {
+    if (fetchMode.kind === "ok") {
+      const p = fetchMode.payload;
+      return Promise.resolve({ status: 200, ok: true, json: function () { return Promise.resolve(p); } });
+    }
+    if (fetchMode.kind === "http503") {
+      return Promise.resolve({ status: 503, ok: false, json: function () { return Promise.resolve({ status: "unavailable", jobs: [] }); } });
+    }
+    return Promise.reject(new Error("offline test harness"));
+  }
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
@@ -97,13 +141,15 @@ function makeContainer() {
   return {
     attrs: {},
     innerHTML: "",
-    setAttribute: function (k, v) { this.attrs[k] = v; }
+    hidden: false,
+    setAttribute: function (k, v) { this.attrs[k] = String(v); },
+    getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; }
   };
 }
 
 const failures = [];
 function fail(code, detail) {
-  if (failures.length < 50) failures.push({ code: code, detail: detail });
+  if (failures.length < 60) failures.push({ code: code, detail: detail });
   failureCounts[code] = (failureCounts[code] || 0) + 1;
 }
 const failureCounts = {};
@@ -120,6 +166,244 @@ function checkString(value, where) {
   return true;
 }
 
+// ---- structural HTML anchor parser (quote- and order-agnostic) ------------
+function decodeEntities(s) {
+  return String(s)
+    .replace(/&rarr;/g, "\u2192")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function parseAttrs(attrText) {
+  const attrs = {};
+  const order = [];
+  const attrRe = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let a;
+  while ((a = attrRe.exec(attrText))) {
+    const name = a[1].toLowerCase();
+    const value = a[2] !== undefined ? a[2] : (a[3] !== undefined ? a[3] : (a[4] !== undefined ? a[4] : null));
+    attrs[name] = value;
+    order.push(name);
+  }
+  return { attrs: attrs, order: order };
+}
+
+function parseAnchors(html) {
+  const anchors = [];
+  const re = /<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    const a = parseAttrs(m[1]);
+    const text = decodeEntities(m[2].replace(/<[^>]*>/g, "")).trim();
+    anchors.push({
+      hasHref: Object.prototype.hasOwnProperty.call(a.attrs, "href"),
+      href: a.attrs.href,
+      text: text,
+      attrs: a.attrs,
+      attrOrder: a.order
+    });
+  }
+  const openCount = (html.match(/<a\b/gi) || []).length;
+  return { anchors: anchors, openCount: openCount };
+}
+
+function parseBlocks(html, cls) {
+  const re = new RegExp('<div class="' + cls + '"([^>]*)>([\\s\\S]*?)<\\/div>', "g");
+  const out = [];
+  let m;
+  while ((m = re.exec(html))) out.push({ attrs: parseAttrs(m[1]).attrs, inner: m[2] });
+  return out;
+}
+
+// Expected copy per outcome (mirrors checker.js contract, asserted independently).
+const JOB_LABELS = {
+  sample: {
+    yes: "Compare example RN job requirements",
+    no: "See how example employers state license requirements",
+    "not-yet": "See how example employers state license requirements"
+  },
+  live: {
+    yes: "Compare remote RN job requirements",
+    no: "Check whether employers require a separate state license",
+    "not-yet": "Research employer license and schedule requirements"
+  }
+};
+const BANNED_JOBS_COPY = ["you qualify", "you are eligible", "legally authorized", "guaranteed", "these jobs are available", "you can legally work", "you can legally"];
+
+const jobsStats = {
+  modes: {},
+  live_states: {},
+  total_renders: 0,
+  entries_total: 0,
+  duplicate_entries: 0,
+  bad_hrefs: 0,
+  empty_hrefs: 0,
+  bad_domains: 0,
+  label_mismatches: 0,
+  copy_violations: 0,
+  policy_anchor_mismatches: 0,
+  stray_anchors: 0,
+  unexpected_entries: 0,
+  missing_entries: 0
+};
+
+function verifyPolicyAnchors(html, uniqueLinks, where, opts) {
+  opts = opts || {};
+  const blocks = parseBlocks(html, "result-links");
+  if (blocks.length !== 1) {
+    jobsStats.policy_anchor_mismatches++;
+    fail("result_links_block_count", where + " :: " + blocks.length);
+    return;
+  }
+  const parsed = parseAnchors(blocks[0].inner);
+  if (parsed.openCount !== parsed.anchors.length) {
+    jobsStats.policy_anchor_mismatches++;
+    fail("malformed_policy_anchor", where);
+  }
+  if (parsed.anchors.length !== uniqueLinks.length) {
+    jobsStats.policy_anchor_mismatches++;
+    fail("policy_anchor_count_mismatch", where + " :: " + parsed.anchors.length + " vs " + uniqueLinks.length);
+    return;
+  }
+  for (let i = 0; i < uniqueLinks.length; i++) {
+    const a = parsed.anchors[i];
+    const link = uniqueLinks[i];
+    if (!a.hasHref || typeof a.href !== "string" || !a.href.trim()) {
+      jobsStats.empty_hrefs++;
+      fail("policy_href_empty", where + " :: link#" + i);
+    } else if (/^(javascript|data|vbscript):/i.test(a.href) || a.href === "undefined" || a.href === "null") {
+      jobsStats.bad_hrefs++;
+      fail("policy_href_scheme", where + " :: " + a.href);
+    }
+    if (a.href !== link.href) {
+      jobsStats.policy_anchor_mismatches++;
+      fail("policy_href_mismatch", where + " :: #" + i + " " + a.href + " vs " + link.href);
+    }
+    const wantText = decodeEntities(link.label) + " \u2192";
+    if (!opts.light && a.text !== wantText) {
+      jobsStats.policy_anchor_mismatches++;
+      fail("policy_label_mismatch", where + " :: #" + i + " " + a.text + " vs " + wantText);
+    }
+  }
+}
+
+function verifyJobsEntry(html, result, uniqueLinks, expected, where, container, opts) {
+  opts = opts || {};
+  const all = parseAnchors(html);
+  if (all.openCount !== all.anchors.length) fail("malformed_anchor", where);
+  const jobsBlocks = parseBlocks(html, "result-jobs");
+  if (jobsBlocks.length > 1) {
+    jobsStats.duplicate_entries++;
+    fail("duplicate_jobs_entry", where + " :: " + jobsBlocks.length);
+  }
+  const want = expected.jobs ? 1 : 0;
+  if (jobsBlocks.length !== want) {
+    if (want && !jobsBlocks.length) jobsStats.missing_entries++;
+    else jobsStats.unexpected_entries++;
+    fail("jobs_entry_count_mismatch", where + " :: got " + jobsBlocks.length + " want " + want + " state=" + expected.state);
+  }
+  if (jobsBlocks.length) {
+    const block = jobsBlocks[0];
+    if (block.attrs["data-jobs-context"] !== expected.mode) {
+      fail("jobs_context_attr", where + " :: " + block.attrs["data-jobs-context"] + " vs " + expected.mode);
+    }
+    if (block.attrs["data-jobs-kind"] !== result.type) {
+      fail("jobs_kind_attr", where + " :: " + block.attrs["data-jobs-kind"] + " vs " + result.type);
+    }
+    const parsed = parseAnchors(block.inner);
+    if (parsed.anchors.length !== 1) {
+      jobsStats.duplicate_entries += Math.max(0, parsed.anchors.length - 1);
+      fail("jobs_anchor_count", where + " :: " + parsed.anchors.length);
+    } else {
+      const a = parsed.anchors[0];
+      if (!a.hasHref || typeof a.href !== "string" || !a.href.trim()) {
+        jobsStats.empty_hrefs++;
+        fail("jobs_href_empty", where);
+      } else if (a.href !== "/jobs/remote-rn/") {
+        jobsStats.bad_hrefs++;
+        if (/^https?:\/\//i.test(a.href) || a.href.indexOf("//") === 0) jobsStats.bad_domains++;
+        fail("jobs_href_invalid", where + " :: " + a.href);
+      }
+      const wantLabel = JOB_LABELS[expected.mode][result.type] + " \u2192";
+      if (a.text !== wantLabel) {
+        jobsStats.label_mismatches++;
+        fail("jobs_label_mismatch", where + " :: " + a.text + " vs " + wantLabel);
+      }
+    }
+    const lower = decodeEntities(block.inner).toLowerCase();
+    BANNED_JOBS_COPY.forEach(function (b) {
+      if (lower.indexOf(b) !== -1) {
+        jobsStats.copy_violations++;
+        fail("jobs_copy_banned", where + " :: " + b);
+      }
+    });
+    if (expected.mode === "sample" && lower.indexOf("historical research examples") === -1) {
+      jobsStats.copy_violations++;
+      fail("sample_jobs_copy_missing_historical", where);
+    }
+    if (expected.mode === "live" && lower.indexOf("not live openings") !== -1) {
+      jobsStats.copy_violations++;
+      fail("live_jobs_copy_claims_sample", where);
+    }
+    if (uniqueLinks.some(function (l) { return l.href === "/jobs/remote-rn/"; })) {
+      jobsStats.duplicate_entries++;
+      fail("jobs_href_duplicates_policy_link", where);
+    }
+  }
+  // No anchors anywhere except policy links + the single contextual entry.
+  if (all.anchors.length !== uniqueLinks.length + jobsBlocks.length) {
+    jobsStats.stray_anchors++;
+    fail("unexpected_anchor_count", where + " :: " + all.anchors.length + " vs " + (uniqueLinks.length + jobsBlocks.length));
+  }
+  if (container && !opts.skipContainer) {
+    const got = container.getAttribute("data-jobs-context");
+    if (got !== expected.containerContext) {
+      fail("container_jobs_context_attr", where + " :: " + got + " vs " + expected.containerContext);
+    }
+  }
+}
+
+function isEligible(compact, homeCode, targetCode, type) {
+  return compact.slug === "nlc" && homeCode !== targetCode && (type === "yes" || type === "no" || type === "not-yet");
+}
+
+function expectedFor(compact, homeCode, targetCode, type, jobState) {
+  // jobState: { usable: boolean, mode: "sample"|"live" }
+  const eligible = isEligible(compact, homeCode, targetCode, type);
+  if (eligible) {
+    return {
+      eligible: true,
+      jobs: jobState.usable,
+      mode: jobState.mode,
+      state: jobState.state || "sample",
+      containerContext: jobState.usable ? jobState.mode : "unavailable"
+    };
+  }
+  return { eligible: false, jobs: false, mode: jobState.mode, state: jobState.state || "sample", containerContext: "" };
+}
+
+// ---- frozen M0 baseline (case-by-case, independent of candidate) ----------
+function loadBaseline() {
+  if (!fs.existsSync(baselinePath)) return null;
+  const lines = fs.readFileSync(baselinePath, "utf8").split(/\r?\n/).filter((l) => l.trim());
+  const header = lines.shift().split("\t");
+  const map = {};
+  for (const line of lines) {
+    const cols = line.split("\t");
+    const row = {};
+    header.forEach(function (h, i) { row[h] = cols[i]; });
+    map[row.key] = row;
+  }
+  return map;
+}
+function sha16(str) {
+  return crypto.createHash("sha256").update(str, "utf8").digest("hex").slice(0, 16);
+}
+
+// ---- main matrix pass (off: no jobs config) -------------------------------
 const total = compacts.length * states.length * states.length;
 let sameState = 0;
 let cross = 0;
@@ -146,10 +430,6 @@ let targetEntryFirstMismatch = 0;
 let targetEntryChecked = 0;
 let reversalViolations = 0;
 
-// Hardcoded expectations for the two California BBS application path
-// comparison entries. These are deliberately independent of the URL under
-// test in checker.json: if the data is reverted to a single-path PDF, the
-// assertions below fail.
 const CA_PATH_SELECTOR_EXPECT = {
   "counseling": {
     url: "https://www.bbs.ca.gov/applicants/lpcc",
@@ -186,7 +466,9 @@ const scenarioKeys = {
 };
 
 const eligibilityNote = T.ELIGIBILITY_NOTE || "";
-const container = makeContainer();
+
+// Current results retained for baseline digest + later mode passes.
+const cases = [];
 
 for (const compact of compacts) {
   for (const home of states) {
@@ -214,7 +496,7 @@ for (const compact of compacts) {
       if (!links.length) fail("no_links", where);
       const seen = {};
       let localDup = 0;
-      links.forEach(function (link, i) {
+      links.forEach(function (link) {
         if (!link || typeof link !== "object") { emptyLinkCount++; fail("bad_link_object", where); return; }
         const href = link.href;
         const label = link.label;
@@ -237,7 +519,13 @@ for (const compact of compacts) {
         }
       }
 
-      // Render the production template into a stub container and inspect output.
+      const uniqueLinks = links.map(function (l) { return { label: String(l.label), href: String(l.href) }; });
+      // Deduplicate identically to the renderer for exact anchor comparison.
+      const uniqueSeen = {};
+      const expectedLinks = [];
+      uniqueLinks.forEach(function (l) { if (!uniqueSeen[l.href]) { uniqueSeen[l.href] = true; expectedLinks.push(l); } });
+
+      // --- off/no-config render: policy anchors exact, zero jobs entries ----
       const box = makeContainer();
       try {
         T.renderResult(box, result, compact, h, t);
@@ -248,119 +536,110 @@ for (const compact of compacts) {
         fail("render_empty", where);
       } else {
         if (/undefined|null/.test(box.innerHTML)) { undefinedHtmlCount++; fail("undefined_html", where); }
-        const anchors = box.innerHTML.match(/<a href="/g);
-        const anchorCount = anchors ? anchors.length : 0;
-        renderedAnchors += anchorCount;
-        const uniqueHrefs = Object.keys(seen).length;
-        if (anchorCount !== uniqueHrefs) fail("render_anchor_mismatch", where + " :: " + anchorCount + " vs " + uniqueHrefs);
+        verifyPolicyAnchors(box.innerHTML, expectedLinks, where + " [off]");
+        const parsed = parseAnchors(box.innerHTML);
+        renderedAnchors += parsed.anchors.length;
+        verifyJobsEntry(box.innerHTML, result, expectedLinks, {
+          eligible: false, jobs: false, mode: "off", state: "off", containerContext: ""
+        }, where + " [off]", box, { light: true });
       }
 
+      // --- existing policy invariants (unchanged from M0 harness) -----------
       if (home.code === target.code) {
         sameState++;
         sameStateTypeCounts[result.type] = (sameStateTypeCounts[result.type] || 0) + 1;
         if (result.type !== "same_state") fail("same_state_wrong_type", where + " :: " + result.type);
         if (/may be available|available from/i.test(result.verdict)) fail("same_state_affirmative", where);
-        continue;
-      }
+      } else {
+        cross++;
+        if (result.type === "same_state") fail("cross_same_state", where);
+        crossTypeCounts[result.type] = (crossTypeCounts[result.type] || 0) + 1;
 
-      cross++;
-      if (result.type === "same_state") fail("cross_same_state", where);
-      crossTypeCounts[result.type] = (crossTypeCounts[result.type] || 0) + 1;
-
-      // California BBS path comparison entries: 50 out-of-state homes into CA
-      // for each of counseling (LPCC) and social work (LCSW). Primary link must
-      // be the official path comparison page, never a single-path PDF, and the
-      // two professions must not link to each other's entry.
-      if (target.code === "CA" && CA_PATH_SELECTOR_EXPECT[compact.slug]) {
-        caPathSelectorCases++;
-        caPathSelectorByCompact[compact.slug]++;
-        const caExp = CA_PATH_SELECTOR_EXPECT[compact.slug];
-        const first = links[0] || {};
-        if (first.href !== caExp.url) {
-          caPathSelectorWrongPrimary++;
-          fail("ca_path_selector_wrong_primary", where + " :: " + (first.href || ""));
-        }
-        if (first.label !== caExp.label) {
-          caPathSelectorWrongLabel++;
-          fail("ca_path_selector_wrong_label", where + " :: " + (first.label || ""));
-        }
-        links.forEach(function (link) {
-          const href = (link && typeof link.href === "string") ? link.href : "";
-          if (/\.pdf($|\?)/i.test(href) || href.indexOf("/pdf/forms/") !== -1) {
-            caPathSelectorPdfLinks++;
-            fail("ca_path_selector_pdf_link", where + " :: " + href);
+        if (target.code === "CA" && CA_PATH_SELECTOR_EXPECT[compact.slug]) {
+          caPathSelectorCases++;
+          caPathSelectorByCompact[compact.slug]++;
+          const caExp = CA_PATH_SELECTOR_EXPECT[compact.slug];
+          const first = links[0] || {};
+          if (first.href !== caExp.url) {
+            caPathSelectorWrongPrimary++;
+            fail("ca_path_selector_wrong_primary", where + " :: " + (first.href || ""));
           }
-          if (href.indexOf(caExp.otherProfessionSegment) !== -1) {
-            caPathSelectorCrossProfession++;
-            fail("ca_path_selector_cross_profession", where + " :: " + href);
+          if (first.label !== caExp.label) {
+            caPathSelectorWrongLabel++;
+            fail("ca_path_selector_wrong_label", where + " :: " + (first.label || ""));
           }
-        });
-      }
-
-      if (result.type === "yes") {
-        if (eligibilityNote) {
-          if (result.note && result.note.indexOf(eligibilityNote) !== -1) yesWithEligibilityNote++;
-          else { yesWithoutEligibilityNote++; fail("yes_missing_eligibility_note", where); }
+          links.forEach(function (link) {
+            const href = (link && typeof link.href === "string") ? link.href : "";
+            if (/\.pdf($|\?)/i.test(href) || href.indexOf("/pdf/forms/") !== -1) {
+              caPathSelectorPdfLinks++;
+              fail("ca_path_selector_pdf_link", where + " :: " + href);
+            }
+            if (href.indexOf(caExp.otherProfessionSegment) !== -1) {
+              caPathSelectorCrossProfession++;
+              fail("ca_path_selector_cross_profession", where + " :: " + href);
+            }
+          });
         }
-        if (!/may be available/i.test(result.verdict)) fail("yes_verdict_not_hedged", where + " :: " + result.verdict);
-        if (/^Yes\b/.test(result.verdict)) fail("yes_verdict_starts_yes", where);
-      }
 
-      // Target-state focus: the first action link must be the target's verified
-      // official entry when one exists, otherwise the target state detail page.
-      targetEntryChecked++;
-      const expectedFirst = (t.route_type && t.endorsement_url)
-        ? t.endorsement_url
-        : "/compacts/" + compact.slug + "/" + t.state_slug + "/";
-      const firstHref = links.length ? links[0].href : "";
-      if (firstHref !== expectedFirst) {
-        targetEntryFirstMismatch++;
-        fail("target_entry_not_first", where + " :: " + firstHref + " expected " + expectedFirst);
-      }
-
-      // Home state explicitly does not offer endorsement (Texas LPC counseling):
-      // no link may point at the home-state board; every action targets the target.
-      if (T.isNoEndorsementRoute && T.isNoEndorsementRoute(h)) {
-        txHomeCases++;
-        links.forEach(function (link) {
-          if (link && typeof link.href === "string" && link.href.indexOf("bhec.texas.gov") !== -1) {
-            txHomeWrongLinkCount++;
-            fail("tx_home_wrong_board_link", where + " :: " + link.href);
+        if (result.type === "yes") {
+          if (eligibilityNote) {
+            if (result.note && result.note.indexOf(eligibilityNote) !== -1) yesWithEligibilityNote++;
+            else { yesWithoutEligibilityNote++; fail("yes_missing_eligibility_note", where); }
           }
-        });
-        if (!/Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs/.test(result.copy)) {
-          reversalViolations++;
-          fail("tx_home_missing_limit", where);
+          if (!/may be available/i.test(result.verdict)) fail("yes_verdict_not_hedged", where + " :: " + result.verdict);
+          if (/^Yes\b/.test(result.verdict)) fail("yes_verdict_starts_yes", where);
         }
-        const expectedTargetHref = (t.route_type && t.endorsement_url)
+
+        targetEntryChecked++;
+        const expectedFirst = (t.route_type && t.endorsement_url)
           ? t.endorsement_url
           : "/compacts/" + compact.slug + "/" + t.state_slug + "/";
-        if (links.length && links[0].href !== expectedTargetHref) {
-          reversalViolations++;
-          fail("tx_home_not_target_focused", where + " :: " + links[0].href);
+        const firstHref = links.length ? links[0].href : "";
+        if (firstHref !== expectedFirst) {
+          targetEntryFirstMismatch++;
+          fail("target_entry_not_first", where + " :: " + firstHref + " expected " + expectedFirst);
         }
-      }
 
-      // Any state into Texas counseling: destination no-endorsement notice and BHEC entry.
-      if (compact.slug === "counseling" && t.code === "TX") {
-        intoTxCases++;
-        if (result.type !== "no") fail("into_tx_type", where + " :: " + result.type);
-        if (result.verdict.indexOf("does not offer licensure by endorsement for LPCs") === -1) {
-          intoTxMissingLimit++;
-          fail("into_tx_missing_limit", where + " :: " + result.verdict);
+        if (T.isNoEndorsementRoute && T.isNoEndorsementRoute(h)) {
+          txHomeCases++;
+          links.forEach(function (link) {
+            if (link && typeof link.href === "string" && link.href.indexOf("bhec.texas.gov") !== -1) {
+              txHomeWrongLinkCount++;
+              fail("tx_home_wrong_board_link", where + " :: " + link.href);
+            }
+          });
+          if (!/Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs/.test(result.copy)) {
+            reversalViolations++;
+            fail("tx_home_missing_limit", where);
+          }
+          const expectedTargetHref = (t.route_type && t.endorsement_url)
+            ? t.endorsement_url
+            : "/compacts/" + compact.slug + "/" + t.state_slug + "/";
+          if (links.length && links[0].href !== expectedTargetHref) {
+            reversalViolations++;
+            fail("tx_home_not_target_focused", where + " :: " + links[0].href);
+          }
         }
-        const hasBhec = links.some(function (l) { return l && l.href === t.endorsement_url; });
-        if (!hasBhec) {
-          intoTxMissingTargetEntry++;
-          fail("into_tx_missing_bhec", where);
-        }
-      }
 
-      // Home-state board must never be offered as the target-state entry.
-      if (h.route_type && h.endorsement_url && t.route_type && t.endorsement_url && h.endorsement_url !== t.endorsement_url) {
-        if (result.type === "no" && links.length && links[0].href === h.endorsement_url) {
-          reversalViolations++;
-          fail("home_board_as_target_entry", where);
+        if (compact.slug === "counseling" && t.code === "TX") {
+          intoTxCases++;
+          if (result.type !== "no") fail("into_tx_type", where + " :: " + result.type);
+          if (result.verdict.indexOf("does not offer licensure by endorsement for LPCs") === -1) {
+            intoTxMissingLimit++;
+            fail("into_tx_missing_limit", where + " :: " + result.verdict);
+          }
+          const hasBhec = links.some(function (l) { return l && l.href === t.endorsement_url; });
+          if (!hasBhec) {
+            intoTxMissingTargetEntry++;
+            fail("into_tx_missing_bhec", where);
+          }
+        }
+
+        if (h.route_type && h.endorsement_url && t.route_type && t.endorsement_url && h.endorsement_url !== t.endorsement_url) {
+          if (result.type === "no" && links.length && links[0].href === h.endorsement_url) {
+            reversalViolations++;
+            fail("home_board_as_target_entry", where);
+          }
         }
       }
 
@@ -374,11 +653,12 @@ for (const compact of compacts) {
           links: links.map(function (l) { return { label: l.label, href: l.href }; })
         };
       }
+      cases.push({ compact: compact, home: h, target: t, result: result, expectedLinks: expectedLinks, key: key });
     }
   }
 }
 
-// Scenario assertions (explicit, independent of loop invariants).
+// ---- scenario assertions (explicit, independent of loop invariants) -------
 const scenarioChecks = [];
 function expect(ok, name, detail) {
   scenarioChecks.push({ name: name, pass: !!ok, detail: detail || "" });
@@ -387,13 +667,11 @@ function expect(ok, name, detail) {
 function hasHref(sc, part) {
   return !!sc && sc.links.some(function (l) { return l.href.indexOf(part) !== -1; });
 }
-
 const s = scenarioKeys;
 expect(s["counseling:CA>TX"] && s["counseling:CA>TX"].type === "no", "ca_to_tx_no");
 expect(s["counseling:CA>TX"] && /does not offer licensure by endorsement for LPCs/.test(s["counseling:CA>TX"].verdict), "ca_to_tx_limit_verdict");
 expect(s["counseling:CA>TX"] && s["counseling:CA>TX"].links[0].href.indexOf("bhec.texas.gov") !== -1, "ca_to_tx_primary_bhec");
 expect(s["counseling:CA>TX"] && s["counseling:CA>TX"].links[0].label.indexOf("Texas LPC requirements") !== -1, "ca_to_tx_primary_label");
-
 expect(s["counseling:TX>CA"] && s["counseling:TX>CA"].type === "no", "tx_to_ca_no");
 expect(s["counseling:TX>CA"] && /Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs/.test(s["counseling:TX>CA"].copy), "tx_to_ca_home_limit");
 expect(s["counseling:TX>CA"] && /California/.test(s["counseling:TX>CA"].copy) && /California/.test(s["counseling:TX>CA"].verdict), "tx_to_ca_target_named");
@@ -403,33 +681,26 @@ expect(s["counseling:TX>CA"] && /Path A and Path B/.test(s["counseling:TX>CA"].c
 expect(s["counseling:TX>CA"] && !s["counseling:TX>CA"].links.some(function (l) { return /\.pdf($|\?)/i.test(l.href) || l.href.indexOf("/pdf/forms/") !== -1; }), "tx_to_ca_no_pdf_link");
 expect(s["counseling:TX>CA"] && !hasHref(s["counseling:TX>CA"], "bhec.texas.gov"), "tx_to_ca_no_texas_board_link");
 expect(s["counseling:TX>CA"] && !hasHref(s["counseling:TX>CA"], "/lcsw"), "tx_to_ca_no_cross_profession_link");
-
 expect(s["counseling:TX>CO"] && s["counseling:TX>CO"].type === "no", "tx_to_co_no_pathway");
 expect(s["counseling:TX>CO"] && /No pathway yet/.test(s["counseling:TX>CO"].verdict), "tx_to_co_no_pathway_yet_verdict");
 expect(s["counseling:TX>CO"] && /Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs/.test(s["counseling:TX>CO"].copy), "tx_to_co_home_limit");
 expect(s["counseling:TX>CO"] && /Colorado has enacted the Counseling Compact but is not yet issuing/.test(s["counseling:TX>CO"].copy), "tx_to_co_target_status");
 expect(s["counseling:TX>CO"] && s["counseling:TX>CO"].links[0].href === "/compacts/counseling/colorado/", "tx_to_co_primary_colorado");
 expect(s["counseling:TX>CO"] && !hasHref(s["counseling:TX>CO"], "bhec.texas.gov"), "tx_to_co_no_texas_board_link");
-
 expect(s["nlc:TX>CA"] && s["nlc:TX>CA"].type === "no", "nlc_tx_ca_no");
 expect(s["nlc:TX>CA"] && /California is not an NLC state/.test(s["nlc:TX>CA"].verdict), "nlc_tx_ca_nonmember_verdict");
 expect(s["nlc:TX>CA"] && s["nlc:TX>CA"].links[0].href.indexOf("rn.ca.gov") !== -1, "nlc_tx_ca_brn_entry");
-
 expect(s["imlc:HI>WA"] && s["imlc:HI>WA"].type === "no", "imlc_hi_wa_no");
 expect(s["imlc:HI>WA"] && /Hawaii cannot serve as State of Principal License \(non-SPL IMLC state\)/.test(s["imlc:HI>WA"].verdict), "imlc_hi_wa_non_spl_verdict");
 expect(s["imlc:HI>WA"] && /cannot serve as your State of Principal License \(SPL\)/.test(s["imlc:HI>WA"].copy), "imlc_hi_wa_non_spl_copy");
-
 expect(s["imlc:TX>HI"] && s["imlc:TX>HI"].type === "yes", "imlc_tx_hi_yes");
 expect(s["imlc:TX>HI"] && /Hawaii can issue a license but cannot serve as your State of Principal License/.test(s["imlc:TX>HI"].copy), "imlc_tx_hi_destination_role");
 expect(s["imlc:TX>HI"] && s["imlc:TX>HI"].links.some(function (l) { return l.href === "/compacts/imlc/hawaii/"; }), "imlc_tx_hi_hawaii_record");
-
 expect(s["imlc:TX>NM"] && s["imlc:TX>NM"].type === "not-yet", "imlc_tx_nm_not_yet");
 expect(s["imlc:TX>NM"] && /New Mexico has enacted IMLC, but is not yet issuing/.test(s["imlc:TX>NM"].verdict), "imlc_tx_nm_status");
-
 expect(s["nlc:TX>FL"] && s["nlc:TX>FL"].type === "yes", "nlc_tx_fl_yes");
 expect(s["nlc:TX>FL"] && /A compact pathway may be available from Texas to Florida\./.test(s["nlc:TX>FL"].verdict), "nlc_tx_fl_hedged_verdict");
 expect(s["nlc:TX>FL"] && /primary residence/.test(s["nlc:TX>FL"].copy), "nlc_tx_fl_primary_residence");
-
 expect(s["social-work:OH>CA"] && s["social-work:OH>CA"].type === "no", "oh_to_ca_social_work_no");
 expect(s["social-work:OH>CA"] && /California is not a member/.test(s["social-work:OH>CA"].verdict), "oh_to_ca_social_work_target_named");
 expect(s["social-work:OH>CA"] && s["social-work:OH>CA"].links[0].href === CA_PATH_SELECTOR_EXPECT["social-work"].url, "oh_to_ca_social_work_primary_lcsw_path_selector");
@@ -437,8 +708,6 @@ expect(s["social-work:OH>CA"] && s["social-work:OH>CA"].links[0].label === CA_PA
 expect(s["social-work:OH>CA"] && /Path A and Path B/.test(s["social-work:OH>CA"].copy), "oh_to_ca_social_work_path_note");
 expect(s["social-work:OH>CA"] && !s["social-work:OH>CA"].links.some(function (l) { return /\.pdf($|\?)/i.test(l.href) || l.href.indexOf("/pdf/forms/") !== -1; }), "oh_to_ca_social_work_no_pdf_link");
 expect(s["social-work:OH>CA"] && !hasHref(s["social-work:OH>CA"], "/lpcc"), "oh_to_ca_social_work_no_cross_profession_link");
-
-// Global California path selector assertions (independent of data URL under test).
 expect(caPathSelectorCases === 100, "ca_path_selector_cases_100", "cases=" + caPathSelectorCases);
 expect(caPathSelectorByCompact["counseling"] === 50, "ca_path_selector_counseling_50", "cases=" + caPathSelectorByCompact["counseling"]);
 expect(caPathSelectorByCompact["social-work"] === 50, "ca_path_selector_social_work_50", "cases=" + caPathSelectorByCompact["social-work"]);
@@ -449,85 +718,327 @@ expect(caPathSelectorCrossProfession === 0, "ca_path_selector_cross_profession_z
 expect(sameStateDupResults === 0, "same_state_duplicates_zero", "count=" + sameStateDupResults);
 expect(crossDupResults === 0, "cross_state_duplicates_zero", "count=" + crossDupResults);
 
-const report = {
-  mode: mode,
-  checker_js: jsPath,
-  checker_json: dataPath,
-  as_of: data.as_of,
-  totals: {
+// ---- baseline comparison (case-by-case, independent of candidate) ---------
+let baselineReport = null;
+if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
+  const baseline = loadBaseline();
+  const diffs = [];
+  let missing = 0, extra = 0, typeDiffs = 0, textDiffs = 0, linkDiffs = 0;
+  const seenKeys = {};
+  for (const c of cases) {
+    seenKeys[c.key] = true;
+    const b = baseline[c.key];
+    if (!b) { missing++; if (diffs.length < 25) diffs.push({ key: c.key, reason: "missing_in_baseline" }); continue; }
+    const links = c.expectedLinks;
+    const cur = {
+      type: c.result.type,
+      text_sha16: sha16(JSON.stringify({ verdict: c.result.verdict, copy: c.result.copy, note: c.result.note || "" })),
+      links_sha16: sha16(JSON.stringify(links)),
+      link_count: String(links.length),
+      primary_href: links.length ? links[0].href : ""
+    };
+    const changed = {};
+    if (cur.type !== b.type) { typeDiffs++; changed.type = { baseline: b.type, current: cur.type }; }
+    if (cur.text_sha16 !== b.text_sha16) { textDiffs++; changed.policy_text = true; }
+    if (cur.links_sha16 !== b.links_sha16 || cur.link_count !== b.link_count || cur.primary_href !== b.primary_href) {
+      linkDiffs++;
+      changed.original_links = { baseline_primary: b.primary_href, current_primary: cur.primary_href, baseline_count: b.link_count, current_count: cur.link_count };
+    }
+    if (Object.keys(changed).length) {
+      diffs.push(Object.assign({ key: c.key }, changed));
+    }
+  }
+  for (const key of Object.keys(baseline)) {
+    if (!seenKeys[key]) { extra++; if (diffs.length < 25) diffs.push({ key: key, reason: "extra_in_candidate" }); }
+  }
+  baselineReport = {
+    source: path.basename(baselinePath),
+    baseline_cases: Object.keys(baseline).length,
+    cases_compared: cases.length,
+    missing_in_baseline: missing,
+    extra_in_candidate: extra,
+    policy_type_diffs: typeDiffs,
+    policy_text_diffs: textDiffs,
+    original_link_diffs: linkDiffs,
+    unexpected_changes: typeDiffs + textDiffs + linkDiffs + missing + extra,
+    conclusion_diffs: typeDiffs,
+    sample_diffs: diffs.slice(0, 25)
+  };
+  if (baselineReport.unexpected_changes > 0) fail("baseline_unexpected_changes", JSON.stringify(baselineReport.sample_diffs.slice(0, 5)));
+}
+
+// ---- sample-mode full matrix (15,606) --------------------------------------
+async function runSample() {
+  activeConfig = { mode: "sample", page: "/jobs/remote-rn/", sampleDate: "2026-12-18", sampleDateText: "December 18, 2026" };
+  const stat = { cases: 0, eligible_expected: 0, entries: 0, unexpected: 0, missing: 0, label_mismatches: 0, policy_mismatches: 0 };
+  const before = {
+    missing: jobsStats.missing_entries, unexpected: jobsStats.unexpected_entries,
+    label: jobsStats.label_mismatches, policy: jobsStats.policy_anchor_mismatches
+  };
+  for (const c of cases) {
+    stat.cases++;
+    const expected = expectedFor(c.compact, c.home.code, c.target.code, c.result.type, { usable: true, mode: "sample", state: "sample" });
+    if (expected.eligible) stat.eligible_expected++;
+    const box = makeContainer();
+    T.renderResult(box, c.result, c.compact, c.home, c.target);
+    if (parseBlocks(box.innerHTML, "result-jobs").length) stat.entries++;
+    // verifyJobsEntry parses anchors; policy anchors checked exact too.
+    verifyPolicyAnchors(box.innerHTML, c.expectedLinks, c.key + " [sample]");
+    verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [sample]", box, { light: true });
+    if (/undefined|null/.test(box.innerHTML)) { undefinedHtmlCount++; fail("undefined_html", c.key + " [sample]"); }
+  }
+  stat.unexpected = jobsStats.unexpected_entries - before.unexpected;
+  stat.missing = jobsStats.missing_entries - before.missing;
+  stat.label_mismatches = jobsStats.label_mismatches - before.label;
+  stat.policy_mismatches = jobsStats.policy_anchor_mismatches - before.policy;
+  jobsStats.modes.sample = stat;
+  activeConfig = null;
+}
+
+// ---- live-mode full matrix across 16 API states ---------------------------
+function iso(offsetMs) { return new Date(Date.now() + offsetMs).toISOString(); }
+function liveJob(overrides) {
+  return Object.assign({
+    employer_id: "centene",
+    employer_name: "Centene",
+    source_job_id: "1676761",
+    title: "Clinical Review Nurse",
+    role_family: "utilization_review",
+    canonical_url: "https://jobs.centene.com/us/en/jobs/1676761/clinical-review-nurse/",
+    apply_url: "https://centene.wd5.myworkdayjobs.com/Centene_External/job/1676761/apply",
+    remote_type: "fully_remote",
+    compact_rule: "accepted",
+    compact_preferred: false,
+    last_verified_at: iso(-3600 * 1000),
+    valid_until: iso(47 * 3600 * 1000)
+  }, overrides || {});
+}
+function livePayload(jobs, extra) {
+  return Object.assign({
+    generated_at: iso(0),
+    valid_until: jobs.length && jobs[0].valid_until ? jobs[0].valid_until : "",
+    status: jobs.length ? "ok" : "empty",
+    total: jobs.length,
+    employer_count: jobs.length ? 1 : 0,
+    jobs: jobs
+  }, extra || {});
+}
+const LIVE_STATES = [
+  { id: "valid", usable: true, fetch: { kind: "ok", payload: function () { return livePayload([liveJob()]); } } },
+  { id: "partial_valid", usable: true, fetch: { kind: "ok", payload: function () { return livePayload([liveJob(), liveJob({ source_job_id: "OLD-1", last_verified_at: iso(-3600 * 1000), valid_until: iso(-1000) })]); } } },
+  { id: "jobs_empty_object", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([{}], { total: 1, employer_count: 1, valid_until: iso(3600 * 1000) }); } } },
+  { id: "all_expired", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob({ last_verified_at: iso(-3600 * 1000), valid_until: iso(-1000) })]); } } },
+  { id: "missing_fields", usable: false, fetch: { kind: "ok", payload: function () { const j = liveJob(); delete j.title; delete j.apply_url; return livePayload([j]); } } },
+  { id: "status_empty", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([], { status: "empty", generated_at: iso(0), valid_until: "" }); } } },
+  { id: "status_degraded", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([], { status: "degraded", generated_at: iso(0), valid_until: "" }); } } },
+  { id: "status_unavailable", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([], { status: "unavailable", generated_at: iso(0), valid_until: "" }); } } },
+  { id: "unknown_status", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob()], { status: "mystery" }); } } },
+  { id: "generated_future", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob()], { generated_at: iso(2 * 3600 * 1000) }); } } },
+  { id: "generated_stale", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob()], { generated_at: iso(-49 * 3600 * 1000) }); } } },
+  { id: "future_verified", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob({ last_verified_at: iso(2 * 3600 * 1000), valid_until: iso(48 * 3600 * 1000) })]); } } },
+  { id: "http_503", usable: false, fetch: { kind: "http503" } },
+  { id: "invalid_apply_url", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob({ apply_url: "http://insecure.example/apply" })]); } } },
+  { id: "bad_total", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob()], { total: 2 }); } } },
+  { id: "empty_with_jobs", usable: false, fetch: { kind: "ok", payload: function () { return livePayload([liveJob()], { status: "empty" }); } } }
+];
+
+async function runLive() {
+  activeConfig = { mode: "live", page: "/jobs/remote-rn/", api: "/api/jobs/remote-rn", timeoutMs: 10000, ttlHours: 48, refreshMinutes: 5 };
+  for (const st of LIVE_STATES) {
+    const before = {
+      missing: jobsStats.missing_entries, unexpected: jobsStats.unexpected_entries,
+      label: jobsStats.label_mismatches, policy: jobsStats.policy_anchor_mismatches,
+      stray: jobsStats.stray_anchors, empty: jobsStats.empty_hrefs, bad: jobsStats.bad_hrefs
+    };
+    fetchMode = { kind: st.fetch.kind === "ok" ? "ok" : st.fetch.kind, payload: st.fetch.kind === "ok" ? st.fetch.payload() : null };
+    const stat = { state: st.id, usable_expected: st.usable, cases: 0, eligible_expected: 0, entries: 0, unavailable_attrs: 0, unexpected: 0, missing: 0, label_mismatches: 0, policy_mismatches: 0, stray_anchors: 0 };
+    // checker.js deliberately drops async responses whose sequence is stale, so
+    // each eligible case is rendered and allowed to settle before the next one
+    // (mirrors one visible result at a time in the browser).
+    async function settle() {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    }
+    for (const c of cases) {
+      stat.cases++;
+      // Build the expected classification with the same rule the page uses.
+      const expected = expectedFor(c.compact, c.home.code, c.target.code, c.result.type, { usable: st.usable && st.fetch.kind === "ok", mode: "live", state: st.id });
+      const box = makeContainer();
+      T.renderResult(box, c.result, c.compact, c.home, c.target);
+      if (expected.eligible) {
+        stat.eligible_expected++;
+        await settle();
+        if (parseBlocks(box.innerHTML, "result-jobs").length) stat.entries++;
+        if (box.getAttribute("data-jobs-context") === "unavailable") stat.unavailable_attrs++;
+        verifyPolicyAnchors(box.innerHTML, c.expectedLinks, c.key + " [live:" + st.id + "]");
+        verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [live:" + st.id + "]", box, { light: true });
+      } else {
+        verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [live:" + st.id + "]", box, { skipContainer: true });
+      }
+      if (/undefined|null/.test(box.innerHTML)) { undefinedHtmlCount++; fail("undefined_html", c.key + " [live:" + st.id + "]"); }
+    }
+    stat.unexpected = jobsStats.unexpected_entries - before.unexpected;
+    stat.missing = jobsStats.missing_entries - before.missing;
+    stat.label_mismatches = jobsStats.label_mismatches - before.label;
+    stat.policy_mismatches = jobsStats.policy_anchor_mismatches - before.policy;
+    stat.stray_anchors = jobsStats.stray_anchors - before.stray;
+    jobsStats.live_states[st.id] = stat;
+  }
+  activeConfig = null;
+  fetchMode = { kind: "reject" };
+}
+
+function summarizeJobStats() {
+  const sample = jobsStats.modes.sample || {};
+  const live = jobsStats.live_states || {};
+  let liveEntries = 0, liveMismatch = 0, liveUnavailable = 0;
+  Object.keys(live).forEach(function (k) {
+    liveEntries += live[k].entries || 0;
+    liveUnavailable += live[k].unavailable_attrs || 0;
+    liveMismatch += (live[k].unexpected || 0) + (live[k].missing || 0) + (live[k].label_mismatches || 0) + (live[k].policy_mismatches || 0) + (live[k].stray_anchors || 0);
+  });
+  return {
+    off_expected_entries: 0, off_actual_entries: 0, off_mismatches: 0,
+    sample_expected_entries: sample.eligible_expected || 0,
+    sample_actual_entries: sample.entries || 0,
+    sample_mismatches: (sample.unexpected || 0) + (sample.missing || 0) + (sample.label_mismatches || 0) + (sample.policy_mismatches || 0),
+    live_states_tested: Object.keys(live).length,
+    live_expected_valid_entries: (live.valid ? live.valid.eligible_expected : 0) + (live.partial_valid ? live.partial_valid.eligible_expected : 0),
+    live_actual_valid_entries: (live.valid ? live.valid.entries : 0) + (live.partial_valid ? live.partial_valid.entries : 0),
+    live_unavailable_attrs_on_untrusted: liveUnavailable,
+    live_mismatches: liveMismatch,
+    duplicate_entries: jobsStats.duplicate_entries,
+    bad_hrefs: jobsStats.bad_hrefs,
+    empty_hrefs: jobsStats.empty_hrefs,
+    bad_domains: jobsStats.bad_domains,
+    label_mismatches: jobsStats.label_mismatches,
+    copy_violations: jobsStats.copy_violations,
+    policy_anchor_mismatches: jobsStats.policy_anchor_mismatches,
+    stray_anchors: jobsStats.stray_anchors,
+    unexpected_entries: jobsStats.unexpected_entries,
+    missing_entries: jobsStats.missing_entries,
+    per_mode: jobsStats.modes,
+    per_live_state: jobsStats.live_states
+  };
+}
+
+(async function main() {
+  await runSample();
+  await runLive();
+  const jobSummary = summarizeJobStats();
+  if (jobSummary.duplicate_entries || jobSummary.bad_hrefs || jobSummary.empty_hrefs || jobSummary.bad_domains ||
+      jobSummary.label_mismatches || jobSummary.copy_violations || jobSummary.policy_anchor_mismatches ||
+      jobSummary.stray_anchors || jobSummary.unexpected_entries || jobSummary.missing_entries) {
+    fail("jobs_summary_not_clean", JSON.stringify({
+      duplicate: jobSummary.duplicate_entries, bad_hrefs: jobSummary.bad_hrefs, empty_hrefs: jobSummary.empty_hrefs,
+      bad_domains: jobSummary.bad_domains, label: jobSummary.label_mismatches, copy: jobSummary.copy_violations,
+      policy: jobSummary.policy_anchor_mismatches, stray: jobSummary.stray_anchors,
+      unexpected: jobSummary.unexpected_entries, missing: jobSummary.missing_entries
+    }));
+  }
+  if (jobSummary.sample_mismatches || jobSummary.live_mismatches) fail("jobs_entry_count_mismatch_summary", JSON.stringify({ sample: jobSummary.sample_mismatches, live: jobSummary.live_mismatches }));
+
+  const report = {
+    mode: mode,
+    checker_js: jsPath,
+    checker_json: dataPath,
+    as_of: data.as_of,
+    harness: {
+      anchor_parser: "structural",
+      quoting_styles_supported: ["double", "single", "unquoted"],
+      attribute_order: "any",
+      jobs_modes_tested: ["off", "sample", "live"],
+      live_states_tested: LIVE_STATES.length
+    },
+    totals: {
+      combinations: total,
+      same_state: sameState,
+      cross_state: cross,
+      compacts: compacts.length,
+      states: states.length,
+      yes: crossTypeCounts.yes,
+      no: crossTypeCounts.no,
+      not_yet: crossTypeCounts["not-yet"]
+    },
+    same_state_type_counts: sameStateTypeCounts,
+    cross_type_counts: crossTypeCounts,
+    duplicate_urls: {
+      results_with_duplicate_links: duplicateResultCount,
+      extra_duplicate_links: duplicateExtraLinks,
+      same_state_results_with_duplicate_links: sameStateDupResults,
+      same_state_extra_duplicate_links: sameStateDupExtra,
+      cross_state_results_with_duplicate_links: crossDupResults,
+      cross_state_extra_duplicate_links: crossDupExtra
+    },
+    ca_path_selector: {
+      cases_checked: caPathSelectorCases,
+      expected_cases: 100,
+      cases_by_compact: caPathSelectorByCompact,
+      wrong_primary: caPathSelectorWrongPrimary,
+      wrong_label: caPathSelectorWrongLabel,
+      pdf_links: caPathSelectorPdfLinks,
+      cross_profession_links: caPathSelectorCrossProfession,
+      expected_entries: CA_PATH_SELECTOR_EXPECT
+    },
+    link_hygiene: {
+      empty_or_missing_links: emptyLinkCount,
+      undefined_or_null_links: undefinedLinkCount,
+      undefined_or_null_html: undefinedHtmlCount,
+      rendered_anchor_count: renderedAnchors
+    },
+    direction: {
+      tx_home_cases: txHomeCases,
+      tx_home_wrong_board_links: txHomeWrongLinkCount,
+      into_tx_cases: intoTxCases,
+      into_tx_missing_limit: intoTxMissingLimit,
+      into_tx_missing_target_entry: intoTxMissingTargetEntry,
+      target_entry_checked: targetEntryChecked,
+      target_entry_first_mismatch: targetEntryFirstMismatch,
+      reversal_violations: reversalViolations
+    },
+    yes_results: {
+      with_eligibility_note: yesWithEligibilityNote,
+      without_eligibility_note: yesWithoutEligibilityNote
+    },
+    baseline: baselineReport,
+    jobs_entries: jobSummary,
+    scenario_checks: scenarioChecks,
+    scenarios: scenarioKeys,
+    failure_counts: failureCounts,
+    failure_samples: failures,
+    pass: failures.length === 0
+  };
+  fs.writeFileSync(outPath, JSON.stringify(report, null, 2), "utf8");
+  console.log(JSON.stringify({
+    mode: mode,
+    pass: report.pass,
     combinations: total,
     same_state: sameState,
     cross_state: cross,
-    compacts: compacts.length,
-    states: states.length
-  },
-  same_state_type_counts: sameStateTypeCounts,
-  cross_type_counts: crossTypeCounts,
-  duplicate_urls: {
-    results_with_duplicate_links: duplicateResultCount,
-    extra_duplicate_links: duplicateExtraLinks,
-    same_state_results_with_duplicate_links: sameStateDupResults,
-    same_state_extra_duplicate_links: sameStateDupExtra,
-    cross_state_results_with_duplicate_links: crossDupResults,
-    cross_state_extra_duplicate_links: crossDupExtra
-  },
-  ca_path_selector: {
-    cases_checked: caPathSelectorCases,
-    expected_cases: 100,
-    cases_by_compact: caPathSelectorByCompact,
-    wrong_primary: caPathSelectorWrongPrimary,
-    wrong_label: caPathSelectorWrongLabel,
-    pdf_links: caPathSelectorPdfLinks,
-    cross_profession_links: caPathSelectorCrossProfession,
-    expected_entries: CA_PATH_SELECTOR_EXPECT
-  },
-  link_hygiene: {
-    empty_or_missing_links: emptyLinkCount,
-    undefined_or_null_links: undefinedLinkCount,
-    undefined_or_null_html: undefinedHtmlCount,
-    rendered_anchor_count: renderedAnchors
-  },
-  direction: {
-    tx_home_cases: txHomeCases,
-    tx_home_wrong_board_links: txHomeWrongLinkCount,
-    into_tx_cases: intoTxCases,
+    yes: crossTypeCounts.yes,
+    no: crossTypeCounts.no,
+    not_yet: crossTypeCounts["not-yet"],
+    duplicate_results: duplicateResultCount,
+    duplicate_extra_links: duplicateExtraLinks,
+    duplicate_same_state: sameStateDupResults,
+    duplicate_cross_state: crossDupResults,
+    ca_path_selector_cases: caPathSelectorCases,
+    ca_path_selector_wrong_primary: caPathSelectorWrongPrimary,
+    ca_path_selector_pdf_links: caPathSelectorPdfLinks,
+    ca_path_selector_cross_profession: caPathSelectorCrossProfession,
+    tx_home_wrong_links: txHomeWrongLinkCount,
     into_tx_missing_limit: intoTxMissingLimit,
-    into_tx_missing_target_entry: intoTxMissingTargetEntry,
-    target_entry_checked: targetEntryChecked,
-    target_entry_first_mismatch: targetEntryFirstMismatch,
-    reversal_violations: reversalViolations
-  },
-  yes_results: {
-    with_eligibility_note: yesWithEligibilityNote,
-    without_eligibility_note: yesWithoutEligibilityNote
-  },
-  scenario_checks: scenarioChecks,
-  scenarios: scenarioKeys,
-  failure_counts: failureCounts,
-  failure_samples: failures,
-  pass: failures.length === 0
-};
-
-fs.writeFileSync(outPath, JSON.stringify(report, null, 2), "utf8");
-console.log(JSON.stringify({
-  mode: mode,
-  pass: report.pass,
-  combinations: total,
-  same_state: sameState,
-  cross_state: cross,
-  cross_types: crossTypeCounts,
-  duplicate_results: duplicateResultCount,
-  duplicate_extra_links: duplicateExtraLinks,
-  duplicate_same_state: sameStateDupResults,
-  duplicate_cross_state: crossDupResults,
-  ca_path_selector_cases: caPathSelectorCases,
-  ca_path_selector_wrong_primary: caPathSelectorWrongPrimary,
-  ca_path_selector_pdf_links: caPathSelectorPdfLinks,
-  ca_path_selector_cross_profession: caPathSelectorCrossProfession,
-  tx_home_wrong_links: txHomeWrongLinkCount,
-  into_tx_missing_limit: intoTxMissingLimit,
-  target_entry_mismatch: targetEntryFirstMismatch,
-  reversal_violations: reversalViolations,
-  failure_counts: failureCounts
-}, null, 2));
-if (!report.pass) process.exit(1);
+    target_entry_mismatch: targetEntryFirstMismatch,
+    reversal_violations: reversalViolations,
+    baseline_unexpected_changes: baselineReport ? baselineReport.unexpected_changes : null,
+    baseline_policy_conclusion_diffs: baselineReport ? baselineReport.conclusion_diffs : null,
+    baseline_original_link_diffs: baselineReport ? baselineReport.original_link_diffs : null,
+    jobs_sample_entries: jobSummary.sample_actual_entries,
+    jobs_live_states: jobSummary.live_states_tested,
+    jobs_mismatches: jobSummary.sample_mismatches + jobSummary.live_mismatches,
+    failure_counts: failureCounts
+  }, null, 2));
+  if (!report.pass) process.exit(1);
+})().catch(function (err) {
+  console.error("HARNESS ERROR", err && err.stack ? err.stack : err);
+  process.exit(2);
+});

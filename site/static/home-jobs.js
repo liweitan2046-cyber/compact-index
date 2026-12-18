@@ -226,8 +226,18 @@
     (jobs || []).forEach(function (job) { listEl.appendChild(renderJob(job)); });
   }
 
+  // One shared trust decision with the jobs list and checker: jobs-validity.js
+  // evaluatePayload() rejects bad envelopes, empty/degraded supply, empty
+  // objects, expired arrays, future verification times and non-https links.
+  function payloadTrust(payload, now) {
+    if (core && typeof core.evaluatePayload === "function") return core.evaluatePayload(payload, now, ttlMs);
+    return null;
+  }
+
   function pickJobs(payload, now) {
-    var jobs = core.validJobs(payload && payload.jobs, now, ttlMs).filter(function (j) {
+    var verdict = payloadTrust(payload, now);
+    var source = verdict ? (verdict.usable ? verdict.jobs : []) : core.validJobs(payload && payload.jobs, now, ttlMs);
+    var jobs = source.filter(function (j) {
       return j.remote_type === "fully_remote";
     });
     jobs.sort(function (a, b) {
@@ -313,6 +323,12 @@
       .then(function (payload) {
         if (mySeq !== requestSeq) return;
         if (!payload || typeof payload !== "object" || !Array.isArray(payload.jobs)) {
+          lastPayload = null;
+          showUnavailable();
+          return;
+        }
+        var verdict = payloadTrust(payload, nowMs());
+        if (verdict && ["ok", "empty", "no_valid_jobs"].indexOf(verdict.reason) === -1) {
           lastPayload = null;
           showUnavailable();
           return;

@@ -40,7 +40,7 @@
 | 文件 | 类型 | 改动内容 |
 |---|---|---|
 | `site/build.py` | 修改 | `checker_jobs_config_script()`（`[data-checker-jobs]` 单一模式配置 JSON，off 返回空串）；`context_jobs_label(mode)`；`nlc_detail_jobs_note()` 四状态文案；首页/查询器插入配置脚本，查询器 live 额外加载 `/assets/jobs-validity.js`；`/compacts/nlc/` `#rn-job-requirements` 插在 `.cta-band` 后；`/compacts/nlc/{state}/` `.detail-context-jobs` 插在 `detail-layout` 后；`/states/` 表格后单一护理行；`/states/{state}/` `details.state-jobs-details` 插在概览后；加州指南 `#after-california-license` 双栏插在 `#scope` 后、CTA 前；Method `#jobs-data`；Dataset 说明；Terms/Privacy 两段；招聘页 intro 内部链接与方法段；`build_llms()` 招聘段；`checker_form()` 新增 Reset 按钮；`site.css` 末尾追加 M3 样式 |
-| `site/static/checker.js` | 修改 | `readJobsConfig`、`canShowJobsContext`、`jobsContextMarkup`、`jobsPayloadTrusted`、`jobsAvailable`、`attachJobsContext`、`applyLocation`/`resetForm`（Reset、popstate/pageshow、GET 参数恢复）、`jobsContextSeq` 异步防陈旧；上下文链接用单引号 href 属性置于 `.result-jobs` 中，保持 `result.links` 与回归计数不变 |
+| `site/static/checker.js` | 修改 | `readJobsConfig`、`canShowJobsContext`、`jobsContextMarkup`、`jobsPayloadTrusted`、`jobsAvailable`、`attachJobsContext`、`applyLocation`/`resetForm`（Reset、popstate/pageshow、GET 参数恢复）、`jobsContextSeq` 异步防陈旧；`anchorTag()` 统一输出双引号 href（政策链接与招聘入口共用，供结构化回归解析）；`canShowJobsContext()` 仅 NLC 跨州 `yes`/`no`/`not-yet` 展示 `.result-jobs`，文案按 sample/live 与结果类型区分；`jobsPayloadTrusted()` 复用 `jobs-validity.js` 的 `evaluatePayload()` 严格校验（M4 前整改，取代原单引号绕过与仅 `yes` 实现，见第 8 节） |
 | `site/static/jobs/remote-rn.js` | 修改 | 详情 Next steps 新增 `/method/#jobs-data` 方法链接与执照措辞关联州链接（括号注明 `(license wording)`），与居住链接分开；同州已由居住段落链接时复用不重复；`saveView`/`storedViewNow`/`applyStoredExpanded`/`restoreView`/`buildStoredView`/`sanitizeStoredView`/`cleanExpandedIds`/`domIdFor`/`licenseStatesFor` |
 | `site/static/site.css` | 修改 | 新增 `.result-jobs*`、`.jobs-context-band`、`.context-panel`、`.detail-context-jobs`、`.state-jobs-details`、`.reset-btn` 及 ≤600px 移动规则 |
 | `tools/test_m3.py` | 新增 | 15 项 Python 专项测试（off/sample/live 构建、模式单一来源、sitemap/noindex/feed、llms、文案边界、NLC 协议页与 51 州详情、州目录/州综合、加州指南、招聘页反向链接、Method、Dataset/Terms/Privacy、Pricing、内链、JS harness 调用） |
@@ -153,3 +153,32 @@
 - 🟡 独立验收尚未进行；本文件只陈述开发方自测证据，不自行标记 M3 通过，不修改 Tracker 勾选状态。
 - 🟡 生产 `jobs.mode` 保持 `off`；M3 分支未推送、未合并 main、未部署生产；`$19` 未开放；生产调度未启用。
 - 说明：基线对比中 off 模式 HTML 有 365 页仅多一个空行、2 页（首页/查询器）多一个 Reset 按钮，无任何招聘入口或政策内容变化；sample/live 实质内容变化仅限 111 个预期的上下文页面（见 `M3-SEO-Diff.md`）。
+
+## 8. M3 独立验收遗留整改（M4 前最终整改记录，取代早期实现描述）
+
+> 本节记录 M3 分支最终推送前完成的三项整改；与上文早期描述冲突处以本节为准（尤其：不再存在单引号 href 绕过，招聘上下文不再仅限 `yes`）。回归证据在 `.tmp/m4-logs/m3-final/`（不入库），摘要见 `docs/M4/M4-QA.md` 与 `docs/M4/M4-Test-Results.json`。
+
+### 8.1 招聘接口可信度（P0）
+- 共享核验核心 `site/static/jobs/jobs-validity.js` 新增 `isHttpsUrl`、`jobTrusted`、`validPublicJobs`、`evaluatePayload`、`MAX_CLOCK_SKEW_MS`（5 分钟时钟偏移）；`evaluatePayload(payload, now, ttlMs)` 返回 `{usable, reason, status, validCount}`。
+- 严格要求：payload 为对象；`status` 仅 `ok`/`empty`（`degraded`/`unavailable`/未知显式拒绝）；`jobs` 为数组；`total === jobs.length`；`employer_count` 合法；`generated_at` 必填、可解析、不晚于 `now+5min`、不早于 `now-ttl`（48h）；`status=empty` 时 `jobs` 必须为空；每岗位满足 `jobTrusted`（`employer_id`、`fully_remote`、`https` 的 `canonical_url`/`apply_url`、`last_verified_at`/`valid_until` 可解析、`last_verified_at <= now+5min`、`valid_until > last_verified_at`、当前未过期）；最终必须至少 1 个有效岗位且总数一致。
+- 消费方统一：`checker.js` 的 `jobsPayloadTrusted`/`jobsAvailable`、`home-jobs.js` 的 `payloadTrust`/`pickJobs`/`fetchJobs`、`remote-rn.js` 的 `validJobs`/`fetchJobs` 全部走 `evaluatePayload`；`build.py` `render_shell` 保证 `jobs-validity.js` 先于 `checker.js` 输出。
+- 不可信/失败/超时/迟到响应：清除动态招聘入口或保持 `unavailable`，保留原执照结论与政策链接、查询器可用、无无限 loading；`status=empty` 合法零供给不暗示在招岗位。
+- `tools/test_m3_js.js` 新增/覆盖：C04–C17（含 21 类 payload 信任矩阵、12 种不可信条件防回退、迟到响应不覆盖、缺核心 fail-closed、源码合同）。
+
+### 8.2 NLC 不同结果的业务路径（P0/P1）
+- `canShowJobsContext` 从“仅 `yes`”放宽为 NLC 跨州 `yes` / `no` / `not-yet`，同州、非 NLC、off、缺配置继续不展示。
+- `jobsContextContent` 按 `sample`/`live` × `yes`/`no`/`not-yet` 输出中性文案：
+  - sample 明示 `Historical research examples from official employer postings, not live openings` 与样本日期；`yes` 标签 `Compare example RN job requirements`，`no`/`not-yet` 明示示例视图不改变上方结论；
+  - live：`yes` 提示 `Compare remote RN job requirements`（雇主可附加执照/居住/排班条件）；`no` 提供 `Check whether employers require a separate state license`；`not-yet` 提供 `Research employer license and schedule requirements`；均说明不暗示额外执业权限或录用；
+  - 全量禁用资格/录用/合法工作类表述，`data-jobs-kind` 标注结果类型，`data-jobs-context` 标注 `sample`/`live`/`pending`/`unavailable`。
+- `tools/test_m3_js.js` C01–C03、C05–C08、C11–C14、C17 覆盖三结果、同州/非 NLC/off 拒绝、模式文案与迟到响应隔离。
+
+### 8.3 回归测试检查盲区（P0）
+- `tools/checker_regression.js` 重写为结构化 HTML 解析（`parseAnchors`/`parseAttrs` 支持双引号、单引号、无引号与任意属性顺序），分别校验：政策链接块（数量/顺序/href/标签与 `result.links` 完全一致）、招聘入口块（数量 0/1、`data-jobs-kind`、唯一 anchor、href 固定 `/jobs/remote-rn/`、标签按模式×结果类型、禁用文案、sample/live 区分、不得与政策链接重复）、全页 anchor 总数与容器 `data-jobs-context` 属性。
+- 三模式全量矩阵 15,606 组：`off`（无配置，0 入口）、`sample`（期望 2,550 个 NLC 跨州入口）、`live` × 16 个 API 状态（`valid`/`partial_valid`/`jobs_empty_object`/`all_expired`/`missing_fields`/`status_empty`/`status_degraded`/`status_unavailable`/`unknown_status`/`generated_future`/`generated_stale`/`future_verified`/`http_503`/`invalid_apply_url`/`bad_total`/`empty_with_jobs`）；每个用例异步 `settle()` 后断言，防陈旧响应串扰。
+- M0 基线逐项比较：`tools/make_checker_baseline.js` 从 `.tmp/v2/M0/checker/matrix-15606.jsonl` 生成 `tools/baseline/checker-m0-policy-baseline.tsv`（15,606 行，SHA256 `e7b42ea8e138d338c462359699c3fa3624048057300797f1b6fc768f144a1b85`）；`M4-Checker-Regression.json` 记录结论/文本/原链接差异均为 0、非预期变化为 0。
+- 三模式构建验证：`test_gates` 31/31、`test_m3` 15/15、`checker_regression` 通过（`failure_counts={}`）。
+
+### 8.4 M3 最终回归（整改后）
+- 17 条回归命令全部 EXIT=0：`test_data_gates`、`test_gates`、`test_playbook_gates`、`test_release_gates`、`test_m1_homepage`、`test_m13`、`test_m2`、`tools/jobs/tests`、`js_harness`、`test_m13_home_js`、`test_m2_jobs_js`、`test_m2_timeout_js`、`test_m3`、`test_m3_js`（23/23）、`checker_regression`（15,606 组/三模式/16 live 状态/M0 基线零差异）、`site/build.py`（off 375 HTML/374 sitemap）、`check_links`（PASS）。
+- 期间仅本地提交并推送 `feature/v2-policy-jobs-integration`；不改 `data/site.json`（保持 `jobs.mode=off`）、不部署生产、不合并 main。

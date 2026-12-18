@@ -1,5 +1,5 @@
-/* M3 Node harness: contextual jobs entry in checker.js and the M3 pure helpers
- * in remote-rn.js (expanded-view persistence sanitising, license state names).
+/* M3 fix + M4 harness: jobs payload trust, NLC contextual entries for
+ * yes / no / not-yet, and the M3 pure helpers in remote-rn.js.
  * No external dependencies. Outputs JSON summary on the last line; exits 1 on
  * any failed check. */
 "use strict";
@@ -10,6 +10,7 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const CHECKER_PATH = path.join(ROOT, "site", "static", "checker.js");
 const RN_PATH = path.join(ROOT, "site", "static", "jobs", "remote-rn.js");
+const VALIDITY_PATH = path.join(ROOT, "site", "static", "jobs", "jobs-validity.js");
 const DATA_PATH = path.join(ROOT, "site", "dist", "assets", "data", "checker.json");
 
 const results = [];
@@ -20,6 +21,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 const checkerSource = fs.readFileSync(CHECKER_PATH, "utf8");
 const rnSource = fs.readFileSync(RN_PATH, "utf8");
+const validity = require(VALIDITY_PATH);
 const rn = require(RN_PATH);
 const data = JSON.parse(fs.readFileSync(DATA_PATH, "utf8"));
 
@@ -28,10 +30,12 @@ const HOOK = `
 globalThis.__M3_TEST__ = {
   canShowJobsContext: canShowJobsContext,
   jobsContextMarkup: jobsContextMarkup,
+  jobsContextContent: jobsContextContent,
   jobsPayloadTrusted: jobsPayloadTrusted,
   jobsAvailable: jobsAvailable,
   attachJobsContext: attachJobsContext,
   readJobsConfig: readJobsConfig,
+  anchorTag: anchorTag,
   buildResult: buildResult,
   renderResult: renderResult
 };
@@ -79,7 +83,8 @@ function loadChecker(opts) {
     window: {
       location: { search: "", pathname: "/tools/checker/", href: "" },
       history: { replaceState: noop, pushState: noop },
-      addEventListener: noop
+      addEventListener: noop,
+      CompactJobsValidity: opts.noCore ? undefined : validity
     },
     fetch: opts.fetch || function () { return Promise.reject(new Error("offline")); }
   };
@@ -110,236 +115,433 @@ function lookup(slug, code) {
     endorsement_url: base.endorsement_url || null
   };
 }
-// Find stable sample pairs from the real data instead of assuming a status.
-const nlcYes = (() => {
-  for (const h of data.states) for (const t of data.states) {
-    if (h.code === t.code) continue;
-    const rec = lookup("nlc", h.code), tar = lookup("nlc", t.code);
-    if (rec && tar && rec.status === "active" && tar.status === "active") {
-      return { compact: compacts.nlc, home: rec, target: tar };
-    }
-  }
-  return null;
-})();
-const nlcNo = (() => {
-  for (const h of data.states) for (const t of data.states) {
-    if (h.code === t.code) continue;
-    const rec = lookup("nlc", h.code), tar = lookup("nlc", t.code);
-    if (rec && tar && rec.status === "active" && tar.status === "not_member") {
-      return { compact: compacts.nlc, home: rec, target: tar };
-    }
-  }
-  return null;
-})();
-const nlcSame = (() => {
-  const rec = lookup("nlc", "TX");
-  return { compact: compacts.nlc, home: rec, target: rec };
-})();
-const psypactYes = (() => {
-  for (const t of data.states) {
-    const rec = lookup("psypact", "TX"), tar = lookup("psypact", t.code);
-    if (rec && tar && tar.code !== rec.code && rec.status === "active" && tar.status === "active") {
-      return { compact: compacts.psypact, home: rec, target: tar };
-    }
-  }
-  return null;
-})();
+function pair(compactSlug, homeCode, targetCode) {
+  return { compact: compacts[compactSlug], home: lookup(compactSlug, homeCode), target: lookup(compactSlug, targetCode) };
+}
+const pTxFl = pair("nlc", "TX", "FL");
+const pFlTx = pair("nlc", "FL", "TX");
+const pTxCa = pair("nlc", "TX", "CA");
+const pCaTx = pair("nlc", "CA", "TX");
+const pTxTx = pair("nlc", "TX", "TX");
+const pTxMa = pair("nlc", "TX", "MA");
+const pTxMi = pair("nlc", "TX", "MI");
+const pPsy = pair("psypact", "NY", "FL");
 
 const SAMPLE_CFG = { mode: "sample", page: "/jobs/remote-rn/", sampleDate: "2026-12-18", sampleDateText: "December 18, 2026" };
-const LIVE_CFG = { mode: "live", page: "/jobs/remote-rn/", api: "/api/jobs/remote-rn", timeoutMs: 10000 };
+const LIVE_CFG = { mode: "live", page: "/jobs/remote-rn/", api: "/api/jobs/remote-rn", timeoutMs: 10000, ttlHours: 48 };
+const OFF_CFG = { mode: "off", page: "/jobs/remote-rn/" };
 
 function hasJobsEntry(html) { return /class="result-jobs"/.test(html); }
+function jobsBlocks(html) { return (html.match(/<div class="result-jobs"/g) || []).length; }
+function anchors(html) {
+  // structural parse (double or single quotes, any attribute order)
+  const out = [];
+  const re = /<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    const hm = /href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(m[1]);
+    out.push({ href: hm ? (hm[1] !== undefined ? hm[1] : (hm[2] !== undefined ? hm[2] : hm[3])) : null, text: m[2].replace(/&rarr;/g, "\u2192").trim() });
+  }
+  return out;
+}
+
+// ---- realistic payload fixtures (same shape as the public API) -------------
+function iso(offsetMs) { return new Date(Date.now() + offsetMs).toISOString(); }
+function job(overrides) {
+  return Object.assign({
+    employer_id: "centene", employer_name: "Centene", source_job_id: "1676761", title: "Clinical Review Nurse",
+    role_family: "utilization_review", canonical_url: "https://jobs.centene.com/us/en/jobs/1676761/clinical-review-nurse/",
+    apply_url: "https://centene.wd5.myworkdayjobs.com/Centene_External/job/1676761/apply",
+    remote_type: "fully_remote", compact_rule: "accepted", compact_preferred: false,
+    last_verified_at: iso(-3600 * 1000), valid_until: iso(47 * 3600 * 1000)
+  }, overrides || {});
+}
+function payload(jobsArr, extra) {
+  const list = jobsArr || [];
+  return Object.assign({
+    generated_at: iso(0),
+    valid_until: list.length && list[0].valid_until ? list[0].valid_until : "",
+    status: list.length ? "ok" : "empty",
+    total: list.length,
+    employer_count: list.length ? 1 : 0,
+    jobs: list
+  }, extra || {});
+}
+function okFetch(p) {
+  return function () { return Promise.resolve({ status: 200, ok: true, json: function () { return Promise.resolve(p); } }); };
+}
+function httpFetch(status) {
+  return function () { return Promise.resolve({ status: status, ok: false, json: function () { return Promise.resolve({ status: "unavailable", jobs: [] }); } }); };
+}
+
+// Render one NLC result in live mode with a given fetch and wait for settle.
+async function liveRender(pairObj, fetchImpl, cfg) {
+  const T = loadChecker({ config: cfg || LIVE_CFG, fetch: fetchImpl });
+  const result = T.buildResult(pairObj.compact, pairObj.home, pairObj.target);
+  const box = makeContainer();
+  T.renderResult(box, result, pairObj.compact, pairObj.home, pairObj.target);
+  await sleep(50);
+  return { T: T, box: box, result: result };
+}
 
 async function main() {
-  if (!nlcYes || !nlcNo || !psypactYes) {
-    add("C00", "fixture_pairs_available", false, "missing nlc/psypact fixture pairs");
+  if (!pTxFl.home || !pTxMa.target || !pPsy.target) {
+    add("C00", "fixture_pairs_available", false, "missing fixture pairs");
     return;
   }
 
-  // ---- C01 eligibility gate ------------------------------------------------
+  // ---- C01 eligibility gate: NLC cross-state yes / no / not-yet -----------
   {
     const T = loadChecker({ config: SAMPLE_CFG });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
-    const no = T.buildResult(nlcNo.compact, nlcNo.home, nlcNo.target);
-    const same = T.buildResult(nlcSame.compact, nlcSame.home, nlcSame.target);
-    const psy = T.buildResult(psypactYes.compact, psypactYes.home, psypactYes.target);
+    const yes = T.buildResult(pTxFl.compact, pTxFl.home, pTxFl.target);
+    const yesRev = T.buildResult(pFlTx.compact, pFlTx.home, pFlTx.target);
+    const no = T.buildResult(pTxCa.compact, pTxCa.home, pTxCa.target);
+    const noRev = T.buildResult(pCaTx.compact, pCaTx.home, pCaTx.target);
+    const same = T.buildResult(pTxTx.compact, pTxTx.home, pTxTx.target);
+    const impl = T.buildResult(pTxMa.compact, pTxMa.home, pTxMa.target);
+    const pend = T.buildResult(pTxMi.compact, pTxMi.home, pTxMi.target);
+    const psy = T.buildResult(pPsy.compact, pPsy.home, pPsy.target);
     const checks = [
-      yes.type === "yes",
-      T.canShowJobsContext(yes, nlcYes.compact, SAMPLE_CFG) === true,
-      T.canShowJobsContext(yes, nlcYes.compact, LIVE_CFG) === true,
-      T.canShowJobsContext(no, nlcNo.compact, SAMPLE_CFG) === false,
-      T.canShowJobsContext(same, nlcSame.compact, SAMPLE_CFG) === false,
-      T.canShowJobsContext(psy, psypactYes.compact, SAMPLE_CFG) === false,
-      T.canShowJobsContext(yes, nlcYes.compact, { mode: "off", page: "/jobs/remote-rn/" }) === false,
-      T.canShowJobsContext(yes, nlcYes.compact, null) === false,
-      T.canShowJobsContext(null, nlcYes.compact, SAMPLE_CFG) === false
+      yes.type === "yes" && yesRev.type === "yes",
+      no.type === "no" && noRev.type === "no",
+      same.type === "same_state",
+      impl.type === "not-yet" && pend.type === "not-yet",
+      T.canShowJobsContext(yes, pTxFl.compact, SAMPLE_CFG) === true,
+      T.canShowJobsContext(no, pTxCa.compact, SAMPLE_CFG) === true,
+      T.canShowJobsContext(impl, pTxMa.compact, SAMPLE_CFG) === true,
+      T.canShowJobsContext(pend, pTxMi.compact, SAMPLE_CFG) === true,
+      T.canShowJobsContext(yes, pTxFl.compact, LIVE_CFG) === true,
+      T.canShowJobsContext(no, pTxCa.compact, LIVE_CFG) === true,
+      T.canShowJobsContext(impl, pTxMa.compact, LIVE_CFG) === true,
+      T.canShowJobsContext(same, pTxTx.compact, SAMPLE_CFG) === false,
+      T.canShowJobsContext(psy, pPsy.compact, SAMPLE_CFG) === false,
+      T.canShowJobsContext(yes, pTxFl.compact, OFF_CFG) === false,
+      T.canShowJobsContext(yes, pTxFl.compact, null) === false,
+      T.canShowJobsContext(null, pTxFl.compact, SAMPLE_CFG) === false,
+      T.jobsContextMarkup(SAMPLE_CFG, yes, pTxFl.compact, pTxFl.home, pTxFl.home) === "",
+      T.jobsContextMarkup(SAMPLE_CFG, yes, pTxFl.compact, null, pTxFl.target) === ""
     ];
-    add("C01", "eligibility_only_nlc_yes_with_sample_or_live_mode", checks.every(Boolean), JSON.stringify({ yes: yes.type, no: no.type, same: same.type, psy: psy.type }));
+    add("C01", "eligibility_allows_nlc_cross_state_yes_no_not_yet_only", checks.every(Boolean),
+      JSON.stringify({ yes: yes.type, no: no.type, impl: impl.type, pend: pend.type, same: same.type, psy: psy.type }));
   }
 
-  // ---- C02 sample markup ---------------------------------------------------
+  // ---- C02 sample markup: yes / no / not-yet, double-quoted unified anchor --
   {
     const T = loadChecker({ config: SAMPLE_CFG });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
-    const html = T.jobsContextMarkup(SAMPLE_CFG, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    const lower = html.toLowerCase();
-    const ok = html.indexOf("RN Job Examples") !== -1 &&
-      html.indexOf("Historical research examples") !== -1 &&
-      html.indexOf("not live openings") !== -1 &&
-      html.indexOf("Examples checked December 18, 2026") !== -1 &&
-      html.indexOf("href='/jobs/remote-rn/'") !== -1 &&
-      html.indexOf('class="result-jobs"') !== -1 &&
-      html.indexOf('data-jobs-context="sample"') !== -1 &&
-      html.indexOf("not an employer hiring decision") !== -1 &&
-      lower.indexOf("you qualify") === -1 &&
-      lower.indexOf("you can legally") === -1 &&
-      lower.indexOf("these jobs are available to you") === -1 &&
-      !/<a href="/.test(html);
-    add("C02", "sample_markup_clear_historical_example_single_quoted_link", ok, html.slice(0, 160));
+    const mk = (p) => {
+      const r = T.buildResult(p.compact, p.home, p.target);
+      return { r: r, html: T.jobsContextMarkup(SAMPLE_CFG, r, p.compact, p.home, p.target) };
+    };
+    const yes = mk(pTxFl), no = mk(pTxCa), nyt = mk(pTxMa);
+    const aYes = anchors(yes.html), aNo = anchors(no.html), aNyt = anchors(nyt.html);
+    const baseOk = (x, kind) => x.html.indexOf("Historical research examples") !== -1 &&
+      x.html.indexOf("not live openings") !== -1 && x.html.indexOf("Examples checked December 18, 2026") !== -1 &&
+      x.html.indexOf('data-jobs-context="sample"') !== -1 && x.html.indexOf('data-jobs-kind="' + kind + '"') !== -1 &&
+      x.html.indexOf("href='/jobs/remote-rn/'") === -1 &&
+      anchors(x.html).length === 1 && anchors(x.html)[0].href === "/jobs/remote-rn/";
+    const noBanned = (html) => {
+      const l = html.toLowerCase();
+      return ["you qualify", "you are eligible", "legally authorized", "guaranteed", "these jobs are available", "you can legally work"].every((b) => l.indexOf(b) === -1);
+    };
+    const ok = yes.html.indexOf("RN Job Examples") !== -1 &&
+      aYes[0].text.indexOf("Compare example RN job requirements") === 0 &&
+      baseOk(yes, "yes") && baseOk(no, "no") && baseOk(nyt, "not-yet") &&
+      no.html.indexOf("does not change the compact pathway result above") !== -1 &&
+      nyt.html.indexOf("does not change the current compact status above") !== -1 &&
+      aNo[0].text.indexOf("See how example employers state license requirements") === 0 &&
+      aNyt[0].text.indexOf("See how example employers state license requirements") === 0 &&
+      noBanned(yes.html) && noBanned(no.html) && noBanned(nyt.html);
+    add("C02", "sample_markup_yes_no_not_yet_dated_examples_unified_anchor", ok,
+      `yes=${aYes[0] && aYes[0].text} no=${aNo[0] && aNo[0].text} nyt=${aNyt[0] && aNyt[0].text}`);
   }
 
-  // ---- C03 live markup -----------------------------------------------------
+  // ---- C03 live markup: yes / no / not-yet neutral copy --------------------
   {
     const T = loadChecker({ config: LIVE_CFG });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
-    const html = T.jobsContextMarkup(LIVE_CFG, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    const lower = html.toLowerCase();
-    const ok = html.indexOf("Compare remote RN job requirements") !== -1 &&
-      html.indexOf("Check how employers describe license requirements, residency restrictions and schedules.") !== -1 &&
-      html.indexOf("href='/jobs/remote-rn/'") !== -1 &&
-      html.indexOf('data-jobs-context="live"') !== -1 &&
-      html.indexOf("Historical research") === -1 &&
-      lower.indexOf("you qualify") === -1 &&
-      lower.indexOf("you can legally") === -1 &&
-      lower.indexOf("these jobs are available to you") === -1;
-    add("C03", "live_markup_required_copy_no_qualification_promises", ok, html.slice(0, 160));
-  }
-
-  // ---- C04 sample renderResult appends entry, preserves anchor contract ----
-  {
-    const T = loadChecker({ config: SAMPLE_CFG });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
-    const box = makeContainer();
-    T.renderResult(box, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    const doubleAnchors = (box.innerHTML.match(/<a href="/g) || []).length;
-    const uniqueHrefs = Object.keys(yes.links.reduce((acc, l) => { acc[l.href] = 1; return acc; }, {})).length;
-    const ok = hasJobsEntry(box.innerHTML) &&
-      box.getAttribute("data-jobs-context") === "sample" &&
-      box.innerHTML.indexOf("Compare example RN job requirements") !== -1 &&
-      doubleAnchors === uniqueHrefs;
-    add("C04", "sample_result_renders_context_entry_and_keeps_result_anchor_contract", ok, `anchors=${doubleAnchors} unique=${uniqueHrefs}`);
-  }
-
-  // ---- C05/C06/C07 no entry for non-nlc, same state, no path ---------------
-  {
-    const T = loadChecker({ config: SAMPLE_CFG });
-    const psy = T.buildResult(psypactYes.compact, psypactYes.home, psypactYes.target);
-    const b1 = makeContainer();
-    T.renderResult(b1, psy, psypactYes.compact, psypactYes.home, psypactYes.target);
-    add("C05", "non_nlc_yes_result_has_no_jobs_entry", !hasJobsEntry(b1.innerHTML) && b1.getAttribute("data-jobs-context") === "", b1.getAttribute("data-jobs-context"));
-
-    const same = T.buildResult(nlcSame.compact, nlcSame.home, nlcSame.target);
-    const b2 = makeContainer();
-    T.renderResult(b2, same, nlcSame.compact, nlcSame.home, nlcSame.target);
-    add("C06", "same_state_result_has_no_jobs_entry", !hasJobsEntry(b2.innerHTML) && b2.getAttribute("data-jobs-context") === "", b2.getAttribute("data-jobs-context"));
-
-    const no = T.buildResult(nlcNo.compact, nlcNo.home, nlcNo.target);
-    const b3 = makeContainer();
-    T.renderResult(b3, no, nlcNo.compact, nlcNo.home, nlcNo.target);
-    add("C07", "no_pathway_result_has_no_jobs_entry", !hasJobsEntry(b3.innerHTML) && b3.getAttribute("data-jobs-context") === "", b3.getAttribute("data-jobs-context"));
-  }
-
-  // ---- C08 off config: readJobsConfig is null, nothing rendered ------------
-  {
-    const T = loadChecker({ config: { mode: "off", page: "/jobs/remote-rn/" } });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
-    const box = makeContainer();
-    T.renderResult(box, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    add("C08", "off_mode_config_is_ignored_and_renders_no_entry", T.readJobsConfig() === null && !hasJobsEntry(box.innerHTML), String(T.readJobsConfig()));
-  }
-
-  // ---- C09 live fetch success shows entry ----------------------------------
-  {
-    let requested = null;
-    const fetchOk = function (url, init) {
-      requested = { url: url, init: init };
-      return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ status: "ok", jobs: [] }); } });
+    const mk = (p) => {
+      const r = T.buildResult(p.compact, p.home, p.target);
+      return { r: r, html: T.jobsContextMarkup(LIVE_CFG, r, p.compact, p.home, p.target) };
     };
-    const T = loadChecker({ config: LIVE_CFG, fetch: fetchOk });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
-    const box = makeContainer();
-    T.renderResult(box, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    const pendingAttr = box.getAttribute("data-jobs-context");
-    await sleep(10);
-    const ok = pendingAttr === "pending" && box.getAttribute("data-jobs-context") === "live" &&
-      hasJobsEntry(box.innerHTML) && box.innerHTML.indexOf("Compare remote RN job requirements") !== -1 &&
-      requested && requested.url === "/api/jobs/remote-rn" && requested.init && requested.init.cache === "no-store" &&
-      requested.init.credentials === "omit";
-    add("C09", "live_available_feed_shows_context_entry_after_trusted_response", ok, `pending=${pendingAttr} final=${box.getAttribute("data-jobs-context")}`);
+    const yes = mk(pTxFl), no = mk(pTxCa), nyt = mk(pTxMa);
+    const banned = ["you qualify", "you are eligible", "legally authorized", "guaranteed", "these jobs are available", "you can legally work", "historical research"];
+    const bad = [];
+    [yes, no, nyt].forEach((x) => {
+      const l = x.html.toLowerCase();
+      banned.forEach((b) => { if (l.indexOf(b) !== -1) bad.push(b); });
+      if (anchors(x.html).length !== 1 || anchors(x.html)[0].href !== "/jobs/remote-rn/") bad.push("anchor");
+      if (x.html.indexOf("href='/jobs/remote-rn/'") !== -1) bad.push("single-quote");
+    });
+    const ok = yes.html.indexOf("Compare remote RN job requirements") !== -1 &&
+      yes.html.indexOf("Check how employers describe license requirements, residency restrictions and schedules.") !== -1 &&
+      no.html.indexOf("Check whether employers require a separate state license") !== -1 &&
+      no.html.indexOf("A compact pathway is not available for this state pair.") !== -1 &&
+      no.html.indexOf("does not change the compact pathway result above") !== -1 &&
+      no.html.indexOf("does not imply extra practice authority") !== -1 &&
+      nyt.html.indexOf("Research employer license and schedule requirements") !== -1 &&
+      nyt.html.indexOf("The compact pathway is not yet available for this state pair.") !== -1 &&
+      nyt.html.indexOf("does not change the status above") !== -1 &&
+      nyt.html.indexOf("does not mean practice authority is open") !== -1 &&
+      yes.html.indexOf('data-jobs-kind="yes"') !== -1 &&
+      no.html.indexOf('data-jobs-kind="no"') !== -1 &&
+      nyt.html.indexOf('data-jobs-kind="not-yet"') !== -1 &&
+      bad.length === 0;
+    add("C03", "live_markup_yes_no_not_yet_neutral_and_bounded", ok, `bad=${bad.join(",")}`);
   }
 
-  // ---- C10/C11 live failure or degraded hides entry ------------------------
+  // ---- C04 sample renderResult appends one entry after policy links ---------
   {
-    const fetchFail = function () { return Promise.resolve({ ok: false, status: 503, json: function () { return Promise.resolve({}); } }); };
-    const T = loadChecker({ config: LIVE_CFG, fetch: fetchFail });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
+    const T = loadChecker({ config: SAMPLE_CFG });
+    const r = T.buildResult(pTxFl.compact, pTxFl.home, pTxFl.target);
     const box = makeContainer();
-    T.renderResult(box, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    await sleep(10);
-    add("C10", "live_feed_failure_hides_context_entry_without_affecting_result", !hasJobsEntry(box.innerHTML) && box.getAttribute("data-jobs-context") === "unavailable" && box.innerHTML.indexOf("result-verdict") !== -1, box.getAttribute("data-jobs-context"));
-
-    const fetchDegraded = function () { return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ status: "degraded", jobs: [] }); } }); };
-    const T2 = loadChecker({ config: LIVE_CFG, fetch: fetchDegraded });
-    const box2 = makeContainer();
-    T2.renderResult(box2, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    await sleep(10);
-    add("C11", "live_degraded_payload_is_not_trusted", !hasJobsEntry(box2.innerHTML) && box2.getAttribute("data-jobs-context") === "unavailable", box2.getAttribute("data-jobs-context"));
+    T.renderResult(box, r, pTxFl.compact, pTxFl.home, pTxFl.target);
+    const all = anchors(box.innerHTML);
+    const unique = Object.keys(r.links.reduce((acc, l) => { acc[l.href] = 1; return acc; }, {})).length;
+    const ok = jobsBlocks(box.innerHTML) === 1 && box.getAttribute("data-jobs-context") === "sample" &&
+      all.length === unique + 1 && all[all.length - 1].href === "/jobs/remote-rn/" &&
+      all[all.length - 1].text.indexOf("Compare example RN job requirements") === 0 &&
+      box.innerHTML.indexOf("result-links") !== -1 &&
+      box.innerHTML.indexOf('href="/jobs/remote-rn/"') !== -1;
+    add("C04", "sample_result_renders_single_context_entry_after_result_links", ok, `anchors=${all.length} unique=${unique}`);
   }
 
-  // ---- C12 stale async response cannot attach to a newer result -----------
+  // ---- C05 non-NLC / same-state render nothing ------------------------------
+  {
+    const T = loadChecker({ config: SAMPLE_CFG });
+    const psy = T.buildResult(pPsy.compact, pPsy.home, pPsy.target);
+    const b1 = makeContainer();
+    T.renderResult(b1, psy, pPsy.compact, pPsy.home, pPsy.target);
+    const same = T.buildResult(pTxTx.compact, pTxTx.home, pTxTx.target);
+    const b2 = makeContainer();
+    T.renderResult(b2, same, pTxTx.compact, pTxTx.home, pTxTx.target);
+    const ok = !hasJobsEntry(b1.innerHTML) && b1.getAttribute("data-jobs-context") === "" &&
+      !hasJobsEntry(b2.innerHTML) && b2.getAttribute("data-jobs-context") === "";
+    add("C05", "non_nlc_and_same_state_never_render_jobs_entry", ok, b1.getAttribute("data-jobs-context") + "/" + b2.getAttribute("data-jobs-context"));
+  }
+
+  // ---- C06 sample render for no / not-yet keeps policy result intact --------
+  {
+    const T = loadChecker({ config: SAMPLE_CFG });
+    const checks = [pTxCa, pCaTx, pTxMa, pTxMi].map((p) => {
+      const r = T.buildResult(p.compact, p.home, p.target);
+      const box = makeContainer();
+      T.renderResult(box, r, p.compact, p.home, p.target);
+      const all = anchors(box.innerHTML);
+      const unique = Object.keys(r.links.reduce((acc, l) => { acc[l.href] = 1; return acc; }, {})).length;
+      return jobsBlocks(box.innerHTML) === 1 && box.getAttribute("data-jobs-context") === "sample" &&
+        box.innerHTML.indexOf(r.verdict.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 20)) !== -1 &&
+        all.length === unique + 1 && box.innerHTML.indexOf('data-jobs-kind="' + r.type + '"') !== -1;
+    });
+    add("C06", "sample_no_and_not_yet_render_one_neutral_entry_and_keep_policy_result", checks.every(Boolean), checks.join(","));
+  }
+
+  // ---- C07 off mode config ignored -----------------------------------------
+  {
+    const T = loadChecker({ config: OFF_CFG });
+    const r = T.buildResult(pTxFl.compact, pTxFl.home, pTxFl.target);
+    const box = makeContainer();
+    T.renderResult(box, r, pTxFl.compact, pTxFl.home, pTxFl.target);
+    add("C07", "off_mode_config_is_ignored_and_renders_no_entry", T.readJobsConfig() === null && !hasJobsEntry(box.innerHTML), String(T.readJobsConfig()));
+  }
+
+  // ---- C08 live valid payload (>=1 valid job) shows entry for yes/no/not-yet
+  {
+    const r1 = await liveRender(pTxFl, okFetch(payload([job()])));
+    const r2 = await liveRender(pTxCa, okFetch(payload([job()])));
+    const r3 = await liveRender(pTxMa, okFetch(payload([job()])));
+    const ok = [r1, r2, r3].every((x) => jobsBlocks(x.box.innerHTML) === 1 && x.box.getAttribute("data-jobs-context") === "live") &&
+      r1.box.innerHTML.indexOf("Compare remote RN job requirements") !== -1 &&
+      r2.box.innerHTML.indexOf("Check whether employers require a separate state license") !== -1 &&
+      r3.box.innerHTML.indexOf("Research employer license and schedule requirements") !== -1 &&
+      r1.box.innerHTML.indexOf('data-jobs-kind="yes"') !== -1 &&
+      r2.box.innerHTML.indexOf('data-jobs-kind="no"') !== -1 &&
+      r3.box.innerHTML.indexOf('data-jobs-kind="not-yet"') !== -1;
+    add("C08", "live_valid_payload_renders_entry_for_yes_no_not_yet", ok, [r1, r2, r3].map((x) => x.box.getAttribute("data-jobs-context")).join(","));
+  }
+
+  // ---- C09 live HTTP 503 hides entry and keeps policy result ----------------
+  {
+    const r = await liveRender(pTxFl, httpFetch(503));
+    const ok = r.box.getAttribute("data-jobs-context") === "unavailable" && !hasJobsEntry(r.box.innerHTML) &&
+      r.box.innerHTML.indexOf("result-verdict") !== -1 && r.box.innerHTML.indexOf(r.result.verdict.slice(0, 24)) !== -1;
+    add("C09", "live_http_503_unavailable_and_policy_result_kept", ok, r.box.getAttribute("data-jobs-context"));
+  }
+
+  // ---- C10 live timeout (short cfg timeout) --------------------------------
+  {
+    const hang = function () { return new Promise(function () {}); };
+    const cfg = Object.assign({}, LIVE_CFG, { timeoutMs: 30 });
+    const started = Date.now();
+    const r = await liveRender(pTxFl, hang, cfg);
+    const elapsed = Date.now() - started;
+    const ok = r.box.getAttribute("data-jobs-context") === "unavailable" && !hasJobsEntry(r.box.innerHTML) &&
+      r.box.innerHTML.indexOf("result-verdict") !== -1 && elapsed < 2000;
+    add("C10", "live_timeout_hides_entry_and_keeps_policy_result", ok, "elapsed_ms=" + elapsed);
+  }
+
+  // ---- C11 stale async response cannot attach after result changes ----------
   {
     let release = null;
     const deferredFetch = function () {
-      return new Promise(function (resolve) {
-        release = function () { resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ status: "ok", jobs: [] }); } }); };
-      });
+      return new Promise(function (resolve) { release = function () { resolve({ status: 200, ok: true, json: function () { return Promise.resolve(payload([job()])); } }); }; });
     };
     const T = loadChecker({ config: LIVE_CFG, fetch: deferredFetch });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
-    const no = T.buildResult(nlcNo.compact, nlcNo.home, nlcNo.target);
+    const yes = T.buildResult(pTxFl.compact, pTxFl.home, pTxFl.target);
+    const same = T.buildResult(pTxTx.compact, pTxTx.home, pTxTx.target);
     const box = makeContainer();
-    T.renderResult(box, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    // user switches to a different result before the feed answers
-    T.renderResult(box, no, nlcNo.compact, nlcNo.home, nlcNo.target);
+    T.renderResult(box, yes, pTxFl.compact, pTxFl.home, pTxFl.target);
+    // user switches to a same-state result before the feed answers
+    T.renderResult(box, same, pTxTx.compact, pTxTx.home, pTxTx.target);
     if (release) release();
-    await sleep(10);
-    const ok = !hasJobsEntry(box.innerHTML) && box.getAttribute("data-result-type") === "no" && box.getAttribute("data-jobs-context") === "";
-    add("C12", "stale_live_response_cannot_attach_after_result_changes", ok, `type=${box.getAttribute("data-result-type")} ctx=${box.getAttribute("data-jobs-context")}`);
+    await sleep(30);
+    const ok = !hasJobsEntry(box.innerHTML) && box.getAttribute("data-result-type") === "same_state" && box.getAttribute("data-jobs-context") === "";
+    add("C11", "stale_live_response_cannot_attach_after_result_changes", ok, `type=${box.getAttribute("data-result-type")} ctx=${box.getAttribute("data-jobs-context")}`);
   }
 
-  // ---- C13 live timeout clears pending and attaches nothing ----------------
+  // ---- C12 late response after switching to another eligible result --------
   {
-    const hangingFetch = function () { return new Promise(function () {}); };
-    const cfg = Object.assign({}, LIVE_CFG, { timeoutMs: 25 });
-    const T = loadChecker({ config: cfg, fetch: hangingFetch });
-    const yes = T.buildResult(nlcYes.compact, nlcYes.home, nlcYes.target);
+    let releaseYes = null, releaseNo = null;
+    let call = 0;
+    const stagedFetch = function () {
+      call++;
+      if (call === 1) {
+        return new Promise(function (resolve) { releaseYes = function (p) { resolve({ status: 200, ok: true, json: function () { return Promise.resolve(p); } }); }; });
+      }
+      return new Promise(function (resolve) { releaseNo = function (p) { resolve({ status: 200, ok: true, json: function () { return Promise.resolve(p); } }); }; });
+    };
+    const T = loadChecker({ config: LIVE_CFG, fetch: stagedFetch });
+    const yes = T.buildResult(pTxFl.compact, pTxFl.home, pTxFl.target);
+    const no = T.buildResult(pTxCa.compact, pTxCa.home, pTxCa.target);
     const box = makeContainer();
-    T.renderResult(box, yes, nlcYes.compact, nlcYes.home, nlcYes.target);
-    await sleep(70);
-    const ok = box.getAttribute("data-jobs-context") === "unavailable" && !hasJobsEntry(box.innerHTML) && box.innerHTML.indexOf("result-verdict") !== -1;
-    add("C13", "live_timeout_hides_entry_and_keeps_policy_result", ok, box.getAttribute("data-jobs-context"));
+    T.renderResult(box, yes, pTxFl.compact, pTxFl.home, pTxFl.target);
+    T.renderResult(box, no, pTxCa.compact, pTxCa.home, pTxCa.target);
+    if (releaseNo) releaseNo(payload([job()]));
+    await sleep(20);
+    if (releaseYes) releaseYes(payload([job()]));
+    await sleep(20);
+    const ok = jobsBlocks(box.innerHTML) === 1 && box.getAttribute("data-jobs-context") === "live" &&
+      box.getAttribute("data-result-type") === "no" &&
+      box.innerHTML.indexOf("Check whether employers require a separate state license") !== -1 &&
+      box.innerHTML.indexOf("Compare remote RN job requirements") === -1;
+    add("C12", "late_yes_response_cannot_overwrite_newer_no_entry", ok, `blocks=${jobsBlocks(box.innerHTML)} ctx=${box.getAttribute("data-jobs-context")}`);
   }
 
-  // ---- C14 checker.js source contract for reset / history recovery ---------
+  // ---- C13 payload trust matrix (15 required regressions) -------------------
+  {
+    const T = loadChecker({ config: LIVE_CFG });
+    const soon = iso(47 * 3600 * 1000);
+    const cases = [
+      ["http200_empty_object", payload([{}], { total: 1, employer_count: 1, valid_until: soon }), false],
+      ["http200_all_expired", payload([job({ last_verified_at: iso(-3600 * 1000), valid_until: iso(-1000) })]), false],
+      ["http200_missing_fields", payload([job({ title: "", apply_url: "" })]), false],
+      ["http200_missing_employer_id", payload([job({ employer_id: "" })]), false],
+      ["status_empty", payload([], { status: "empty", generated_at: iso(0), valid_until: "" }), false],
+      ["status_degraded", payload([], { status: "degraded", generated_at: iso(0), valid_until: "" }), false],
+      ["status_unavailable", payload([], { status: "unavailable", generated_at: iso(0), valid_until: "" }), false],
+      ["unknown_status", payload([job()], { status: "mystery" }), false],
+      ["generated_future", payload([job()], { generated_at: iso(2 * 3600 * 1000) }), false],
+      ["generated_stale", payload([job()], { generated_at: iso(-49 * 3600 * 1000) }), false],
+      ["generated_invalid", payload([job()], { generated_at: "not-a-date" }), false],
+      ["future_verified", payload([job({ last_verified_at: iso(2 * 3600 * 1000), valid_until: iso(48 * 3600 * 1000) })]), false],
+      ["http_503", null, false, "http"],
+      ["illegal_apply_http", payload([job({ apply_url: "http://insecure.example/apply" })]), false],
+      ["illegal_apply_javascript", payload([job({ apply_url: "javascript:alert(1)" })]), false],
+      ["illegal_canonical", payload([job({ canonical_url: "javascript:alert(1)" })]), false],
+      ["bad_total", payload([job()], { total: 2 }), false],
+      ["empty_with_jobs", payload([job()], { status: "empty" }), false],
+      ["partial_valid_one_expired", payload([job(), job({ source_job_id: "OLD-1", last_verified_at: iso(-3600 * 1000), valid_until: iso(-1000) })]), true],
+      ["valid_single_job", payload([job()]), true]
+    ];
+    const bad = [];
+    cases.forEach((c) => {
+      const p = c[1];
+      const got = T.jobsPayloadTrusted(p, 48 * 3600 * 1000);
+      if (got !== c[2]) bad.push(c[0] + ":" + got);
+    });
+    // Envelope evaluation reasons from the shared core
+    const reasons = {
+      empty_objects: validity.evaluatePayload(payload([{}], { total: 1, employer_count: 1, valid_until: soon }), Date.now(), 48 * 3600 * 1000).reason,
+      all_expired: validity.evaluatePayload(payload([job({ valid_until: iso(-1000) })]), Date.now(), 48 * 3600 * 1000).reason,
+      empty: validity.evaluatePayload(payload([], { status: "empty", generated_at: iso(0), valid_until: "" }), Date.now(), 48 * 3600 * 1000).reason,
+      degraded: validity.evaluatePayload(payload([], { status: "degraded" }), Date.now(), 48 * 3600 * 1000).reason,
+      unavailable: validity.evaluatePayload(payload([], { status: "unavailable" }), Date.now(), 48 * 3600 * 1000).reason,
+      unknown: validity.evaluatePayload(payload([job()], { status: "mystery" }), Date.now(), 48 * 3600 * 1000).reason,
+      partial: validity.evaluatePayload(payload([job(), job({ source_job_id: "OLD-1", valid_until: iso(-1000) })]), Date.now(), 48 * 3600 * 1000)
+    };
+    const reasonsOk = reasons.empty_objects === "no_valid_jobs" && reasons.all_expired === "no_valid_jobs" &&
+      reasons.empty === "empty" && reasons.degraded === "degraded" && reasons.unavailable === "unavailable" &&
+      reasons.unknown === "unknown_status" && reasons.partial.usable === true && reasons.partial.validCount === 1 &&
+      reasons.partial.jobs.length === 1 && reasons.partial.jobs[0].source_job_id === "1676761";
+    add("C13", "payload_trust_rejects_empty_expired_missing_bad_status_bad_time_http503_illegal_links_and_accepts_partial_or_valid", bad.length === 0 && reasonsOk,
+      `bad=${bad.join(",")} reasons=${JSON.stringify(reasons, (k, v) => (k === "jobs" ? undefined : v))}`);
+  }
+
+  // ---- C14 each untrusted condition hides the live entry --------------------
+  {
+    const soon = iso(47 * 3600 * 1000);
+    const states = [
+      ["jobs_empty_object", okFetch(payload([{}], { total: 1, employer_count: 1, valid_until: soon }))],
+      ["all_expired", okFetch(payload([job({ last_verified_at: iso(-3600 * 1000), valid_until: iso(-1000) })]))],
+      ["missing_fields", okFetch(payload([job({ title: "", apply_url: "" })]))],
+      ["status_empty", okFetch(payload([], { status: "empty", generated_at: iso(0), valid_until: "" }))],
+      ["status_degraded", okFetch(payload([], { status: "degraded" }))],
+      ["status_unavailable", okFetch(payload([], { status: "unavailable" }))],
+      ["unknown_status", okFetch(payload([job()], { status: "mystery" }))],
+      ["generated_future", okFetch(payload([job()], { generated_at: iso(2 * 3600 * 1000) }))],
+      ["future_verified", okFetch(payload([job({ last_verified_at: iso(2 * 3600 * 1000), valid_until: iso(48 * 3600 * 1000) })]))],
+      ["illegal_apply_http", okFetch(payload([job({ apply_url: "http://insecure.example/apply" })]))],
+      ["illegal_apply_javascript", okFetch(payload([job({ apply_url: "javascript:alert(1)" })]))],
+      ["http_503", httpFetch(503)]
+    ];
+    const bad = [];
+    for (const s of states) {
+      const r = await liveRender(pTxCa, s[1]);
+      if (r.box.getAttribute("data-jobs-context") !== "unavailable" || hasJobsEntry(r.box.innerHTML) ||
+          r.box.innerHTML.indexOf("result-verdict") === -1 || r.box.getAttribute("data-result-type") !== "no") {
+        bad.push(s[0] + ":" + r.box.getAttribute("data-jobs-context"));
+      }
+    }
+    // partial valid data still shows the entry
+    const partial = await liveRender(pTxCa, okFetch(payload([job(), job({ source_job_id: "OLD-1", valid_until: iso(-1000) })])));
+    const okPartial = partial.box.getAttribute("data-jobs-context") === "live" && jobsBlocks(partial.box.innerHTML) === 1 &&
+      partial.box.innerHTML.indexOf("Check whether employers require a separate state license") !== -1;
+    add("C14", "untrusted_live_payloads_hide_entry_and_keep_policy_result_partial_valid_shows", bad.length === 0 && okPartial,
+      `bad=${bad.join(",")} partial=${partial.box.getAttribute("data-jobs-context")}`);
+  }
+
+  // ---- C15 missing shared core fails closed ---------------------------------
+  {
+    const T = loadChecker({ config: LIVE_CFG, noCore: true, fetch: okFetch(payload([job()])) });
+    const r = T.buildResult(pTxFl.compact, pTxFl.home, pTxFl.target);
+    const box = makeContainer();
+    T.renderResult(box, r, pTxFl.compact, pTxFl.home, pTxFl.target);
+    await sleep(30);
+    add("C15", "missing_validity_core_fails_closed_without_entry", box.getAttribute("data-jobs-context") === "unavailable" && !hasJobsEntry(box.innerHTML) && box.innerHTML.indexOf("result-verdict") !== -1, box.getAttribute("data-jobs-context"));
+  }
+
+  // ---- C16 checker.js source contract (no quoting hack, unified anchor) -----
   {
     const src = checkerSource;
     const lower = src.toLowerCase();
-    const tokens = ["data-checker-reset", "data-checker-jobs", "result-jobs", "Compare example RN job requirements", "Compare remote RN job requirements",
-      "resetForm", "applyLocation", "popstate", "pageshow", "data-jobs-context"];
+    const tokens = ["data-checker-reset", "data-checker-jobs", "result-jobs", "Compare example RN job requirements",
+      "Compare remote RN job requirements", "Check whether employers require a separate state license",
+      "Research employer license and schedule requirements", "anchorTag(", "resetForm", "applyLocation",
+      "popstate", "pageshow", "data-jobs-context", "evaluatePayload", "jobsPayloadTrusted"];
     const missing = tokens.filter((t) => src.indexOf(t) === -1);
-    const banned = ["You qualify for these jobs", "You can legally work in this state", "These jobs are available to you"];
-    const leaked = banned.filter((b) => lower.indexOf(b.toLowerCase()) !== -1);
-    add("C14", "checker_js_reset_history_and_copy_contract", missing.length === 0 && leaked.length === 0, `missing=${missing.join(",")} leaked=${leaked.join(",")}`);
+    const banned = ["you qualify for these jobs", "you can legally work in this state", "these jobs are available to you"];
+    const leaked = banned.filter((b) => lower.indexOf(b) !== -1);
+    const quoteHack = src.indexOf("href=\\'") !== -1 || src.indexOf("on purpose: the 15,606") !== -1 || src.indexOf("/<a href=\"/") !== -1;
+    add("C16", "checker_source_contract_unified_anchor_no_quote_workaround", missing.length === 0 && leaked.length === 0 && !quoteHack,
+      `missing=${missing.join(",")} leaked=${leaked.join(",")} quoteHack=${quoteHack}`);
+  }
+
+  // ---- C17 anchorTag is uniform (double-quoted, fixed order, escaped) -------
+  {
+    const T = loadChecker({ config: SAMPLE_CFG });
+    const html = T.anchorTag("/jobs/remote-rn/?a=1&b='x'", "Label &rarr;");
+    const a = anchors(html);
+    const ok = html.indexOf('<a href="/jobs/remote-rn/?a=1&amp;b=&#39;x&#39;">Label &rarr;</a>') === 0 &&
+      a.length === 1 && a[0].href === "/jobs/remote-rn/?a=1&amp;b=&#39;x&#39;";
+    add("C17", "anchor_tag_single_uniform_html_generator", ok, html);
   }
 
   // ---- R01 remote-rn licenseStatesFor ---------------------------------------
@@ -381,7 +583,7 @@ async function main() {
     const src = rnSource;
     const lower = src.toLowerCase();
     const needles = ["/method/#jobs-data", "How listings are checked", "licenseStatesFor", "buildStoredView", "sanitizeStoredView",
-      "cleanExpandedIds", "applyStoredExpanded", "compact-rn-jobs-view"];
+      "cleanExpandedIds", "applyStoredExpanded", "compact-rn-jobs-view", "validPublicJobs", "evaluatePayload"];
     const missing = needles.filter((n) => src.indexOf(n) === -1);
     const banned = ["you qualify", "you are eligible", "legally authorized", "anywhere", "open now", "currently hiring"];
     const hit = banned.filter((b) => lower.indexOf(b) !== -1);
@@ -396,6 +598,14 @@ async function main() {
       s.indexOf('text: "Read " + (stateNames[lcode] || lcode) + " licensing rules (license wording)"') !== -1 &&
       s.indexOf('health listings') === -1;
     add("R05", "detail_separates_license_state_wording_from_residence_limits", ok, "");
+  }
+
+  // ---- R06 shared validity core exposes the trust API ------------------------
+  {
+    const ok = typeof validity.evaluatePayload === "function" && typeof validity.validPublicJobs === "function" &&
+      typeof validity.jobTrusted === "function" && typeof validity.MAX_CLOCK_SKEW_MS === "number" &&
+      typeof validity.ttlMsFrom === "function";
+    add("R06", "jobs_validity_core_exposes_shared_payload_trust_api", ok, Object.keys(validity).join(","));
   }
 }
 

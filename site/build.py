@@ -1427,10 +1427,12 @@ def render_shell(
     robots = '\n  <meta name="robots" content="noindex,follow">' if noindex else ""
     feed = '\n  <link rel="alternate" type="application/atom+xml" title="Compact Index verified changes" href="/changes/feed.xml">' if alternate_feed else ""
     js = ""
-    if needs_js:
-        js += '\n  <script src="/assets/checker.js" defer></script>'
+    # Dependency scripts (e.g. /assets/jobs-validity.js) load before checker.js
+    # so the checker's live jobs trust check always finds the shared core.
     for src in (extra_scripts or []):
         js += f'\n  <script src="{esc(src)}" defer></script>'
+    if needs_js:
+        js += '\n  <script src="/assets/checker.js" defer></script>'
     body_cls = f' class="{body_class}"' if body_class else ""
     return f"""<!DOCTYPE html>
 <html lang="en-US" class="no-js">

@@ -53,6 +53,101 @@
     return (jobs || []).filter(function (j) { return isJobCurrentlyValid(j, now, ttlMs); });
   }
 
+  // ---- M3 fix: strict public-payload trust (shared by homepage, jobs list,
+  // checker). The API contract (tools/jobs/public_api.py + publish.validate_payload)
+  // requires generated_at, valid_until, status, total, employer_count and jobs.
+  // A payload is trusted only when its envelope is well formed AND at least one
+  // job is a real, currently valid public job. Empty objects, all-expired
+  // arrays, empty supply, degraded/unavailable states, unknown statuses,
+  // inconsistent totals, future verification times and non-https application
+  // links are never treated as verified openings.
+  var MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
+  var ALLOWED_PUBLIC_STATUSES = { ok: true, empty: true };
+
+  function isNonEmptyString(value) {
+    return typeof value === "string" && value.trim().length > 0;
+  }
+
+  function isHttpsUrl(value) {
+    if (!isNonEmptyString(value) || value.length > 2048) return false;
+    if (/[\s<>"']/.test(value)) return false;
+    return /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?(?:[/?#][^\s<>"']*)?$/i.test(value);
+  }
+
+  function ttlMsNorm(ttlMs) {
+    var n = Number(ttlMs);
+    if (!isFinite(n) || n <= 0) return DEFAULT_TTL_HOURS * 3600 * 1000;
+    return n;
+  }
+
+  function jobTrusted(job, now, ttlMs) {
+    if (!isJobCurrentlyValid(job, now, ttlMs)) return false;
+    if (!isNonEmptyString(job.employer_id)) return false;
+    if (job.remote_type !== "fully_remote") return false;
+    if (!isHttpsUrl(job.apply_url) || !isHttpsUrl(job.canonical_url)) return false;
+    var lv = parseTs(job.last_verified_at);
+    var vu = parseTs(job.valid_until);
+    if (isNaN(lv) || isNaN(vu)) return false;
+    // A verification timestamp in the future is not a completed review.
+    if (lv > now + MAX_CLOCK_SKEW_MS) return false;
+    // The stated deadline must be after the verification instant.
+    if (vu <= lv) return false;
+    return true;
+  }
+
+  function validPublicJobs(jobs, now, ttlMs) {
+    if (!Array.isArray(jobs)) return [];
+    return jobs.filter(function (j) { return jobTrusted(j, now, ttlMs); });
+  }
+
+  function evaluatePayload(payload, now, ttlMs) {
+    var ttl = ttlMsNorm(ttlMs);
+    var t = (typeof now === "number" && isFinite(now)) ? now : Date.now();
+    var out = { usable: false, reason: "invalid_payload", status: "", validCount: 0, jobs: [] };
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return out;
+    out.status = typeof payload.status === "string" ? payload.status : "";
+    if (payload.status === "degraded" || payload.status === "unavailable") {
+      out.reason = payload.status;
+      return out;
+    }
+    if (!ALLOWED_PUBLIC_STATUSES[payload.status]) {
+      out.reason = "unknown_status";
+      return out;
+    }
+    if (!Array.isArray(payload.jobs)) { out.reason = "jobs_not_array"; return out; }
+    if (typeof payload.total !== "number" || !isFinite(payload.total) || payload.total !== payload.jobs.length) {
+      out.reason = "total_mismatch";
+      return out;
+    }
+    if (typeof payload.employer_count !== "number" || !isFinite(payload.employer_count) || payload.employer_count < 0) {
+      out.reason = "employer_count_invalid";
+      return out;
+    }
+    if (!isNonEmptyString(payload.generated_at)) { out.reason = "generated_at_missing"; return out; }
+    var gen = parseTs(payload.generated_at);
+    if (isNaN(gen)) { out.reason = "generated_at_invalid"; return out; }
+    if (gen > t + MAX_CLOCK_SKEW_MS) { out.reason = "generated_at_future"; return out; }
+    if (t - gen > ttl) { out.reason = "generated_at_stale"; return out; }
+    if (payload.status === "empty") {
+      if (payload.jobs.length !== 0) { out.reason = "empty_with_jobs"; return out; }
+      out.reason = "empty";
+      return out;
+    }
+    // valid_until is a summary field; each job's own valid_until is checked
+    // strictly in jobTrusted(). If the summary is present it must parse.
+    if (isNonEmptyString(payload.valid_until) && isNaN(parseTs(payload.valid_until))) {
+      out.reason = "valid_until_invalid";
+      return out;
+    }
+    var valid = validPublicJobs(payload.jobs, t, ttl);
+    out.validCount = valid.length;
+    out.jobs = valid;
+    if (!valid.length) { out.reason = "no_valid_jobs"; return out; }
+    out.usable = true;
+    out.reason = "ok";
+    return out;
+  }
+
   function nearestExpiry(jobs, now, ttlMs) {
     var nearest = Infinity;
     (jobs || []).forEach(function (j) {
@@ -203,6 +298,11 @@
     jobExpiresAt: jobExpiresAt,
     isJobCurrentlyValid: isJobCurrentlyValid,
     validJobs: validJobs,
+    MAX_CLOCK_SKEW_MS: MAX_CLOCK_SKEW_MS,
+    isHttpsUrl: isHttpsUrl,
+    jobTrusted: jobTrusted,
+    validPublicJobs: validPublicJobs,
+    evaluatePayload: evaluatePayload,
     nearestExpiry: nearestExpiry,
     timeoutFrom: timeoutFrom,
     fetchPayload: fetchPayload

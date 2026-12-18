@@ -1191,6 +1191,10 @@
     // ---- main render ------------------------------------------------------
     function validJobs() {
       if (!live) return jobs.slice();
+      // Same strict public-job rule as the homepage and checker
+      // (jobs-validity.js): https source links, real identity fields,
+      // non-future verification, plus the shared expiry/TTL bounds.
+      if (typeof core.validPublicJobs === "function") return core.validPublicJobs(jobs, nowMs(), ttlMs);
       return core.validJobs(jobs, nowMs(), ttlMs);
     }
 
@@ -1294,14 +1298,25 @@
             failState("invalid");
             return;
           }
-          lastPayload = payload;
-          jobs = payload.jobs.slice();
-          if (payload.status === "degraded" || payload.status === "unavailable") {
+          var verdict = typeof core.evaluatePayload === "function"
+            ? core.evaluatePayload(payload, nowMs(), ttlMs)
+            : { usable: true, reason: payload.status === "empty" ? "empty" : "ok" };
+          if (verdict.reason === "degraded" || verdict.reason === "unavailable") {
+            lastPayload = null;
             dataReady = false;
             jobs = [];
             failState("degraded");
             return;
           }
+          if (["ok", "empty", "no_valid_jobs"].indexOf(verdict.reason) === -1) {
+            lastPayload = null;
+            dataReady = false;
+            jobs = [];
+            failState("invalid");
+            return;
+          }
+          lastPayload = payload;
+          jobs = verdict.usable ? payload.jobs.slice() : [];
           dataReady = true;
           if (!restoredView) {
             restoredView = true;

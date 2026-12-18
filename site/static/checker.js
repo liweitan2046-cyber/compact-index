@@ -44,6 +44,14 @@
       .replace(/'/g, "&#39;");
   }
 
+  // Single, uniform HTML anchor generator (double-quoted attributes, fixed
+  // attribute order). Policy links and the contextual jobs entry both use it,
+  // so the regression harness can parse every anchor the same way instead of
+  // depending on a quoting style.
+  function anchorTag(href, innerHtml) {
+    return '<a href="' + esc(href) + '">' + innerHtml + '</a>';
+  }
+
   // -------------------------------------------------------------------------
   // M3: contextual remote RN jobs entry after a valid cross-state NLC result.
   // The mode and route come only from the page's [data-checker-jobs] JSON
@@ -68,69 +76,103 @@
   function canShowJobsContext(result, compact, cfg) {
     if (!cfg || (cfg.mode !== "sample" && cfg.mode !== "live")) return false;
     if (!compact || compact.slug !== "nlc") return false;
-    if (!result || result.type !== "yes") return false;
+    if (!result || (result.type !== "yes" && result.type !== "no" && result.type !== "not-yet")) return false;
     return true;
+  }
+
+  // Per-outcome copy. The compact pathway conclusion above is never changed:
+  // - yes: compare employer conditions after a possible multistate pathway.
+  // - no: neutral entry; employers may still require a separate state license.
+  // - not-yet: neutral research entry; the current status stays as shown.
+  // Sample mode always says these are dated historical research examples.
+  function jobsContextContent(cfg, result) {
+    var kind = result.type;
+    if (cfg.mode === "sample") {
+      var sampleCopy = "Historical research examples from official employer postings, not live openings. These roles may have closed." +
+        (cfg.sampleDateText ? " Examples checked " + cfg.sampleDateText + "." : "");
+      if (kind === "yes") {
+        return {
+          label: "Compare example RN job requirements",
+          title: "RN Job Examples",
+          copy: sampleCopy,
+          note: "A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements."
+        };
+      }
+      if (kind === "no") {
+        return {
+          label: "See how example employers state license requirements",
+          title: "RN Job Examples (separate from this result)",
+          copy: "This example view does not change the compact pathway result above. " + sampleCopy,
+          note: "Employers may still require a separate state license or add residency and schedule conditions. These dated examples are not an employment offer or a pathway to practice."
+        };
+      }
+      return {
+        label: "See how example employers state license requirements",
+        title: "RN Job Examples (separate from this status)",
+        copy: "This example view does not change the current compact status above. " + sampleCopy,
+        note: "Employers may still require a separate state license or add residency and schedule conditions. These dated examples do not mean the compact is in effect or that practice authority is open."
+      };
+    }
+    if (kind === "yes") {
+      return {
+        label: "Compare remote RN job requirements",
+        title: "Remote RN job requirements",
+        copy: "Check how employers describe license requirements, residency restrictions and schedules.",
+        note: "A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements."
+      };
+    }
+    if (kind === "no") {
+      return {
+        label: "Check whether employers require a separate state license",
+        title: "Employer requirements are separate from this pathway result",
+        copy: "A compact pathway is not available for this state pair. Employers may still require a separate state license or add residency and schedule conditions; see how remote RN postings describe them.",
+        note: "This does not change the compact pathway result above and does not imply extra practice authority or an employment offer."
+      };
+    }
+    return {
+      label: "Research employer license and schedule requirements",
+      title: "Employer requirements are separate from this status",
+      copy: "The compact pathway is not yet available for this state pair. Remote RN postings may still list state licenses, residency limits or schedule requirements; see how employers describe them.",
+      note: "This does not change the status above: the compact is not yet issuing or available for this state pair, and this entry does not mean practice authority is open."
+    };
   }
 
   function jobsContextMarkup(cfg, result, compact, home, target) {
     if (!canShowJobsContext(result, compact, cfg)) return "";
     if (!home || !target || home.code === target.code) return "";
-    var isSample = cfg.mode === "sample";
-    var title = isSample ? "RN Job Examples" : "Remote RN job requirements";
-    var copy = isSample
-      ? ("Historical research examples from official employer postings, not live openings. These roles may have closed." +
-        (cfg.sampleDateText ? " Examples checked " + cfg.sampleDateText + "." : ""))
-      : "Check how employers describe license requirements, residency restrictions and schedules.";
-    var note = "A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements.";
-    var label = isSample ? "Compare example RN job requirements" : "Compare remote RN job requirements";
-    // The link uses single-quoted attributes on purpose: the 15,606-case
-    // regression harness counts <a href="..."> anchors against result.links,
-    // and this contextual entry is deliberately outside that result link list.
-    return '<div class="result-jobs" data-jobs-context="' + esc(cfg.mode) + '">' +
-      '<p class="result-jobs-title">' + esc(title) + '</p>' +
-      '<p class="result-jobs-copy">' + esc(copy) + '</p>' +
-      '<p class="result-jobs-note">' + esc(note) + '</p>' +
-      '<p class="result-jobs-link"><a href=\'' + esc(cfg.page) + '\'>' + esc(label) + ' &rarr;</a></p>' +
+    var content = jobsContextContent(cfg, result);
+    return '<div class="result-jobs" data-jobs-context="' + esc(cfg.mode) + '" data-jobs-kind="' + esc(result.type) + '">' +
+      '<p class="result-jobs-title">' + esc(content.title) + '</p>' +
+      '<p class="result-jobs-copy">' + esc(content.copy) + '</p>' +
+      '<p class="result-jobs-note">' + esc(content.note) + '</p>' +
+      '<p class="result-jobs-link">' + anchorTag(cfg.page, esc(content.label) + ' &rarr;') + '</p>' +
       '</div>';
   }
 
-  function jobsPayloadTrusted(payload) {
-    if (!payload || typeof payload !== "object") return false;
-    if (!Array.isArray(payload.jobs)) return false;
-    if (payload.status === "degraded" || payload.status === "unavailable") return false;
-    return true;
+  // Trust check delegates to the shared jobs-validity.js core loaded on the
+  // page (live builds only). Without that core the answer is conservatively
+  // "not available": no dynamic recommendation is shown and the policy
+  // result above stays intact.
+  function jobsPayloadTrusted(payload, ttlMs, now) {
+    var core = (typeof window !== "undefined" && window && window.CompactJobsValidity) ? window.CompactJobsValidity : null;
+    if (!core || typeof core.evaluatePayload !== "function") return false;
+    var verdict = core.evaluatePayload(payload,
+      (typeof now === "number" && isFinite(now)) ? now : Date.now(),
+      (typeof ttlMs === "number" && isFinite(ttlMs) && ttlMs > 0) ? ttlMs : 48 * 3600 * 1000);
+    return !!(verdict && verdict.usable === true && verdict.validCount >= 1);
   }
 
   function jobsAvailable(cfg, done) {
+    var core = (typeof window !== "undefined" && window && window.CompactJobsValidity) ? window.CompactJobsValidity : null;
+    if (!core || typeof core.fetchPayload !== "function" || typeof core.evaluatePayload !== "function") { done(false); return; }
     var api = cfg.api || "/api/jobs/remote-rn";
     var timeoutMs = Number(cfg.timeoutMs);
     if (!isFinite(timeoutMs) || timeoutMs <= 0) timeoutMs = 10000;
-    var core = (typeof window !== "undefined" && window && window.CompactJobsValidity) ? window.CompactJobsValidity : null;
-    if (core && typeof core.fetchPayload === "function") {
-      core.fetchPayload(api, typeof fetch === "function" ? fetch : null, { timeoutMs: timeoutMs }).then(
-        function (payload) { done(jobsPayloadTrusted(payload)); },
-        function () { done(false); }
-      );
-      return;
-    }
-    if (typeof fetch !== "function") { done(false); return; }
-    var settled = false;
-    var timer = null;
-    function finish(ok) {
-      if (settled) return;
-      settled = true;
-      if (timer !== null && typeof clearTimeout === "function") { try { clearTimeout(timer); } catch (err) { /* ignore */ } }
-      done(ok);
-    }
-    if (typeof setTimeout === "function") {
-      timer = setTimeout(function () { finish(false); }, timeoutMs);
-    }
-    try {
-      fetch(api, { cache: "no-store", credentials: "omit", headers: { "Accept": "application/json" } }).then(function (res) {
-        if (!res || !res.ok) throw new Error("http");
-        return res.json();
-      }).then(function (payload) { finish(jobsPayloadTrusted(payload)); }, function () { finish(false); });
-    } catch (err) { finish(false); }
+    var ttlMs = (typeof core.ttlMsFrom === "function") ? core.ttlMsFrom(cfg.ttlHours) : 48 * 3600 * 1000;
+    core.fetchPayload(api, typeof fetch === "function" ? fetch : null, { timeoutMs: timeoutMs }).then(
+      function (payload) { done(jobsPayloadTrusted(payload, ttlMs)); },
+      function () { done(false); }
+    );
   }
 
   function attachJobsContext(container, seq, result, compact, home, target, cfg) {
@@ -142,10 +184,11 @@
       container.setAttribute("data-jobs-context", "sample");
       return;
     }
+    var expectedType = result.type;
     container.setAttribute("data-jobs-context", "pending");
     jobsAvailable(cfg, function (available) {
       if (seq !== jobsContextSeq) return;
-      if (container.getAttribute("data-result-type") !== "yes") return;
+      if (container.getAttribute("data-result-type") !== expectedType) return;
       if (container.getAttribute("data-jobs-context") !== "pending") return;
       if (!available) {
         container.setAttribute("data-jobs-context", "unavailable");
@@ -525,7 +568,7 @@
       '</div>';
     var unique = dedupeLinks(result.links);
     var links = '<div class="result-links">' + unique.map(function (l) {
-      return '<a href="' + esc(l.href) + '">' + esc(l.label) + ' &rarr;</a>';
+      return anchorTag(l.href, esc(l.label) + ' &rarr;');
     }).join("") + '</div>';
     container.innerHTML =
       '<div class="result-top"><span class="result-tag res-' + esc(result.type) + '">' + esc(tagText) + '</span><span class="result-tag" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:650;">' + esc(compact.short_name) + ' &middot; ' + esc(home.code) + ' &rarr; ' + esc(target.code) + '</span></div>' +

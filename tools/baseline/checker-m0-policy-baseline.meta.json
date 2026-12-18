@@ -1,0 +1,14 @@
+{
+  "source": "archived M0 evidence matrix (matrix-15606.jsonl, 2026-12-17, commit ddcfc3a)",
+  "cases": 15606,
+  "same_state": 306,
+  "cross_state": 15300,
+  "type_counts": {
+    "yes": 6522,
+    "no": 4504,
+    "not-yet": 4274,
+    "same_state": 306
+  },
+  "unique_keys": 15606,
+  "baseline_sha256": "e7b42ea8e138d338c462359699c3fa3624048057300797f1b6fc768f144a1b85"
+}
