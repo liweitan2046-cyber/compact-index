@@ -94,6 +94,7 @@ for j in PUBLISHED["jobs"]:
 browser_ok = sum(1 for c in BROWSER.get("checks", []) if c["ok"])
 browser_total = len(BROWSER.get("checks", []))
 gate_counts = GATE.get("summary", {}).get("status_counts", {})
+gate_counts_txt = " / ".join(f"{k} {gate_counts.get(k, 0)}" for k in ("PASS", "FAIL", "BLOCKED", "NOT TESTED"))
 p0_fail_gate = GATE.get("summary", {}).get("p0_failures", [])
 
 
@@ -463,7 +464,7 @@ def write_a11y() -> None:
 
 - 导航文字、正文、标签、按钮与顶栏/深色区块文本均 ≥4.5:1（最低 `muted_on_bg=4.73`）。
 - 焦点指示实际颜色为 `var(--m1-accent) #0c6b63`（后置规则覆盖旧 `#e2a43b`）：白底对比 6.37:1（PASS），深青底 `#0c2527` 对比 2.52:1（<3:1 非文本对比）；页脚已单独使用 `#f2c46d`（深底 9.84:1 PASS）。深色 CTA 带内链接的焦点环属于 P2 视觉优化项（按键仍可见、不影响完成路径），列入 `M4-Open-Issues.md`。
-- `.us-map .state:focus { outline: none }` 仅用于地图 SVG 单元，同时以 `.state-shape { filter/stroke-width }` 替代视觉指示（有可见变化，非键盘陷阱），记录为 P2 观察项。
+- `.us-map .state:focus {{ outline: none }}` 仅用于地图 SVG 单元，同时以 `.state-shape {{ filter/stroke-width }}` 替代视觉指示（有可见变化，非键盘陷阱），记录为 P2 观察项。
 
 ## 4. 缩放与视口
 
@@ -546,13 +547,13 @@ def write_perf() -> None:
 
 {table(["页面", "视口", "LCP", "CLS", "FCP", "TTFB", "DCL", "Load", "请求", "传输字节", "JS 字节", "第三方请求", "长任务 ms"], jobsrows)}
 
-- 招聘加载不阻塞查询器：off 查询器 DCL {gate_d.get('dcl_ms')} ms vs sample 查询器 DCL {gate_s.get('dcl_ms')} ms（+{round((gate_s.get('dcl_ms') or 0) - (gate_d.get('dcl_ms') or 0), 1)} ms，阈值 500ms 内）；live 首页/查询器只发起同源 `/api/jobs/remote-rn` 请求，不阻塞表单渲染。
+- 招聘加载不阻塞查询器：off 查询器 DCL {gate_d.get('dcl_ms')} ms vs sample 查询器 DCL {gate_s.get('dcl_ms')} ms（{round((gate_s.get('dcl_ms') or 0) - (gate_d.get('dcl_ms') or 0), 1):+} ms，阈值 500ms 内）；live 首页/查询器只发起同源 `/api/jobs/remote-rn` 请求，不阻塞表单渲染。
 - 违规目标检查：移动 after 页面 LCP 全部 ≤2500ms、CLS 全部 ≤0.1、第三方请求 0；详见门禁 `A19` 行。
 
 ## 6. 本轮发现并修复的性能缺陷
 
-- **发现**：首轮 A19 测量中，桌面 1440×900 `live` 招聘页（`/jobs/remote-rn/`）CLS = **0.364**（> 0.1），其余页面为 0–0.043。原因：live 模式初始仅显示 `Checking current listings…` 状态框，`.rn-job-list:empty { display: none }` 不占高度，首屏拿到 38 条岗位卡片后整块列表插入，把下方 “How these listings are checked” 与页脚推入视口产生大幅布局偏移（桌面 900px 高度下这些区块原本已进入视口）。
-- **修复（两轮）**：① 首版在 `remote-rn.js` boot 时用 JS 给 `.jobs-browser` 加 `is-live-loading`，CSS `.jobs-browser.is-live-loading .rn-job-list { display: grid; min-height: calc(100vh - 48px); }` 预留首屏剩余高度；复测 CLS 降至 **0.251**（仍 >0.1）——因为脚本在首次绘制后才加类，预留空间这一动作本身把已绘制的 “How these listings are checked” 与页脚（当时在视口内 y≈387/717）推走。② 最终版由 `site/build.py` 在 live 模式静态输出 `class="jobs-browser is-live-loading"`，使空间在**首次绘制前**就已预留（下方区块从一开始就在视口之外）；`remote-rn.js` 在首次 `renderList()` 或任何非 loading 的 `showState()`（空/错误/超时/降级）时移除该类；`site.css` 增加 `@media (scripting: none)` 回退，无 JS 时不预留空白，保留 noscript 提示。无 JS 时行为与原静态回退一致。
+- **发现**：首轮 A19 测量中，桌面 1440×900 `live` 招聘页（`/jobs/remote-rn/`）CLS = **0.364**（> 0.1），其余页面为 0–0.043。原因：live 模式初始仅显示 `Checking current listings…` 状态框，`.rn-job-list:empty {{ display: none }}` 不占高度，首屏拿到 38 条岗位卡片后整块列表插入，把下方 “How these listings are checked” 与页脚推入视口产生大幅布局偏移（桌面 900px 高度下这些区块原本已进入视口）。
+- **修复（两轮）**：① 首版在 `remote-rn.js` boot 时用 JS 给 `.jobs-browser` 加 `is-live-loading`，CSS `.jobs-browser.is-live-loading .rn-job-list {{ display: grid; min-height: calc(100vh - 48px); }}` 预留首屏剩余高度；复测 CLS 降至 **0.251**（仍 >0.1）——因为脚本在首次绘制后才加类，预留空间这一动作本身把已绘制的 “How these listings are checked” 与页脚（当时在视口内 y≈387/717）推走。② 最终版由 `site/build.py` 在 live 模式静态输出 `class="jobs-browser is-live-loading"`，使空间在**首次绘制前**就已预留（下方区块从一开始就在视口之外）；`remote-rn.js` 在首次 `renderList()` 或任何非 loading 的 `showState()`（空/错误/超时/降级）时移除该类；`site.css` 增加 `@media (scripting: none)` 回退，无 JS 时不预留空白，保留 noscript 提示。无 JS 时行为与原静态回退一致。
 - **复测**：重建 off/sample/live 三模式预览后重跑全部门禁。修复后桌面 `live` 招聘页 CLS = **{d.get('after-live:/jobs/remote-rn/', {}).get('median', {}).get('cls')}**，桌面 after 最大 CLS = {max([v.get('median', {}).get('cls') or 0 for k, v in d.items() if k.startswith('after')] or [0])}，移动 after 最大 CLS = {max([v.get('median', {}).get('cls') or 0 for k, v in m.items() if k.startswith('after')] or [0])}；`node tools/test_m2_jobs_js.js`、`test_m2_timeout_js.js` 均退出 0，27 项浏览器检查与全站审计重跑通过。影响文件：`site/build.py`（仅 live 招聘页 section 类名）、`site/static/site.css`、`site/static/jobs/remote-rn.js`（不涉及数据、接口或政策逻辑）。
 
 ## 4. M0 归档参考（2026-12-17 生产基线，独立采集）
@@ -833,7 +834,7 @@ def write_qa() -> None:
 1. ✅ 修复 M3 遗留三项（招聘 payload 可信校验、NLC 不同结果中性入口、checker 回归结构化检查+基线）→ 提交 `a762a17` 并推送 `origin/feature/v2-policy-jobs-integration`。
 2. ✅ M3 最终回归：17 条命令全部 EXIT=0（日志 `.tmp/m4-logs/m3-final/`；含 `test_gates` 31/31、`test_m3` 15/15、`test_m3_js` 23/23、checker 15,606 回归通过）。
 3. ✅ 创建 M4 分支 `feature/v2-release-candidate`。
-4. ✅ M4.1 自动化门禁 `tools/test_m4_release.py`（独立硬编码基线；行级 编号/对象/预期/实测/状态/严重等级/证据/耗时/失败原因）→ 结果 `{gate_counts}`，P0 失败 `{p0_fail_gate or 0}`。
+4. ✅ M4.1 自动化门禁 `tools/test_m4_release.py`（独立硬编码基线；行级 编号/对象/预期/实测/状态/严重等级/证据/耗时/失败原因）→ 结果 `{gate_counts_txt}`，P0 失败 `{p0_fail_gate or 0}`。
 5. ✅ M4.2 本地独立预发布三模式（`.tmp/m4-preview/{{off,sample,live}}`，sample 为主候选验证目标；本地同源服务，不部署外部）。
 6. ✅ 真实浏览器验收 + 26 张截图 + 性能冷缓存测量 + 回滚演练 + 发布候选包与校验。
 7. ✅ 缺陷修复：查询器无 JS 提示（`<noscript>`）新增并重建复测；A19 首轮发现桌面 live 招聘页 CLS 0.364，修复（加载中预留首屏高度）后重建三模式并全套复测通过；期间仅本地/隔离操作。
@@ -866,7 +867,7 @@ def write_qa() -> None:
 
 {table(["编号", "对象", "预期", "实测", "状态", "级别", "耗时 s", "失败原因"], [[r["id"], r["object"][:48], str(r["expected"])[:70], str(r["actual"])[:130], r["status"], r["severity"], r["duration_s"], r["failure_reason"] or "—"] for r in gate_rows])}
 
-汇总：`{gate_counts}`；P0 失败 `{p0_fail_gate or "无"}`；完整结构化行见 `docs/M4/M4-Test-Results.json`。
+汇总：`{gate_counts_txt}`；P0 失败 `{p0_fail_gate or "无"}`；完整结构化行见 `docs/M4/M4-Test-Results.json`。
 
 ## 6. 回归套件与浏览器摘要
 
@@ -876,7 +877,7 @@ def write_qa() -> None:
 | M4 浏览器验收 | {browser_ok}/{browser_total} 检查通过；失败项 `{[c["id"] for c in BROWSER.get("checks", []) if not c["ok"]] or "无"}`；截图 {len(BROWSER.get("screenshots", []))} 张 |
 | 静态审计 | 三模式 URL/SEO、jobs/commerce/privacy/accessibility 全部通过（证据 `.tmp/m4-evidence/{{site-audit,checks,rollback,perf,checker-regression}}.json`） |
 | 回滚演练 | `all_passed={ROLLBACK.get('all_passed')}`；8/8 场景；2/2 模式切换；`restore_original_build.ok={ROLLBACK.get('restore_original_build', {}).get('ok')}`；`evidence_integrity.ok={ROLLBACK.get('evidence_integrity', {}).get('ok')}` |
-| 独立门禁 `test_m4_release.py` | total={GATE.get('summary', {}).get('total')}；`{gate_counts}`；`self_test_pass={GATE.get('summary', {}).get('self_test_pass')}` |
+| 独立门禁 `test_m4_release.py` | total={GATE.get('summary', {}).get('total')}；`{gate_counts_txt}`；`self_test_pass={GATE.get('summary', {}).get('self_test_pass')}` |
 
 ## 7. 交付物（`docs/M4/` 19 项）
 
@@ -946,7 +947,7 @@ def write_visual() -> None:
         if b and a:
             perf_m_rows.append(f"<tr><td>{html.escape(label)}</td><td>{b.get('lcp_ms')}</td><td>{a.get('lcp_ms')}</td><td>{b.get('cls')}</td><td>{a.get('cls')}</td><td>{a.get('fcp_ms')}</td><td>{a.get('ttfb_ms')}</td></tr>")
     a_rows = "".join(
-        f'<tr class="{"pass" if a[4]=="PASS" else "warn"}"><td>{a[0]}</td><td>{html.escape(a[1])}</td><td>{html.escape(a[4])}</td><td>{html.escape(a[5])}</td></tr>'
+        f'<tr class="{"pass" if a[3]=="PASS" else "warn"}"><td>{a[0]}</td><td>{html.escape(a[1])}</td><td>{html.escape(a[3])}</td><td>{html.escape(a[4])}</td></tr>'
         for a in [
             ("A01", "374 URL 全站审计", "", "PASS", "M4-URL-Audit.csv"),
             ("A02–A07", "查询器/NLC/州页/指南/双向入口", "", "PASS", "browser-audit.json"),
@@ -954,10 +955,10 @@ def write_visual() -> None:
             ("A13–A14", "SEO/GEO 与索引保护", "", "PASS", "M4-SEO-Audit.md"),
             ("A15–A16", "商业保护 $39 / 无 $19 / 数据导出", "", "PASS", "M4-Commerce-QA.md"),
             ("A17", "隐私合规", "", "PASS", "M4-Privacy-Compliance.md"),
-            ("A18", "可访问性（真机/读屏未测）", "", "PASS", "M4-Accessibility.md"),
-            ("A19", "性能（真实 INP 未测）", "", "PASS", "M4-Performance.md"),
-            ("A20", "视口截图/溢出矩阵（真机未测）", "", "PASS", "screenshots/"),
-            ("A21", "5 人真实用户测试", "", "BLOCKED（待站长）", "M4-User-Test.md"),
+            ("A18", "可访问性（静态+键盘/缩放；真机/读屏未测）", "静态与键盘实测通过，真机/读屏未测", "PASS", "M4-Accessibility.md"),
+            ("A19", "性能（实验室目标通过；真实 INP 未测）", "冷缓存中位数达标，INP 未测", "PASS", "M4-Performance.md"),
+            ("A20", "视口截图/溢出矩阵（真机未测）", "210 组合 0 溢出，26 张截图", "PASS", "screenshots/"),
+            ("A21", "5 人真实用户测试", "未执行：专家启发式+任务表待站长", "BLOCKED（待站长执行）", "M4-User-Test.md"),
         ])
     doc = f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

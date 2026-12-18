@@ -1,0 +1,190 @@
+{
+ "deliverable": "M4-Verification-Manifest",
+ "generated_at": "2026-12-18T15:08:57Z",
+ "branch": "feature/v2-release-candidate",
+ "head": "8c596c7899c06b6cb906cd688acaa53ffa860e61",
+ "m3_remote_commit": "a762a17323793727dbb02b488975e109a03287c4",
+ "origin_main": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+ "files_count": 44,
+ "files": {
+  "M4-Accessibility.md": {
+   "bytes": 5536,
+   "sha256": "4c8ce11d4ebb1fb845fb66e0f5c1bcd1e053a5307b892f779be2b06b9c9cd993"
+  },
+  "M4-Checker-Regression.json": {
+   "bytes": 26828,
+   "sha256": "308243eb61e9a179dcf13ab39746d29eb180850f29ad2a8c9117aaf9eecd7ef8"
+  },
+  "M4-Commerce-QA.md": {
+   "bytes": 5210,
+   "sha256": "85893c663f32fe368d13e82464e5e9fda87f1dfe79987d0fccba0fe370e600c3"
+  },
+  "M4-Jobs-QA.md": {
+   "bytes": 8863,
+   "sha256": "f1bf24c1ad55403ad4477cb01327905399f3fa3e6b0ea63fe19c01f38fce255d"
+  },
+  "M4-Open-Issues.md": {
+   "bytes": 3555,
+   "sha256": "916e340af649b52c826effc03e1304489905a46ce357922c7414d022914dc194"
+  },
+  "M4-Performance.md": {
+   "bytes": 6912,
+   "sha256": "5635010cf6f66219c835134a5ad41ac339b11c62387c2f2dc5462fa93df22025"
+  },
+  "M4-Privacy-Compliance.md": {
+   "bytes": 5749,
+   "sha256": "18a323f6cc3109145f3a646596241dede33b55d904732893a9a710e3c173a57c"
+  },
+  "M4-QA.md": {
+   "bytes": 28018,
+   "sha256": "37478577cdcc13490f1752e18dd46b64fd722d0c1f96c5536bc7a5222b44b395"
+  },
+  "M4-Release-Decision.md": {
+   "bytes": 2987,
+   "sha256": "f068560ddaf306334d5d03948553f0e1d4307652f00e7a8d584d22ba60570fdc"
+  },
+  "M4-Rollback.md": {
+   "bytes": 7385,
+   "sha256": "7325c7230035e3e2550d78c75fe6b3afd249b29d92354a35d89048a75c1e00bb"
+  },
+  "M4-SEO-Audit.md": {
+   "bytes": 4547,
+   "sha256": "c4bd6fd08eee7ea366950b28ebe3f4fa1e8f49706e889adaaed260ec281a5c74"
+  },
+  "M4-Test-Results.json": {
+   "bytes": 35318,
+   "sha256": "b418d4e268b7b364bb05ec70815b6e87d1af1dbadf70cdde4460ed876195b6f1"
+  },
+  "M4-URL-Audit.csv": {
+   "bytes": 96991,
+   "sha256": "3a60e24f65a7fa1c2c0e153ef1a9679f9f11cc6bfa5704012b95d6385c3d2bcf"
+  },
+  "M4-User-Test.md": {
+   "bytes": 4076,
+   "sha256": "26c1b09daa63df024fda3136a22614ab63818fe74df7cf1950d8f6de661decad"
+  },
+  "release-candidate/compact-index-m4-candidate.zip": {
+   "bytes": 2116916,
+   "sha256": "fb4028a20147614d2ea90949be589dea969dc7e29e5e8e933358e5eca92de90a"
+  },
+  "release-candidate/release-manifest.json": {
+   "bytes": 46182,
+   "sha256": "78773ffd915d7536c57eb6c444c49567276758a5406c141b8f663e6b943c5568"
+  },
+  "release-candidate/SHA256SUMS.txt": {
+   "bytes": 187,
+   "sha256": "a1b5923157823d08be40c22e25f058bc24fa715e9bb32714b804a9105eabfcef"
+  },
+  "screenshots/california-guide.png": {
+   "bytes": 137929,
+   "sha256": "071c92b1999595df15f84ecaee995e6d2d381efe3bc1a2761c733088f56c9295"
+  },
+  "screenshots/checker-live-result.png": {
+   "bytes": 118826,
+   "sha256": "5b036644d28251f2babb5f41f0938f84afbebe59079eba3eb4063bd66cb7c2d9"
+  },
+  "screenshots/checker-live-unavailable.png": {
+   "bytes": 118826,
+   "sha256": "5b036644d28251f2babb5f41f0938f84afbebe59079eba3eb4063bd66cb7c2d9"
+  },
+  "screenshots/checker-mobile.png": {
+   "bytes": 189784,
+   "sha256": "aa920977ea38bb5e6579eef01fd1465b816c63232d6218fb2143029ea0d5ee5a"
+  },
+  "screenshots/checker-sample-no.png": {
+   "bytes": 123250,
+   "sha256": "714f1ca9ebdf992fb9bcf2aec3393c3928fc15c5322d7a30657e2fe542c56362"
+  },
+  "screenshots/checker-sample-not-yet.png": {
+   "bytes": 120204,
+   "sha256": "cc5875ca0fc536de923f0a0e8ebed755b2cfd9e572568e757aa7df594c4dd186"
+  },
+  "screenshots/checker-sample-yes.png": {
+   "bytes": 122720,
+   "sha256": "4f75a1cfd295cbf3b7266fe5b06d5aafcc4d1d5fd31c62f391a647088bdcacb2"
+  },
+  "screenshots/home-after-candidate-desktop.png": {
+   "bytes": 100483,
+   "sha256": "111e88114290833552344b954b14770c3c2800eaef058eff89c0c8155e544b30"
+  },
+  "screenshots/home-mobile.png": {
+   "bytes": 143903,
+   "sha256": "9b3ba004f12de6821078abd2f8584102916dee5c31780ceba91e9a87bd32c83f"
+  },
+  "screenshots/home-mode-live-desktop.png": {
+   "bytes": 100483,
+   "sha256": "111e88114290833552344b954b14770c3c2800eaef058eff89c0c8155e544b30"
+  },
+  "screenshots/home-mode-off-desktop.png": {
+   "bytes": 95433,
+   "sha256": "db66837f2e6bcd2efef4c905eff96be66edf0c43151615cb7bfcc32546888ec2"
+  },
+  "screenshots/home-mode-sample-desktop.png": {
+   "bytes": 101214,
+   "sha256": "9aac1b31dbab1b24ba067cd3aeed38d0b6cba56c0ba1cbd3ead6561ce5a44d51"
+  },
+  "screenshots/homepage-before-production-desktop.png": {
+   "bytes": 602198,
+   "sha256": "d5b2dfd00e49058c16f0a6311fa8f4534abac08ba78b62835e1512a7e099c750"
+  },
+  "screenshots/jobs-error.png": {
+   "bytes": 94619,
+   "sha256": "af544402ca855fab4d0be9ac66098f8a1d9c2466d6ecf20f3b9dbbd2837eb2e4"
+  },
+  "screenshots/jobs-live-desktop.png": {
+   "bytes": 104761,
+   "sha256": "3c3d1d5ec183777446abf9335a7f7510d7a1baf5010df7ea4b125a3735a949ea"
+  },
+  "screenshots/jobs-mobile.png": {
+   "bytes": 170440,
+   "sha256": "0151b717a1c70f99f5c38eb9cd43f57f2aa01b0fa9fe8f7fc6638e0f79133c53"
+  },
+  "screenshots/jobs-sample-desktop.png": {
+   "bytes": 96405,
+   "sha256": "18c6f8d1b7435c4dfe2f7765623aa7c61a09dfe7467b8e4258a2a6ee7f805c8f"
+  },
+  "screenshots/nlc-detail-active.png": {
+   "bytes": 212631,
+   "sha256": "79c7023eb8605fc1eb206bd9e11ee643f2e586303fe8606a24723681b3c74faa"
+  },
+  "screenshots/nlc-detail-implementing.png": {
+   "bytes": 222412,
+   "sha256": "20a8f287f5016b83901a95be2d9261ad293b43de8ba917ad41bf547add0adf37"
+  },
+  "screenshots/nlc-detail-mobile.png": {
+   "bytes": 283595,
+   "sha256": "285e4e8ac4d1ac1b8ae1862af62b0edc15dc356b1c271a111ff8dcc9fc19deac"
+  },
+  "screenshots/nlc-detail-not-member.png": {
+   "bytes": 198261,
+   "sha256": "f59fd710a1396d0cc1cbc262fbac569b40344d4b6b48fa025e3d4611af028f11"
+  },
+  "screenshots/nlc-detail-pending.png": {
+   "bytes": 234470,
+   "sha256": "a118184c1bdeb7674f91724cd2fe25551f0b9009727ed4c42a1b6e193e555f47"
+  },
+  "screenshots/nlc-overview.png": {
+   "bytes": 203910,
+   "sha256": "be4bd143313d9a538464108d3ac0ee222806d9c9abb991310700843656fd4245"
+  },
+  "screenshots/pricing.png": {
+   "bytes": 126667,
+   "sha256": "cc9269e7946bd3885b0f758069addaf5d3f784ae6deb55beab3ef7fcc207e051"
+  },
+  "screenshots/state-profile-texas.png": {
+   "bytes": 113726,
+   "sha256": "ee37cd596582ef9ba91710f915e2d216467e61cdf0b0e01e798d29a88217b542"
+  },
+  "screenshots/states-index.png": {
+   "bytes": 100367,
+   "sha256": "2423355d20fb0d3310e25141bd232dfe2cad375bfa283bd7f876daafecc3206a"
+  },
+  "visual-review.html": {
+   "bytes": 5924642,
+   "sha256": "9cfd43e9c763e53e8a5b517a2b944ab8a325e0e5d14ccf07cbdb1965a9a72761"
+  }
+ },
+ "total_bytes": 12567419,
+ "self_sha256": null,
+ "self_sha256_note": "This manifest excludes itself; verify files with files[].sha256 and release-candidate/SHA256SUMS.txt."
+}

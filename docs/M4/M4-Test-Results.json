@@ -1,0 +1,1188 @@
+{
+ "deliverable": "M4-Test-Results",
+ "generated_at": "2026-12-18T15:08:56Z",
+ "environment": {
+  "os": "Windows 11",
+  "python": "3.13.14",
+  "node": "v22.23.4",
+  "browser": "headless Google Chrome via CDP (ports 9346/9347)"
+ },
+ "baseline": {
+  "branch": "feature/v2-release-candidate",
+  "head": "8c596c7899c06b6cb906cd688acaa53ffa860e61",
+  "m3_remote_commit": "a762a17323793727dbb02b488975e109a03287c4",
+  "origin_main": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+  "production_deployment": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
+  "production_actions_run": "50002354189",
+  "production_mode": "old main site, jobs.mode off"
+ },
+ "summary": {
+  "urls_audited": 377,
+  "checker_combinations": 15606,
+  "browser_checks": "27/27",
+  "gate": {
+   "total": 37,
+   "status_counts": {
+    "PASS": 34,
+    "FAIL": 0,
+    "BLOCKED": 1,
+    "NOT TESTED": 2
+   },
+   "p0_failures": [],
+   "self_test_pass": true
+  },
+  "screenshots": 26,
+  "jobs": {
+   "total": 38,
+   "employers": 10,
+   "latest_verified_at": "2026-12-18T04:40:56Z",
+   "earliest_valid_until": "2026-12-20T04:32:21Z",
+   "revoked_ledger": 7
+  },
+  "p0_open": 0,
+  "p1_open": 1,
+  "p2_open": 7
+ },
+ "gate_rows": [
+  {
+   "id": "A01",
+   "object": "374 sitemap URLs + jobs entry + empty /jobs/ + random 404 across off/sample/live + read-only production",
+   "expected": "374/374 200, jobs page off 404 & sample/live 200 noindex,follow, /jobs/ and random path 404, 0 removed/unapproved links",
+   "actual": {
+    "rows": 377,
+    "sitemap_rows": 374,
+    "bad_candidate_status": 0,
+    "prod_live_not_200": 0,
+    "removed_links": 0,
+    "unapproved_added_pages": 0,
+    "soft404": 0,
+    "template_bad": 0,
+    "missing_internal_links": 0,
+    "jobs_entry": {
+     "off": "404",
+     "sample": "200",
+     "live": "200"
+    },
+    "jobs_entry_sample_robots": "noindex,follow",
+    "jobs_empty_dir": {
+     "off": "404",
+     "sample": "404",
+     "live": "404"
+    },
+    "random_404": {
+     "off": "404",
+     "sample": "404",
+     "live": "404"
+    }
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": "docs/M4/M4-URL-Audit.csv; .tmp/m4-evidence/site-audit.json",
+   "duration_s": 0.01,
+   "failure_reason": ""
+  },
+  {
+   "id": "A01-PROD",
+   "object": "Current production read-only baseline vs M0 archive",
+   "expected": "374/374 200; sitemap/robots/feed byte-identical to M0",
+   "actual": {
+    "status_200": 374,
+    "status_other": [],
+    "sitemap_status": 200,
+    "sitemap_urls": 374,
+    "prod_sitemap_loc_set_matches_m0": true,
+    "sitemap_bytes_same_as_m0": true,
+    "robots_bytes_same_as_m0": true,
+    "feed_bytes_same_as_m0": true
+   },
+   "status": "PASS",
+   "severity": "P1",
+   "evidence": ".tmp/m4-evidence/site-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02-JS",
+   "object": "Checker JS contract suite (jobs trust, NLC yes/no/not-yet, unified anchors, stale response)",
+   "expected": "node tools/test_m3_js.js exit 0, all cases passed",
+   "actual": {
+    "exit": 0,
+    "passed": 23,
+    "total": 23,
+    "failed": 0
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json; tools/test_m3_js.js",
+   "duration_s": 1.43,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02-MATRIX",
+   "object": "15,606 state-pair × compact matrix in off/sample/live × 16 API states vs M0 baseline",
+   "expected": "15606 combos; yes 6522 / no 4504 / not-yet 4274 / same-state 306; baseline diffs 0; sample entries 2550; live states 16; mismatches 0",
+   "actual": {
+    "totals": {
+     "combinations": 15606,
+     "same_state": 306,
+     "cross_state": 15300,
+     "compacts": 6,
+     "states": 51,
+     "yes": 6522,
+     "no": 4504,
+     "not_yet": 4274
+    },
+    "baseline": {
+     "cases_compared": 15606,
+     "missing_in_baseline": 0,
+     "extra_in_candidate": 0,
+     "policy_type_diffs": 0,
+     "policy_text_diffs": 0,
+     "original_link_diffs": 0,
+     "unexpected_changes": 0,
+     "conclusion_diffs": 0,
+     "sample_diffs": []
+    },
+    "failure_counts": {},
+    "jobs_sample_entries": 2550,
+    "jobs_sample_expected": 2550,
+    "jobs_live_states": 16,
+    "jobs_mismatches": 0,
+    "jobs_sample_mismatches": 0,
+    "pass": true
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": "docs/M4/M4-Checker-Regression.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A01-BASE",
+   "object": "Archived M0 checker baseline TSV integrity",
+   "expected": "15607 lines, sha256 e7b42ea8e138d338c462359699c3fa3624048057300797f1b6fc768f144a1b85",
+   "actual": {
+    "sha256": "e7b42ea8e138d338c462359699c3fa3624048057300797f1b6fc768f144a1b85",
+    "lines": 15607
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": "tools/baseline/checker-m0-policy-baseline.tsv",
+   "duration_s": 0.01,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02_sample_checker_yes",
+   "object": "Browser checker flow: A02_sample_checker_yes",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "yes",
+    "jobsCount": 1,
+    "jobsKind": "yes",
+    "jobsMode": "sample",
+    "jobsAnchors": [
+     {
+      "href": "/jobs/remote-rn/",
+      "text": "Compare example RN job requirements →"
+     }
+    ],
+    "containerContext": "sample",
+    "jobsText": "RN Job Examples Historical research examples from official employer postings, not live openings. These roles may have closed. Examples checked December 18, 2026. A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements. Compare example RN job requirements →"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02_sample_checker_no",
+   "object": "Browser checker flow: A02_sample_checker_no",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "no",
+    "jobsCount": 1,
+    "jobsKind": "no",
+    "jobsMode": "sample",
+    "jobsAnchors": [
+     {
+      "href": "/jobs/remote-rn/",
+      "text": "See how example employers state license requirements →"
+     }
+    ],
+    "containerContext": "sample",
+    "jobsText": "RN Job Examples (separate from this result) This example view does not change the compact pathway result above. Historical research examples from official employer postings, not live openings. These roles may have closed. Examples checked December 18, 2026. Employers may still require a separate state license or add residency and schedule conditions. These dated examples are not an employment offe"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02_sample_checker_not-yet",
+   "object": "Browser checker flow: A02_sample_checker_not-yet",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "not-yet",
+    "jobsCount": 1,
+    "jobsKind": "not-yet",
+    "jobsMode": "sample",
+    "jobsAnchors": [
+     {
+      "href": "/jobs/remote-rn/",
+      "text": "See how example employers state license requirements →"
+     }
+    ]
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A03_sample_copy_boundaries",
+   "object": "Browser checker flow: A03_sample_copy_boundaries",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "yes": "RN Job Examples Historical research examples from official employer postings, not live openings. These roles may have closed. Examples checked December 18, 2026. A compact pathway is a license rule, not an employer hirin",
+    "no": "RN Job Examples (separate from this result) This example view does not change the compact pathway result above. Historical research examples from official employer postings, not live openings. These roles may have closed",
+    "not-yet": "RN Job Examples (separate from this status) This example view does not change the current compact status above. Historical research examples from official employer postings, not live openings. These roles may have closed"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A04_reset_clears_entry",
+   "object": "Browser checker flow: A04_reset_clears_entry",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "idle",
+    "hidden": true,
+    "jobs": 0,
+    "search": "",
+    "ctx": ""
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A05_non_nlc_no_entry",
+   "object": "Browser checker flow: A05_non_nlc_no_entry",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "no",
+    "jobsCount": 0,
+    "containerContext": ""
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02_get_deeplink",
+   "object": "Browser checker flow: A02_get_deeplink",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "yes",
+    "jobs": 1,
+    "hidden": false,
+    "home": "TX",
+    "target": "FL"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A06_reload_restores",
+   "object": "Browser checker flow: A06_reload_restores",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "yes",
+    "jobs": 1,
+    "home": "TX"
+   },
+   "status": "PASS",
+   "severity": "P1",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A06_back_restores",
+   "object": "Browser checker flow: A06_back_restores",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "path": "/tools/checker/",
+    "search": "?compact=nlc&home=TX&target=FL",
+    "type": "yes",
+    "jobs": 1
+   },
+   "status": "PASS",
+   "severity": "P1",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02_invalid_params_safe",
+   "object": "Browser checker flow: A02_invalid_params_safe",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "idle",
+    "hidden": false,
+    "jobs": 0,
+    "text": "CHOOSE YOUR HOME STATE One more state needed Compact and target state are prefilled. Select your home state (where you hold your license) to see the pathway."
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A02_nojs_fallback",
+   "object": "Browser checker flow: A02_nojs_fallback",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "checker": {
+     "noscriptText": "JavaScript is off in this browser, so the interactive result cannot be calculated here. The compact status tables and state pages linked from this page remain fully readable; enable JavaScript to run the checker.",
+     "formPresent": true,
+     "labels": 3,
+     "resultHidden": true,
+     "mainText": "Home\n/\nChecker\nPRACTICE CHECKER\nCan I Practice in Another State? U.S. Licensure Compact Checker\n\nA compact pathway may be available when your home license state"
+    },
+    "policy_page": {
+     "h1": "Is Texas an NLC state?",
+     "tables": 1,
+     "links": 56
+    }
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A08_live_checker_valid",
+   "object": "Browser checker flow: A08_live_checker_valid",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "yes",
+    "jobsCount": 1,
+    "jobsMode": "live",
+    "containerContext": "live",
+    "jobsAnchors": [
+     {
+      "href": "/jobs/remote-rn/",
+      "text": "Compare remote RN job requirements →"
+     }
+    ],
+    "jobsText": "Remote RN job requirements Check how employers describe license requirements, residency restrictions and schedules. A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements. Compare remote RN job requirements →"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A08_live_checker_unavailable",
+   "object": "Browser checker flow: A08_live_checker_unavailable",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "type": "yes",
+    "jobsCount": 0,
+    "containerContext": "unavailable",
+    "jobsText": "",
+    "policy_links": 3
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A08-A12",
+   "object": "Jobs public payload, API states, revocation ledger, sample/live separation",
+   "expected": "38 jobs / 10 employers, https urls, public fields only, ok/empty/503/unavailable, 7 revoked excluded, sample 3 historical labelled with no apply/API",
+   "actual": {
+    "published": {
+     "status": "ok",
+     "total": 38,
+     "employer_count": 10,
+     "distinct_employers": 10,
+     "jobs_len": 38,
+     "urls_https": true,
+     "leaked_private_keys": [],
+     "missing_required": []
+    },
+    "api": {
+     "normal": {
+      "http": 200,
+      "status": "ok",
+      "jobs": 38,
+      "cache_control": "public, max-age=30, must-revalidate"
+     },
+     "mode_empty": {
+      "http": 200,
+      "status": "empty",
+      "jobs": 0,
+      "cache_control": "public, max-age=0, must-revalidate"
+     },
+     "mode_error": {
+      "http": 503,
+      "status": "unavailable",
+      "jobs": 0,
+      "cache_control": "no-store"
+     },
+     "expired_before_first_valid": {
+      "http": 200,
+      "status": "empty",
+      "jobs": 0,
+      "cache_control": "public, max-age=0, must-revalidate"
+     },
+     "after_valid_until": {
+      "http": 200,
+      "status": "ok",
+      "jobs": 37,
+      "cache_control": "public, max-age=13, must-revalidate"
+     }
+    },
+    "revocations": {
+     "path": "data/jobs/published/revocations.json",
+     "present": true,
+     "version": 1,
+     "revoked": 7,
+     "restored": 0,
+     "revoked_in_public_payload": [],
+     "revoked_keys_sample": [
+      "centene:1678861",
+      "centene:1680106",
+      "corvel:corvel-TELEP012169",
+      "elevance:JR213408",
+      "elevance:JR213722"
+     ]
+    },
+    "samples": {
+     "sample_date": "2026-12-18",
+     "count": 3,
+     "overlap_with_live_ids": [
+      "1676761",
+      "J289852",
+      "R00000071650"
+     ],
+     "sample_page_has_apply_or_api": false,
+     "embedded_private_keys": false
+    }
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/checks.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A08_off_home_no_jobs",
+   "object": "Browser jobs behaviour: A08_off_home_no_jobs",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "jobsLinks": 0,
+    "mode": null
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A09_sample_home",
+   "object": "Browser jobs behaviour: A09_sample_home",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "jobsLinks": 4,
+    "mode": "sample"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A10_live_home_api_ok",
+   "object": "Browser jobs behaviour: A10_live_home_api_ok",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "jobsLinks": 4,
+    "mode": "live"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A09_jobs_sample_page",
+   "object": "Browser jobs behaviour: A09_jobs_sample_page",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "cards": 3,
+    "historical": true,
+    "liveBtn": true,
+    "applyLinks": 0
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A10_jobs_live_page",
+   "object": "Browser jobs behaviour: A10_jobs_live_page",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "cards": 38,
+    "external": 74,
+    "status": "",
+    "liveRoot": true,
+    "bodyHas38": true
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A10_jobs_error_no_stale",
+   "object": "Browser jobs behaviour: A10_jobs_error_no_stale",
+   "expected": "browser assertion PASS",
+   "actual": {
+    "cards": 0,
+    "external": 0,
+    "text": "We couldn't refresh these listings. The listings feed returned an error, so no cached or expired postings are shown. Try again in a moment. Try again"
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A13-A14",
+   "object": "SEO/GEO for 375/376/376 pages: title/meta/canonical/robots/H1/JSON-LD/OG/sitemap/robots/feed/llms/lastmod",
+   "expected": "374 URL set preserved, unique title/desc, canonical self, single H1, no JobPosting, jobs page noindex,follow outside sitemap, robots allows /jobs/, Dataset only /dataset/, feed 14, no future lastmod, only approved homepage head diff vs M0",
+   "actual": {
+    "issues": [],
+    "mode_diff": {
+     "title": 0,
+     "desc": 0,
+     "canonical": 0,
+     "robots": 0
+    },
+    "sitemap_off_sample_live": {
+     "off": 374,
+     "sample": 374,
+     "live": 374
+    },
+    "lastmod_changed": {
+     "off": [
+      "https://compactindex.com/"
+     ],
+     "sample": [
+      "https://compactindex.com/"
+     ],
+     "live": [
+      "https://compactindex.com/"
+     ]
+    },
+    "title_diff_vs_m0": [
+     "https://compactindex.com/"
+    ],
+    "desc_diff_vs_m0": [
+     "https://compactindex.com/"
+    ],
+    "jobposting_any": false
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/site-audit.json; docs/M4/M4-SEO-Audit.md",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A15-A16",
+   "object": "Commerce protection: $39 Playbook, no $19/old Alerts, valid/missing/invalid config, free checker, 7 data exports + 26 endorsement records",
+   "expected": "$39 one-time unchanged; no $19 entry; valid URL active; missing/invalid disabled; alerts env ignored; checker free in all modes; 7 exports & 26 records preserved (LF-normalized; datapackage bytes platform note)",
+   "actual": {
+    "products": {
+     "playbook": {
+      "id": "state-to-state-playbook",
+      "name": "State-to-State Licensure Playbook",
+      "price_usd": 39,
+      "billing": "one-time",
+      "status": "live"
+     },
+     "alerts": {
+      "id": "compact-change-alerts",
+      "name": "Compact Change Alerts",
+      "price_usd": 99,
+      "billing": "annual",
+      "status": "not_offered_at_launch"
+     },
+     "alerts_is_99_annual_not_live": true
+    },
+    "builds_ok": {
+     "valid": {
+      "valid_cta": true,
+      "has_19": false,
+      "disabled": false
+     },
+     "missing": {
+      "valid_cta": false,
+      "has_19": false,
+      "disabled": true
+     },
+     "invalid_http": {
+      "valid_cta": false,
+      "has_19": false,
+      "disabled": true
+     },
+     "invalid_js": {
+      "valid_cta": false,
+      "has_19": false,
+      "disabled": true
+     },
+     "alerts_env_only": {
+      "valid_cta": true,
+      "has_19": false,
+      "disabled": false
+     }
+    },
+    "pricing_modes": {
+     "off": {
+      "has_39": true,
+      "has_19": false
+     },
+     "sample": {
+      "has_39": true,
+      "has_19": false
+     },
+     "live": {
+      "has_39": true,
+      "has_19": false
+     }
+    },
+    "exports": {
+     "raw_same": 3,
+     "normalized_same": 6,
+     "semantic_same": 7,
+     "files": 7
+    },
+    "endorsements": {
+     "count_field": 26,
+     "records_len": 26,
+     "m0_records_len": 26,
+     "same_bytes": false,
+     "state_level_records_claim": 26
+    },
+    "checker_free": {
+     "off": [],
+     "sample": [],
+     "live": []
+    }
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/checks.json; docs/M4/M4-Commerce-QA.md",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A16-19",
+   "object": "No $19 offer/reminder text in any candidate page (HTML text)",
+   "expected": "0 pages containing $19",
+   "actual": {
+    "dollar19_pages": []
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-preview",
+   "duration_s": 2.09,
+   "failure_reason": ""
+  },
+  {
+   "id": "A17",
+   "object": "Privacy/compliance: no secrets/private paths/evidence in dist, no external scripts, GET-only forms, disclosures present",
+   "expected": "0 forbidden findings; no third-party scripts; terms/privacy/method/dataset disclosures complete",
+   "actual": {
+    "privacy_findings": {
+     "off": {},
+     "sample": {},
+     "live": {}
+    },
+    "external_scripts": {
+     "off": 0,
+     "sample": 0,
+     "live": 0
+    },
+    "forms_total": 8,
+    "forms_non_get": [],
+    "forms_sample": [
+     "<form class=\"checker-form\" data-checker action=\"/tools/checker/\" method=\"get\">",
+     "<form class=\"checker-form\" data-checker action=\"/tools/checker/\" method=\"get\">",
+     "<form class=\"jobs-filters\" id=\"jobs-filters\" data-jobs-filters aria-label=\"Filter job list"
+    ],
+    "disclosures": {
+     "terms/index.html": {
+      "Remote RN job listings": true,
+      "employer": true,
+      "not": true,
+      "offer": true,
+      "Job listing search and browser storage": true,
+      "compact-rn-jobs-view": true,
+      "/api/jobs/remote-rn": true,
+      "Cloudflare Web Analytics": true,
+      "Privacy": true
+     },
+     "method/index.html": {
+      "jobs-data": true,
+      "Policy counts": true,
+      "Employment listings": true,
+      "separate data type": true
+     },
+     "dataset/index.html": {
+      "verified state board records only": true,
+      "not included": true,
+      "Remote RN": true
+     }
+    }
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/checks.json; docs/M4/M4-Privacy-Compliance.md",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A18",
+   "object": "Accessibility static + browser keyboard (skip link, Tab focus visible, Escape returns focus, 200% zoom), labels, aria-live, alt, reduced motion, no-JS note",
+   "expected": "0 unlabeled controls / missing alt / multi-H1; skip link first; Escape returns focus; 0 overflow at 720x450; noscript notice present",
+   "actual": {
+    "issues": [],
+    "css": {
+     "focus_contrast_on_white": 6.37,
+     "focus_contrast_on_dark_teal_deep": 2.52,
+     "footer_focus_contrast_on_deep": 9.84,
+     "prefers_reduced_motion": true,
+     "outline_none_rules": [
+      ".us-map .state:focus { outline: none; }"
+     ],
+     "checker_noscript_present": true
+    },
+    "browser": {
+     "A18_tab_skip_link": true,
+     "A18_focus_visible": true,
+     "A18_mobile_nav_escape": true,
+     "A18_zoom_200_overflow": true
+    }
+   },
+   "status": "PASS",
+   "severity": "P1",
+   "evidence": ".tmp/m4-evidence/checks.json; .tmp/m4-evidence/browser-audit.json; docs/M4/M4-Accessibility.md",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A19",
+   "object": "Lab performance cold-cache median of 3: mobile LCP<=2500ms, CLS<=0.1, jobs load not blocking checker",
+   "expected": "mobile LCP<=2500ms, CLS<=0.1, DCL delta <=500ms",
+   "actual": {
+    "mobile_after": {
+     "after:/": {
+      "lcp_ms": 112,
+      "cls": 0,
+      "fcp_ms": 112,
+      "ttfb_ms": 8,
+      "requests": 7
+     },
+     "after:/compacts/nlc/texas/": {
+      "lcp_ms": 60,
+      "cls": 0,
+      "fcp_ms": 60,
+      "ttfb_ms": 6,
+      "requests": 5
+     },
+     "after-sample:/jobs/remote-rn/": {
+      "lcp_ms": 44,
+      "cls": 0,
+      "fcp_ms": 44,
+      "ttfb_ms": 6,
+      "requests": 6
+     },
+     "after-live:/jobs/remote-rn/": {
+      "lcp_ms": 44,
+      "cls": 0,
+      "fcp_ms": 44,
+      "ttfb_ms": 7,
+      "requests": 8
+     },
+     "after-live:/": {
+      "lcp_ms": 132,
+      "cls": 0,
+      "fcp_ms": 132,
+      "ttfb_ms": 11,
+      "requests": 10
+     }
+    },
+    "desktop_after": {
+     "after:/": {
+      "lcp_ms": 236,
+      "cls": 0,
+      "fcp_ms": 236,
+      "ttfb_ms": 18
+     },
+     "after:/tools/checker/": {
+      "lcp_ms": 148,
+      "cls": 0,
+      "fcp_ms": 148,
+      "ttfb_ms": 6
+     },
+     "after:/compacts/nlc/": {
+      "lcp_ms": 112,
+      "cls": 0,
+      "fcp_ms": 112,
+      "ttfb_ms": 7
+     },
+     "after:/compacts/nlc/texas/": {
+      "lcp_ms": 52,
+      "cls": 0,
+      "fcp_ms": 52,
+      "ttfb_ms": 6
+     },
+     "after:/states/": {
+      "lcp_ms": 84,
+      "cls": 0,
+      "fcp_ms": 84,
+      "ttfb_ms": 8
+     },
+     "after:/guides/california-rn-endorsement/": {
+      "lcp_ms": 64,
+      "cls": 0,
+      "fcp_ms": 64,
+      "ttfb_ms": 6
+     },
+     "after:/pricing/": {
+      "lcp_ms": 56,
+      "cls": 0,
+      "fcp_ms": 56,
+      "ttfb_ms": 5
+     },
+     "after-sample:/jobs/remote-rn/": {
+      "lcp_ms": 56,
+      "cls": 0.043,
+      "fcp_ms": 56,
+      "ttfb_ms": 6
+     },
+     "after-live:/jobs/remote-rn/": {
+      "lcp_ms": 64,
+      "cls": 0,
+      "fcp_ms": 64,
+      "ttfb_ms": 9
+     },
+     "after-live:/": {
+      "lcp_ms": 72,
+      "cls": 0,
+      "fcp_ms": 72,
+      "ttfb_ms": 6
+     },
+     "after-sample:/tools/checker/": {
+      "lcp_ms": 116,
+      "cls": 0,
+      "fcp_ms": 116,
+      "ttfb_ms": 7
+     }
+    },
+    "lcp_over_2500_mobile": [],
+    "cls_over_0_1": [],
+    "jobs_block_checker": false,
+    "checker_dcl_off_vs_sample": [
+     130,
+     82
+    ]
+   },
+   "status": "PASS",
+   "severity": "P1",
+   "evidence": ".tmp/m4-evidence/perf.json; docs/M4/M4-Performance.md",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A19-INP",
+   "object": "Real-user INP field data",
+   "expected": "field INP available",
+   "actual": "no real-user field data collected",
+   "status": "NOT TESTED",
+   "severity": "P2",
+   "evidence": "docs/M4/M4-Performance.md",
+   "duration_s": 0.0,
+   "failure_reason": "Real-user INP not measurable without production traffic/RUM; lab metrics recorded instead."
+  },
+  {
+   "id": "A20-REAL-DEVICE",
+   "object": "Physical iOS Safari / Android Chrome devices and real screen readers",
+   "expected": "真机与读屏实测",
+   "actual": "only headless Chrome CDP emulation (6 viewports, 210 page-viewport combos, 200% zoom) and static a11y checks executed",
+   "status": "NOT TESTED",
+   "severity": "P2",
+   "evidence": "docs/M4/M4-Accessibility.md; docs/M4/M4-QA.md",
+   "duration_s": 0.0,
+   "failure_reason": "No physical devices/screen readers in this environment; requires station owner execution."
+  },
+  {
+   "id": "A21",
+   "object": "5 real user comprehension sessions (5-second purpose, find checker, find RN comparison, no misread of official/qualification/historical jobs)",
+   "expected": "5 real participants executed; no fabricated result",
+   "actual": "heuristic expert review done; 5-person task script prepared in docs/M4/M4-User-Test.md; 0 real participants",
+   "status": "BLOCKED",
+   "severity": "P1",
+   "evidence": "docs/M4/M4-User-Test.md",
+   "duration_s": 0.0,
+   "failure_reason": "Pending station owner execution; A21 is NOT claimed passed."
+  },
+  {
+   "id": "REL",
+   "object": "Release candidate bundle + SHA256SUMS + per-file manifest verification",
+   "expected": "zip exists, SHA256 matches SHA256SUMS, extracted files match manifest 100%",
+   "actual": {
+    "zip_sha256": "fb4028a20147614d2ea90949be589dea969dc7e29e5e8e933358e5eca92de90a",
+    "manifest_files": 395,
+    "verified": true,
+    "source_commit": "8c596c7899c06b6cb906cd688acaa53ffa860e61",
+    "in_sha256sums": true
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": "docs/M4/release-candidate/",
+   "duration_s": 0.05,
+   "failure_reason": ""
+  },
+  {
+   "id": "ROLLBACK",
+   "object": "Rollback drill: 8 fault scenarios + live->sample + sample->off + restore original build + revocation integrity",
+   "expected": "all_passed true, 8/8 scenarios, restore byte-identical, data/store untouched",
+   "actual": {
+    "all_passed": true,
+    "scenarios": 8,
+    "restore": true,
+    "integrity": true,
+    "switches": {
+     "live_to_sample": true,
+     "sample_to_off": true
+    }
+   },
+   "status": "PASS",
+   "severity": "P0",
+   "evidence": ".tmp/m4-evidence/rollback.json; docs/M4/M4-Rollback.md",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  },
+  {
+   "id": "A20",
+   "object": "6 viewports x 12 pages x 3 modes overflow matrix + 200% zoom equivalent + screenshots",
+   "expected": "0 horizontal overflow across >=210 combos, 0 zoom overflow, >=20 real screenshots",
+   "actual": {
+    "tested": 210,
+    "overflows": [],
+    "zoom_overflows": [],
+    "screenshots": 26
+   },
+   "status": "PASS",
+   "severity": "P1",
+   "evidence": "docs/M4/screenshots/; .tmp/m4-evidence/browser-audit.json",
+   "duration_s": 0.0,
+   "failure_reason": ""
+  }
+ ],
+ "suites": {
+  "m4_gate": {
+   "total": 37,
+   "status_counts": {
+    "PASS": 34,
+    "FAIL": 0,
+    "BLOCKED": 1,
+    "NOT TESTED": 2
+   },
+   "p0_failures": [],
+   "self_test_pass": true
+  },
+  "browser": {
+   "total": 27,
+   "passed": 27,
+   "failed": [],
+   "screenshots": 26
+  },
+  "site_audit": {
+   "duration_s": 30.4,
+   "rows": 377,
+   "prod_live_200": 374
+  },
+  "checker_regression": {
+   "totals": {
+    "combinations": 15606,
+    "same_state": 306,
+    "cross_state": 15300,
+    "compacts": 6,
+    "states": 51,
+    "yes": 6522,
+    "no": 4504,
+    "not_yet": 4274
+   },
+   "baseline": {
+    "cases_compared": 15606,
+    "policy_type_diffs": 0,
+    "policy_text_diffs": 0,
+    "original_link_diffs": 0,
+    "conclusion_diffs": 0,
+    "unexpected_changes": 0
+   },
+   "jobs_entries": {
+    "sample_expected_entries": 2550,
+    "sample_actual_entries": 2550,
+    "live_states_tested": 16,
+    "live_expected_valid_entries": 5100,
+    "live_actual_valid_entries": 5100,
+    "live_mismatches": 0
+   },
+   "failure_counts": {},
+   "pass": true
+  },
+  "rollback": {
+   "all_passed": true,
+   "scenarios": {
+    "new_homepage_abnormal": true,
+    "jobs_abnormal": true,
+    "checker_abnormal": true,
+    "commerce_path_abnormal": true,
+    "sitemap_abnormal": true,
+    "wrong_noindex": true,
+    "jobs_mass_invalidation": true,
+    "static_asset_abnormal": true
+   },
+   "duration_s": 99.2
+  },
+  "perf": {
+   "duration_s": 250.5,
+   "desktop_pages": 18,
+   "mobile_pages": 7
+  },
+  "release_bundle": {
+   "verified": true,
+   "files": 395,
+   "mismatches": [],
+   "zip_sha256": "fb4028a20147614d2ea90949be589dea969dc7e29e5e8e933358e5eca92de90a",
+   "manifest_sha256": "78773ffd915d7536c57eb6c444c49567276758a5406c141b8f663e6b943c5568",
+   "source_commit": "8c596c7899c06b6cb906cd688acaa53ffa860e61"
+  }
+ },
+ "m3_final_regression": {
+  "script": ".tmp/m4-run-m3-final.sh",
+  "commands": 17,
+  "all_exit_zero": true,
+  "log_dir": ".tmp/m4-logs/m3-final/",
+  "summary": ".tmp/m4-logs/m3-final/summary.tsv",
+  "test_m3_js": "23/23",
+  "test_gates": "31/31",
+  "test_m3": "15/15",
+  "checker_regression": "PASS failure_counts={}"
+ },
+ "evidence_hashes": {
+  ".tmp/m4-evidence/browser-audit.json": {
+   "bytes": 60871,
+   "sha256": "b8fb421090144176301067c79d1f0254402f51863a59d8b9e1be3cb0c25d8118"
+  },
+  ".tmp/m4-evidence/browser.log": {
+   "bytes": 60,
+   "sha256": "f64532ca675054d56067d0fb62baebddaf2611838332c86843fe61f3316797c5"
+  },
+  ".tmp/m4-evidence/checker-regression.json": {
+   "bytes": 26828,
+   "sha256": "308243eb61e9a179dcf13ab39746d29eb180850f29ad2a8c9117aaf9eecd7ef8"
+  },
+  ".tmp/m4-evidence/checker-regression.log": {
+   "bytes": 764,
+   "sha256": "d7ff807facd96104c05515e083fb2e3bffb3c06389b879a9e752909a5cb45a63"
+  },
+  ".tmp/m4-evidence/checks.json": {
+   "bytes": 24772,
+   "sha256": "5e403ed1c61457840b5f05c6b0712313bf874468bf5cbc6c7b76f1131e1324e7"
+  },
+  ".tmp/m4-evidence/checks.log": {
+   "bytes": 5198,
+   "sha256": "c07a31f0c9f059e740e6dcb9568b6afe3205076f41b01b352a3d3246da7d5177"
+  },
+  ".tmp/m4-evidence/perf.json": {
+   "bytes": 47912,
+   "sha256": "b11802413e7261d3d95757a3c82c609a2285010430cd3a422f3f4a3015a741f4"
+  },
+  ".tmp/m4-evidence/perf.log": {
+   "bytes": 366,
+   "sha256": "ff35a6e72aab7a9421cbc2717b581373efd2a63cf184cba738bbb4a3313c5830"
+  },
+  ".tmp/m4-evidence/prod-live.json": {
+   "bytes": 312548,
+   "sha256": "551ca940cb9c1d823e9ee4ee2a0e8b05fb2628f4d1f91118e02437997578c47e"
+  },
+  ".tmp/m4-evidence/release-bundle.json": {
+   "bytes": 295,
+   "sha256": "0144254bd1df72f8659510417d60fd8fa1c216f897002dd859c53bd30e3dc160"
+  },
+  ".tmp/m4-evidence/rollback.json": {
+   "bytes": 5777,
+   "sha256": "871443f183c511182b6769d46e9d2b40b946396c46fbe96c590f3baed631413b"
+  },
+  ".tmp/m4-evidence/rollback.log": {
+   "bytes": 501,
+   "sha256": "10d85bc23992482f2333c1f42665c994cad3d18a4f95c5b86b02f9b86b9e42c8"
+  },
+  ".tmp/m4-evidence/site-audit.json": {
+   "bytes": 32823,
+   "sha256": "d926b233c7f5a8deec624a512376ba58d39c8f129a77cb796ba510f4c2fe7020"
+  },
+  ".tmp/m4-evidence/site-audit.log": {
+   "bytes": 4422,
+   "sha256": "956cb217be600e289957474010c41a29c30ced5e375400c708581327796c7371"
+  },
+  ".tmp/m4-evidence/test-m4-release.json": {
+   "bytes": 29690,
+   "sha256": "386c601baa611992d95ddc381f607d60e78a56802aa025b88c5374101432b195"
+  },
+  ".tmp/m4-evidence/test_m3_js_final.json": {
+   "bytes": 4566,
+   "sha256": "c0660e658e429344a56fd6344088710bcdcc91bd0cd55fef27e49297ac7397f8"
+  }
+ },
+ "not_tested": [
+  "A21 5 real-user sessions (BLOCKED, pending station owner)",
+  "physical iOS/Android devices & real screen readers (NOT TESTED)",
+  "real-user INP / field RUM (NOT TESTED)"
+ ]
+}

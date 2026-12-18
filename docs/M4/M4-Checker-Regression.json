@@ -1,0 +1,848 @@
+{
+  "mode": "current",
+  "checker_js": "site/static/checker.js",
+  "checker_json": ".tmp/m4-preview/sample/assets/data/checker.json",
+  "as_of": "2026-12-15",
+  "harness": {
+    "anchor_parser": "structural",
+    "quoting_styles_supported": [
+      "double",
+      "single",
+      "unquoted"
+    ],
+    "attribute_order": "any",
+    "jobs_modes_tested": [
+      "off",
+      "sample",
+      "live"
+    ],
+    "live_states_tested": 16
+  },
+  "totals": {
+    "combinations": 15606,
+    "same_state": 306,
+    "cross_state": 15300,
+    "compacts": 6,
+    "states": 51,
+    "yes": 6522,
+    "no": 4504,
+    "not_yet": 4274
+  },
+  "same_state_type_counts": {
+    "yes": 0,
+    "no": 0,
+    "not-yet": 0,
+    "same_state": 306,
+    "other": 0
+  },
+  "cross_type_counts": {
+    "yes": 6522,
+    "no": 4504,
+    "not-yet": 4274,
+    "same_state": 0,
+    "other": 0
+  },
+  "duplicate_urls": {
+    "results_with_duplicate_links": 0,
+    "extra_duplicate_links": 0,
+    "same_state_results_with_duplicate_links": 0,
+    "same_state_extra_duplicate_links": 0,
+    "cross_state_results_with_duplicate_links": 0,
+    "cross_state_extra_duplicate_links": 0
+  },
+  "ca_path_selector": {
+    "cases_checked": 100,
+    "expected_cases": 100,
+    "cases_by_compact": {
+      "counseling": 50,
+      "social-work": 50
+    },
+    "wrong_primary": 0,
+    "wrong_label": 0,
+    "pdf_links": 0,
+    "cross_profession_links": 0,
+    "expected_entries": {
+      "counseling": {
+        "url": "https://www.bbs.ca.gov/applicants/lpcc",
+        "label": "Compare California LPCC application paths",
+        "ownPathSegment": "/lpcc",
+        "otherProfessionSegment": "/lcsw"
+      },
+      "social-work": {
+        "url": "https://www.bbs.ca.gov/applicants/lcsw",
+        "label": "Compare California LCSW application paths",
+        "ownPathSegment": "/lcsw",
+        "otherProfessionSegment": "/lpcc"
+      }
+    }
+  },
+  "link_hygiene": {
+    "empty_or_missing_links": 0,
+    "undefined_or_null_links": 0,
+    "undefined_or_null_html": 0,
+    "rendered_anchor_count": 47806
+  },
+  "direction": {
+    "tx_home_cases": 50,
+    "tx_home_wrong_board_links": 0,
+    "into_tx_cases": 50,
+    "into_tx_missing_limit": 0,
+    "into_tx_missing_target_entry": 0,
+    "target_entry_checked": 15300,
+    "target_entry_first_mismatch": 0,
+    "reversal_violations": 0
+  },
+  "yes_results": {
+    "with_eligibility_note": 6522,
+    "without_eligibility_note": 0
+  },
+  "baseline": {
+    "source": "checker-m0-policy-baseline.tsv",
+    "baseline_cases": 15606,
+    "cases_compared": 15606,
+    "missing_in_baseline": 0,
+    "extra_in_candidate": 0,
+    "policy_type_diffs": 0,
+    "policy_text_diffs": 0,
+    "original_link_diffs": 0,
+    "unexpected_changes": 0,
+    "conclusion_diffs": 0,
+    "sample_diffs": []
+  },
+  "jobs_entries": {
+    "off_expected_entries": 0,
+    "off_actual_entries": 0,
+    "off_mismatches": 0,
+    "sample_expected_entries": 2550,
+    "sample_actual_entries": 2550,
+    "sample_mismatches": 0,
+    "live_states_tested": 16,
+    "live_expected_valid_entries": 5100,
+    "live_actual_valid_entries": 5100,
+    "live_unavailable_attrs_on_untrusted": 35700,
+    "live_mismatches": 0,
+    "duplicate_entries": 0,
+    "bad_hrefs": 0,
+    "empty_hrefs": 0,
+    "bad_domains": 0,
+    "label_mismatches": 0,
+    "copy_violations": 0,
+    "policy_anchor_mismatches": 0,
+    "stray_anchors": 0,
+    "unexpected_entries": 0,
+    "missing_entries": 0,
+    "per_mode": {
+      "sample": {
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0
+      }
+    },
+    "per_live_state": {
+      "valid": {
+        "state": "valid",
+        "usable_expected": true,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 2550,
+        "unavailable_attrs": 0,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "partial_valid": {
+        "state": "partial_valid",
+        "usable_expected": true,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 2550,
+        "unavailable_attrs": 0,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "jobs_empty_object": {
+        "state": "jobs_empty_object",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "all_expired": {
+        "state": "all_expired",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "missing_fields": {
+        "state": "missing_fields",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "status_empty": {
+        "state": "status_empty",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "status_degraded": {
+        "state": "status_degraded",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "status_unavailable": {
+        "state": "status_unavailable",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "unknown_status": {
+        "state": "unknown_status",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "generated_future": {
+        "state": "generated_future",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "generated_stale": {
+        "state": "generated_stale",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "future_verified": {
+        "state": "future_verified",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "http_503": {
+        "state": "http_503",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "invalid_apply_url": {
+        "state": "invalid_apply_url",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "bad_total": {
+        "state": "bad_total",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      },
+      "empty_with_jobs": {
+        "state": "empty_with_jobs",
+        "usable_expected": false,
+        "cases": 15606,
+        "eligible_expected": 2550,
+        "entries": 0,
+        "unavailable_attrs": 2550,
+        "unexpected": 0,
+        "missing": 0,
+        "label_mismatches": 0,
+        "policy_mismatches": 0,
+        "stray_anchors": 0
+      }
+    }
+  },
+  "scenario_checks": [
+    {
+      "name": "ca_to_tx_no",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ca_to_tx_limit_verdict",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ca_to_tx_primary_bhec",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ca_to_tx_primary_label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_no",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_home_limit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_target_named",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_primary_lpcc_path_selector",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_primary_lpcc_label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_path_note",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_no_pdf_link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_no_texas_board_link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_ca_no_cross_profession_link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_co_no_pathway",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_co_no_pathway_yet_verdict",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_co_home_limit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_co_target_status",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_co_primary_colorado",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tx_to_co_no_texas_board_link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "nlc_tx_ca_no",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "nlc_tx_ca_nonmember_verdict",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "nlc_tx_ca_brn_entry",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_hi_wa_no",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_hi_wa_non_spl_verdict",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_hi_wa_non_spl_copy",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_tx_hi_yes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_tx_hi_destination_role",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_tx_hi_hawaii_record",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_tx_nm_not_yet",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "imlc_tx_nm_status",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "nlc_tx_fl_yes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "nlc_tx_fl_hedged_verdict",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "nlc_tx_fl_primary_residence",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "oh_to_ca_social_work_no",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "oh_to_ca_social_work_target_named",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "oh_to_ca_social_work_primary_lcsw_path_selector",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "oh_to_ca_social_work_primary_lcsw_label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "oh_to_ca_social_work_path_note",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "oh_to_ca_social_work_no_pdf_link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "oh_to_ca_social_work_no_cross_profession_link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ca_path_selector_cases_100",
+      "pass": true,
+      "detail": "cases=100"
+    },
+    {
+      "name": "ca_path_selector_counseling_50",
+      "pass": true,
+      "detail": "cases=50"
+    },
+    {
+      "name": "ca_path_selector_social_work_50",
+      "pass": true,
+      "detail": "cases=50"
+    },
+    {
+      "name": "ca_path_selector_wrong_primary_zero",
+      "pass": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "ca_path_selector_wrong_label_zero",
+      "pass": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "ca_path_selector_pdf_links_zero",
+      "pass": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "ca_path_selector_cross_profession_zero",
+      "pass": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "same_state_duplicates_zero",
+      "pass": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "cross_state_duplicates_zero",
+      "pass": true,
+      "detail": "count=0"
+    }
+  ],
+  "scenarios": {
+    "counseling:CA>TX": {
+      "type": "no",
+      "verdict": "No — Texas does not offer licensure by endorsement for LPCs",
+      "copy": "California is not a member of the Counseling Compact, and Texas does not offer licensure by endorsement for LPCs. The Texas licensing board (Texas State Board of Examiners of Professional Counselors (BHEC)) publishes application requirements for applicants licensed in another jurisdiction; review the board's instructions before providing services. To practice in Texas, review the Texas board's application requirements for applicants licensed in another jurisdiction.",
+      "note": "Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs. The target state board controls its own licensure requirements; compact rules do not apply there.",
+      "links": [
+        {
+          "label": "Review Texas LPC requirements",
+          "href": "https://bhec.texas.gov/texas-state-board-of-examiners-of-professional-counselors/applying-for-an-lpc-license/licensed-in-another-jurisdiction/"
+        },
+        {
+          "label": "Counseling Compact Texas record",
+          "href": "/compacts/counseling/texas/"
+        },
+        {
+          "label": "Counseling Compact California record",
+          "href": "/compacts/counseling/california/"
+        },
+        {
+          "label": "All Counseling Compact states",
+          "href": "/compacts/counseling/"
+        }
+      ]
+    },
+    "counseling:TX>CA": {
+      "type": "no",
+      "verdict": "No — Texas is not a Counseling Compact state, so no compact pathway to California is available",
+      "copy": "Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs. A Texas license cannot support a compact privilege to practice to practice in California. To practice in California, the California BBS LPCC page lists two out-of-state application paths. Compare Path A and Path B on the official page before choosing a form; the Board determines which path applies to your education and licensure history. The official path comparison page is linked below.",
+      "note": "Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs. The target state's board controls its own licensure requirements.",
+      "links": [
+        {
+          "label": "Compare California LPCC application paths",
+          "href": "https://www.bbs.ca.gov/applicants/lpcc"
+        },
+        {
+          "label": "Counseling Compact California record",
+          "href": "/compacts/counseling/california/"
+        },
+        {
+          "label": "Counseling Compact Texas record",
+          "href": "/compacts/counseling/texas/"
+        },
+        {
+          "label": "All Counseling Compact states",
+          "href": "/compacts/counseling/"
+        }
+      ]
+    },
+    "counseling:TX>CO": {
+      "type": "no",
+      "verdict": "No pathway yet — Texas is not a Counseling Compact state, and Colorado is not yet issuing",
+      "copy": "Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs. Colorado has enacted the Counseling Compact but is not yet issuing, so no compact privilege to practice connects Texas to Colorado. To practice in Colorado, apply to the Colorado licensing board under its own state license requirements.",
+      "note": "Texas is not a member of the Counseling Compact and does not offer licensure by endorsement for LPCs. The target state's board controls its own licensure requirements.",
+      "links": [
+        {
+          "label": "Open Colorado Counseling Compact record",
+          "href": "/compacts/counseling/colorado/"
+        },
+        {
+          "label": "Counseling Compact Texas record",
+          "href": "/compacts/counseling/texas/"
+        },
+        {
+          "label": "All Counseling Compact states",
+          "href": "/compacts/counseling/"
+        }
+      ]
+    },
+    "nlc:TX>CA": {
+      "type": "no",
+      "verdict": "No — California is not an NLC state",
+      "copy": "An NLC multistate license from Texas does not authorize practice in California. To practice in California, apply to the California licensing board for a single-state license by endorsement; the board's verified application requirements page is linked below.",
+      "note": "Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls state licensure.",
+      "links": [
+        {
+          "label": "Open California official endorsement application",
+          "href": "https://www.rn.ca.gov/applicants/lic-end.shtml"
+        },
+        {
+          "label": "NLC California record",
+          "href": "/compacts/nlc/california/"
+        },
+        {
+          "label": "NLC Texas record",
+          "href": "/compacts/nlc/texas/"
+        },
+        {
+          "label": "All NLC states",
+          "href": "/compacts/nlc/"
+        }
+      ]
+    },
+    "imlc:HI>WA": {
+      "type": "no",
+      "verdict": "No — Hawaii cannot serve as State of Principal License (non-SPL IMLC state)",
+      "copy": "Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License (SPL). It cannot accept a Letter of Qualification (LOQ) application as a State of Principal License. You need a qualifying license in another SPL-eligible IMLC state to obtain an LOQ before requesting licenses in other IMLC states. Physicians can also verify the state medical board's independent traditional application pathway; the IMLC is not the only route to a state license.",
+      "note": "Within the IMLC, a non-SPL member state can issue licenses, but it cannot serve as a physician's State of Principal License.",
+      "links": [
+        {
+          "label": "Open Washington IMLC record",
+          "href": "/compacts/imlc/washington/"
+        },
+        {
+          "label": "IMLC Hawaii record",
+          "href": "/compacts/imlc/hawaii/"
+        },
+        {
+          "label": "All IMLC states",
+          "href": "/compacts/imlc/"
+        }
+      ]
+    },
+    "imlc:TX>HI": {
+      "type": "yes",
+      "verdict": "A compact pathway may be available from Texas to Hawaii.",
+      "copy": "Use your active Texas license as your State of Principal License to apply for an IMLC Letter of Qualification (LOQ), then obtain a separate Hawaii license through the expedited pathway. The IMLC requires an SPL-eligible license and an LOQ, and the Hawaii medical board still issues the individual state license. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License.",
+      "note": "Your eligibility depends on your license, residence and the applicable compact requirements. Confirm your authorization with the relevant board before practicing. IMLC issues a Letter of Qualification; each target state board still issues its own license.",
+      "links": [
+        {
+          "label": "IMLC Hawaii record",
+          "href": "/compacts/imlc/hawaii/"
+        },
+        {
+          "label": "IMLC Texas record",
+          "href": "/compacts/imlc/texas/"
+        },
+        {
+          "label": "All IMLC states",
+          "href": "/compacts/imlc/"
+        }
+      ]
+    },
+    "imlc:TX>NM": {
+      "type": "not-yet",
+      "verdict": "Not yet — New Mexico has enacted IMLC, but is not yet issuing",
+      "copy": "New Mexico has enacted Interstate Medical Licensure Compact, but it is not yet issuing or accepting compact expedited licenses. A Texas compact expedited license cannot yet be used in New Mexico.",
+      "note": "Keep the enacted status separate from active practice authority. Wait for the official commission or board to confirm that issuance has begun.",
+      "links": [
+        {
+          "label": "Open New Mexico IMLC record",
+          "href": "/compacts/imlc/new-mexico/"
+        },
+        {
+          "label": "IMLC Texas record",
+          "href": "/compacts/imlc/texas/"
+        },
+        {
+          "label": "All IMLC states",
+          "href": "/compacts/imlc/"
+        }
+      ]
+    },
+    "nlc:TX>FL": {
+      "type": "yes",
+      "verdict": "A compact pathway may be available from Texas to Florida.",
+      "copy": "A multistate license may be available through your primary residence state, Texas. NLC multistate licenses require primary residence in an active NLC state and an active multistate license; once issued, the multistate license is recognized in other active NLC states, including Florida. Confirm your multistate license status and primary residence with your home-state board of nursing.",
+      "note": "Your eligibility depends on your license, residence and the applicable compact requirements. Confirm your authorization with the relevant board before practicing. The target state must be active for this compact.",
+      "links": [
+        {
+          "label": "NLC Florida record",
+          "href": "/compacts/nlc/florida/"
+        },
+        {
+          "label": "NLC Texas record",
+          "href": "/compacts/nlc/texas/"
+        },
+        {
+          "label": "All NLC states",
+          "href": "/compacts/nlc/"
+        }
+      ]
+    },
+    "psypact:NY>FL": {
+      "type": "not-yet",
+      "verdict": "Not yet — New York has enacted PSYPACT, but it is not yet effective",
+      "copy": "New York has enacted PSYPACT, but the law is not yet effective there. A New York license cannot currently support a PSYPACT authorization, so practice in Florida under PSYPACT is not yet available.",
+      "note": "Enacted legislation and operational authority are different. Check the official state board or commission before relying on any compact pathway.",
+      "links": [
+        {
+          "label": "Open Florida PSYPACT record",
+          "href": "/compacts/psypact/florida/"
+        },
+        {
+          "label": "PSYPACT New York record",
+          "href": "/compacts/psypact/new-york/"
+        },
+        {
+          "label": "All PSYPACT states",
+          "href": "/compacts/psypact/"
+        }
+      ]
+    },
+    "social-work:OH>FL": {
+      "type": "no",
+      "verdict": "No pathway yet — Florida is not a member, and Ohio is not yet issuing",
+      "copy": "Ohio is enacted but not yet issuing under Social Work Licensure Compact, while Florida is not a member. No compact multistate license connects these states. To practice in Florida, apply to the Florida licensing board for a single-state license by endorsement; the board's verified application requirements page is linked below.",
+      "note": "Compact rules do not apply in non-member states; confirm the target board's independent application requirements.",
+      "links": [
+        {
+          "label": "Open Florida official endorsement application",
+          "href": "https://floridasmentalhealthprofessions.gov/licensed-clinical-social-worker/"
+        },
+        {
+          "label": "Social Work Compact Florida record",
+          "href": "/compacts/social-work/florida/"
+        },
+        {
+          "label": "Social Work Compact Ohio record",
+          "href": "/compacts/social-work/ohio/"
+        },
+        {
+          "label": "All Social Work Compact states",
+          "href": "/compacts/social-work/"
+        }
+      ]
+    },
+    "social-work:OH>CA": {
+      "type": "no",
+      "verdict": "No pathway yet — California is not a member, and Ohio is not yet issuing",
+      "copy": "Ohio is enacted but not yet issuing under Social Work Licensure Compact, while California is not a member. No compact multistate license connects these states. To practice in California, the California BBS LCSW page lists two out-of-state application paths. Compare Path A and Path B on the official page before choosing a form; the Board determines which path applies to your education and licensure history. The official path comparison page is linked below.",
+      "note": "Compact rules do not apply in non-member states; confirm the target board's independent application requirements.",
+      "links": [
+        {
+          "label": "Compare California LCSW application paths",
+          "href": "https://www.bbs.ca.gov/applicants/lcsw"
+        },
+        {
+          "label": "Social Work Compact California record",
+          "href": "/compacts/social-work/california/"
+        },
+        {
+          "label": "Social Work Compact Ohio record",
+          "href": "/compacts/social-work/ohio/"
+        },
+        {
+          "label": "All Social Work Compact states",
+          "href": "/compacts/social-work/"
+        }
+      ]
+    }
+  },
+  "failure_counts": {},
+  "failure_samples": [],
+  "pass": true
+}
