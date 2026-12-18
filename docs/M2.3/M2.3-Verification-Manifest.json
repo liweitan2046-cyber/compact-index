@@ -1,6 +1,6 @@
 {
   "deliverable": "M2.3-Verification-Manifest.json",
-  "generated_at": "2026-12-18T11:44:16Z",
+  "generated_at": "2026-12-18T12:05:38Z",
   "branch": "feature/v2-remote-rn-jobs",
   "baseline_commit": "fc24024f81df8b7c5bd65dc9ee5b7134ad63b669",
   "baseline_tag": "m2.3-baseline",
@@ -20,7 +20,7 @@
     {
       "path": "data/jobs/published/remote-rn.json",
       "bytes": 84539,
-      "sha256": "4bbd4206d302345c9a4253d4a1e3c731a19fe701b0f419f107b859cd5d644bab"
+      "sha256": "54c91f81b00b39a4b0cf1bee1dfb0e8bdf33d73ec9403da321279402a0efbf90"
     },
     {
       "path": "site/build.py",
@@ -44,13 +44,13 @@
     },
     {
       "path": "tools/jobs/residence.py",
-      "bytes": 18216,
-      "sha256": "f31c9b535019798858cf9ca3798ad6ff717fbe4557344403d31a29f13ddcbcdf"
+      "bytes": 24906,
+      "sha256": "261b470d52734b97ad134eee06c9ba0f41653e185e4fd19e9d81f21d9494cde2"
     },
     {
       "path": "tools/jobs/residence_cases.py",
-      "bytes": 7930,
-      "sha256": "7d38ac05b0fa230281a7594e8c7bda294ac3feef1168daf8b375ff9fb60a1716"
+      "bytes": 13126,
+      "sha256": "a65957c34d38f89ca9dce286dd04fb390f5249ef186d328dab2d3b2efe58f0c7"
     },
     {
       "path": "tools/jobs/publish.py",
@@ -59,8 +59,8 @@
     },
     {
       "path": "tools/jobs/tests/test_m2_residence.py",
-      "bytes": 13821,
-      "sha256": "d18351025bfda647c5e8fbf8eea045531e5f7dca675cd5c05e3116b5df586a6f"
+      "bytes": 17184,
+      "sha256": "d2910e937ec1e553dac60bfabbc9e18b836514ae7b9b801f61510a9aa98db542"
     },
     {
       "path": "tools/test_m2.py",
@@ -89,8 +89,8 @@
     },
     {
       "path": "docs/M2.3/M2.3-QA.md",
-      "bytes": 21099,
-      "sha256": "4f3fce0e73de45f1459acad6094f1b7561ce6fd2fa34e37eae0e97ea6631292e"
+      "bytes": 22043,
+      "sha256": "16d3de62ee38466b74390ea263c0fb072c8e701692137956de5506877a794a4f"
     },
     {
       "path": "docs/M2.3/M2.3-License-Matrix.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "docs/M2.3/M2.3-Residence-Matrix.md",
-      "bytes": 11307,
-      "sha256": "968369c5735af7fc2d097cc68c8c09541f5e4fc0a3ab715845c9e87e1a07eb48"
+      "bytes": 13982,
+      "sha256": "19d4ffe752caf27399b4f03d1310fe3b2434744f47c6bbcf4668eb5584582a64"
     },
     {
       "path": "docs/M2.3/M2.3-Test-Results.json",
@@ -116,6 +116,11 @@
       "path": "docs/M2.3/visual-review.html",
       "bytes": 26669,
       "sha256": "07db65dd1b3db8c2d0f0acb8077008018353e00e46a031647061d8f7d83afd84"
+    },
+    {
+      "path": "docs/M2.3/M2.3-Final-Residence-Fix.md",
+      "bytes": 7490,
+      "sha256": "7b92b1392c5162289faa35d8249328d1f2221800ecc5d005a52660ddfbd3434c"
     }
   ],
   "missing_files": [],

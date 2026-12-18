@@ -147,6 +147,80 @@ class M23ResidenceMatrixTests(unittest.TestCase):
             self.assertFalse(residence.state_matches(parsed, code))
 
 
+class M23ParentheticalExclusionFixTests(unittest.TestCase):
+    """M2.3 final fix: 12 parenthetical exclusion / negation / complex-note counterexamples."""
+
+    def _case(self, cid):
+        return [c for c in CASES if c["id"] == cid][0]
+
+    def _check(self, cid):
+        case = self._case(cid)
+        got = residence.parse_residence(case["input"], case["rule"])
+        self.assertEqual(got["residence_scope"], case["expect_scope"])
+        self.assertEqual(got["residence_parse_status"], case["expect_status"])
+        self.assertEqual(len(got["allowed_residence_state_codes"]), case["allowed_count"])
+        self.assertEqual(sorted(got["excluded_residence_state_codes"]), sorted(case["excluded"]))
+        for code in case["match"]:
+            self.assertTrue(residence.state_matches(got, code))
+        for code in case["exclude"]:
+            self.assertFalse(residence.state_matches(got, code))
+        self.assertIn(case["restrictions"], got["residence_restrictions_text"])
+        self.assertEqual(got["residence_evidence"], case["input"])
+        return got
+
+    def test_m22_nlc_states_parenthetical_except_tx(self):
+        got = self._check("M22")
+        self.assertNotIn("TX", got["allowed_residence_state_codes"])
+        self.assertIn("TX", got["excluded_residence_state_codes"])
+
+    def test_m23_nlc_states_parenthetical_except_full_name(self):
+        got = self._check("M23")
+        self.assertNotIn("TX", got["allowed_residence_state_codes"])
+
+    def test_m24_tx_not_eligible_fails_closed(self):
+        got = self._check("M24")
+        self.assertEqual(got["allowed_residence_state_codes"], [])
+        self.assertFalse(residence.state_matches(got, "TX"))
+
+    def test_m25_tx_not_permitted_fails_closed(self):
+        self._check("M25")
+
+    def test_m26_all_us_except_ca_also_excludes_tx(self):
+        got = self._check("M26")
+        self.assertNotIn("TX", got["allowed_residence_state_codes"])
+        self.assertNotIn("CA", got["allowed_residence_state_codes"])
+
+    def test_m27_all_states_parenthetical_excluding_ca_tx(self):
+        self._check("M27")
+
+    def test_m28_compact_states_tx_excluded_postfix(self):
+        self._check("M28")
+
+    def test_m29_florida_miami_area_is_restriction_not_exclusion(self):
+        got = self._check("M29")
+        self.assertTrue(residence.state_matches(got, "FL"))
+        self.assertEqual(got["residence_scope"], "listed_states")
+
+    def test_m30_texas_el_paso_area_only(self):
+        got = self._check("M30")
+        self.assertIn("El Paso area only", got["residence_restrictions_text"])
+
+    def test_m31_washington_state_seattle_commuting_distance(self):
+        got = self._check("M31")
+        self.assertIn("WA", got["allowed_residence_state_codes"])
+        self.assertNotIn("DC", got["allowed_residence_state_codes"])
+
+    def test_m32_allowed_and_excluded_conflict_exclusion_wins(self):
+        got = self._check("M32")
+        self.assertEqual(got["allowed_residence_state_codes"], ["CA"])
+        self.assertEqual(got["excluded_residence_state_codes"], ["TX"])
+
+    def test_m33_complex_parenthetical_returns_ambiguous(self):
+        got = self._check("M33")
+        self.assertEqual(got["allowed_residence_state_codes"], [])
+        self.assertEqual(got["residence_parse_status"], "ambiguous")
+
+
 class M23ResidencePublishTests(unittest.TestCase):
     def _payload(self, job):
         return {

@@ -117,6 +117,98 @@ LEADING_PREFIX_RE = re.compile(
     re.I,
 )
 
+# ---------------------------------------------------------------------------
+# Parenthetical note classification (M2.3 final fix)
+#
+# A parenthetical is NOT automatically a harmless remark.  It may carry a
+# regional/commuting limit, a state exclusion, an eligibility negation, an
+# extra allowed-state condition, or wording too complex to parse reliably.
+# Exclusions always win over the surrounding allowed scope; anything we cannot
+# classify safely fails closed (ambiguous, matches no state filter).
+# ---------------------------------------------------------------------------
+ALL_STATES_ONLY_RE = re.compile(
+    r"^(?:all|any|the)\s+(?:(?:u\.?s\.?|united\s+states)\s+)?states?"
+    r"(?:\s+(?:only|nationwide|in\s+the\s+u\.?s\.?))?$",
+    re.I,
+)
+BARE_NEGATION_NOTE_RE = re.compile(
+    r"^(?:not\s+(?:eligible|available|permitted|allowed|open|accepted)|ineligible|"
+    r"cannot\s+reside(?:\s+here)?|can't\s+reside|no\s+residents?)[.!]?$",
+    re.I,
+)
+NOTE_NEGATION_RE = re.compile(
+    r"\b(?:except(?:\s+for)?|excluding|excluded|excludes?|other\s+than|but\s+not|minus|without|"
+    r"not\s+eligible|ineligible|not\s+available|not\s+permitted|not\s+allowed|not\s+open|"
+    r"cannot\s+reside|can't\s+reside|not\s+accept(?:ed|ing)?|no\s+longer\s+available)\b",
+    re.I,
+)
+NOTE_ALLOW_RE = re.compile(
+    r"^(?:also\s+)?(?:allows?|accepts?|permits?|eligible\s+in|open\s+to|includes?|plus|or)\s+(.+)$",
+    re.I,
+)
+NOTE_RESTRICTION_RE = re.compile(
+    r"\b(?:area|region|county|city|metro(?:politan)?|commut(?:e|ing)|distance|miles?|near|office|"
+    r"locations?|radius|local|zip|campus|site|territor(?:y|ies))\b|"
+    r"must\s+reside\s+in\s+a\s+compact(?:\s+nlc)?\s+state",
+    re.I,
+)
+NOTE_COMPLEX_RE = re.compile(
+    r"\b(?:if|unless|only\s+if|provided|subject|depending|prefer(?:red|s)?|may|might|consider|"
+    r"license|licence|hours?|shift|case|required|requires|certification|experience|degree|conditional)\b",
+    re.I,
+)
+
+
+def _classify_note(note: str):
+    """Classify a parenthetical note -> (kind, codes).
+
+    kind is one of:
+      exclude       codes explicitly excluded by the note (exclusion wins)
+      allow         codes explicitly added by the note
+      head_excluded bare eligibility negation applying to the head state list
+      restriction   regional / commuting / scope remark kept verbatim
+      unknown       cannot be classified reliably -> fail closed
+      empty         blank note
+    """
+    text = _collapse(note).strip(" .;")
+    if not text:
+        return "empty", []
+    if BARE_NEGATION_NOTE_RE.match(text):
+        return "head_excluded", []
+    if NOTE_NEGATION_RE.search(text):
+        stripped = text
+        stripped = re.sub(
+            r"\b(?:also\s+)?(?:except(?:\s+for)?|excluding|other\s+than|but\s+not|minus|without)\b",
+            " ", stripped, flags=re.I)
+        stripped = re.sub(r"\b(?:also\s+)?(?:excludes?|excluded)\b", " ", stripped, flags=re.I)
+        stripped = re.sub(
+            r"\b(?:not\s+(?:eligible|available|permitted|allowed|open|accepted)|ineligible|"
+            r"cannot\s+reside(?:\s+here)?|can't\s+reside)(?:\s+(?:in|to|for|from))?\b",
+            " ", stripped, flags=re.I)
+        stripped = re.sub(
+            r"^(?:residents?\s+of|applicants?\s+(?:in|from|residing\s+in))\s+",
+            " ", stripped, flags=re.I)
+        stripped = re.sub(
+            r"\b(?:residents?|applicants?|candidates?|employees?|workers?)\b",
+            " ", stripped, flags=re.I)
+        stripped = re.sub(r"^(?:the\s+)?states?\s+of\s+", " ", stripped, flags=re.I)
+        stripped = _collapse(stripped).strip(" :;,-\u2013\u2014.!")
+        codes, err = _parse_state_list(stripped)
+        if not err and codes:
+            return "exclude", codes
+        return "unknown", []
+    if NOTE_COMPLEX_RE.search(text):
+        return "unknown", []
+    m = NOTE_ALLOW_RE.match(text)
+    if m:
+        codes, err = _parse_state_list(m.group(1))
+        if not err and codes:
+            return "allow", codes
+        return "unknown", []
+    if NOTE_RESTRICTION_RE.search(text):
+        return "restriction", []
+    return "unknown", []
+
 
 def _collapse(value) -> str:
     text = "" if value is None else str(value)
@@ -252,16 +344,65 @@ def parse_residence(allowed_residence_states, residence_rule="not_stated", nlc_a
     segments = [seg.strip() for seg in raw.split(";") if seg.strip()]
     notes_all: list[str] = []
     cleaned_segments: list[str] = []
+    note_exclusions: list[str] = []
+    note_allows: list[str] = []
+    note_head_excluded = False
+    note_unknown = False
     for seg in segments:
         cleaned, notes = _strip_parentheticals(seg)
-        if notes:
-            notes_all.extend(notes)
+        for note in notes:
+            kind, codes = _classify_note(note)
+            if kind == "exclude":
+                for c in codes:
+                    if c not in note_exclusions:
+                        note_exclusions.append(c)
+            elif kind == "allow":
+                for c in codes:
+                    if c not in note_allows:
+                        note_allows.append(c)
+            elif kind == "head_excluded":
+                note_head_excluded = True
+            elif kind == "unknown":
+                note_unknown = True
+            notes_all.append(note)
         if cleaned:
             cleaned_segments.append(cleaned)
     restrictions = "; ".join(notes_all)
 
     if any(UNCERTAIN_RE.search(seg) for seg in cleaned_segments) or UNCERTAIN_RE.search(" ".join(notes_all)):
         return result("unknown", [], [], restrictions, "ambiguous")
+
+    def apply_notes(scope, allowed, excluded, kind):
+        """Apply classified parenthetical facts to a parsed base scope."""
+        allowed = list(allowed)
+        excluded = list(excluded)
+        if note_unknown:
+            for c in note_exclusions:
+                if c not in excluded:
+                    excluded.append(c)
+            return result("unknown", [], excluded, restrictions, "ambiguous")
+        if note_head_excluded:
+            if kind == "listed":
+                for c in allowed:
+                    if c not in excluded:
+                        excluded.append(c)
+            return result("unknown", [], excluded, restrictions, "ambiguous")
+        for c in note_exclusions:
+            if c not in excluded:
+                excluded.append(c)
+        for c in note_allows:
+            if c not in allowed:
+                allowed.append(c)
+        allowed = [c for c in allowed if c not in excluded]
+        if not allowed:
+            return result("unknown", [], excluded, restrictions, "ambiguous")
+        if kind == "nlc":
+            scope = "nlc_states_except" if excluded else "nlc_states"
+        elif kind == "all":
+            scope = "all_us_except"
+        else:
+            scope = "listed_states"
+        return result(scope, allowed, excluded, restrictions, "parsed")
 
     territory_notes = []
     substantive = []
@@ -290,7 +431,7 @@ def parse_residence(allowed_residence_states, residence_rule="not_stated", nlc_a
     if not substantive:
         return result("unknown", [], [], restrictions, "ambiguous")
 
-    # 1) All U.S. states except ...
+    # 1) All U.S. states except ... / All states (excluding ...)
     if len(substantive) == 1:
         m = ALL_EXCEPT_RE.match(substantive[0])
         if m:
@@ -299,7 +440,9 @@ def parse_residence(allowed_residence_states, residence_rule="not_stated", nlc_a
             if err or not excluded:
                 return result("unknown", [], [], restrictions, "ambiguous")
             allowed = [c for c in ALL_STATE_CODES if c not in excluded]
-            return result("all_us_except", allowed, excluded, restrictions, "parsed")
+            return apply_notes("all_us_except", allowed, excluded, "all")
+        if ALL_STATES_ONLY_RE.match(substantive[0]):
+            return apply_notes("all_us_except", list(ALL_STATE_CODES), [], "all")
 
     # 2) NLC / compact states [except ...]
     nlc_segments = []
@@ -331,10 +474,9 @@ def parse_residence(allowed_residence_states, residence_rule="not_stated", nlc_a
                     excluded.append(c)
         base = list(active)
         allowed = [c for c in base if c not in excluded]
-        scope = "nlc_states_except" if excluded else "nlc_states"
         if not allowed:
             return result("unknown", [], excluded, restrictions, "ambiguous")
-        return result(scope, allowed, excluded, restrictions, "parsed")
+        return apply_notes("nlc", allowed, excluded, "nlc")
 
     # 3) Explicit list (possibly multiple semicolon segments)
     all_codes: list[str] = []
@@ -350,7 +492,7 @@ def parse_residence(allowed_residence_states, residence_rule="not_stated", nlc_a
         return result("unknown", [], [], restrictions, "ambiguous")
     # If the rule says not_stated but the wording is a clear state list, the
     # employer wording wins (structured from evidence, not guessed).
-    return result("listed_states", all_codes, [], restrictions, "parsed")
+    return apply_notes("listed", all_codes, [], "listed")
 
 
 def enrich_job_residence(job: dict, nlc_active=None) -> dict:
