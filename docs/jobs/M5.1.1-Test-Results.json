@@ -1,0 +1,963 @@
+{
+ "generated_at": "2026-12-18T03:52:13Z",
+ "suite": "CompactIndex M5.1.1 jobs data system (M5.1 regression + M5.1.1 fixes)",
+ "elapsed_seconds": 21.5,
+ "python": {
+  "total": 118,
+  "passed": 118,
+  "failed": 0,
+  "all_passed": true,
+  "cases": [
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T01_http_200_blank_page",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T01_http_200_blank_page",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T02_http_200_closed_job",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T02_http_200_closed_job",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T03_redirect_to_careers_homepage",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T03_redirect_to_careers_homepage",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T04_job_id_mismatch",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T04_job_id_mismatch",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T05_can_apply_false",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T05_can_apply_false",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T06_rate_limited_429_fallback_unconfirmed",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T06_rate_limited_429_fallback_unconfirmed",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T07_missing_rn_evidence",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T07_missing_rn_evidence",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T08_missing_remote_evidence",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T08_missing_remote_evidence",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T09_license_condition_conflict",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T09_license_condition_conflict",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T10_duplicate_and_multistate_duplicate",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T10_duplicate_and_multistate_duplicate",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.MigratedQA01Cases.test_T11_workday_429_preserved_with_cxs_confirmed",
+    "module": "tools.jobs.tests.test_rules.MigratedQA01Cases",
+    "name": "test_T11_workday_429_preserved_with_cxs_confirmed",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N01_remote_description_as_rn_evidence",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N01_remote_description_as_rn_evidence",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N02_rn_license_description_as_remote_evidence",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N02_rn_license_description_as_remote_evidence",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N03_accepted_mislabeled_required",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N03_accepted_mislabeled_required",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N04_expired_employer_deadline",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N04_expired_employer_deadline",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N05_preferred_mislabeled_required",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N05_preferred_mislabeled_required",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N06_preferred_mislabeled_accepted",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N06_preferred_mislabeled_accepted",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N07_compact_state_residence_misread_as_multistate_license",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N07_compact_state_residence_misread_as_multistate_license",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N08_ability_to_obtain_misread_as_accepted",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N08_ability_to_obtain_misread_as_accepted",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N09_hybrid_mislabeled_fully_remote",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N09_hybrid_mislabeled_fully_remote",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N09b_location_says_remote_but_official_text_requires_onsite",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N09b_location_says_remote_but_official_text_requires_onsite",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N10_stale_official_text_after_update",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N10_stale_official_text_after_update",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N11_same_job_multi_state_duplicate",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N11_same_job_multi_state_duplicate",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N12_missing_actual_quote_text_but_bundle_passes_shape",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N12_missing_actual_quote_text_but_bundle_passes_shape",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N12b_missing_evidence_file",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N12b_missing_evidence_file",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N13_official_closed_but_historical_can_apply_true",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N13_official_closed_but_historical_can_apply_true",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N14_job_page_200_but_apply_entry_broken",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N14_job_page_200_but_apply_entry_broken",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N14b_apply_entry_404_closes_posting",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N14b_apply_entry_404_closes_posting",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N15_future_verification_time_rejected",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N15_future_verification_time_rejected",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_N15b_forged_last_verified_only",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_N15b_forged_last_verified_only",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.NewP001Counterexamples.test_P07_generic_benefits_boilerplate_is_not_hybrid",
+    "module": "tools.jobs.tests.test_rules.NewP001Counterexamples",
+    "name": "test_P07_generic_benefits_boilerplate_is_not_hybrid",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.PositiveControls.test_P00_positive_centene_verified",
+    "module": "tools.jobs.tests.test_rules.PositiveControls",
+    "name": "test_P00_positive_centene_verified",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.PositiveControls.test_P01_positive_lever_structured_remote_and_required_compact",
+    "module": "tools.jobs.tests.test_rules.PositiveControls",
+    "name": "test_P01_positive_lever_structured_remote_and_required_compact",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.PositiveControls.test_P02_preferred_only_stays_unclear_with_preferred_flag",
+    "module": "tools.jobs.tests.test_rules.PositiveControls",
+    "name": "test_P02_preferred_only_stays_unclear_with_preferred_flag",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.PositiveControls.test_P03_ability_to_obtain_is_unclear_not_accepted",
+    "module": "tools.jobs.tests.test_rules.PositiveControls",
+    "name": "test_P03_ability_to_obtain_is_unclear_not_accepted",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.PositiveControls.test_P04_required_with_preferred_flag",
+    "module": "tools.jobs.tests.test_rules.PositiveControls",
+    "name": "test_P04_required_with_preferred_flag",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.PositiveControls.test_P05_future_employer_deadline_still_verified",
+    "module": "tools.jobs.tests.test_rules.PositiveControls",
+    "name": "test_P05_future_employer_deadline_still_verified",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.PositiveControls.test_P06_official_structured_work_at_home_location",
+    "module": "tools.jobs.tests.test_rules.PositiveControls",
+    "name": "test_P06_official_structured_work_at_home_location",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.UnitSemantics.test_classify_compact_matrix",
+    "module": "tools.jobs.tests.test_rules.UnitSemantics",
+    "name": "test_classify_compact_matrix",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.UnitSemantics.test_remote_semantic_matrix",
+    "module": "tools.jobs.tests.test_rules.UnitSemantics",
+    "name": "test_remote_semantic_matrix",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_rules.UnitSemantics.test_rn_semantic_matrix",
+    "module": "tools.jobs.tests.test_rules.UnitSemantics",
+    "name": "test_rn_semantic_matrix",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B01_47h59m59s_still_displayed",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B01_47h59m59s_still_displayed",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B02_48h_exact_removed_immediately",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B02_48h_exact_removed_immediately",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B03_48h_plus_one_second_never_shown",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B03_48h_plus_one_second_never_shown",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B04_employer_early_deadline_wins",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B04_employer_early_deadline_wins",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B04b_date_only_deadline_conservative_utc_midnight",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B04b_date_only_deadline_conservative_utc_midnight",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B05_stale_cache_payload_cannot_show_expired_jobs",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B05_stale_cache_payload_cannot_show_expired_jobs",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B06_expiry_during_open_page_is_handled_client_side",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B06_expiry_during_open_page_is_handled_client_side",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B07_future_verification_time_never_passes",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B07_future_verification_time_never_passes",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B08_rebuild_does_not_change_last_verified_at",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B08_rebuild_does_not_change_last_verified_at",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B09_rollback_does_not_revive_expired_jobs",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B09_rollback_does_not_revive_expired_jobs",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_time_boundaries.TimeBoundaries.test_B10_official_closed_overrides_historical_valid_record",
+    "module": "tools.jobs.tests.test_time_boundaries.TimeBoundaries",
+    "name": "test_B10_official_closed_overrides_historical_valid_record",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C01_first_full_collection",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C01_first_full_collection",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C02_second_collection_is_idempotent",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C02_second_collection_is_idempotent",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C03_new_job_enters_correct_verification_flow",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C03_new_job_enters_correct_verification_flow",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C04_key_field_change_detected_and_recorded",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C04_key_field_change_detected_and_recorded",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C05_single_source_failure_does_not_affect_others",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C05_single_source_failure_does_not_affect_others",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C06_application_entry_failure_removes_job_automatically",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C06_application_entry_failure_removes_job_automatically",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C07_manual_review_can_restore_with_valid_evidence",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C07_manual_review_can_restore_with_valid_evidence",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C07b_manual_confirm_cannot_bypass_hard_rules",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C07b_manual_confirm_cannot_bypass_hard_rules",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C08_full_run_produces_structured_log_and_stats",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C08_full_run_produces_structured_log_and_stats",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C09_public_api_count_equals_effective_verified",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C09_public_api_count_equals_effective_verified",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C10_publish_failure_preserves_raw_and_published_data",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C10_publish_failure_preserves_raw_and_published_data",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C11_discovery_scope_prefilter_excludes_non_rn_and_onsite_only",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C11_discovery_scope_prefilter_excludes_non_rn_and_onsite_only",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_pipeline.PipelineTests.test_C12_unclear_compact_rule_is_valid_and_publishable",
+    "module": "tools.jobs.tests.test_pipeline.PipelineTests",
+    "name": "test_C12_unclear_compact_rule_is_valid_and_publishable",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.AdminConsole.test_admin_evidence_path_guard",
+    "module": "tools.jobs.tests.test_web.AdminConsole",
+    "name": "test_admin_evidence_path_guard",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.AdminConsole.test_admin_http_actions_and_export",
+    "module": "tools.jobs.tests.test_web.AdminConsole",
+    "name": "test_admin_http_actions_and_export",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.AdminConsole.test_admin_renders_all_sections",
+    "module": "tools.jobs.tests.test_web.AdminConsole",
+    "name": "test_admin_renders_all_sections",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.AdminConsole.test_scheduler_examples_from_config",
+    "module": "tools.jobs.tests.test_web.AdminConsole",
+    "name": "test_scheduler_examples_from_config",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.BundleAndApi.test_bundle_build_and_manifest",
+    "module": "tools.jobs.tests.test_web.BundleAndApi",
+    "name": "test_bundle_build_and_manifest",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.BundleAndApi.test_local_api_server_normal_empty_error_and_expiry",
+    "module": "tools.jobs.tests.test_web.BundleAndApi",
+    "name": "test_local_api_server_normal_empty_error_and_expiry",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.BundleAndApi.test_public_payload_whitelist_no_internal_leak",
+    "module": "tools.jobs.tests.test_web.BundleAndApi",
+    "name": "test_public_payload_whitelist_no_internal_leak",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.BundleAndApi.test_xss_and_unsafe_url_blocked_at_publish",
+    "module": "tools.jobs.tests.test_web.BundleAndApi",
+    "name": "test_xss_and_unsafe_url_blocked_at_publish",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_web.FrontendHarness.test_js_harness_all_pass",
+    "module": "tools.jobs.tests.test_web.FrontendHarness",
+    "name": "test_js_harness_all_pass",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A01_close_one_withdraws_immediately_without_rebuild",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A01_close_one_withdraws_immediately_without_rebuild",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A02_close_all_returns_empty_zero",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A02_close_all_returns_empty_zero",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A03_admin_state_change_auto_syncs_published",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A03_admin_state_change_auto_syncs_published",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A03b_sync_refuses_data_root_mismatch",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A03b_sync_refuses_data_root_mismatch",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A04_repeated_close_no_duplicate_ledger_or_count",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A04_repeated_close_no_duplicate_ledger_or_count",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A05a_corrupt_store_fails_safe_unavailable",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A05a_corrupt_store_fails_safe_unavailable",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A05b_corrupt_ledger_still_filters_closed",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A05b_corrupt_ledger_still_filters_closed",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A05c_corrupt_state_link_fails_safe",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A05c_corrupt_state_link_fails_safe",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A05d_build_failure_cannot_revive_closed_job",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A05d_build_failure_cannot_revive_closed_job",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A06_reverified_job_restores_with_ledger_record",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A06_reverified_job_restores_with_ledger_record",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A07a_manual_confirm_blocked_by_hard_rules",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A07a_manual_confirm_blocked_by_hard_rules",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A07b_manual_confirm_cannot_bypass_official_closed",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A07b_manual_confirm_cannot_bypass_official_closed",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency.test_A08_api_and_bundle_consistent_no_internal_leak",
+    "module": "tools.jobs.tests.test_m511_publish.P0_01_PublishConsistency",
+    "name": "test_A08_api_and_bundle_consistent_no_internal_leak",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B01_rollback_after_all_closed_yields_zero",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B01_rollback_after_all_closed_yields_zero",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B02_rollback_filters_closed_jobs",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B02_rollback_filters_closed_jobs",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B03_rollback_filters_expired_target_jobs",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B03_rollback_filters_expired_target_jobs",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B04_rollback_filters_ledger_revoked_jobs",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B04_rollback_filters_ledger_revoked_jobs",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B05_rollback_filters_pending_jobs",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B05_rollback_filters_pending_jobs",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B06_rollback_filters_application_unavailable_jobs",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B06_rollback_filters_application_unavailable_jobs",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B07a_rollback_corrupt_previous_keeps_current",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B07a_rollback_corrupt_previous_keeps_current",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B07b_rollback_invalid_previous_keeps_current",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B07b_rollback_invalid_previous_keeps_current",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B08_consecutive_rollbacks_never_reintroduce_invalid",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B08_consecutive_rollbacks_never_reintroduce_invalid",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B09_rollback_log_is_traceable",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B09_rollback_log_is_traceable",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B10_rollback_does_not_touch_snapshots_or_evidence",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B10_rollback_does_not_touch_snapshots_or_evidence",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback.test_B11_legacy_isolated_rollback_filters_expired",
+    "module": "tools.jobs.tests.test_m511_publish.P0_02_SafeRollback",
+    "name": "test_B11_legacy_isolated_rollback_filters_expired",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency.test_cache_bounded_by_last_verified_ttl",
+    "module": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency",
+    "name": "test_cache_bounded_by_last_verified_ttl",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency.test_cache_control_for_boundaries",
+    "module": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency",
+    "name": "test_cache_control_for_boundaries",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency.test_cache_headers_for_api_and_non_api",
+    "module": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency",
+    "name": "test_cache_headers_for_api_and_non_api",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency.test_cdn_stale_snapshot_cannot_serve_closed_job",
+    "module": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency",
+    "name": "test_cdn_stale_snapshot_cannot_serve_closed_job",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency.test_remaining_1s_10s_29s_bounded_and_exact_expiry_drops_job",
+    "module": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency",
+    "name": "test_remaining_1s_10s_29s_bounded_and_exact_expiry_drops_job",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency.test_unavailable_and_empty_states_never_cached",
+    "module": "tools.jobs.tests.test_m511_cache.P1_01_CacheConsistency",
+    "name": "test_unavailable_and_empty_states_never_cached",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C01_cycle_order_and_publish_uses_reverify_result",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C01_cycle_order_and_publish_uses_reverify_result",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C02_running_cycle_blocks_second_trigger_no_early_publish",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C02_running_cycle_blocks_second_trigger_no_early_publish",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C03_two_simultaneous_cycles_single_publish",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C03_two_simultaneous_cycles_single_publish",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C04_reverify_failure_does_not_publish",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C04_reverify_failure_does_not_publish",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C05a_known_closed_withdrawn_when_reverify_fails",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C05a_known_closed_withdrawn_when_reverify_fails",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C05b_known_closed_withdrawn_when_publish_fails",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C05b_known_closed_withdrawn_when_publish_fails",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C06_next_cycle_recovers_after_failure",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C06_next_cycle_recovers_after_failure",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C07_schedule_examples_use_unified_entry",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C07_schedule_examples_use_unified_entry",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_C08_cycle_log_contains_required_fields",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_C08_cycle_log_contains_required_fields",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_cycle_error_releases_lock_and_logs_error",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_cycle_error_releases_lock_and_logs_error",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle.test_timeout_skips_publish_and_releases_lock",
+    "module": "tools.jobs.tests.test_m511_cycle.P0_03_Cycle",
+    "name": "test_timeout_skips_publish_and_releases_lock",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.RunLockTests.test_active_lock_blocks_and_release_requires_token",
+    "module": "tools.jobs.tests.test_m511_cycle.RunLockTests",
+    "name": "test_active_lock_blocks_and_release_requires_token",
+    "status": "PASS",
+    "detail": ""
+   },
+   {
+    "id": "tools.jobs.tests.test_m511_cycle.RunLockTests.test_stale_lock_recovered_by_age_corrupt_and_dead_pid",
+    "module": "tools.jobs.tests.test_m511_cycle.RunLockTests",
+    "name": "test_stale_lock_recovered_by_age_corrupt_and_dead_pid",
+    "status": "PASS",
+    "detail": ""
+   }
+  ]
+ },
+ "summary": {
+  "m51_regression_python": {
+   "total": 74,
+   "passed": 74
+  },
+  "m511_new_python": {
+   "total": 44,
+   "passed": 44
+  },
+  "frontend_js_total": 17,
+  "frontend_js_passed": 17
+ },
+ "frontend_js": {
+  "suite": "M5.1.1 frontend JS harness",
+  "total": 17,
+  "passed": 17,
+  "failed": 0,
+  "all_passed": true,
+  "cases": [
+   {
+    "id": "J01",
+    "name": "normal_payload_renders_verified_job",
+    "pass": true,
+    "detail": "cards=1 stateHidden=true"
+   },
+   {
+    "id": "J02",
+    "name": "expired_job_in_payload_never_rendered",
+    "pass": true,
+    "detail": "cards=0 state=empty"
+   },
+   {
+    "id": "J03",
+    "name": "expiry_while_page_open_removes_job",
+    "pass": true,
+    "detail": "before=1 after=0 state=empty"
+   },
+   {
+    "id": "J04",
+    "name": "http_404_distinct_unavailable_state",
+    "pass": true,
+    "detail": "Job listings endpoint was not found (404) This build does not include the live listings feed. No cached postings are shown. The license checker below remains available."
+   },
+   {
+    "id": "J05",
+    "name": "network_error_hides_jobs_and_keeps_checker",
+    "pass": true,
+    "detail": "Job listings are temporarily unavailable We could not reach the verification feed. No cached or expired postings are shown. The license checker below remains available."
+   },
+   {
+    "id": "J06",
+    "name": "empty_state_distinct_from_error",
+    "pass": true,
+    "detail": "No verified openings are available right now Every listing must pass a fresh official-source check and is removed automatically when it expires or is closed. The Compact Index license checker remains available below."
+   },
+   {
+    "id": "J07",
+    "name": "job_without_valid_until_is_dropped",
+    "pass": true,
+    "detail": "cards=0"
+   },
+   {
+    "id": "J08",
+    "name": "unsafe_link_protocol_not_rendered",
+    "pass": true,
+    "detail": "anchors="
+   },
+   {
+    "id": "J09",
+    "name": "pageshow_bfcache_revalidates_validity",
+    "pass": true,
+    "detail": "before=1 after=0 fetches=1"
+   },
+   {
+    "id": "J10",
+    "name": "no_browser_storage_and_periodic_refresh",
+    "pass": true,
+    "detail": "storage=false interval=true"
+   },
+   {
+    "id": "J11",
+    "name": "remaining_1s_renders_then_removed_at_expiry",
+    "pass": true,
+    "detail": "before=1 after=0 state=empty"
+   },
+   {
+    "id": "J12",
+    "name": "remaining_10s_and_29s_stay_visible",
+    "pass": true,
+    "detail": "c1=2 c2=2"
+   },
+   {
+    "id": "J13",
+    "name": "ttl_boundary_removes_job_even_if_valid_until_far",
+    "pass": true,
+    "detail": "before=1 after=0"
+   },
+   {
+    "id": "J14",
+    "name": "fetch_uses_same_origin_api_with_no_store",
+    "pass": true,
+    "detail": "{\"url\":\"/api/jobs/remote-rn\",\"cache\":\"no-store\"}"
+   },
+   {
+    "id": "J15",
+    "name": "focus_after_interval_refetches_and_removes_closed",
+    "pass": true,
+    "detail": "before=1 after=0 fetches=2"
+   },
+   {
+    "id": "J16",
+    "name": "pageshow_history_restore_after_interval_removes_closed",
+    "pass": true,
+    "detail": "before=1 after=0 fetches=2"
+   },
+   {
+    "id": "J17",
+    "name": "online_refresh_takes_new_payload_version",
+    "pass": true,
+    "detail": "first=true second=true fetches=2"
+   }
+  ]
+ },
+ "all_passed": true
+}
