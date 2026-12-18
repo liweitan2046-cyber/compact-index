@@ -63,7 +63,7 @@ def build_bundle(out_dir=None, now=None, degraded=False, cfg=None):
         os.replace(tmp, os.path.join(api_dir, name))
     with open(os.path.join(page_dir, "index.html"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(build_page(cfg))
-    for name in ("jobs.js", "jobs.css"):
+    for name in ("jobs-validity.js", "jobs.js", "jobs.css"):
         shutil.copy2(os.path.join(STATIC_JOBS, name), os.path.join(assets_dir, name))
     headers = (
         "/api/jobs/*\n"
@@ -73,6 +73,9 @@ def build_bundle(out_dir=None, now=None, degraded=False, cfg=None):
         "/jobs/remote-rn/*\n"
         "  Cache-Control: no-cache\n"
         "  X-Content-Type-Options: nosniff\n"
+        "/assets/jobs-validity.js\n"
+        "  Content-Type: application/javascript; charset=utf-8\n"
+        "  Cache-Control: public, max-age=300\n"
         "/assets/jobs.js\n"
         "  Content-Type: application/javascript; charset=utf-8\n"
         "  Cache-Control: public, max-age=300\n"
@@ -91,7 +94,7 @@ def build_bundle(out_dir=None, now=None, degraded=False, cfg=None):
         "source_store_updated_at": store.get("updated_at"),
         "files": {},
     }
-    for rel in ("api/jobs/remote-rn", "jobs/remote-rn/index.html", "assets/jobs.js", "assets/jobs.css", "_headers"):
+    for rel in ("api/jobs/remote-rn", "jobs/remote-rn/index.html", "assets/jobs-validity.js", "assets/jobs.js", "assets/jobs.css", "_headers"):
         p = os.path.join(out_dir, rel)
         manifest["files"][rel] = {"sha256": _sha256(p), "bytes": os.path.getsize(p)}
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8", newline="\n") as fh:

@@ -854,48 +854,11 @@ def load_sample_jobs() -> tuple[list[dict], dict]:
     return clean[:jobs_max_items()], meta
 
 
-def load_live_jobs() -> tuple[str, list[dict]]:
-    """Read the local published job bundle; status is ok, empty or error."""
-    cfg = jobs_settings()
-    path = jobs_data_dir() / str(cfg.get("published_file") or "published/remote-rn.json")
+def jobs_refresh_minutes() -> int:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return "error", []
-    jobs = payload.get("jobs") if isinstance(payload, dict) else None
-    if not isinstance(jobs, list):
-        return "error", []
-    now = jobs_now()
-    ttl = jobs_ttl_hours()
-    valid = []
-    for job in jobs:
-        if not isinstance(job, dict):
-            continue
-        if not job.get("employer_name") or not job.get("title") or not job.get("source_job_id"):
-            continue
-        if job.get("remote_type") != "fully_remote":
-            continue
-        vu = _parse_utc(job.get("valid_until"))
-        lv = _parse_utc(job.get("last_verified_at"))
-        if vu is None or lv is None or vu <= now:
-            continue
-        if lv.timestamp() + ttl * 3600 <= now.timestamp():
-            continue
-        valid.append(job)
-    if not valid:
-        return "empty", []
-    valid.sort(key=lambda j: (_parse_utc(j.get("last_verified_at")).timestamp(), str(j.get("source_job_id"))), reverse=True)
-    picked: list[dict] = []
-    seen: set[str] = set()
-    for job in valid:
-        emp = str(job.get("employer_id") or job.get("employer_name"))
-        if emp in seen:
-            continue
-        seen.add(emp)
-        picked.append(job)
-        if len(picked) >= jobs_max_items():
-            break
-    return "ok", picked
+        return max(1, int(jobs_settings().get("frontend_refresh_minutes", 5)))
+    except (TypeError, ValueError):
+        return 5
 
 
 COMPACT_RULE_LABELS = {
@@ -1121,6 +1084,7 @@ def render_shell(
     current: str = "",
     jsonld_nodes: list[dict] | None = None,
     needs_js: bool = False,
+    extra_scripts: list[str] | None = None,
     noindex: bool = False,
     alternate_feed: bool = False,
     body_class: str = "",
@@ -1138,7 +1102,11 @@ def render_shell(
     ld = jsonld_graph(graph)
     robots = '\n  <meta name="robots" content="noindex,follow">' if noindex else ""
     feed = '\n  <link rel="alternate" type="application/atom+xml" title="Compact Index verified changes" href="/changes/feed.xml">' if alternate_feed else ""
-    js = '\n  <script src="/assets/checker.js" defer></script>' if needs_js else ""
+    js = ""
+    if needs_js:
+        js += '\n  <script src="/assets/checker.js" defer></script>'
+    for src in (extra_scripts or []):
+        js += f'\n  <script src="{esc(src)}" defer></script>'
     body_cls = f' class="{body_class}"' if body_class else ""
     return f"""<!DOCTYPE html>
 <html lang="en-US" class="no-js">
@@ -1219,12 +1187,12 @@ def checker_form(prefix: str = "home") -> str:
         for s in sorted(STATES, key=lambda x: x["name"])
     )
     presets = [
-        ("tx-ca-nursing", "Example: TX → CA Nursing"),
-        ("tx-fl-nursing", "Example: TX → FL Nursing"),
-        ("ny-fl-psypact", "Example: NY → FL PSYPACT"),
-        ("tx-co-counseling", "Example: TX → CO Counseling"),
-        ("ca-tx-medicine", "Example: CA → TX Medicine"),
-        ("oh-fl-social-work", "Example: OH → FL Social Work"),
+        ("tx-ca-nursing", "Example: TX &rarr; CA Nursing"),
+        ("tx-fl-nursing", "Example: TX &rarr; FL Nursing"),
+        ("ny-fl-psypact", "Example: NY &rarr; FL PSYPACT"),
+        ("tx-co-counseling", "Example: TX &rarr; CO Counseling"),
+        ("ca-tx-medicine", "Example: CA &rarr; TX Medicine"),
+        ("oh-fl-social-work", "Example: OH &rarr; FL Social Work"),
     ]
 
     def preset_btn(pid: str, label: str) -> str:
@@ -1242,28 +1210,21 @@ def checker_form(prefix: str = "home") -> str:
     <div class="field">
       <label for="{prefix}-home">State where you hold a license</label>
       <select id="{prefix}-home" name="home" data-checker-home aria-describedby="{prefix}-home-hint">{home_opts}</select>
-      <span class="field-hint" id="{prefix}-home-hint">For the NLC, this is your primary residence state.</span>
     </div>
     <div class="field">
       <label for="{prefix}-target">Target state</label>
       <select id="{prefix}-target" name="target" data-checker-target>{target_opts}</select>
     </div>
   </div>
+  <p class="field-hint field-hint-row" id="{prefix}-home-hint" data-checker-home-hint>Your license state is where you hold an active license. For the NLC, this is your primary residence state.</p>
   <div class="form-actions">
     <button class="btn btn-teal" type="submit">Check pathway &rarr;</button>
+    <span class="form-note">Free to use. No account or email.</span>
   </div>
-  <p class="form-note">Official status only. No account, no email, no guesswork.</p>
-  <div class="checker-result" data-checker-result data-result-type="idle" aria-live="polite">
-    <div class="result-top"><span class="result-tag">Ready</span></div>
-    <p class="result-verdict">Your pathway will appear here</p>
-    <p class="result-copy">Choose a profession, your license state, and a target state to see the pathway and the official source to check next.</p>
-    <div class="result-links">
-      <a href="/compacts/">Browse all six compacts &rarr;</a>
-      <a href="/states/">Browse state profiles &rarr;</a>
-    </div>
-  </div>
+  <p class="checker-hint" data-checker-hint>Choose a profession, your license state, and a target state to see the pathway.</p>
+  <div class="checker-result" data-checker-result data-result-type="idle" aria-live="polite" hidden></div>
   <div class="preset-block">
-    <span class="preset-label">Quick examples</span>
+    <span class="preset-label">Try an example</span>
     <div class="preset-row">{first_presets}</div>
     <details class="preset-more">
       <summary>More examples</summary>
@@ -1314,25 +1275,23 @@ def _home_jobs_section(mode: str) -> str:
         heading_sub = esc(note)
         right_link = '<a class="home-more" href="/method/">How we verify &rarr;</a>'
     else:
-        status, live_jobs = load_live_jobs()
-        if status == "ok":
-            cards = "".join(_job_card(j, sample=False) for j in live_jobs)
-            inner = f'<div class="job-list">{cards}</div>' + (
-                '<p class="jobs-footnote">Each summary shows the date it was last verified. Roles are removed after 48 hours '
-                'or at the employer&rsquo;s stated deadline. Remote does not mean open nationwide, and '
-                '&ldquo;Compact accepted&rdquo; does not confirm you meet the employer&rsquo;s requirements. '
-                'Confirm details with the employer and the relevant board.</p>'
-            )
-        elif status == "empty":
-            inner = (
-                '<div class="jobs-notice" role="status"><strong>No recently verified remote RN roles right now.</strong> '
-                'You can still check licensing pathways above or browse the compact directory.</div>'
-            )
-        else:
-            inner = (
-                '<div class="jobs-notice is-error" role="status"><strong>Verified job summaries are temporarily unavailable.</strong> '
-                'The license checker above is unaffected.</div>'
-            )
+        # P0-01: live mode never embeds job data in static HTML. The container is
+        # filled only by /assets/home-jobs.js from the same-origin M5.1.1 API,
+        # which re-checks the latest store, revocation ledger and clock on every
+        # request. Without JavaScript (or if the script fails) nothing is shown.
+        ttl = jobs_ttl_hours()
+        inner = f'''
+<div class="jobs-live" data-jobs-live data-jobs-api="/api/jobs/remote-rn" data-jobs-ttl-hours="{ttl}" data-jobs-refresh-minutes="{jobs_refresh_minutes()}" data-jobs-max-items="{jobs_max_items()}">
+  <noscript><style>.jobs-live .jobs-live-status{{display:none}}</style></noscript>
+  <div class="jobs-notice jobs-live-status" data-jobs-live-status data-state="loading" role="status" aria-live="polite">
+    <p><strong>Live listings load in your browser.</strong> Each role is shown only after a current validity check.</p>
+  </div>
+  <noscript>
+    <div class="jobs-notice jobs-live-noscript"><strong>Live job summaries need JavaScript.</strong> Listings are shown only after a live validity check, so none are displayed here. The license checker above works without JavaScript.</div>
+  </noscript>
+  <div class="job-list" data-jobs-live-list aria-live="polite"></div>
+</div>
+<p class="jobs-footnote">Each summary shows the date it was last verified. Roles are removed after {ttl} hours or at the employer&rsquo;s stated deadline. Remote does not mean open nationwide, and &ldquo;Compact accepted&rdquo; does not confirm you meet the employer&rsquo;s requirements. Confirm details with the employer and the relevant board.</p>'''
         heading_sub = "Verified remote RN summaries with license wording, residence limits and the date each role was last checked."
         right_link = '<a class="home-more" href="/tools/checker/?compact=nlc">Check NLC rules &rarr;</a>'
     return f"""
@@ -1364,7 +1323,7 @@ def page_home() -> str:
         ctr = counts[slug]
         total = sum(ctr.values())
         segs = "".join(
-            f'<span class="seg-{s}" style="width:{ctr[s] / total * 100:.2f}%"></span>'
+            f'<span class="seg-{s}" style="flex:{ctr[s]} 1 0"></span>'
             for s in STATUS_ORDER if ctr[s] > 0
         )
         dir_rows.append(f"""
@@ -1384,7 +1343,7 @@ def page_home() -> str:
         <span><b>{ctr['not_member']}</b> Not a member</span>
       </span>
     </span>
-    <span class="dir-action">View {esc(c['short_name'])} &rarr;</span>
+    <span class="dir-action">Open profile &rarr;</span>
   </a>
 </li>""")
 
@@ -1467,24 +1426,23 @@ def page_home() -> str:
 <section class="home-hero" aria-labelledby="home-title">
   <div class="wrap home-hero-grid">
     <div class="home-hero-copy">
-      <p class="home-kicker"><span class="home-kicker-dot" aria-hidden="true"></span> Independent licensure reference</p>
       <h1 id="home-title">Check your path to practice in another state.</h1>
-      <p class="home-lede">Compare licensing rules across 50 states and DC. See the official sources and what to check next.</p>{rn_entry}
-      <p class="home-trust">Independent reference. Confirm your requirements with the relevant board.</p>
-      <ul class="home-proof">
-        <li>Six health-profession compacts</li>
-        <li>50 states and DC</li>
-        <li>Dated official-source quotes</li>
-      </ul>
+      <p class="home-lede">Compare six health-profession compacts across 50 states and DC, with the official source and next step.</p>
     </div>
     <div class="checker-card home-checker">
       <div class="checker-card-head">
-        <div>
-          <h2>Check a licensing pathway</h2>
-          <p>Official status for six health-profession compacts.</p>
-        </div>
+        <h2>Check a licensing pathway</h2>
       </div>
       {checker_form("home")}
+    </div>
+    <div class="home-hero-meta">
+      {rn_entry}
+      <p class="home-trust">Confirm your requirements with the relevant board before you practice.</p>
+      <ul class="home-proof">
+        <li>{total_records} state-by-state records</li>
+        <li>Exact source quotes with dates</li>
+        <li>{total_changes} tracked policy changes</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -1618,7 +1576,7 @@ def page_home() -> str:
 <section class="home-section home-trust-section" aria-labelledby="trust-title">
   <div class="wrap">
     <div class="trust-panel">
-      <p class="home-eyebrow">Independent reference</p>
+      <p class="home-eyebrow">Scope &amp; limits</p>
       <h2 id="trust-title">Rules, employer requirements and fees are different things.</h2>
       <p>{esc(CANONICAL_DEFINITION)}</p>
       <p>Compact Index is an independent information service. It is not a government agency, licensing board, compact commission, or employer. Final licensure decisions rest with the official state board or commission, and hiring decisions rest with the employer.</p>
@@ -1633,7 +1591,8 @@ def page_home() -> str:
         webpage_node("/", title, desc),
         faq_node("/", faqs),
     ]
-    return render_shell("/", title, desc, body, current="", jsonld_nodes=nodes, needs_js=True, body_class="page-home")
+    extra_scripts = ["/assets/jobs-validity.js", "/assets/home-jobs.js"] if mode == "live" else None
+    return render_shell("/", title, desc, body, current="", jsonld_nodes=nodes, needs_js=True, extra_scripts=extra_scripts, body_class="page-home")
 
 
 # ---------------------------------------------------------------------------
@@ -4732,6 +4691,12 @@ def build_headers() -> str:
 /assets/nav.js
   Cache-Control: public, max-age=3600
 
+/assets/jobs-validity.js
+  Cache-Control: public, max-age=3600
+
+/assets/home-jobs.js
+  Cache-Control: public, max-age=3600
+
 /assets/favicon.svg
   Cache-Control: public, max-age=3600
 
@@ -4883,8 +4848,9 @@ def build_llms() -> str:
 def copy_static_assets() -> None:
     assets = DIST / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    for name in ("site.css", "checker.js", "nav.js", "favicon.svg", "og-default.png"):
+    for name in ("site.css", "checker.js", "nav.js", "home-jobs.js", "favicon.svg", "og-default.png"):
         shutil.copy2(STATIC_DIR / name, assets / name)
+    shutil.copy2(STATIC_DIR / "jobs" / "jobs-validity.js", assets / "jobs-validity.js")
 
 
 def _max_date(dates) -> str | None:

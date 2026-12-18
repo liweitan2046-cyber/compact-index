@@ -1,0 +1,320 @@
+/* CompactIndex homepage live RN jobs block (M1.3 / P0-01).
+ *
+ * - The static HTML never contains live job titles, counts or apply links.
+ * - Jobs are fetched from the same-origin M5.1.1 public API and re-validated
+ *   against the browser clock with the shared jobs-validity core (same rules
+ *   as /jobs/remote-rn/).
+ * - Expired or closed roles disappear on the next refresh, at their exact
+ *   expiry instant, on focus / visibility / pageshow(bfcache) / online.
+ * - Any error hides every listing and keeps the license checker working.
+ * - No browser storage caching; if this script or the core fails to load, the
+ *   static fallback text remains and no jobs are shown.
+ */
+(function () {
+  "use strict";
+
+  var rootEl = document.querySelector ? document.querySelector("[data-jobs-live]") : null;
+  if (!rootEl) return;
+
+  var statusEl = rootEl.querySelector("[data-jobs-live-status]");
+  var listEl = rootEl.querySelector("[data-jobs-live-list]");
+  var core = window.CompactJobsValidity;
+  var api = rootEl.getAttribute("data-jobs-api") || "/api/jobs/remote-rn";
+
+  function clearExpiry() {
+    if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
+  }
+
+  function setStatus(kind, title, body) {
+    if (!statusEl) return;
+    statusEl.hidden = false;
+    statusEl.setAttribute("data-state", kind);
+    statusEl.className = "jobs-notice jobs-live-status" + (kind === "unavailable" ? " is-error" : "");
+    statusEl.textContent = "";
+    var p = document.createElement("p");
+    var strong = document.createElement("strong");
+    strong.textContent = title;
+    p.appendChild(strong);
+    if (body) {
+      var span = document.createElement("span");
+      span.textContent = " " + body;
+      p.appendChild(span);
+    }
+    statusEl.appendChild(p);
+  }
+
+  function hideStatus() {
+    if (!statusEl) return;
+    statusEl.hidden = true;
+    statusEl.setAttribute("data-state", "ok");
+    statusEl.textContent = "";
+  }
+
+  // Fail safe: without the shared validity rules nothing can be confirmed valid.
+  if (!core) {
+    if (listEl) listEl.textContent = "";
+    setStatus("unavailable", "Verified job summaries are temporarily unavailable.", "The license checker above is unaffected.");
+    return;
+  }
+
+  var ttlMs = core.ttlMsFrom(rootEl.getAttribute("data-jobs-ttl-hours"));
+  var refreshMs = (function () {
+    var m = Number(rootEl.getAttribute("data-jobs-refresh-minutes"));
+    return (isFinite(m) && m > 0 ? m : 5) * 60 * 1000;
+  })();
+  var maxItems = (function () {
+    var n = Number(rootEl.getAttribute("data-jobs-max-items"));
+    if (!isFinite(n) || n < 1) n = 3;
+    return Math.min(5, Math.floor(n));
+  })();
+
+  var expiryTimer = null;
+  var refreshTimer = null;
+  var lastFetchAt = 0;
+  var inflight = false;
+  var lastPayload = null;
+
+  var COMPACT_RULE_LABELS = {
+    required: "Compact license required",
+    accepted: "Compact license accepted",
+    not_accepted: "Compact license not accepted",
+    unclear: "Compact wording unclear"
+  };
+  var RESIDENCE_RULE_LABELS = {
+    not_stated: "Not stated",
+    required_in_state: "Residence in a specific state required",
+    restricted_states: "Restricted to listed states",
+    restricted_to_posting_locations: "Restricted to posting locations"
+  };
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  function nowMs() { return Date.now(); }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function jobValue(value, fallback) {
+    if (fallback === undefined) fallback = "Not stated";
+    var text = value === null || value === undefined ? "" : String(value).trim();
+    if (!text || ["not stated", "not_stated", "unknown", "n/a"].indexOf(text.toLowerCase()) !== -1) return fallback;
+    return text;
+  }
+
+  function residenceText(job) {
+    var rule = String(job.residence_rule || "not_stated");
+    var states = jobValue(job.allowed_residence_states, "");
+    var label = RESIDENCE_RULE_LABELS[rule] || "Not stated";
+    if (rule === "not_stated") return "Not stated";
+    if (states) return label + ": " + states;
+    return label;
+  }
+
+  function scheduleText(job) {
+    var shift = jobValue(job.shift_text, "");
+    var tz = jobValue(job.work_timezone, "");
+    if (shift && tz) return shift + " (" + tz + ")";
+    return shift || tz || "Not stated";
+  }
+
+  function weekendText(job) {
+    var rule = String(job.weekend_rule || "unclear");
+    if (rule === "required") return "Weekend availability required";
+    if (rule === "explicitly_free") return "No weekend requirement stated";
+    return "Not stated";
+  }
+
+  function decisiveText(job) {
+    if (String(job.weekend_rule || "") === "required") return "Weekend availability is required.";
+    var rule = String(job.residence_rule || "not_stated");
+    var states = jobValue(job.allowed_residence_states, "");
+    if ((rule === "required_in_state" || rule === "restricted_states" || rule === "restricted_to_posting_locations") && states) {
+      return "Residence is limited: " + states + ".";
+    }
+    var experience = jobValue(job.required_experience, "");
+    if (experience) return experience;
+    return residenceText(job);
+  }
+
+  function formatVerified(iso) {
+    var t = core.parseTs(iso);
+    if (isNaN(t)) return "Not stated";
+    var d = new Date(t);
+    return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+  }
+
+  function fact(label, valueNode) {
+    var wrap = el("div");
+    wrap.appendChild(el("dt", "", label));
+    var dd = el("dd");
+    if (typeof valueNode === "string") dd.textContent = valueNode;
+    else dd.appendChild(valueNode);
+    wrap.appendChild(dd);
+    return wrap;
+  }
+
+  function renderJob(job) {
+    var rule = String(job.compact_rule || "unclear");
+    var card = el("article", "job-row");
+    card.setAttribute("data-compact-rule", rule);
+    card.setAttribute("data-job-id", String(job.source_job_id || ""));
+
+    var head = el("div", "job-head");
+    var left = el("div");
+    var employer = el("p", "job-employer", String(job.employer_name || "") + " ");
+    employer.appendChild(el("span", "job-id", "Job ID " + String(job.source_job_id || "")));
+    left.appendChild(employer);
+    left.appendChild(el("h3", "", String(job.title || "")));
+    head.appendChild(left);
+
+    var tags = el("div", "job-tags");
+    tags.appendChild(el("span", "job-tag is-live", "Verified " + formatVerified(job.last_verified_at)));
+    if (job.compact_preferred) tags.appendChild(el("span", "job-flag", "Compact preferred"));
+    head.appendChild(tags);
+    card.appendChild(head);
+
+    var facts = el("dl", "job-facts");
+
+    var license = el("strong", "", COMPACT_RULE_LABELS[rule] || "Compact wording unclear");
+    var specified = jobValue(job.specified_licenses, "");
+    if (specified) {
+      license.appendChild(document.createElement("br"));
+      license.appendChild(el("span", "job-license", specified));
+    }
+    facts.appendChild(fact("License requirement", license));
+    facts.appendChild(fact("Decisive condition", decisiveText(job)));
+    facts.appendChild(fact("Residence", residenceText(job)));
+    facts.appendChild(fact("Schedule & time zone", scheduleText(job) + " \u00b7 " + weekendText(job)));
+    card.appendChild(facts);
+
+    var quote = jobValue(job.license_evidence_short, "");
+    if (quote) card.appendChild(el("blockquote", "job-quote", quote));
+    return card;
+  }
+
+  function renderJobs(jobs) {
+    if (!listEl) return;
+    listEl.textContent = "";
+    (jobs || []).forEach(function (job) { listEl.appendChild(renderJob(job)); });
+  }
+
+  function pickJobs(payload, now) {
+    var jobs = core.validJobs(payload && payload.jobs, now, ttlMs).filter(function (j) {
+      return j.remote_type === "fully_remote";
+    });
+    jobs.sort(function (a, b) {
+      var ta = core.parseTs(a.last_verified_at);
+      var tb = core.parseTs(b.last_verified_at);
+      if (tb !== ta) return tb - ta;
+      var sa = String(a.source_job_id || "");
+      var sb = String(b.source_job_id || "");
+      return sb < sa ? -1 : (sb > sa ? 1 : 0);
+    });
+    var picked = [];
+    var seen = {};
+    jobs.forEach(function (j) {
+      var key = String(j.employer_id || j.employer_name || "");
+      if (seen[key]) return;
+      seen[key] = true;
+      picked.push(j);
+    });
+    return picked.slice(0, maxItems);
+  }
+
+  function scheduleExpiry(jobs) {
+    clearExpiry();
+    if (!jobs || !jobs.length) return;
+    var now = nowMs();
+    var nearest = core.nearestExpiry(jobs, now, ttlMs);
+    if (nearest === Infinity) return;
+    var delay = Math.max(250, Math.min(nearest - now + 50, 2147483000));
+    expiryTimer = setTimeout(pruneAndRender, delay);
+  }
+
+  function showEmpty() {
+    renderJobs([]);
+    clearExpiry();
+    setStatus("empty", "No verified remote RN roles right now.", "You can still check licensing pathways above or browse the compact directory.");
+  }
+
+  function showUnavailable() {
+    renderJobs([]);
+    clearExpiry();
+    setStatus("unavailable", "Verified job summaries are temporarily unavailable.", "No cached or expired postings are shown. The license checker above is unaffected.");
+  }
+
+  function pruneAndRender() {
+    if (!lastPayload) return;
+    var picked = pickJobs(lastPayload, nowMs());
+    if (picked.length) {
+      renderJobs(picked);
+      hideStatus();
+      scheduleExpiry(picked);
+    } else {
+      showEmpty();
+    }
+  }
+
+  function renderPayload(payload) {
+    lastPayload = payload;
+    var picked = pickJobs(payload, nowMs());
+    if (picked.length) {
+      renderJobs(picked);
+      hideStatus();
+      scheduleExpiry(picked);
+      return;
+    }
+    if (payload.status === "degraded" || payload.status === "unavailable") showUnavailable();
+    else showEmpty();
+  }
+
+  function fetchJobs(force) {
+    var now = nowMs();
+    if (!force && now - lastFetchAt < 8000) { pruneAndRender(); return; }
+    if (inflight) return;
+    inflight = true;
+    lastFetchAt = now;
+    core.fetchPayload(api, typeof fetch === "function" ? fetch : null)
+      .then(function (payload) {
+        if (!payload || typeof payload !== "object" || !Array.isArray(payload.jobs)) {
+          lastPayload = null;
+          showUnavailable();
+          return;
+        }
+        renderPayload(payload);
+      })
+      .catch(function (err) {
+        lastPayload = null;
+        if (err && err.kind === "not_found") {
+          renderJobs([]);
+          clearExpiry();
+          setStatus("unavailable", "Live job listings are not available in this build.", "No cached postings are shown. The license checker above is unaffected.");
+        } else {
+          showUnavailable();
+        }
+      })
+      .then(function () { inflight = false; });
+  }
+
+  function revalidateOnReturn() {
+    if (lastPayload) pruneAndRender();
+    fetchJobs(false);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") revalidateOnReturn();
+  });
+  window.addEventListener("pageshow", function (ev) {
+    if (ev && ev.persisted) revalidateOnReturn();
+  });
+  window.addEventListener("focus", revalidateOnReturn);
+  window.addEventListener("online", function () { fetchJobs(true); });
+  window.addEventListener("pagehide", function () { clearExpiry(); });
+
+  fetchJobs(true);
+  refreshTimer = setInterval(function () { fetchJobs(true); }, refreshMs);
+  if (refreshTimer && refreshTimer.unref) refreshTimer.unref();
+})();

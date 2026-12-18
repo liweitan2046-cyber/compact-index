@@ -100,7 +100,13 @@ class TimeBoundaries(unittest.TestCase):
         self.assertEqual(pub_response(self.out, t2)[2]["total"], 0)
 
     def test_B06_expiry_during_open_page_is_handled_client_side(self):
-        js = open(os.path.join(config.ROOT, "site", "static", "jobs", "jobs.js"), encoding="utf-8").read()
+        # M1.3 (P0-01): the browser-clock validity predicate lives in the shared
+        # core jobs-validity.js (used by both /jobs/remote-rn/ and the homepage);
+        # jobs.js keeps the rendering, expiry scheduling and refresh triggers.
+        # Read the client code as one unit so the boundary assertions stay intact.
+        js = ""
+        for client_file in ("jobs.js", "jobs-validity.js"):
+            js += open(os.path.join(config.ROOT, "site", "static", "jobs", client_file), encoding="utf-8").read()
         # static contract checks: client prunes by valid_until and TTL and schedules exact expiry
         self.assertIn("now >= vu", js)
         self.assertIn("now >= lv + TTL_MS", js)

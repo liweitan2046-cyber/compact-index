@@ -11,7 +11,8 @@
 (function () {
   "use strict";
   var API = "/api/jobs/remote-rn";
-  var TTL_MS = (window.JOBS_CONFIG && window.JOBS_CONFIG.ttlHours ? window.JOBS_CONFIG.ttlHours : 48) * 3600 * 1000;
+  var core = window.CompactJobsValidity;
+  var TTL_MS = core.ttlMsFrom(window.JOBS_CONFIG && window.JOBS_CONFIG.ttlHours);
   var REFRESH_MS = (window.JOBS_CONFIG && window.JOBS_CONFIG.refreshMinutes ? window.JOBS_CONFIG.refreshMinutes : 5) * 60 * 1000;
 
   var stateEl = document.getElementById("jobs-state");
@@ -24,24 +25,20 @@
   var lastPayload = null;
   var hasLoadedOnce = false;
 
+  // Fail safe: without the shared validity rules nothing can be confirmed valid.
+  if (!core) {
+    if (listEl) listEl.textContent = "";
+    if (stateEl) {
+      stateEl.setAttribute("data-state", "unavailable");
+      stateEl.hidden = false;
+      stateEl.textContent = "Job listings are temporarily unavailable. The Compact Index license checker remains available below.";
+    }
+    return;
+  }
+
   function nowMs() { return Date.now(); }
 
-  function parseTs(s) {
-    if (!s || typeof s !== "string") return NaN;
-    var t = Date.parse(s);
-    return isNaN(t) ? NaN : t;
-  }
-
-  function isJobCurrentlyValid(job, now) {
-    if (!job || typeof job !== "object") return false;
-    var vu = parseTs(job.valid_until);
-    var lv = parseTs(job.last_verified_at);
-    if (isNaN(vu) || isNaN(lv)) return false;
-    if (now >= vu) return false;
-    if (now >= lv + TTL_MS) return false;
-    if (!job.title || !job.employer_name || !job.source_job_id || !job.apply_url || !job.canonical_url) return false;
-    return true;
-  }
+  function isJobCurrentlyValid(job, now) { return core.isJobCurrentlyValid(job, now, TTL_MS); }
 
   function safeHttpsUrl(u) {
     if (typeof u !== "string") return null;
@@ -185,13 +182,7 @@
     if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
     if (!jobs || !jobs.length) return;
     var now = nowMs();
-    var nearest = Infinity;
-    jobs.forEach(function (j) {
-      var vu = parseTs(j.valid_until);
-      var lv = parseTs(j.last_verified_at);
-      var exp = Math.min(vu, lv + TTL_MS);
-      if (!isNaN(exp) && exp > now && exp < nearest) nearest = exp;
-    });
+    var nearest = core.nearestExpiry(jobs, now, TTL_MS);
     if (nearest === Infinity) return;
     var delay = Math.max(250, Math.min(nearest - now + 50, 2147483000));
     expiryTimer = setTimeout(function () {
@@ -260,18 +251,7 @@
     if (inflight) return;
     inflight = true;
     lastFetchAt = now;
-    fetch(API, { method: "GET", cache: "no-store", credentials: "omit", headers: { "Accept": "application/json" } })
-      .then(function (res) {
-        if (res.status === 404) {
-          var e = new Error("endpoint_not_found"); e.kind = "not_found"; throw e;
-        }
-        if (!res.ok) {
-          var e2 = new Error("http_" + res.status); e2.kind = "http"; throw e2;
-        }
-        return res.json().catch(function () {
-          var e3 = new Error("invalid_json"); e3.kind = "invalid"; throw e3;
-        });
-      })
+    core.fetchPayload(API, typeof fetch === "function" ? fetch : null)
       .then(function (payload) {
         hasLoadedOnce = true;
         if (!payload || typeof payload !== "object" || !Array.isArray(payload.jobs)) {

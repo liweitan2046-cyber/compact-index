@@ -280,8 +280,15 @@ class HomepageStructureTests(M1Base):
         self.assertIn("Target state", form)
         self.assertIn("For the NLC, this is your primary residence state.", form)
         self.assertIn("Check pathway", form)
-        self.assertIn("Your pathway will appear here", form)
         self.assertIn("Select a compact...", form)
+        # M1.3: the large idle result placeholder is gone; the result container starts hidden
+        # behind a one-line hint and is revealed by checker.js when a result exists.
+        self.assertNotIn("Your pathway will appear here", form)
+        self.assertRegex(form, r'<div class="checker-result" data-checker-result data-result-type="idle" aria-live="polite" hidden></div>')
+        self.assertIn('class="checker-hint" data-checker-hint', form)
+        self.assertIn("Choose a profession, your license state, and a target state to see the pathway.", form)
+        self.assertIn("Free to use. No account or email.", form)
+        self.assertNotIn("Official status only", form)
 
     def test_08_checker_presets_two_visible_four_in_details(self) -> None:
         text = self.html["off"]
@@ -323,7 +330,8 @@ class HomepageStructureTests(M1Base):
 
     def test_11_home_trust_disclaimer_and_method_links(self) -> None:
         text = self.html["off"]
-        self.assertIn("Independent reference. Confirm your requirements with the relevant board.", text)
+        self.assertIn("Confirm your requirements with the relevant board before you practice.", text)
+        self.assertIn("Independent reference &middot; Not affiliated with any commission", text)
         self.assertIn("Not affiliated with any state board, compact commission, or employer.", text)
         self.assertIn('href="/method/"', text)
         self.assertIn('href="/terms/#corrections"', text)
@@ -382,6 +390,7 @@ class HomepageStructureTests(M1Base):
         self.assertEqual(jobs.get("now_env"), "COMPACT_JOBS_NOW")
         self.assertEqual(jobs.get("verification_ttl_hours"), 48)
         self.assertEqual(jobs.get("max_homepage_items"), 3)
+        self.assertEqual(jobs.get("frontend_refresh_minutes"), 5)
         self.assertEqual(site.get("content_updates", {}).get("/"), "2026-12-18")
 
 
@@ -416,39 +425,67 @@ class JobsModeTests(M1Base):
         self.assertIn('href="/#rn-examples"', footer)
         self.assertIn("RN job examples", footer)
 
-    def test_22_live_filters_ttl_deadline_dedupe_and_sorts(self) -> None:
+    def test_22_live_static_html_contains_no_job_data_and_uses_public_api(self) -> None:
+        # M1.3 P0-01: live jobs are never baked into static HTML. The build output must
+        # not depend on the jobs data directory and must only expose a container that
+        # /assets/home-jobs.js fills from the same-origin M5.1.1 public API.
         text = self.html["live"]
         block = section(text, 'id="rn-examples"')
         self.assertIn('data-jobs-mode="live"', block)
-        cards = re.findall(r'<article class="job-row" data-compact-rule="([^"]+)">', block)
-        self.assertEqual(len(cards), 3)
-        titles = [strip_tags(m.group(1)) for m in re.finditer(r"<h3>(.*?)</h3>", block)]
-        self.assertEqual(titles, ["Zeta Triage RN", "Acme First RN", "Beta Review RN"])
-        self.assertNotIn("Acme Duplicate Employer RN", block)
-        self.assertNotIn("Stale TTL RN", block)
-        self.assertNotIn("Expired Deadline RN", block)
-        self.assertNotIn("Hybrid Role RN", block)
-        self.assertIn('class="job-tag is-live"', block)
-        self.assertIn("Verified December 18, 2026", block)
-        self.assertNotIn('class="job-tag is-sample"', block)
+        self.assertIn("data-jobs-live", block)
+        self.assertIn('data-jobs-api="/api/jobs/remote-rn"', block)
+        self.assertIn('data-jobs-ttl-hours="48"', block)
+        self.assertIn('data-jobs-refresh-minutes="5"', block)
+        self.assertIn('data-jobs-max-items="3"', block)
+        self.assertIn('data-jobs-live-list', block)
+        self.assertIn("<noscript>", block)
+        self.assertIn("Live job summaries need JavaScript.", block)
+        self.assertIn("Live listings load in your browser.", block)
+        self.assertEqual(re.findall(r'<article class="job-row"', block), [])
+        self.assertEqual(re.findall(r'<article class="job-row"', text), [])
+        for title in ("Zeta Triage RN", "Acme First RN", "Beta Review RN", "Acme Duplicate Employer RN", "Stale TTL RN", "Expired Deadline RN", "Hybrid Role RN"):
+            self.assertNotIn(title, text, f"live job title leaked into static HTML: {title}")
+        self.assertNotIn("Zeta Care", text)
+        self.assertNotIn("job-tag is-live", text)
+        self.assertNotIn("apply_url", block)
+        self.assertNotIn("Verified job openings", block)
         self.assertIn("removed after 48 hours", block)
         self.assertIn("Explore remote RN jobs", text)
         self.assertIn('href="/tools/checker/?compact=nlc"', block)
+        self.assertIn('<script src="/assets/jobs-validity.js" defer></script>', text)
+        self.assertIn('<script src="/assets/home-jobs.js" defer></script>', text)
+        dist = self.dists["live"]
+        validity = (dist / "assets" / "jobs-validity.js").read_text(encoding="utf-8")
+        home_js = (dist / "assets" / "home-jobs.js").read_text(encoding="utf-8")
+        for token in ("isJobCurrentlyValid", "last_verified_at", "valid_until", "cache: \"no-store\"", "CompactJobsValidity"):
+            self.assertIn(token, validity + home_js, token)
+        headers = (dist / "_headers").read_text(encoding="utf-8")
+        self.assertIn("/assets/jobs-validity.js", headers)
+        self.assertIn("/assets/home-jobs.js", headers)
+        # Static output is identical whatever the data directory contains (no build-time job reads).
+        other = section(self.html["error"], 'id="rn-examples"')
+        self.assertEqual(block, other)
 
-    def test_23_live_error_state_keeps_checker_available(self) -> None:
+    def test_23_live_build_stays_safe_without_data_and_checker_is_intact(self) -> None:
         text = self.html["error"]
         block = section(text, 'id="rn-examples"')
-        self.assertIn('class="jobs-notice is-error"', block)
-        self.assertIn("Verified job summaries are temporarily unavailable.", block)
-        self.assertIn("The license checker above is unaffected.", block)
-        self.assertNotIn("job-row", block)
+        self.assertEqual(re.findall(r'<article class="job-row"', block), [])
+        self.assertIn('data-jobs-live-list', block)
+        self.assertIn("Live job summaries need JavaScript.", block)
         self.assertIn('class="checker-form" data-checker', text)
+        home_js = (self.dists["error"] / "assets" / "home-jobs.js").read_text(encoding="utf-8")
+        self.assertIn("Verified job summaries are temporarily unavailable.", home_js)
+        self.assertIn("The license checker above is unaffected.", home_js)
+        self.assertIn("No cached or expired postings are shown.", home_js)
 
-    def test_24_live_empty_state(self) -> None:
+    def test_24_live_empty_and_closed_states_are_runtime_only(self) -> None:
         block = section(self.html["empty"], 'id="rn-examples"')
-        self.assertIn("No recently verified remote RN roles right now.", block)
-        self.assertNotIn("is-error", block)
-        self.assertNotIn("job-row", block)
+        self.assertEqual(re.findall(r'<article class="job-row"', block), [])
+        self.assertIn('data-jobs-live-list', block)
+        home_js = (self.dists["empty"] / "assets" / "home-jobs.js").read_text(encoding="utf-8")
+        self.assertIn("No verified remote RN roles right now.", home_js)
+        self.assertIn("scheduleExpiry", home_js)
+        self.assertIn("pruneAndRender", home_js)
 
     def test_25_invalid_mode_falls_back_to_off_and_alias_maps_to_sample(self) -> None:
         sys.path.insert(0, str(ROOT / "site"))
@@ -478,11 +515,15 @@ class JobsModeTests(M1Base):
             os.environ["COMPACT_JOBS_NOW"] = NOW
             self.assertEqual(site_build.jobs_mode(), "live")
             live = site_build.page_home()
-            self.assertEqual(len(re.findall(r'<article class="job-row"', live)), 3)
+            self.assertIn('data-jobs-mode="live"', live)
+            self.assertIn("data-jobs-api=\"/api/jobs/remote-rn\"", live)
+            self.assertEqual(len(re.findall(r'<article class="job-row"', live)), 0)
+            self.assertIn('<script src="/assets/home-jobs.js" defer></script>', live)
 
             os.environ["COMPACT_JOBS_NOW"] = "2026-12-21T00:00:00Z"
             expired = site_build.page_home()
-            self.assertIn("No recently verified remote RN roles right now.", expired)
+            self.assertIn('data-jobs-mode="live"', expired)
+            self.assertEqual(len(re.findall(r'<article class="job-row"', expired)), 0)
         finally:
             for key, value in saved.items():
                 if value is None:

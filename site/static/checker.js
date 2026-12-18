@@ -24,6 +24,16 @@
     { id: "oh-fl-social-work", compact: "social-work", home: "OH", target: "FL" }
   ];
   var ELIGIBILITY_NOTE = "Your eligibility depends on your license, residence and the applicable compact requirements. Confirm your authorization with the relevant board before practicing.";
+  // F04 (M1.3): the home-state hint must match the selected compact's logic.
+  var HOME_HINTS = {
+    "": "Your license state is where you hold an active license. For the NLC, this is your primary residence state.",
+    nlc: "For the NLC, this is your primary residence state.",
+    psypact: "For PSYPACT, this is the state where you hold your home-state license.",
+    counseling: "For the Counseling Compact, this is the state that issued your license.",
+    "social-work": "For the Social Work Compact, this is the state that issued your license.",
+    pt: "For the PT Compact, this is the state that issued your license.",
+    imlc: "For the IMLC, this is your State of Principal License (SPL)."
+  };
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -388,6 +398,7 @@
   }
 
   function renderResult(container, result, compact, home, target) {
+    container.hidden = false;
     container.setAttribute("data-result-type", result.type);
     var tagText = result.type === "yes"
       ? "Possible compact pathway"
@@ -443,7 +454,26 @@
     var homeSel = form.querySelector("[data-checker-home]");
     var targetSel = form.querySelector("[data-checker-target]");
     var resultBox = form.querySelector("[data-checker-result]");
+    var initialHint = form.querySelector("[data-checker-hint]");
+    var hintEl = form.querySelector("[data-checker-home-hint]");
     if (!compactSel || !homeSel || !targetSel || !resultBox) return;
+
+    function syncHomeHint() {
+      if (!hintEl) return;
+      var slug = compactSel.value || "";
+      hintEl.textContent = HOME_HINTS[slug] || HOME_HINTS[""];
+    }
+
+    function showInitialHint(text) {
+      if (initialHint) {
+        initialHint.hidden = false;
+        if (text) initialHint.textContent = text;
+      }
+    }
+
+    function hideInitialHint() {
+      if (initialHint) initialHint.hidden = true;
+    }
 
     function lookup(compactSlug, stateCode) {
       var base = records[compactSlug + "|" + stateCode];
@@ -476,21 +506,29 @@
       var t = lookup(slug, targetCode);
       if (!compact || !h || !t) {
         resultBox.setAttribute("data-result-type", "idle");
-        resultBox.innerHTML = "<p class=\"result-copy\">Choose a compact, home state, and target state to see the pathway.</p>";
+        resultBox.innerHTML = "";
+        resultBox.hidden = true;
+        showInitialHint("Choose a compact, home state, and target state to see the pathway.");
         return;
       }
       var result = buildResult(compact, h, t);
       renderResult(resultBox, result, compact, h, t);
+      hideInitialHint();
       form.dataset.touched = "true";
       setPresetState(form, presetId || "");
     }
 
+    syncHomeHint();
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       run("");
+      // Keep the verdict in view on short viewports (mobile, 200% zoom).
+      // "nearest" is a no-op when the result is already fully visible.
+      if (!resultBox.hidden) resultBox.scrollIntoView({ block: "nearest" });
     });
     [compactSel, homeSel, targetSel].forEach(function (sel) {
       sel.addEventListener("change", function () {
+        if (sel === compactSel) syncHomeHint();
         if (form.dataset.touched === "true") run("");
       });
     });
@@ -528,13 +566,15 @@
       if (hasCompact && hasHome && hasTarget) {
         run("");
       } else if (hasCompact && hasTarget && !hasHome) {
+        resultBox.hidden = false;
+        hideInitialHint();
         resultBox.setAttribute("data-result-type", "idle");
         resultBox.innerHTML = '<div class="result-top"><span class="result-tag res-same_state">Choose your home state</span></div>' +
           '<p class="result-verdict">One more state needed</p>' +
           '<p class="result-copy">Compact and target state are prefilled. Select your home state (where you hold your license) to see the pathway.</p>';
       } else if (hasCompact) {
-        resultBox.setAttribute("data-result-type", "idle");
-        resultBox.innerHTML = '<p class="result-copy">Choose a home state and target state to see the pathway.</p>';
+        resultBox.hidden = true;
+        showInitialHint("Choose a home state and target state to see the pathway.");
       }
     } catch (err) { /* no query support in this browser */ }
   }
@@ -570,9 +610,12 @@
         try { document.documentElement.setAttribute("data-checker-ready", "error"); } catch (err) { /* noop */ }
         var boxes = document.querySelectorAll("[data-checker-result]");
         for (var i = 0; i < boxes.length; i++) {
+          boxes[i].hidden = false;
           boxes[i].setAttribute("data-result-type", "idle");
           boxes[i].innerHTML = '<p class="result-copy">Interactive results are temporarily unavailable. Use the state-by-state tables on this page or open the <a href="/states/">state index</a>.</p>';
         }
+        var hints = document.querySelectorAll("[data-checker-hint]");
+        for (var h = 0; h < hints.length; h++) hints[h].hidden = true;
       });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

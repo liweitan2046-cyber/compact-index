@@ -6,7 +6,9 @@ const path = require("path");
 const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
+const CORE_PATH = path.join(ROOT, "site", "static", "jobs", "jobs-validity.js");
 const JS_PATH = path.join(ROOT, "site", "static", "jobs", "jobs.js");
+const CORE_CODE = fs.readFileSync(CORE_PATH, "utf8");
 const CODE = fs.readFileSync(JS_PATH, "utf8");
 
 function makeEl(tag) {
@@ -73,6 +75,7 @@ function loadPage(fetchImpl, opts) {
     Date: FakeDate, URL, console,
   };
   vm.createContext(sandbox);
+  vm.runInContext(CORE_CODE, sandbox, { filename: "jobs-validity.js" });
   vm.runInContext(CODE, sandbox, { filename: "jobs.js" });
   return { ids, listeners, win, setNow: (t) => { clock.t = t; clock.realStart = RealDate.now(); } };
 }

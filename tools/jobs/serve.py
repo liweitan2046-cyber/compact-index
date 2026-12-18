@@ -68,6 +68,12 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 body = open(page, encoding="utf-8").read()
             return self._send(200, body, "text/html; charset=utf-8", {"Cache-Control": "no-cache"})
+        if path == "/assets/jobs-validity.js":
+            p = os.path.join(BUNDLE, "assets", "jobs-validity.js")
+            if not os.path.isfile(p):
+                p = os.path.join(config.ROOT, "site", "static", "jobs", "jobs-validity.js")
+            return self._send(200, open(p, "rb").read(), "application/javascript; charset=utf-8",
+                              {"Cache-Control": "public, max-age=300"})
         if path == "/assets/jobs.js":
             p = os.path.join(BUNDLE, "assets", "jobs.js")
             if not os.path.isfile(p):

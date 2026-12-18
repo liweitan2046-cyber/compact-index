@@ -25,7 +25,8 @@
     "sample_file": "samples.json",
     "published_file": "published/remote-rn.json",
     "verification_ttl_hours": 48,
-    "max_homepage_items": 3
+    "max_homepage_items": 3,
+    "frontend_refresh_minutes": 5
   },
   "positioning": {
     "tagline": "Verified official status of U.S. interstate professional licensure compacts",
