@@ -1,0 +1,251 @@
+# -*- coding: utf-8 -*-
+"""M2.3 P0-02 residence parsing and public-field tests.
+
+Covers the structured residence contract (parse -> publish -> whitelist ->
+validate) plus the minimum 20-case matrix and real-snapshot checks.  The
+structured fields are computed in the data layer so the browser never guesses
+residence scope from raw prose with a regex.
+"""
+import copy
+import json
+import os
+import unittest
+
+from tools.jobs import config, publish, residence
+from tools.jobs.residence_cases import CASES
+from tools.jobs.tests.helpers import make_record
+
+
+PUBLISHED = os.path.join(config.PUBLISHED_DIR, "remote-rn.json")
+STRUCTURED_FIELDS = (
+    "residence_scope",
+    "allowed_residence_state_codes",
+    "excluded_residence_state_codes",
+    "residence_restrictions_text",
+    "residence_evidence",
+    "residence_parse_status",
+)
+
+
+class M23ResidenceMatrixTests(unittest.TestCase):
+    def test_matrix_has_at_least_20_cases_and_covers_required_domains(self):
+        self.assertGreaterEqual(len(CASES), 20)
+        ids = [c["id"] for c in CASES]
+        self.assertEqual(len(ids), len(set(ids)))
+        scopes = {c["expect_scope"] for c in CASES}
+        self.assertTrue({"all_us_except", "nlc_states", "nlc_states_except",
+                         "listed_states", "unknown", "not_stated"} <= scopes)
+        self.assertTrue(any(c["expect_status"] == "ambiguous" for c in CASES))
+        self.assertTrue(any("commuting" in (c.get("restrictions", "") + c.get("note", ""))
+                            for c in CASES))
+        self.assertTrue(any("Region" in c.get("restrictions", "") for c in CASES))
+
+    def test_all_20_matrix_cases_match_expected_structured_output(self):
+        for case in CASES:
+            with self.subTest(case=case["id"]):
+                got = residence.parse_residence(case["input"], case["rule"])
+                self.assertEqual(got["residence_scope"], case["expect_scope"])
+                self.assertEqual(got["residence_parse_status"], case["expect_status"])
+                self.assertEqual(len(got["allowed_residence_state_codes"]), case["allowed_count"])
+                self.assertEqual(
+                    sorted(got["excluded_residence_state_codes"]), sorted(case["excluded"])
+                )
+                for code in case["match"]:
+                    self.assertTrue(residence.state_matches(got, code),
+                                    f'{case["id"]} should match {code}')
+                for code in case["exclude"]:
+                    self.assertFalse(residence.state_matches(got, code),
+                                     f'{case["id"]} should exclude {code}')
+                if case.get("restrictions"):
+                    self.assertIn(case["restrictions"], got["residence_restrictions_text"])
+
+    def test_nlc_scope_uses_only_traceable_active_members(self):
+        with open(residence.COMPACT_STATES_PATH, encoding="utf-8") as fh:
+            data = json.load(fh)
+        raw_states = data["records"]
+        active = {s["state_code"] for s in raw_states
+                  if s.get("compact_slug") == "nlc" and s.get("status") == "active"}
+        self.assertEqual(len(active), 40)
+        self.assertEqual(set(residence.nlc_active_states()), active)
+        parsed = residence.parse_residence("NLC states", "restricted_states")
+        self.assertEqual(set(parsed["allowed_residence_state_codes"]), active)
+        self.assertNotIn("CA", parsed["allowed_residence_state_codes"])
+        non_active = {s["state_code"] for s in raw_states
+                      if s.get("compact_slug") == "nlc" and s.get("status") != "active"}
+        self.assertTrue(non_active)
+        self.assertFalse(active & non_active)
+        for code in non_active:
+            self.assertFalse(residence.state_matches(parsed, code))
+
+    def test_unparseable_or_unknown_never_matches_any_state(self):
+        for raw, rule in (("unknown", "not_stated"), ("", "not_stated"),
+                          ("Remote United States", "not_stated"),
+                          ("Prefer candidates in TX, may consider CA depending on shift",
+                           "restricted_states"),
+                          ("Must be able to work IN the office OR remotely; contact ME by email; HI and OK",
+                           "restricted_states")):
+            with self.subTest(raw=raw):
+                parsed = residence.parse_residence(raw, rule)
+                self.assertNotEqual(parsed["residence_parse_status"], "parsed")
+                self.assertEqual(parsed["allowed_residence_state_codes"], [])
+                for code in residence.ALL_STATE_CODES:
+                    self.assertFalse(residence.state_matches(parsed, code))
+                viewed = dict(parsed, residence_rule=rule)
+                self.assertEqual(
+                    residence.describe_residence(viewed),
+                    "Not stated" if parsed["residence_parse_status"] == "not_stated"
+                    else "Wording unclear \u2014 confirm with employer")
+
+    def test_exclusion_wins_over_allow_list_and_common_words_are_safe(self):
+        parsed = residence.parse_residence("All U.S. states except California and Texas",
+                                           "restricted_states")
+        self.assertEqual(parsed["residence_parse_status"], "parsed")
+        self.assertEqual(parsed["residence_scope"], "all_us_except")
+        self.assertIn("CA", parsed["excluded_residence_state_codes"])
+        self.assertIn("TX", parsed["excluded_residence_state_codes"])
+        self.assertNotIn("CA", parsed["allowed_residence_state_codes"])
+        self.assertFalse(residence.state_matches(parsed, "CA"))
+        self.assertFalse(residence.state_matches(parsed, "TX"))
+        self.assertTrue(residence.state_matches(parsed, "FL"))
+        # Ordinary English words that double as state codes are not states.
+        for word in ("IN", "OR", "ME", "HI", "OK"):
+            got = residence.parse_residence(
+                f"Must be able to work {word} the office OR remotely; contact ME by email",
+                "restricted_states")
+            self.assertEqual(got["residence_parse_status"], "ambiguous")
+            self.assertNotIn(word, got["allowed_residence_state_codes"])
+            self.assertNotIn(word, got["excluded_residence_state_codes"])
+
+    def test_region_and_commuting_limits_keep_original_evidence(self):
+        for raw, code, note in (
+            ("TX (El Paso area)", "TX", "El Paso area"),
+            ("WA (within reasonable commuting distance of Seattle office)", "WA",
+             "within reasonable commuting distance of Seattle office"),
+            ("LA (Region 2)", "LA", "Region 2"),
+            ("CA; NV (within reasonable commuting distance of posted office locations)", "CA",
+             "within reasonable commuting distance of posted office locations"),
+        ):
+            with self.subTest(raw=raw):
+                parsed = residence.parse_residence(raw, "required_in_state")
+                self.assertEqual(parsed["residence_parse_status"], "parsed")
+                self.assertIn(note, parsed["residence_restrictions_text"])
+                self.assertEqual(parsed["residence_evidence"], raw)
+                self.assertIn(code, parsed["allowed_residence_state_codes"])
+                summary = residence.describe_residence(parsed)
+                self.assertIn(note, summary)
+
+    def test_territory_only_note_does_not_grant_states(self):
+        parsed = residence.parse_residence(
+            "must reside in the United States; U.S. Territories excluded", "restricted_states")
+        self.assertEqual(parsed["residence_scope"], "unknown")
+        self.assertEqual(parsed["residence_parse_status"], "ambiguous")
+        self.assertEqual(parsed["allowed_residence_state_codes"], [])
+        self.assertIn("U.S. Territories excluded", parsed["residence_restrictions_text"])
+        self.assertEqual(parsed["residence_evidence"],
+                         "must reside in the United States; U.S. Territories excluded")
+        for code in residence.ALL_STATE_CODES:
+            self.assertFalse(residence.state_matches(parsed, code))
+
+
+class M23ResidencePublishTests(unittest.TestCase):
+    def _payload(self, job):
+        return {
+            "generated_at": "2026-12-18T01:30:00Z",
+            "valid_until": "2026-12-20T01:00:00Z",
+            "status": "ok",
+            "total": 1,
+            "employer_count": 1,
+            "jobs": [job],
+        }
+
+    def test_public_job_emits_six_structured_fields_from_raw_wording(self):
+        rec = make_record(allowed_residence_states="All U.S. states except California and Texas",
+                          residence_rule="restricted_states")
+        job = publish.public_job(rec)
+        for f in STRUCTURED_FIELDS:
+            self.assertIn(f, job)
+        self.assertEqual(job["residence_scope"], "all_us_except")
+        self.assertEqual(job["residence_parse_status"], "parsed")
+        self.assertNotIn("CA", job["allowed_residence_state_codes"])
+        self.assertEqual(sorted(job["excluded_residence_state_codes"]), ["CA", "TX"])
+        self.assertEqual(job["residence_evidence"],
+                         "All U.S. states except California and Texas")
+        self.assertEqual(job["residence_restrictions_text"], "")
+        self.assertEqual(publish.validate_payload(self._payload(job)), [])
+
+    def test_validate_payload_rejects_invalid_residence_enums_and_codes(self):
+        base = publish.public_job(make_record())
+        self.assertEqual(publish.validate_payload(self._payload(base)), [])
+        bad_status = copy.deepcopy(base)
+        bad_status["residence_parse_status"] = "guessed"
+        self.assertTrue(any("invalid_residence_parse_status" in e
+                            for e in publish.validate_payload(self._payload(bad_status))))
+        bad_scope = copy.deepcopy(base)
+        bad_scope["residence_scope"] = "usa_all"
+        self.assertTrue(any("invalid_residence_scope" in e
+                            for e in publish.validate_payload(self._payload(bad_scope))))
+        bad_code = copy.deepcopy(base)
+        bad_code["allowed_residence_state_codes"] = ["XX"]
+        self.assertTrue(any("invalid_state_codes" in e
+                            for e in publish.validate_payload(self._payload(bad_code))))
+        bad_excl = copy.deepcopy(base)
+        bad_excl["excluded_residence_state_codes"] = "CA"
+        self.assertTrue(any("invalid_state_codes" in e
+                            for e in publish.validate_payload(self._payload(bad_excl))))
+
+    def test_public_fields_whitelist_includes_structured_residence_and_blocks_private(self):
+        cfg = config.load_config()
+        fields = set(cfg["public_fields"])
+        self.assertEqual(len(fields), 36)
+        for f in STRUCTURED_FIELDS:
+            self.assertIn(f, fields)
+        job = publish.public_job(make_record(
+            allowed_residence_states="WA (within commuting distance of Seattle office)",
+            residence_rule="required_in_state"))
+        for f in STRUCTURED_FIELDS:
+            self.assertIn(f, job)
+        for private in ("verification_method", "change_history", "pending_reason_codes",
+                        "review_reason", "evidence_path", "source_http_status"):
+            self.assertNotIn(private, job)
+
+    def test_real_snapshot_structured_residence_counts_and_examples(self):
+        with open(PUBLISHED, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        jobs = payload["jobs"]
+        self.assertEqual(len(jobs), 38)
+        self.assertEqual(publish.validate_payload(payload), [])
+        statuses = {}
+        for j in jobs:
+            statuses[j["residence_parse_status"]] = statuses.get(j["residence_parse_status"], 0) + 1
+            for f in STRUCTURED_FIELDS:
+                self.assertIn(f, j)
+            if j["residence_parse_status"] == "parsed":
+                self.assertNotEqual(j["residence_scope"], "not_stated")
+                self.assertTrue(j["allowed_residence_state_codes"])
+        self.assertEqual(statuses, {"parsed": 23, "not_stated": 15})
+        by_key = {(j["employer_id"], j["source_job_id"]): j for j in jobs}
+        oscar = by_key[("oscar", "8380048")]
+        self.assertEqual(oscar["residence_scope"], "all_us_except")
+        self.assertEqual(len(oscar["allowed_residence_state_codes"]), 42)
+        self.assertEqual(sorted(oscar["excluded_residence_state_codes"]),
+                         ["AK", "DE", "HI", "LA", "MT", "ND", "OK", "WV", "WY"])
+        el_paso = by_key[("uhg", "102882853232")]
+        self.assertEqual(el_paso["residence_restrictions_text"], "El Paso area")
+        seattle = by_key[("elevance", "JR212506")]
+        self.assertIn("Seattle office", seattle["residence_restrictions_text"])
+        self.assertEqual(seattle["residence_scope"], "listed_states")
+        self.assertEqual(seattle["allowed_residence_state_codes"], ["WA"])
+        region2 = by_key[("cvs", "R1094958")]
+        self.assertEqual(region2["residence_restrictions_text"], "Region 2")
+        commuting = by_key[("elevance", "JR213546")]
+        self.assertEqual(sorted(commuting["allowed_residence_state_codes"]), ["CA", "NV"])
+        self.assertIn("posted office locations", commuting["residence_restrictions_text"])
+        nlc_jobs = [j for j in jobs if j["residence_scope"] == "nlc_states"]
+        self.assertEqual(len(nlc_jobs), 3)
+        for j in nlc_jobs:
+            self.assertEqual(len(j["allowed_residence_state_codes"]), 40)
+            self.assertNotIn("CA", j["allowed_residence_state_codes"])
+
+
+if __name__ == "__main__":
+    unittest.main()

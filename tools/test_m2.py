@@ -349,8 +349,10 @@ class M2BuildAndSeo(M2Base):
         self.assertEqual(self.payload["employer_count"], 10)
         self.assertEqual(len(self.payload["jobs"]), 38)
         fields = self.cfg["public_fields"]
-        self.assertEqual(len(fields), 30)
-        for key in ("location_label", "remote_evidence_short", "rn_evidence_short", "patient_states", "compact_conflict"):
+        self.assertEqual(len(fields), 36)
+        for key in ("location_label", "remote_evidence_short", "rn_evidence_short", "patient_states", "compact_conflict",
+                    "residence_scope", "allowed_residence_state_codes", "excluded_residence_state_codes",
+                    "residence_restrictions_text", "residence_evidence", "residence_parse_status"):
             self.assertIn(key, fields)
         self.assertEqual(self.cfg.get("frontend_timeout_ms"), 10000)
         for job in self.payload["jobs"]:
@@ -359,6 +361,12 @@ class M2BuildAndSeo(M2Base):
                         "content_hash", "allowed_hosts", "change_history", "review_reason", "raw_text", "audit"):
                 self.assertNotIn(bad, job)
             self.assertIsInstance(job["compact_conflict"], bool)
+            self.assertIn(job["residence_scope"], ("not_stated", "all_us_except", "nlc_states", "nlc_states_except", "listed_states", "unknown"))
+            self.assertIn(job["residence_parse_status"], ("parsed", "not_stated", "ambiguous"))
+            self.assertIsInstance(job["allowed_residence_state_codes"], list)
+            self.assertIsInstance(job["excluded_residence_state_codes"], list)
+            self.assertIsInstance(job["residence_restrictions_text"], str)
+            self.assertIsInstance(job["residence_evidence"], str)
             self.assertTrue(job["license_evidence_short"].strip())
             self.assertTrue(job["rn_evidence_short"].strip())
             self.assertTrue(job["location_label"].strip())
@@ -370,8 +378,15 @@ class M2BuildAndSeo(M2Base):
         embedded = re.search(r'<script type="application/json" data-jobs-data>(.*?)</script>', self.page("sample"), re.S).group(1)
         parsed = json.loads(embedded)
         self.assertEqual(len(parsed), 3)
+        derived = {"residence_scope", "allowed_residence_state_codes", "excluded_residence_state_codes",
+                   "residence_restrictions_text", "residence_evidence", "residence_parse_status"}
+        self.assertEqual(len(parsed), len(self.samples))
         for item, raw in zip(parsed, self.samples):
-            self.assertEqual(item, raw)
+            for key, value in raw.items():
+                self.assertEqual(item[key], value, key)
+            for key in derived:
+                self.assertIn(key, item)
+            self.assertEqual(set(item.keys()), set(raw.keys()) | derived)
             for key in ("source_job_id", "title", "employer_name", "compact_rule", "license_evidence_short", "last_verified_at"):
                 self.assertIn(key, item)
             for banned in ("conflict", "verification_method", "evidence_path", "canonical_url", "apply_url"):
@@ -579,6 +594,109 @@ class M2BuildAndSeo(M2Base):
             self.assertNotIn("remote-rn.js", text, rel)
             self.assertNotIn("/api/jobs/remote-rn", text, rel)
             self.assertNotIn(JOBS_PATH, text, rel)
+
+
+    def test_19_jobs_page_compact_layout_contract(self) -> None:
+        for mode in ("sample", "live"):
+            text = self.page(mode)
+            self.assertIn('class="jobs-meta-row"', text, mode)
+            header = text[text.index('<header class="jobs-intro">') : text.index("</header>", text.index('<header class="jobs-intro">'))]
+            self.assertNotIn("home-eyebrow", header, mode)
+            self.assertEqual(header.count("<h1"), 1, mode)
+            self.assertIn('<p class="jobs-lede">', header, mode)
+            self.assertIn('<p class="jobs-summary"', header, mode)
+            self.assertIn('<div class="jobs-meta-row">', header, mode)
+            toolbar = text[text.index('<div class="jobs-toolbar">') : text.index('<form class="jobs-filters"')]
+            self.assertIn('data-jobs-clear-all hidden>Clear all</button>', toolbar, mode)
+            form = text[text.index('<form class="jobs-filters"') : text.index("</form>", text.index('<form class="jobs-filters"'))]
+            self.assertNotIn("data-jobs-clear-all", form, mode)
+            self.assertIn("data-jobs-filter-done", form, mode)
+        css = (self.dists["live"] / "assets" / "site.css").read_text(encoding="utf-8")
+        self.assertIn(".jobs-meta-row { display: flex;", css)
+        self.assertIn(".jobs-clear-all[hidden] { display: none !important; }", css)
+        self.assertIn(".jobs-filter-actions { display: none;", css)
+        self.assertIn(".jobs-filters.is-open .jobs-filter-actions { position: sticky; bottom: 0;", css)
+        self.assertIn(".rn-filter-hint", css)
+        self.assertIn(".rn-preferred-note", css)
+
+    def test_20_preferred_is_independent_of_base_license_copy(self) -> None:
+        text = self.page("sample")
+        card = re.search(r'<article class="rn-job"[^>]*data-job-id="1676761".*?</article>', text, re.S).group(0)
+        self.assertIn('data-compact-rule="accepted"', card)
+        self.assertIn('data-compact-preferred="true"', card)
+        plain = norm(strip_tags(card))
+        self.assertIn("Compact license accepted", plain)
+        self.assertIn("Compact preferred (not required)", plain)
+        self.assertNotIn("Compact wording unclear", plain)
+        home = self.home["sample"]
+        cards = re.findall(r'<article class="job-row".*?</article>', home, re.S)
+        home_card = [c for c in cards if "Job ID 1676761" in c]
+        self.assertEqual(len(home_card), 1)
+        home_plain = norm(strip_tags(home_card[0]))
+        self.assertIn("Compact license accepted", home_plain)
+        self.assertIn("Compact preferred (not required)", home_plain)
+        rn = (ROOT / "site" / "static" / "jobs" / "remote-rn.js").read_text(encoding="utf-8")
+        for needle in ("function licenseMatches", "compactPreferred", "Compact preferred (not required)",
+                       "residence_parse_status", "allowed_residence_state_codes", "excluded_residence_state_codes",
+                       "residence_restrictions_text", "residence_evidence"):
+            self.assertIn(needle, rn)
+        self.assertNotIn('else if (rule === "preferred")', rn)
+        home_js = (ROOT / "site" / "static" / "home-jobs.js").read_text(encoding="utf-8")
+        for needle in ("residence_parse_status", "allowed_residence_state_codes", "excluded_residence_state_codes",
+                       "residence_restrictions_text", "Compact preferred (not required)"):
+            self.assertIn(needle, home_js)
+        self.assertIn("from tools.jobs.residence import describe_residence, enrich_job_residence", (ROOT / "site" / "build.py").read_text(encoding="utf-8"))
+
+    def test_21_structured_residence_values_on_real_snapshot(self) -> None:
+        jobs = {j["source_job_id"]: j for j in self.payload["jobs"]}
+        parsed = [j for j in self.payload["jobs"] if j["residence_parse_status"] == "parsed"]
+        not_stated = [j for j in self.payload["jobs"] if j["residence_parse_status"] == "not_stated"]
+        ambiguous = [j for j in self.payload["jobs"] if j["residence_parse_status"] == "ambiguous"]
+        self.assertEqual((len(parsed), len(not_stated), len(ambiguous)), (23, 15, 0))
+        el_paso = jobs["102882853232"]
+        self.assertEqual(el_paso["residence_scope"], "listed_states")
+        self.assertEqual(el_paso["allowed_residence_state_codes"], ["TX"])
+        self.assertEqual(el_paso["residence_restrictions_text"], "El Paso area")
+        seattle = jobs["JR212506"]
+        self.assertEqual(seattle["allowed_residence_state_codes"], ["WA"])
+        self.assertIn("Seattle office", seattle["residence_restrictions_text"])
+        ca_nv = jobs["JR213546"]
+        self.assertEqual(sorted(ca_nv["allowed_residence_state_codes"]), ["CA", "NV"])
+        self.assertIn("commuting distance", ca_nv["residence_restrictions_text"])
+        oscar = jobs["8380048"]
+        self.assertEqual(oscar["residence_scope"], "all_us_except")
+        self.assertEqual(len(oscar["allowed_residence_state_codes"]), 42)
+        self.assertEqual(sorted(oscar["excluded_residence_state_codes"]), ["AK", "DE", "HI", "LA", "MT", "ND", "OK", "WV", "WY"])
+        self.assertNotIn("CA", oscar["excluded_residence_state_codes"])
+        nlc_job = jobs["imagine360-1919284"]
+        self.assertEqual(nlc_job["residence_scope"], "nlc_states")
+        self.assertEqual(len(nlc_job["allowed_residence_state_codes"]), 40)
+        self.assertNotIn("CA", nlc_job["allowed_residence_state_codes"])
+        self.assertEqual(el_paso["residence_evidence"], el_paso["allowed_residence_states"])
+        self.assertEqual((jobs["1676761"]["compact_rule"], jobs["1676761"]["compact_preferred"]), ("accepted", True))
+        self.assertEqual((jobs["JR212506"]["compact_rule"], jobs["JR212506"]["compact_preferred"]), ("unclear", True))
+
+    def test_22_homepage_and_list_share_same_license_interpretation(self) -> None:
+        self.assertIn("data-jobs-live", self.home["live"])
+        self.assertIn("/assets/home-jobs.js", self.home["live"])
+        self.assertIn("does not confirm you meet", self.home["live"])
+        self.assertIn("does not confirm you meet", self.home["sample"])
+        home = self.home["sample"]
+        list_text = self.page("sample")
+        home_cards = re.findall(r'<article class="job-row".*?</article>', home, re.S)
+        list_cards = re.findall(r'<article class="rn-job".*?</article>', list_text, re.S)
+        for sid in ("1676761", "J289852", "R00000071650"):
+            hcard = [c for c in home_cards if "Job ID " + sid in c]
+            lcard = [c for c in list_cards if 'data-job-id="' + sid + '"' in c]
+            self.assertEqual((len(hcard), len(lcard)), (1, 1), sid)
+            hplain = norm(strip_tags(hcard[0]))
+            lplain = norm(strip_tags(lcard[0]))
+            for label in ("Compact license accepted", "Compact wording unclear", "Compact license required"):
+                self.assertEqual(label in hplain, label in lplain, f"{sid}:{label}")
+        home_js = (ROOT / "site" / "static" / "home-jobs.js").read_text(encoding="utf-8")
+        self.assertIn("Compact wording unclear", home_js)
+        self.assertIn("Compact license accepted", home_js)
+        self.assertIn("Compact preferred (not required)", home_js)
 
 
 if __name__ == "__main__":

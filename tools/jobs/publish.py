@@ -21,7 +21,7 @@ import sys
 import time
 from datetime import timedelta
 
-from . import config, models
+from . import config, models, residence
 
 PUBLIC_FILENAME = "remote-rn.json"
 PREVIOUS_FILENAME = "previous.json"
@@ -56,6 +56,10 @@ def short_license_evidence(text, limit=220):
 
 def public_job(rec):
     """Whitelist-only projection of an internal verified record."""
+    res = residence.parse_residence(
+        rec.get("allowed_residence_states", ""),
+        rec.get("residence_rule", "not_stated"),
+    )
     return {
         "employer_id": rec.get("employer_id", ""),
         "employer_name": clean_text(rec.get("employer_name", ""), 120),
@@ -92,6 +96,14 @@ def public_job(rec):
         "rn_evidence_short": short_license_evidence(rec.get("rn_license_evidence") or rec.get("license_text") or "", 200),
         "patient_states": clean_text(rec.get("patient_states", "unknown"), 160),
         "compact_conflict": bool(str(rec.get("conflict") or "").strip()),
+        # M2.3: structured residence wording computed in the data layer so the
+        # browser never has to guess residence restrictions from raw prose.
+        "residence_scope": res["residence_scope"],
+        "allowed_residence_state_codes": res["allowed_residence_state_codes"],
+        "excluded_residence_state_codes": res["excluded_residence_state_codes"],
+        "residence_restrictions_text": res["residence_restrictions_text"],
+        "residence_evidence": res["residence_evidence"],
+        "residence_parse_status": res["residence_parse_status"],
     }
 
 
@@ -373,6 +385,14 @@ def validate_payload(payload, cfg=None):
         for f in ("canonical_url", "apply_url"):
             if not str(j.get(f, "")).startswith("https://"):
                 errors.append(f"non_https_url:{f}:{key}")
+        if j.get("residence_parse_status") not in ("parsed", "not_stated", "ambiguous"):
+            errors.append(f"invalid_residence_parse_status:{key}")
+        if j.get("residence_scope") not in ("not_stated", "all_us_except", "nlc_states", "nlc_states_except", "listed_states", "unknown"):
+            errors.append(f"invalid_residence_scope:{key}")
+        for f in ("allowed_residence_state_codes", "excluded_residence_state_codes"):
+            val = j.get(f)
+            if not isinstance(val, list) or any(not isinstance(c, str) or c not in residence.STATE_NAMES for c in val):
+                errors.append(f"invalid_state_codes:{f}:{key}")
         for f, v in j.items():
             if isinstance(v, str):
                 low = v.lower()

@@ -1,0 +1,307 @@
+{
+  "deliverable": "M2.3-Test-Results.json",
+  "generated_at": "2026-12-18T11:44:16Z",
+  "environment": {
+    "os": "Windows (win32)",
+    "python": "Python 3.13.14",
+    "node": "v22.23.4",
+    "browser": "Headless Chrome via CDP (tools/capture_m23.py, port 9346; real DOM click/input events on the real API-backed page)",
+    "branch": "feature/v2-remote-rn-jobs",
+    "baseline_commit": "fc24024f81df8b7c5bd65dc9ee5b7134ad63b669",
+    "baseline_tag": "m2.3-baseline",
+    "jobs_mode_production": "off",
+    "data_snapshot": "data/jobs/published/remote-rn.json (38 verified jobs / 10 employers)"
+  },
+  "summary": {
+    "commands_listed": 17,
+    "commands_exit_zero": 17,
+    "all_exit_zero": true,
+    "new_specialized_tests_required": 25,
+    "new_specialized_tests_added": 32,
+    "new_specialized_tests_pass": true,
+    "new_specialized_tests_breakdown": {
+      "js_m2_jobs_R18_R34": {
+        "count": 17,
+        "ids": [
+          "R18",
+          "R19",
+          "R20",
+          "R21",
+          "R22",
+          "R23",
+          "R24",
+          "R25",
+          "R26",
+          "R27",
+          "R28",
+          "R29",
+          "R30",
+          "R31",
+          "R32",
+          "R33",
+          "R34"
+        ],
+        "file": "tools/test_m2_jobs_js.js",
+        "suite": [
+          34,
+          34
+        ]
+      },
+      "python_test_m2_new": {
+        "count": 4,
+        "tests": [
+          "test_19_jobs_page_compact_layout_contract",
+          "test_20_preferred_is_independent_of_base_license_copy",
+          "test_21_structured_residence_values_on_real_snapshot",
+          "test_22_homepage_and_list_share_same_license_interpretation"
+        ],
+        "file": "tools/test_m2.py",
+        "suite_total": 22
+      },
+      "python_residence_new": {
+        "count": 11,
+        "file": "tools/jobs/tests/test_m2_residence.py",
+        "tests": [
+          "test_matrix_has_at_least_20_cases_and_covers_required_domains",
+          "test_all_20_matrix_cases_match_expected_structured_output",
+          "test_nlc_scope_uses_only_traceable_active_members",
+          "test_unparseable_or_unknown_never_matches_any_state",
+          "test_exclusion_wins_over_allow_list_and_common_words_are_safe",
+          "test_region_and_commuting_limits_keep_original_evidence",
+          "test_territory_only_note_does_not_grant_states",
+          "test_public_job_emits_six_structured_fields_from_raw_wording",
+          "test_validate_payload_rejects_invalid_residence_enums_and_codes",
+          "test_public_fields_whitelist_includes_structured_residence_and_blocks_private",
+          "test_real_snapshot_structured_residence_counts_and_examples"
+        ],
+        "suite_total": 135
+      }
+    },
+    "old_tests_updated_for_new_contract": [
+      "tools/test_m2_jobs_js.js R02/R03/R06/R08/R10/R13/R15/R16: base license counts (required 4 / accepted 22 / unclear 12) with preferred as an independent flag; accepted filter includes accepted+preferred; preferred matches all preferred jobs; license questions only for unclear/conflict; fake/missing fields fail closed",
+      "tools/test_m2.py test_10: public_fields 30 -> 36 with the 6 structured residence fields and enum/type validation; no assertions deleted",
+      "tools/test_m1_homepage.py / test_m13 / gates: unchanged and passing; layout/SEO assertions preserved"
+    ]
+  },
+  "automated_tests": [
+    {
+      "name": "test_m2",
+      "command": "python -B -X utf8 -m unittest tools.test_m2 -v",
+      "log": ".tmp/m23-testlogs/test_m2.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 22,
+      "notes": "22 tests (18 original + 4 new)"
+    },
+    {
+      "name": "m2_jobs_js",
+      "command": "node tools/test_m2_jobs_js.js",
+      "log": ".tmp/m23-testlogs/m2_jobs_js.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 34,
+      "passed": 34,
+      "notes": "34 cases R01-R34; R18-R34 new"
+    },
+    {
+      "name": "m2_timeout_js",
+      "command": "node tools/test_m2_timeout_js.js",
+      "log": ".tmp/m23-testlogs/m2_timeout_js.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 13,
+      "passed": 13,
+      "notes": "13 timeout cases T01-T10 incl. variants"
+    },
+    {
+      "name": "m1_homepage",
+      "command": "python -B -X utf8 -m unittest tools.test_m1_homepage -v",
+      "log": ".tmp/m23-testlogs/m1_homepage.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 28,
+      "notes": "existing homepage tests unchanged"
+    },
+    {
+      "name": "m13",
+      "command": "python -B -X utf8 -m unittest tools.test_m13 -v",
+      "log": ".tmp/m23-testlogs/m13.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 22,
+      "notes": "existing M1.3 tests unchanged"
+    },
+    {
+      "name": "jobs_discover",
+      "command": "python -B -X utf8 -m unittest discover -s tools/jobs/tests -t .",
+      "log": ".tmp/m23-testlogs/jobs_discover.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 135,
+      "notes": "135 tests (124 existing + 11 new residence tests)"
+    },
+    {
+      "name": "jobs_js_harness",
+      "command": "node tools/jobs/tests/js_harness.js",
+      "log": ".tmp/m23-testlogs/jobs_js_harness.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 17,
+      "passed": 17,
+      "notes": "M5.1.1 frontend harness"
+    },
+    {
+      "name": "m13_home_js",
+      "command": "node tools/test_m13_home_js.js",
+      "log": ".tmp/m23-testlogs/m13_home_js.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 18,
+      "passed": 18,
+      "notes": "homepage live jobs harness"
+    },
+    {
+      "name": "data_gates",
+      "command": "python -B -X utf8 -m unittest tools.test_data_gates -v",
+      "log": ".tmp/m23-testlogs/data_gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 14,
+      "notes": "existing data gates"
+    },
+    {
+      "name": "gates",
+      "command": "python -B -X utf8 -m unittest tools.test_gates -v",
+      "log": ".tmp/m23-testlogs/gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 31,
+      "notes": "31 tests; CHECKER_MATRIX 15,606 unchanged"
+    },
+    {
+      "name": "playbook_gates",
+      "command": "python -B -X utf8 -m unittest tools.test_playbook_gates -v",
+      "log": ".tmp/m23-testlogs/playbook_gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 7,
+      "notes": "7 tests"
+    },
+    {
+      "name": "release_gates",
+      "command": "python -B -X utf8 -m unittest tools.test_release_gates -v",
+      "log": ".tmp/m23-testlogs/release_gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 6,
+      "notes": "6 tests"
+    },
+    {
+      "name": "build_default",
+      "command": "python -B -X utf8 site/build.py",
+      "log": ".tmp/m23-testlogs/build_default.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "notes": "375 HTML / 374 sitemap URLs / 14 Atom entries"
+    },
+    {
+      "name": "build_off_sample",
+      "command": "COMPACT_JOBS_MODE=off|sample python -B -X utf8 site/build.py",
+      "log": ".tmp/m23-testlogs/build_off.log, .tmp/m23-testlogs/build_sample.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "notes": "off/sample builds exit 0; live build also exercised by capture_m23"
+    },
+    {
+      "name": "check_links",
+      "command": "python -B -X utf8 tools/check_links.py",
+      "log": ".tmp/m23-testlogs/check_links.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "notes": "RESULT: PASS; 0 dead internal links, 0 missing assets, 0 invalid anchors, 0 sitemap errors"
+    },
+    {
+      "name": "checker_regression",
+      "command": "node tools/checker_regression.js site/static/checker.js site/dist/assets/data/checker.json .tmp/checker-main-rn.json current",
+      "log": ".tmp/m23-testlogs/checker_regression.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "notes": "15,606 combinations unchanged"
+    }
+  ],
+  "browser_interactions": {
+    "source": ".tmp/m23-after/metrics.json (real Chrome CDP against live build + same-origin API)",
+    "initial_cards": 38,
+    "license_options_rendered": [
+      {
+        "value": "required",
+        "text": "Compact required4"
+      },
+      {
+        "value": "accepted",
+        "text": "Compact accepted22"
+      },
+      {
+        "value": "preferred",
+        "text": "Compact preferred2"
+      },
+      {
+        "value": "unclear",
+        "text": "Compact wording unclear12"
+      }
+    ],
+    "accepted_filter_count": 22,
+    "accepted_filter_includes_1676761": true,
+    "preferred_filter_count": 2,
+    "preferred_filter_ids": [
+      "JR212506",
+      "1676761"
+    ],
+    "unclear_filter_count": 12,
+    "accepted_and_preferred_combined_count": 23,
+    "state_CA_count": 4,
+    "state_AK_count": 0,
+    "state_WA_search_Elevance_count": 1,
+    "combined_accepted_TX_count": 3,
+    "empty_search_count": 0,
+    "after_clear_count": 38
+  },
+  "data_snapshot": {
+    "jobs": 38,
+    "employers": 10,
+    "license_base": {
+      "required": 4,
+      "accepted": 22,
+      "unclear": 12,
+      "not_accepted": 0,
+      "conflict": 0
+    },
+    "compact_preferred_true": 2,
+    "compact_preferred_jobs": [
+      "centene:1676761",
+      "elevance:JR212506"
+    ],
+    "compact_conflict_true": 0,
+    "license_filter_counts": {
+      "required": 4,
+      "accepted": 22,
+      "preferred": 2,
+      "unclear": 12,
+      "sum": 40
+    },
+    "residence_parse_status": {
+      "parsed": 23,
+      "not_stated": 15
+    },
+    "residence_scope_parsed": {
+      "listed_states": 17,
+      "nlc_states": 3,
+      "all_us_except": 3
+    }
+  },
+  "not_tested": [
+    "Physical mobile devices / real screen readers / Firefox or Safari visual regression (same as M2: out of scope, headless Chrome only)",
+    "Production deployment / scheduled jobs / production API (explicitly out of scope; data/site.json jobs.mode stays off)",
+    "Live external employer pages after publication (not re-fetched this round; parsed from the existing verified snapshot)"
+  ]
+}

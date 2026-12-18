@@ -30,7 +30,9 @@ DIST = Path(os.environ.get("COMPACT_DIST_DIR") or (SITE_DIR / "dist"))
 DATA_DIR = ROOT / "data"
 
 sys.path.insert(0, str(SITE_DIR))
+sys.path.insert(0, str(ROOT))
 import us_map  # noqa: E402
+from tools.jobs.residence import describe_residence, enrich_job_residence  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Load data (read-only)
@@ -845,7 +847,7 @@ def load_sample_jobs() -> tuple[list[dict], dict]:
     samples = payload.get("samples") if isinstance(payload, dict) else None
     if not isinstance(samples, list):
         return [], {}
-    clean = [j for j in samples if isinstance(j, dict) and j.get("employer_name") and j.get("title")]
+    clean = [enrich_job_residence(j) for j in samples if isinstance(j, dict) and j.get("employer_name") and j.get("title")]
     meta = {
         "label": str(payload.get("label") or "Historical research examples"),
         "note": str(payload.get("note") or "Dated research examples. These roles may have closed."),
@@ -883,6 +885,8 @@ def _job_value(value, fallback: str = "Not stated") -> str:
 
 
 def _job_residence_text(job: dict) -> str:
+    if job.get("residence_parse_status") or job.get("residence_scope"):
+        return describe_residence(job)
     rule = str(job.get("residence_rule") or "not_stated")
     states = _job_value(job.get("allowed_residence_states"), "")
     label = RESIDENCE_RULE_LABELS.get(rule, "Not stated")
@@ -915,8 +919,8 @@ def _job_decisive_text(job: dict) -> str:
         return "Weekend availability is required."
     rule = str(job.get("residence_rule") or "not_stated")
     states = _job_value(job.get("allowed_residence_states"), "")
-    if rule in {"required_in_state", "restricted_states", "restricted_to_posting_locations"} and states:
-        return f"Residence is limited: {states}."
+    if rule in {"required_in_state", "restricted_states", "restricted_to_posting_locations"} and (states or job.get("residence_parse_status")):
+        return f"Residence is limited: {_job_residence_text(job)}."
     experience = _job_value(job.get("required_experience"), "")
     if experience:
         return experience
@@ -935,7 +939,7 @@ def _job_card(job: dict, *, sample: bool, sample_date: str = "") -> str:
     evidence = esc(job.get("license_evidence_short") or "")
     preferred = ""
     if job.get("compact_preferred"):
-        preferred = '<span class="job-flag">Compact preferred</span>'
+        preferred = '<span class="job-flag">Compact preferred (not required)</span>'
     return f"""
 <article class="job-row" data-compact-rule="{esc(rule)}">
   <div class="job-head">
@@ -1004,23 +1008,17 @@ def _rn_fmt_day(value: str | None) -> str:
 
 
 def _rn_rule_key(job: dict) -> str:
-    """Mutually exclusive license filter bucket.
+    """Base license conclusion (required / accepted / not_accepted / unclear).
 
-    Preferred is kept separate from accepted/required so that filtering for
-    "Compact accepted" can never silently include a role where Compact is only
-    preferred. A conflict never matches accepted or required.
+    ``compact_preferred`` is an independent flag: an accepted + preferred or
+    unclear + preferred role keeps its base conclusion and is matched by both
+    the base filter and the preferred filter.
     """
     if job.get("compact_conflict"):
         return "conflict"
     rule = str(job.get("compact_rule") or "unclear")
-    if rule == "required":
-        return "required"
-    if job.get("compact_preferred"):
-        return "preferred"
-    if rule == "accepted":
-        return "accepted"
-    if rule == "not_accepted":
-        return "not_accepted"
+    if rule in ("required", "accepted", "not_accepted", "unclear"):
+        return rule
     return "unclear"
 
 
@@ -1030,13 +1028,15 @@ def _rn_rule_label(job: dict) -> str:
         return "License wording conflicts — verify with employer"
     if key == "required":
         return "Compact license required"
-    if key == "preferred":
-        return "Compact license preferred"
-    if key == "accepted":
-        return "Compact license accepted"
     if key == "not_accepted":
         return "Compact license not accepted"
+    if key == "accepted":
+        return "Compact license accepted"
     return "Compact wording unclear"
+
+
+def _rn_preferred_note(job: dict) -> str:
+    return "Compact preferred (not required)" if job.get("compact_preferred") else ""
 
 
 def _rn_residence_label(rule: str) -> str:
@@ -1049,6 +1049,8 @@ def _rn_residence_label(rule: str) -> str:
 
 
 def _rn_residence_short(job: dict) -> str:
+    if job.get("residence_parse_status") or job.get("residence_scope"):
+        return describe_residence(job)
     rule = str(job.get("residence_rule") or "not_stated")
     states = _job_value(job.get("allowed_residence_states"), "")
     if rule == "not_stated" or not states:
@@ -1122,8 +1124,9 @@ def _rn_sample_card(job: dict) -> str:
     preferred = '<span class="job-flag">Compact preferred</span>' if job.get("compact_preferred") else ""
     specified = _job_value(job.get("specified_licenses"), "")
     specified_html = f'<span class="rn-key-sub">{esc(specified)}</span>' if specified else ""
+    preferred_html = f'<span class="rn-key-sub rn-preferred-note">{esc(_rn_preferred_note(job))}</span>' if job.get("compact_preferred") else ""
     return f"""
-<article class="rn-job" data-job-id="{esc(job.get('source_job_id') or '')}" data-compact-rule="{esc(rule_key)}">
+<article class="rn-job" data-job-id="{esc(job.get('source_job_id') or '')}" data-compact-rule="{esc(rule_key)}" data-compact-preferred="{str(bool(job.get('compact_preferred'))).lower()}">
   <div class="rn-job-head">
     <div class="rn-job-heading">
       <h3 class="rn-job-title">{esc(job.get('title') or '')}</h3>
@@ -1132,7 +1135,7 @@ def _rn_sample_card(job: dict) -> str:
     <p class="rn-job-tags"><span class="job-tag is-sample">Research example &middot; checked {esc(_rn_fmt_day(job.get('last_verified_at')))}</span>{preferred}</p>
   </div>
   <dl class="rn-job-key">
-    <div class="rn-key"><dt>License</dt><dd><strong>{esc(_rn_rule_label(job))}</strong>{specified_html}</dd></div>
+    <div class="rn-key"><dt>License</dt><dd><strong>{esc(_rn_rule_label(job))}</strong>{preferred_html}{specified_html}</dd></div>
     <div class="rn-key"><dt>Residency</dt><dd>{esc(_rn_residence_short(job))}</dd></div>
     <div class="rn-key"><dt>Schedule</dt><dd>{_rn_schedule_short(job)}</dd></div>
     <div class="rn-key"><dt>Experience</dt><dd>{_rn_experience_label(job)}</dd></div>
@@ -1214,12 +1217,13 @@ def page_remote_rn() -> str:
 <div class="wrap jobs-wrap">
   {breadcrumbs([("Home", "/"), (JOBS_PAGE_H1, None)])}
   <header class="jobs-intro">
-    <p class="home-eyebrow">Remote RN roles</p>
     <h1>{esc(JOBS_PAGE_H1)}</h1>
     <p class="jobs-lede">{esc(JOBS_PAGE_SUBTITLE)}</p>
     <p class="jobs-summary" {summary_attr} role="status" aria-live="polite">{summary_text}</p>
-    <p class="jobs-coverage">{esc(JOBS_COVERAGE_NOTE)}</p>
-    <p class="jobs-intro-links"><a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a></p>
+    <div class="jobs-meta-row">
+      <p class="jobs-coverage">{esc(JOBS_COVERAGE_NOTE)}</p>
+      <p class="jobs-intro-links"><a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a></p>
+    </div>
   </header>
 
   <section class="jobs-browser" aria-label="Remote RN job listings" {browser_attrs}>
@@ -1231,6 +1235,7 @@ def page_remote_rn() -> str:
         <input id="jobs-search" type="search" data-jobs-search placeholder="Job title or employer" autocomplete="off">
       </label>
       <p class="jobs-count" data-jobs-count role="status" aria-live="polite">{count_text}</p>
+      <button type="button" class="jobs-clear-all" data-jobs-clear-all hidden>Clear all</button>
       <label class="jobs-sort" for="jobs-sort">Sort
         <select id="jobs-sort" data-jobs-sort>
           <option value="verified">Recently verified</option>
@@ -1242,7 +1247,6 @@ def page_remote_rn() -> str:
       <div class="jobs-filters-body" data-jobs-filters-body>
         <div class="jobs-filter-fields" data-jobs-filter-fields></div>
         <div class="jobs-filter-actions">
-          <button type="button" class="btn btn-outline" data-jobs-clear-all>Clear all</button>
           <button type="button" class="btn btn-teal jobs-filter-done" data-jobs-filter-done>Show results</button>
         </div>
       </div>

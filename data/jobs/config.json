@@ -53,7 +53,13 @@
   "remote_evidence_short",
   "rn_evidence_short",
   "patient_states",
-  "compact_conflict"
+  "compact_conflict",
+  "residence_scope",
+  "allowed_residence_state_codes",
+  "excluded_residence_state_codes",
+  "residence_restrictions_text",
+  "residence_evidence",
+  "residence_parse_status"
  ],
  "forbidden_public_keys": [
   "review_reason",

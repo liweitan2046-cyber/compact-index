@@ -35,6 +35,20 @@
     unclear: "Compact wording unclear",
     conflict: "License wording conflicts \u2014 verify with employer"
   };
+  var PREFERRED_NOTE = "Compact preferred (not required)";
+  var RESIDENCE_SCOPE_LABELS = {
+    not_stated: "Not stated",
+    all_us_except: "All U.S. states except the excluded list",
+    nlc_states: "Active NLC member states",
+    nlc_states_except: "Active NLC member states except the excluded list",
+    listed_states: "Listed states",
+    unknown: "Could not reliably determine"
+  };
+  var RESIDENCE_STATUS_LABELS = {
+    parsed: "Parsed",
+    not_stated: "Not stated in posting",
+    ambiguous: "Needs review \u2014 confirm with employer"
+  };
   var TIMEZONE_LABELS = {
     eastern: "Eastern Time",
     central: "Central Time",
@@ -91,18 +105,50 @@
     return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
   }
 
+  /* Base license conclusion: required / accepted / not_accepted / unclear.
+   * Conflict is a separate verification flag. "Compact preferred" is an
+   * independent boolean (job.compact_preferred) and never replaces the base
+   * conclusion. */
   function licenseBucket(job) {
     if (job && job.compact_conflict) return "conflict";
-    var rule = text(job && job.compact_rule) || "unclear";
-    if (rule === "required") return "required";
-    if (job && job.compact_preferred) return "preferred";
-    if (rule === "accepted") return "accepted";
-    if (rule === "not_accepted") return "not_accepted";
+    var rule = text(job && job.compact_rule);
+    if (rule === "required" || rule === "accepted" || rule === "not_accepted" || rule === "unclear") return rule;
     return "unclear";
+  }
+
+  function compactPreferred(job) {
+    return !!(job && job.compact_preferred);
   }
 
   function jobRuleLabel(job) {
     return JOB_RULE_LABELS[licenseBucket(job)] || JOB_RULE_LABELS.unclear;
+  }
+
+  function preferredLabel(job) {
+    return compactPreferred(job) ? PREFERRED_NOTE : "";
+  }
+
+  /* License filter values read the base conclusion and the preferred flag
+   * independently: selecting "accepted" includes accepted + preferred roles,
+   * selecting "preferred" matches every preferred role, and selecting both
+   * returns each matching job once (filterJobs runs on the job array). */
+  function licenseMatches(job, selected) {
+    if (!selected || !selected.length) return true;
+    var base = licenseBucket(job);
+    var pref = compactPreferred(job);
+    for (var i = 0; i < selected.length; i++) {
+      var v = selected[i];
+      if (v === "preferred") {
+        if (pref) return true;
+        continue;
+      }
+      if (v === "conflict") {
+        if (base === "conflict") return true;
+        continue;
+      }
+      if (base !== "conflict" && base === v) return true;
+    }
+    return false;
   }
 
   function timezoneBucket(raw) {
@@ -140,25 +186,46 @@
     return RESIDENCE_LABELS[rule] ? rule : "not_stated";
   }
 
-  function residenceText(job) {
-    var rule = residenceKey(job);
-    var states = jobValue(job && job.allowed_residence_states, "");
-    if (rule === "not_stated" || !states) return rule === "not_stated" ? "Not stated" : RESIDENCE_LABELS[rule];
-    if (rule === "required_in_state") return "Must reside in: " + states;
-    if (rule === "restricted_states") return "Restricted to residents of: " + states;
-    if (rule === "restricted_to_posting_locations") return "Must live near posted locations: " + states;
-    return RESIDENCE_LABELS[rule];
+  /* Structured residence facts computed by the data layer. The browser never
+   * re-parses employer prose; missing structured fields fail closed (no state
+   * filter matches) rather than guessing. */
+  function residenceStructured(job) {
+    var scope = text(job && job.residence_scope);
+    var status = text(job && job.residence_parse_status);
+    var allowed = Array.isArray(job && job.allowed_residence_state_codes) ? job.allowed_residence_state_codes.slice() : [];
+    var excluded = Array.isArray(job && job.excluded_residence_state_codes) ? job.excluded_residence_state_codes.slice() : [];
+    var restrictions = text(job && job.residence_restrictions_text);
+    var evidence = text(job && job.residence_evidence) || text(job && job.allowed_residence_states);
+    if (!status && !scope) {
+      return { scope: "unknown", status: "ambiguous", allowed: [], excluded: [], restrictions: "", evidence: evidence };
+    }
+    return { scope: scope || "unknown", status: status || "ambiguous", allowed: allowed, excluded: excluded, restrictions: restrictions, evidence: evidence };
   }
 
-  function residenceShort(job) {
+  function residenceSummary(job) {
+    var r = residenceStructured(job);
     var rule = residenceKey(job);
-    var states = jobValue(job && job.allowed_residence_states, "");
-    if (rule === "not_stated" || !states) return RESIDENCE_LABELS[rule];
-    if (rule === "required_in_state") return "Must live in: " + states;
-    if (rule === "restricted_states") return "Restricted to: " + states;
-    if (rule === "restricted_to_posting_locations") return "Near posted locations: " + states;
-    return RESIDENCE_LABELS[rule];
+    if (r.status === "not_stated" || r.scope === "not_stated") return "Not stated";
+    if (r.status !== "parsed" || r.scope === "unknown") {
+      return rule === "not_stated" ? "Not stated" : "Wording unclear \u2014 confirm with employer";
+    }
+    var codes = r.allowed.join(", ");
+    var exc = r.excluded.join(", ");
+    var note = r.restrictions ? " (" + r.restrictions + ")" : "";
+    if (r.scope === "all_us_except") return "All states except " + (exc || "none listed") + note;
+    if (r.scope === "nlc_states") return "Restricted to: NLC member states" + note;
+    if (r.scope === "nlc_states_except") return "Restricted to: NLC member states except " + (exc || "none listed") + note;
+    var prefix = {
+      required_in_state: "Must live in: ",
+      restricted_states: "Restricted to: ",
+      restricted_to_posting_locations: "Near posted locations: "
+    }[rule] || "Listed states: ";
+    if (r.restrictions) return prefix + codes + " \u2014 " + r.restrictions + " (not all of " + codes + ")";
+    return prefix + codes;
   }
+
+  function residenceText(job) { return residenceSummary(job); }
+  function residenceShort(job) { return residenceSummary(job); }
 
   function minYears(value) {
     var s = text(value);
@@ -197,31 +264,30 @@
   }
 
   function allowedStatesFor(job, cfg) {
-    var rule = residenceKey(job);
-    var raw = text(job && job.allowed_residence_states);
-    if (rule === "not_stated" || isUnknown(raw)) return { mode: "none", states: [] };
-    if (/^all\s+(?:u\.?s\.?|united states)\s+states?\s+except/i.test(raw)) {
-      var idx = raw.toLowerCase().indexOf("except");
-      var tail = raw.slice(idx + 6).split(";")[0];
-      var excluded = tail.match(/\b[A-Z]{2}\b/g) || [];
-      var out = ALL_STATE_CODES.filter(function (c) { return excluded.indexOf(c) === -1; });
-      return { mode: "all_except", states: out, excluded: excluded };
+    var r = residenceStructured(job);
+    if (r.status !== "parsed") {
+      return {
+        mode: r.status === "not_stated" || r.scope === "not_stated" ? "none" : "unknown",
+        scope: r.scope, status: r.status, states: [],
+        excluded: r.excluded.slice(), restrictions: r.restrictions, evidence: r.evidence
+      };
     }
-    if (/(?:nlc|enlc|nurse licensure compact)/i.test(raw) && /states?|compact/i.test(raw)) {
-      return { mode: "nlc", states: nlcList(cfg).slice() };
-    }
-    var codes = raw.match(/\b[A-Z]{2}\b/g) || [];
-    var uniq = [];
-    codes.forEach(function (c) {
-      if (ALL_STATE_CODES.indexOf(c) !== -1 && uniq.indexOf(c) === -1) uniq.push(c);
-    });
-    if (!uniq.length) return { mode: "none", states: [] };
-    return { mode: "explicit", states: uniq };
+    var excluded = r.excluded.slice();
+    var states = r.allowed.filter(function (c) { return excluded.indexOf(c) === -1; });
+    var mode = "explicit";
+    if (r.scope === "all_us_except") mode = "all_except";
+    else if (r.scope === "nlc_states" || r.scope === "nlc_states_except") mode = "nlc";
+    return {
+      mode: mode, scope: r.scope, status: r.status, states: states,
+      excluded: excluded, restrictions: r.restrictions, evidence: r.evidence
+    };
   }
 
   function stateMatches(job, code, cfg) {
     if (!code) return true;
     var allowed = allowedStatesFor(job, cfg);
+    if (allowed.status !== "parsed") return false;
+    if (allowed.excluded.indexOf(code) !== -1) return false;
     return allowed.states.indexOf(code) !== -1;
   }
 
@@ -297,7 +363,7 @@
       var hay = (text(job.title) + " " + text(job.employer_name)).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
-    if (state.license.length && state.license.indexOf(licenseBucket(job)) === -1) return false;
+    if (state.license.length && !licenseMatches(job, state.license)) return false;
     if (state.tz.length && state.tz.indexOf(timezoneBucket(job.work_timezone)) === -1) return false;
     if (state.weekend.length && state.weekend.indexOf(weekendBucket(job)) === -1) return false;
     if (state.role.length && state.role.indexOf(text(job.role_family)) === -1) return false;
@@ -388,8 +454,19 @@
       .map(function (k) { return { value: k, label: k, count: specCounts[k] }; });
     var emp = Object.keys(empCounts).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0); })
       .map(function (k) { return { value: k, label: k, count: empCounts[k] }; });
+    var baseCounts = {}, preferredCount = 0;
+    (jobs || []).forEach(function (j) {
+      var b = licenseBucket(j);
+      baseCounts[b] = (baseCounts[b] || 0) + 1;
+      if (compactPreferred(j)) preferredCount++;
+    });
+    var licenseOpts = [];
+    LICENSE_ORDER.forEach(function (v) {
+      var c = v === "preferred" ? preferredCount : (baseCounts[v] || 0);
+      if (c) licenseOpts.push({ value: v, label: LICENSE_LABELS[v], count: c });
+    });
     return {
-      license: enumOptions(jobs, licenseBucket, LICENSE_ORDER, LICENSE_LABELS),
+      license: licenseOpts,
       tz: enumOptions(jobs, function (j) { return timezoneBucket(j.work_timezone); }, TIMEZONE_ORDER, TIMEZONE_LABELS),
       weekend: enumOptions(jobs, weekendBucket, WEEKEND_ORDER, WEEKEND_LABELS),
       role: enumOptions(jobs, function (j) { return text(j.role_family); }, ROLE_ORDER, ROLE_LABELS),
@@ -405,9 +482,11 @@
     var rule = licenseBucket(job);
     if (rule === "conflict") {
       out.push({ key: "license_conflict", text: "The posting contains conflicting license wording. Which RN license does this position actually require?" });
-    } else if (rule === "preferred") {
-      out.push({ key: "license_preferred", text: "The posting lists a compact (multistate) RN license as preferred. Is a multistate license required, or can a single-state RN license be accepted?" });
     } else if (rule === "unclear") {
+      // Only ask when the base license requirement is actually unknown. A
+      // posting that clearly accepts a single-state or Compact license does
+      // not get a question that contradicts its own wording; "preferred" is
+      // not a requirement and is never asked about as if it were one.
       out.push({ key: "license_unclear", text: "Does this position accept an active multistate RN license, or is a separate state license required?" });
     }
     if (residenceKey(job) === "not_stated") {
@@ -450,11 +529,13 @@
     RESIDENCE_LABELS: RESIDENCE_LABELS, EXPERIENCE_LABELS: EXPERIENCE_LABELS, ROLE_LABELS: ROLE_LABELS,
     JOB_RULE_LABELS: JOB_RULE_LABELS, ALL_STATE_CODES: ALL_STATE_CODES,
     isUnknown: isUnknown, jobValue: jobValue, formatDay: formatDay,
-    licenseBucket: licenseBucket, jobRuleLabel: jobRuleLabel, timezoneBucket: timezoneBucket,
+    licenseBucket: licenseBucket, compactPreferred: compactPreferred, jobRuleLabel: jobRuleLabel,
+    preferredLabel: preferredLabel, licenseMatches: licenseMatches, timezoneBucket: timezoneBucket,
     weekendBucket: weekendBucket, weekendText: weekendText, residenceKey: residenceKey,
     residenceText: residenceText, residenceShort: residenceShort, minYears: minYears,
     experienceBucket: experienceBucket, experienceLabel: experienceLabel, scheduleShort: scheduleShort,
-    allowedStatesFor: allowedStatesFor, stateMatches: stateMatches,
+    allowedStatesFor: allowedStatesFor, stateMatches: stateMatches, residenceStructured: residenceStructured,
+    RESIDENCE_SCOPE_LABELS: RESIDENCE_SCOPE_LABELS, RESIDENCE_STATUS_LABELS: RESIDENCE_STATUS_LABELS,
     defaultState: defaultState, parseQuery: parseQuery, toQuery: toQuery,
     activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
     sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
@@ -663,7 +744,6 @@
       ["specialty", "employer"].forEach(function (g) {
         filterState[g].forEach(function (v) { chip(g, v); });
       });
-      els.active.appendChild(h("button", { type: "button", class: "rn-clear-inline", "data-clear-all-inline": "", text: "Clear all" }));
     }
 
     function updateBadges() {
@@ -672,6 +752,7 @@
         els.badge.textContent = n ? String(n) : "";
         els.badge.hidden = !n;
       }
+      if (els.clearAll) els.clearAll.hidden = !n;
       var more = browser.querySelector("[data-jobs-more-count]");
       if (more) more.textContent = moreCount(filterState) ? " (" + moreCount(filterState) + ")" : "";
     }
@@ -715,7 +796,8 @@
       });
       var stateField = h("div", { class: "rn-filter rn-field" }, [
         h("label", { for: "rn-state-filter", text: "Live in state (matches employer residence wording only)" }),
-        stateSel
+        stateSel,
+        h("p", { class: "rn-filter-hint", text: "Regional and commuting limits on a job still apply. This filter does not confirm your eligibility." })
       ]);
 
       var moreGrid = h("div", { class: "rn-more-grid" }, [
@@ -786,11 +868,12 @@
       var sample = !live;
       var verifiedDay = formatDay(job.last_verified_at);
 
-      // 9.1 License requirements
+      // 9.1 License requirements — base conclusion and preferred flag are
+      // shown independently so an accepted + preferred role keeps both facts.
       var licenseKids = [
         dl([
           ["Compact requirement", jobRuleLabel(job)],
-          ["Compact preferred", job.compact_preferred ? "Yes \u2014 preferred, not required" : "No"],
+          ["Compact preferred", compactPreferred(job) ? "Yes \u2014 listed as preferred, not required" : "No"],
           ["Specified licenses", jobValue(job.specified_licenses, "Not stated")],
           ["Conflicting wording", job.compact_conflict ? "Yes \u2014 verify with the employer before applying" : "No"]
         ])
@@ -799,21 +882,41 @@
       if (job.rn_evidence_short && job.rn_evidence_short !== job.license_evidence_short) {
         licenseKids.push(quoteBlock("RN qualification wording (short quote)", job.rn_evidence_short));
       }
-      if (rule === "unclear" || rule === "preferred" || rule === "conflict") {
+      if (rule === "unclear" || rule === "conflict") {
         licenseKids.push(h("p", { class: "rn-detail-note", text: "The posting does not clearly state whether an active multistate license is required. Confirm the license requirement with the employer before applying." }));
+      } else if (compactPreferred(job)) {
+        licenseKids.push(h("p", { class: "rn-detail-note", text: "A Compact license is listed as preferred, not required. The base requirement above is shown as stated by the employer." }));
       }
 
-      // 9.2 Location and residency
+      // 9.2 Location and residency (structured wording, limits kept explicit)
+      var resInfo = residenceStructured(job);
+      var resAllowed = allowedStatesFor(job, cfg);
+      var resCodesText = resAllowed.status === "parsed" && resAllowed.states.length ? resAllowed.states.join(", ") : "Not stated";
+      var resExcludedText = resInfo.excluded.length ? resInfo.excluded.join(", ") : "None stated";
+      var resLimitText = resInfo.restrictions || "None stated";
+      var resEvidenceText = resInfo.evidence || "Not stated";
       var locationKids = [
         dl([
           ["Original posting location", jobValue(job.location_label, "Not stated")],
           ["Residency requirement", residenceText(job)],
+          ["Residence scope", RESIDENCE_SCOPE_LABELS[resInfo.scope] || RESIDENCE_SCOPE_LABELS.unknown],
+          ["States allowed by wording", resCodesText],
+          ["Excluded states", resExcludedText],
+          ["Regional or commuting limit", resLimitText],
+          ["Residence wording (original)", resEvidenceText],
+          ["Residence parse status", RESIDENCE_STATUS_LABELS[resInfo.status] || RESIDENCE_STATUS_LABELS.ambiguous],
           ["Work time zone", jobValue(job.work_timezone, "Not stated")],
           ["Travel", jobValue(job.travel, "Not stated")],
           ["Patient or service area", jobValue(job.patient_states, "Not stated")]
         ]),
         h("p", { class: "rn-detail-note", text: "The posting location label is not a residency requirement, and remote does not mean the employer accepts applicants from every state." })
       ];
+      if (resInfo.restrictions) {
+        locationKids.push(h("p", { class: "rn-detail-note", text: "This role is limited to the stated area or commuting distance; matching a state filter does not mean every resident of that state can apply." }));
+      }
+      if (resInfo.status === "ambiguous") {
+        locationKids.push(h("p", { class: "rn-detail-note", text: "The residence wording could not be parsed reliably, so it does not match any state filter. Confirm the restriction with the employer." }));
+      }
 
       // 9.3 Schedule
       var shift = jobValue(job.shift_text, "");
@@ -931,11 +1034,12 @@
         ? h("span", { class: "job-tag is-sample", text: "Research example \u00b7 checked " + formatDay(job.last_verified_at) })
         : h("span", { class: "job-tag is-live", text: "Verified " + formatDay(job.last_verified_at) });
       var tags = h("p", { class: "rn-job-tags" }, [tag]);
-      if (job.compact_preferred) tags.appendChild(h("span", { class: "job-flag", text: "Compact preferred" }));
+      if (compactPreferred(job)) tags.appendChild(h("span", { class: "job-flag", text: "Compact preferred" }));
 
       var specified = jobValue(job.specified_licenses, "");
       var licenseDd = h("dd");
       licenseDd.appendChild(h("strong", { text: jobRuleLabel(job) }));
+      if (compactPreferred(job)) licenseDd.appendChild(h("span", { class: "rn-key-sub rn-preferred-note", text: preferredLabel(job) }));
       if (specified) licenseDd.appendChild(h("span", { class: "rn-key-sub", text: specified }));
 
       var key = h("dl", { class: "rn-job-key" }, [
@@ -949,7 +1053,7 @@
       var btn = h("button", { type: "button", class: "rn-job-toggle", "data-job-toggle": "", "aria-expanded": "false", "aria-controls": domId, text: "View requirements" });
       var foot = h("div", { class: "rn-job-foot" }, [h("span", { class: "rn-job-posted", text: postedText }), btn]);
 
-      var card = h("article", { class: "rn-job", "data-job-id": text(job.source_job_id), "data-compact-rule": ruleKey }, [
+      var card = h("article", { class: "rn-job", "data-job-id": text(job.source_job_id), "data-compact-rule": ruleKey, "data-compact-preferred": compactPreferred(job) ? "true" : "false" }, [
         h("div", { class: "rn-job-head" }, [
           h("div", { class: "rn-job-heading" }, [
             h("h3", { class: "rn-job-title", text: text(job.title) }),

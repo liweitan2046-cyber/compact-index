@@ -80,7 +80,8 @@
     required: "Compact license required",
     accepted: "Compact license accepted",
     not_accepted: "Compact license not accepted",
-    unclear: "Compact wording unclear"
+    unclear: "Compact wording unclear",
+    conflict: "License wording conflicts \u2014 verify with employer"
   };
   var RESIDENCE_RULE_LABELS = {
     not_stated: "Not stated",
@@ -106,13 +107,30 @@
     return text;
   }
 
+  function residenceFacts(job) {
+    var scope = String(job.residence_scope || "").trim();
+    var status = String(job.residence_parse_status || "").trim();
+    var allowed = Array.isArray(job.allowed_residence_state_codes) ? job.allowed_residence_state_codes : [];
+    var excluded = Array.isArray(job.excluded_residence_state_codes) ? job.excluded_residence_state_codes : [];
+    var restrictions = String(job.residence_restrictions_text || "").trim();
+    if (!scope && !status) return { scope: "unknown", status: "ambiguous", allowed: [], excluded: [], restrictions: "", evidence: jobValue(job.allowed_residence_states, "") };
+    return { scope: scope || "unknown", status: status || "ambiguous", allowed: allowed, excluded: excluded, restrictions: restrictions, evidence: String(job.residence_evidence || job.allowed_residence_states || "").trim() };
+  }
+
   function residenceText(job) {
+    var r = residenceFacts(job);
     var rule = String(job.residence_rule || "not_stated");
-    var states = jobValue(job.allowed_residence_states, "");
-    var label = RESIDENCE_RULE_LABELS[rule] || "Not stated";
-    if (rule === "not_stated") return "Not stated";
-    if (states) return label + ": " + states;
-    return label;
+    if (r.status === "not_stated" || r.scope === "not_stated") return "Not stated";
+    if (r.status !== "parsed" || r.scope === "unknown") return rule === "not_stated" ? "Not stated" : "Wording unclear \u2014 confirm with employer";
+    var codes = r.allowed.join(", ");
+    var exc = r.excluded.join(", ");
+    var note = r.restrictions ? " (" + r.restrictions + ")" : "";
+    if (r.scope === "all_us_except") return "All states except " + (exc || "none listed") + note;
+    if (r.scope === "nlc_states") return "Restricted to: NLC member states" + note;
+    if (r.scope === "nlc_states_except") return "Restricted to: NLC member states except " + (exc || "none listed") + note;
+    var prefix = { required_in_state: "Must live in: ", restricted_states: "Restricted to: ", restricted_to_posting_locations: "Near posted locations: " }[rule] || "Listed states: ";
+    if (r.restrictions) return prefix + codes + " \u2014 " + r.restrictions + " (not all of " + codes + ")";
+    return prefix + codes;
   }
 
   function scheduleText(job) {
@@ -132,9 +150,9 @@
   function decisiveText(job) {
     if (String(job.weekend_rule || "") === "required") return "Weekend availability is required.";
     var rule = String(job.residence_rule || "not_stated");
-    var states = jobValue(job.allowed_residence_states, "");
-    if ((rule === "required_in_state" || rule === "restricted_states" || rule === "restricted_to_posting_locations") && states) {
-      return "Residence is limited: " + states + ".";
+    if (rule === "required_in_state" || rule === "restricted_states" || rule === "restricted_to_posting_locations") {
+      var r = residenceText(job);
+      if (r !== "Not stated") return "Residence is limited: " + r + ".";
     }
     var experience = jobValue(job.required_experience, "");
     if (experience) return experience;
@@ -159,7 +177,8 @@
   }
 
   function renderJob(job) {
-    var rule = String(job.compact_rule || "unclear");
+    var rule = job.compact_conflict ? "conflict" : String(job.compact_rule || "unclear");
+    if (!COMPACT_RULE_LABELS[rule]) rule = "unclear";
     var card = el("article", "job-row");
     card.setAttribute("data-compact-rule", rule);
     card.setAttribute("data-job-id", String(job.source_job_id || ""));
@@ -181,6 +200,10 @@
     var facts = el("dl", "job-facts");
 
     var license = el("strong", "", COMPACT_RULE_LABELS[rule] || "Compact wording unclear");
+    if (job.compact_preferred) {
+      license.appendChild(document.createElement("br"));
+      license.appendChild(el("span", "job-license", "Compact preferred (not required)"));
+    }
     var specified = jobValue(job.specified_licenses, "");
     if (specified) {
       license.appendChild(document.createElement("br"));

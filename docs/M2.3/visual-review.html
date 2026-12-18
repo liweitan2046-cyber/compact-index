@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CompactIndex M2.3 招聘筛选准确性与页面体验专项整改 — 前后对照</title>
+<style>
+:root{--ink:#12211e;--muted:#52615e;--line:#dbe4e1;--bg:#f6f8f7;--card:#ffffff;--accent:#0c6b63;--bad:#b42318;--ok:#0c6b63}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;background:#eef3f1;padding:1px 5px;border-radius:4px}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:36px 28px 20px}
+.top .eyebrow{margin:0 0 6px;color:var(--accent);font-weight:650;font-size:13px}
+.top h1{margin:0 0 10px;font-size:32px;line-height:1.15;letter-spacing:-.01em}
+.top .sub{max-width:1080px;color:var(--muted);margin:0 0 18px;font-size:15px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 20px;margin:0 0 18px}
+.meta div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.meta dt{font-size:11.5px;color:var(--muted);margin:0 0 2px}
+.meta dd{margin:0;font-size:13.5px}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:#fff;padding:5px 10px;border-radius:99px}
+.toc a:hover{border-color:var(--accent);color:var(--accent)}
+section{max-width:1480px;margin:0 auto;padding:30px 28px 6px}
+section h2{font-size:23px;margin:0 0 10px;letter-spacing:-.01em}
+section h3{font-size:16px;margin:22px 0 8px}
+.lead{color:var(--muted);max-width:1100px;margin:0 0 14px}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+figure.shot{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure.shot img{display:block;width:100%;height:auto}
+figure.shot figcaption{padding:9px 12px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.panel h3{margin-top:0}
+.table-wrap{overflow-x:auto;margin:10px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12.8px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);background:#f9fbfa;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.badge.ok{background:#e4f3ee;color:var(--ok)}
+.badge.bad{background:#fde8e6;color:var(--bad)}
+.limits{margin:0;padding-left:20px;color:var(--muted)}
+.limits li{margin-bottom:7px}
+footer{max-width:1480px;margin:0 auto;padding:26px 28px 40px;color:var(--muted);font-size:12.5px}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:1fr}section{padding:24px 16px 6px}.top{padding:24px 16px 16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">CompactIndex · M2.3 专项整改 · /jobs/remote-rn/</p>
+  <h1>M2.3 招聘筛选准确性与页面体验 — 前后对照</h1>
+  <p class="sub">整改前截图来自基线提交 <code>fc24024</code>（tag <code>m2.3-baseline</code>）的独立构建；整改后截图来自本轮真实 live 构建（同源 <code>/api/jobs/remote-rn</code>，真实 38 条 verified 岗位 / 10 家雇主）。全部截图由本地 headless Chrome CDP 实际渲染，交互在真实页面 DOM 上执行，未 mock 数据。</p>
+  <dl class="meta">
+    <div><dt>基线提交</dt><dd><code>fc24024f81df</code>（tag m2.3-baseline）</dd></div>
+    <div><dt>本地提交</dt><dd>见最终回报（未推送 / 未合并 / 未部署）</dd></div>
+    <div><dt>数据快照</dt><dd>38 verified 岗位 / 10 雇主</dd></div>
+    <div><dt>执照基础结论</dt><dd>required 4 / accepted 22 / unclear 12；preferred 2（独立）</dd></div>
+    <div><dt>居住解析</dt><dd>parsed 23 / not_stated 15 / ambiguous 0</dd></div>
+    <div><dt>生产配置</dt><dd><code>data/site.json</code> <code>jobs.mode = off</code>（未改）</dd></div>
+    <div><dt>自动化测试</dt><dd>17/17 条命令退出码 0；新增专项测试 32 项</dd></div>
+    <div><dt>生成时间</dt><dd>2026-12-18T11:44:16Z</dd></div>
+  </dl>
+  <nav class="toc">
+    <a href="#layout">首屏前后对照</a><a href="#license">P0-01 执照分类</a><a href="#residence">P0-02 居住筛选</a>
+    <a href="#matrix">M01–M21 矩阵</a><a href="#shots">交互截图</a><a href="#tests">测试结果</a><a href="#limits">限制</a>
+  </nav>
+</header>
+
+<section id="layout">
+  <h2>1. P1-01 首屏优化：前后对比（真实测量）</h2>
+  <p class="lead">测量方式：Chrome CDP 设置视口后回到 <code>scrollY=0</code>，读取首条职位卡片 <code>getBoundingClientRect().top + scrollY</code>。目标：桌面 ≤620px、笔记本 ≤600px；移动筛选面板默认收起、无需打开即可看到首条关键内容；360px 无横向溢出。</p>
+  <div class="grid2">
+    <div><figure class="shot"><a href="screenshots/before-desktop.png" target="_blank"><img src="screenshots/before-desktop.png" alt="整改前 · 桌面 1440×900 首屏（首条 top 762.91px）" loading="lazy"></a><figcaption>整改前 · 桌面 1440×900 首屏（首条 top 762.91px） — <code>screenshots/before-desktop.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/after-desktop.png" target="_blank"><img src="screenshots/after-desktop.png" alt="整改后 · 桌面 1440×900 首屏（首条 top 521.75px）" loading="lazy"></a><figcaption>整改后 · 桌面 1440×900 首屏（首条 top 521.75px） — <code>screenshots/after-desktop.png</code></figcaption></figure></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div><figure class="shot"><a href="screenshots/before-mobile.png" target="_blank"><img src="screenshots/before-mobile.png" alt="整改前 · 移动 390×844 首屏（首条 top 605.16px）" loading="lazy"></a><figcaption>整改前 · 移动 390×844 首屏（首条 top 605.16px） — <code>screenshots/before-mobile.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/after-mobile.png" target="_blank"><img src="screenshots/after-mobile.png" alt="整改后 · 移动 390×844 首屏（首条 top 481.36px，筛选默认收起）" loading="lazy"></a><figcaption>整改后 · 移动 390×844 首屏（首条 top 481.36px，筛选默认收起） — <code>screenshots/after-mobile.png</code></figcaption></figure></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>视口</th><th>首条 top 整改前</th><th>整改后</th><th>变化</th><th>目标</th><th>判定</th><th>筛选面板 display</th><th>scrollWidth / innerWidth</th></tr></thead>
+    <tbody><tr><td>desktop（1440×900）</td><td>762.91px</td><td><strong>521.75px</strong></td><td>-241.16px（-31.6%）</td><td>≤620px</td><td><span class='badge ok'>PASS</span></td><td>block → block</td><td>1440 / 1440</td></tr><tr><td>laptop（1280×800）</td><td>762.91px</td><td><strong>520.97px</strong></td><td>-241.94px（-31.7%）</td><td>≤600px</td><td><span class='badge ok'>PASS</span></td><td>block → block</td><td>1280 / 1280</td></tr><tr><td>mobile（390×844）</td><td>605.16px</td><td><strong>481.36px</strong></td><td>-123.8px（-20.5%）</td><td>筛选默认收起/无溢出</td><td><span class='badge ok'>PASS</span></td><td>none → none</td><td>390 / 390</td></tr><tr><td>mobile-small（360×800）</td><td>623.91px</td><td><strong>511.05px</strong></td><td>-112.86px（-18.1%）</td><td>筛选默认收起/无溢出</td><td><span class='badge ok'>PASS</span></td><td>none → none</td><td>360 / 360</td></tr></tbody>
+  </table></div>
+  <p class="note">补充：平板 768×1024 首条 top 428.13px；320×700 首条 top 544.39px；两视口均无横向溢出、筛选默认收起。移动筛选打开后首条 top 1082.75px（面板自身可滚动，底部 sticky “Show results”）。</p>
+</section>
+
+<section id="license">
+  <h2>2. P0-01 执照条件独立分类与筛选</h2>
+  <p class="lead">整改前 preferred 是互斥桶，<code>1676761</code>（accepted+preferred）被从 accepted 剔除、<code>JR212506</code>（unclear+preferred）被从 unclear 剔除。整改后基础结论与 preferred 标记独立存储与展示；筛选项计数动态计算且之和可大于 38（4+22+2+12=40）。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>指标</th><th>整改前</th><th>整改后</th></tr></thead>
+    <tbody>
+      <tr><td>required（基础）</td><td>4</td><td>4</td></tr>
+      <tr><td>accepted（基础 / accepted 筛选）</td><td>21</td><td><strong>22</strong>（含 1676761）</td></tr>
+      <tr><td>preferred（独立标记 / preferred 筛选）</td><td>2（互斥桶）</td><td><strong>2</strong>（JR212506、1676761）</td></tr>
+      <tr><td>unclear（基础 / unclear 筛选）</td><td>11</td><td><strong>12</strong>（含 JR212506）</td></tr>
+      <tr><td>accepted + preferred 同时勾选</td><td>—</td><td>23 条，去重（1676761 只出现一次）</td></tr>
+      <tr><td>执照询问问题</td><td>11 条 license_unclear + 2 条 license_preferred</td><td>12 条 license_unclear；license_preferred 0；1676761 无执照问题</td></tr>
+    </tbody>
+  </table></div>
+  <h3>偏好岗位与 required 岗位（其余为 accepted / unclear 岗位）</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>雇主:Job ID</th><th>标题</th><th>基础结论</th><th>preferred</th><th>accepted 筛选</th><th>preferred 筛选</th><th>unclear 筛选</th></tr></thead>
+    <tbody><tr><td>cvs:R1121198</td><td>Case Manager Registered Nurse - Work At Home - San Antonio Texas</td><td>required</td><td>false</td><td>—</td><td>—</td><td>—</td></tr><tr><td>uhg:104451018096</td><td>Discharge Care Management Nurse RN - Remote in TN</td><td>required</td><td>false</td><td>—</td><td>—</td><td>—</td></tr><tr><td>centene:1676761</td><td>Clinical Review Nurse - Concurrent Review NICU</td><td>accepted</td><td>true</td><td>✓</td><td>✓</td><td>—</td></tr><tr><td>elevance:JR212506</td><td>Transitions of Care RN- Carebridge 100% Virtual- Bilingual Preferred</td><td>unclear</td><td>true</td><td>—</td><td>✓</td><td>✓</td></tr><tr><td>includedhealth:bdcd833a-ef6d-42ac-8d89-d874cfdeda5b</td><td>Nurse Care Manager, Adult</td><td>required</td><td>false</td><td>—</td><td>—</td><td>—</td></tr><tr><td>includedhealth:eae812ab-f23f-437f-bf12-d829fe28a7a7</td><td>CA Licensed Nurse Care Manager, Adult</td><td>required</td><td>false</td><td>—</td><td>—</td><td>—</td></tr></tbody>
+  </table></div>
+  <div class="grid3" style="margin-top:16px">
+    <div><figure class="shot"><a href="screenshots/accepted-filter.png" target="_blank"><img src="screenshots/accepted-filter.png" alt="勾选 Compact accepted：22 条，包含 1676761" loading="lazy"></a><figcaption>勾选 Compact accepted：22 条，包含 1676761 — <code>screenshots/accepted-filter.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/preferred-filter.png" target="_blank"><img src="screenshots/preferred-filter.png" alt="勾选 Compact preferred：2 条" loading="lazy"></a><figcaption>勾选 Compact preferred：2 条 — <code>screenshots/preferred-filter.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/accepted-preferred-job.png" target="_blank"><img src="screenshots/accepted-preferred-job.png" alt="1676761：主结论 accepted + 独立 “Compact preferred (not required)”" loading="lazy"></a><figcaption>1676761：主结论 accepted + 独立 “Compact preferred (not required)” — <code>screenshots/accepted-preferred-job.png</code></figcaption></figure></div>
+  </div>
+</section>
+
+<section id="residence">
+  <h2>3. P0-02 居住州解析与排除优先</h2>
+  <p class="lead">数据层输出 6 个结构化字段（scope / allowed / excluded / restrictions / evidence / parse_status），前端不再用单一正则猜测。排除优先、NLC 仅用 40 个 active 成员、普通英文词不作为州码、无法解析 fail-closed。</p>
+  <div class="grid3">
+    <div><figure class="shot"><a href="screenshots/residence-filter.png" target="_blank"><img src="screenshots/residence-filter.png" alt="选州 California：4 条结构化匹配（含 JR213546 通勤限制提示）" loading="lazy"></a><figcaption>选州 California：4 条结构化匹配（含 JR213546 通勤限制提示） — <code>screenshots/residence-filter.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/regional-restriction.png" target="_blank"><img src="screenshots/regional-restriction.png" alt="JR212506：WA 通勤限制在折叠态与详情中显示原文" loading="lazy"></a><figcaption>JR212506：WA 通勤限制在折叠态与详情中显示原文 — <code>screenshots/regional-restriction.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/combined-filter.png" target="_blank"><img src="screenshots/combined-filter.png" alt="accepted + Texas 跨字段 AND：3 条去重" loading="lazy"></a><figcaption>accepted + Texas 跨字段 AND：3 条去重 — <code>screenshots/combined-filter.png</code></figcaption></figure></div>
+  </div>
+  <div class="table-wrap" style="margin-top:16px"><table>
+    <thead><tr><th>真实样例</th><th>原文 / scope</th><th>允许州数</th><th>排除州</th><th>限制原文</th></tr></thead>
+    <tbody>
+      <tr><td>oscar:8380048</td><td>All U.S. states except AK, DE, HI, LA, MT, ND, OK, WV, WY; U.S. Territories excluded / all_us_except</td><td>42</td><td>AK, DE, HI, LA, MT, ND, OK, WV, WY</td><td>—（选 AK 返回 0 条）</td></tr>
+      <tr><td>uhg:102882853232</td><td>TX (El Paso area) / listed_states</td><td>1</td><td>—</td><td>El Paso area</td></tr>
+      <tr><td>elevance:JR212506</td><td>WA (within reasonable commuting distance of Seattle office) / listed_states</td><td>1</td><td>—</td><td>within reasonable commuting distance of Seattle office</td></tr>
+      <tr><td>elevance:JR213546</td><td>CA; NV (within reasonable commuting distance of posted office locations) / listed_states</td><td>2</td><td>—</td><td>within reasonable commuting distance of posted office locations</td></tr>
+      <tr><td>cvs:R1094958</td><td>LA (Region 2) / listed_states</td><td>1</td><td>—</td><td>Region 2</td></tr>
+      <tr><td>centene:1676761</td><td>（无居住限制措辞）/ not_stated</td><td>0</td><td>—</td><td>不匹配任何州筛选</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">真实 38 条分布：parsed 23（listed_states 17、nlc_states 3、all_us_except 3）/ not_stated 15 / ambiguous 0。NLC 范围仅使用 <code>data/compact-states.json</code> 中 active 的 40 个成员；不使用 Implementing/Pending/非成员，也不据 NLC 成员身份推导个人资格。</p>
+</section>
+
+<section id="matrix">
+  <h2>4. 居住解析最低反例矩阵（M01–M21，21/21 通过）</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>原始输入</th><th>scope</th><th>status</th><th>允许数</th><th>排除州</th><th>限制 / 未知说明</th><th>结果</th></tr></thead>
+    <tbody><tr><td>M01</td><td>All U.S. states except CA, TX</td><td>all_us_except</td><td>parsed</td><td>49</td><td>CA, TX</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M02</td><td>All U.S. states except California and Texas</td><td>all_us_except</td><td>parsed</td><td>49</td><td>CA, TX</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M03</td><td>All US states except Texas</td><td>all_us_except</td><td>parsed</td><td>50</td><td>TX</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M04</td><td>All states excluding California</td><td>all_us_except</td><td>parsed</td><td>50</td><td>CA</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M05</td><td>NLC states except TX</td><td>nlc_states_except</td><td>parsed</td><td>39</td><td>TX</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M06</td><td>NLC member states excluding Texas</td><td>nlc_states_except</td><td>parsed</td><td>39</td><td>TX</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M07</td><td>Compact states except California and Texas</td><td>nlc_states_except</td><td>parsed</td><td>39</td><td>CA, TX</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M08</td><td>Explicitly restricted to Texas</td><td>listed_states</td><td>parsed</td><td>1</td><td>—</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M09</td><td>Texas or Florida</td><td>listed_states</td><td>parsed</td><td>2</td><td>—</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M10</td><td>TX; FL; GA</td><td>listed_states</td><td>parsed</td><td>3</td><td>—</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M11</td><td>District of Columbia</td><td>listed_states</td><td>parsed</td><td>1</td><td>—</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M12</td><td>Washington, D.C.</td><td>listed_states</td><td>parsed</td><td>1</td><td>—</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M13</td><td>Washington state</td><td>listed_states</td><td>parsed</td><td>1</td><td>—</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M14</td><td>TX (El Paso area)</td><td>listed_states</td><td>parsed</td><td>1</td><td>—</td><td>El Paso area</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M15</td><td>WA (within commuting distance of Seattle)</td><td>listed_states</td><td>parsed</td><td>1</td><td>—</td><td>within commuting distance of Seattle</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M16</td><td>LA (Region 2)</td><td>listed_states</td><td>parsed</td><td>1</td><td>—</td><td>Region 2</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M17</td><td>Residence not stated</td><td>not_stated</td><td>not_stated</td><td>0</td><td>—</td><td>residence not stated</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M18</td><td>Remote United States</td><td>not_stated</td><td>not_stated</td><td>0</td><td>—</td><td>remote wording alone does not grant state eligibility</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M19</td><td>Must be able to work IN the office OR remotely; contact ME by email; HI and OK</td><td>unknown</td><td>ambiguous</td><td>0</td><td>—</td><td>sentence contains state-like uppercase words but is not a state list</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M20</td><td>Prefer candidates in TX, may consider CA depending on shift</td><td>unknown</td><td>ambiguous</td><td>0</td><td>—</td><td>mixed conditional limitation; needs human review</td><td><span class='badge ok'>PASS</span></td></tr><tr><td>M21</td><td>NLC member states</td><td>nlc_states</td><td>parsed</td><td>40</td><td>—</td><td>none</td><td><span class='badge ok'>PASS</span></td></tr></tbody>
+  </table></div>
+</section>
+
+<section id="shots">
+  <h2>5. 其他交互截图</h2>
+  <div class="grid3">
+    <div><figure class="shot"><a href="screenshots/job-expanded.png" target="_blank"><img src="screenshots/job-expanded.png" alt="岗位详情展开（桌面）" loading="lazy"></a><figcaption>岗位详情展开（桌面） — <code>screenshots/job-expanded.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/mobile-filter.png" target="_blank"><img src="screenshots/mobile-filter.png" alt="移动筛选面板打开（390×844）" loading="lazy"></a><figcaption>移动筛选面板打开（390×844） — <code>screenshots/mobile-filter.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/empty-results.png" target="_blank"><img src="screenshots/empty-results.png" alt="无匹配搜索空态与一步清空" loading="lazy"></a><figcaption>无匹配搜索空态与一步清空 — <code>screenshots/empty-results.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/after-laptop.png" target="_blank"><img src="screenshots/after-laptop.png" alt="整改后 · 笔记本 1280×800 首屏" loading="lazy"></a><figcaption>整改后 · 笔记本 1280×800 首屏 — <code>screenshots/after-laptop.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/after-mobile-small.png" target="_blank"><img src="screenshots/after-mobile-small.png" alt="整改后 · 移动 360×800 首屏" loading="lazy"></a><figcaption>整改后 · 移动 360×800 首屏 — <code>screenshots/after-mobile-small.png</code></figcaption></figure></div>
+    <div><figure class="shot"><a href="screenshots/before-laptop.png" target="_blank"><img src="screenshots/before-laptop.png" alt="整改前 · 笔记本 1280×800 首屏" loading="lazy"></a><figcaption>整改前 · 笔记本 1280×800 首屏 — <code>screenshots/before-laptop.png</code></figcaption></figure></div>
+  </div>
+</section>
+
+<section id="tests">
+  <h2>6. 自动化测试与真实浏览器交互</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>命令 / 检查</th><th>退出码</th><th>结果</th><th>备注</th></tr></thead>
+    <tbody><tr><td><code>python -B -X utf8 -m unittest tools.test_m2 -v</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>22 tests (18 original + 4 new)</td></tr><tr><td><code>node tools/test_m2_jobs_js.js</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>34 cases R01-R34; R18-R34 new</td></tr><tr><td><code>node tools/test_m2_timeout_js.js</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>13 timeout cases T01-T10 incl. variants</td></tr><tr><td><code>python -B -X utf8 -m unittest tools.test_m1_homepage -v</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>existing homepage tests unchanged</td></tr><tr><td><code>python -B -X utf8 -m unittest tools.test_m13 -v</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>existing M1.3 tests unchanged</td></tr><tr><td><code>python -B -X utf8 -m unittest discover -s tools/jobs/tests -t .</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>135 tests (124 existing + 11 new residence tests)</td></tr><tr><td><code>node tools/jobs/tests/js_harness.js</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>M5.1.1 frontend harness</td></tr><tr><td><code>node tools/test_m13_home_js.js</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>homepage live jobs harness</td></tr><tr><td><code>python -B -X utf8 -m unittest tools.test_data_gates -v</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>existing data gates</td></tr><tr><td><code>python -B -X utf8 -m unittest tools.test_gates -v</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>31 tests; CHECKER_MATRIX 15,606 unchanged</td></tr><tr><td><code>python -B -X utf8 -m unittest tools.test_playbook_gates -v</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>7 tests</td></tr><tr><td><code>python -B -X utf8 -m unittest tools.test_release_gates -v</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>6 tests</td></tr><tr><td><code>python -B -X utf8 site/build.py</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>375 HTML / 374 sitemap URLs / 14 Atom entries</td></tr><tr><td><code>COMPACT_JOBS_MODE=off\|sample python -B -X utf8 site/build.py</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>off/sample builds exit 0; live build also exercised by capture_m23</td></tr><tr><td><code>python -B -X utf8 tools/check_links.py</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>RESULT: PASS; 0 dead internal links, 0 missing assets, 0 invalid anchors, 0 sitemap errors</td></tr><tr><td><code>node tools/checker_regression.js site/static/checker.js site/dist/assets/data/checker.json .tmp/checker-main-rn.json current</code></td><td>0</td><td><span class='badge ok'>PASS</span></td><td>15,606 combinations unchanged</td></tr></tbody>
+  </table></div>
+  <p class="note">新增专项测试 32 项：JS R18–R34（17）+ test_m2 test_19–22（4）+ test_m2_residence（11）。真实浏览器筛选：初始 38；accepted 22；preferred 2；unclear 12；accepted+preferred 23；state CA 4；state AK 0；state WA + Elevance 1；accepted+TX 3；空搜索 0；清空后 38。</p>
+</section>
+
+<section id="limits">
+  <h2>7. 已知限制与生产保护</h2>
+  <ul class="limits">
+    <li>未在真机移动设备、真实读屏器、Firefox/Safari 做视觉与交互复测（沿用 M2 限制，仅 headless Chrome CDP 实测）。</li>
+    <li>未重新联网抓取雇主原始页面；解析基于已核验的 38 条快照，数据刷新后计数随快照动态变化。</li>
+    <li>条件混合/模糊措辞 fail-closed 返回 <code>ambiguous</code> 等待复核；当前真实快照 ambiguous 为 0。</li>
+    <li>生产保持 <code>jobs.mode = off</code>；不启用生产招聘 API、<code>$19</code> 提醒或自动调度；<code>$39</code> 商品、政策 Atom、374 sitemap、招聘页 <code>noindex,follow</code> 自指 canonical 均未改变。</li>
+    <li>仅本地提交，未推送、未合并 main、未部署生产；待独立验收。</li>
+  </ul>
+  <p class="note">完整证据：<a href="M2.3-QA.md">M2.3-QA.md</a> · <a href="M2.3-License-Matrix.md">M2.3-License-Matrix.md</a> · <a href="M2.3-Residence-Matrix.md">M2.3-Residence-Matrix.md</a> · <a href="M2.3-Test-Results.json">M2.3-Test-Results.json</a> · <a href="M2.3-Layout-Metrics.json">M2.3-Layout-Metrics.json</a></p>
+</section>
+
+<footer>CompactIndex M2.3 专项整改视觉对照页 · 本地直接打开即可查看（图片使用相对路径 <code>screenshots/</code>）· 生成于 2026-12-18T11:44:16Z</footer>
+</body>
+</html>

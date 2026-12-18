@@ -1,0 +1,259 @@
+{
+  "deliverable": "M2.3-Verification-Manifest.json",
+  "generated_at": "2026-12-18T11:44:16Z",
+  "branch": "feature/v2-remote-rn-jobs",
+  "baseline_commit": "fc24024f81df8b7c5bd65dc9ee5b7134ad63b669",
+  "baseline_tag": "m2.3-baseline",
+  "parent_commit": "fc24024f81df8b7c5bd65dc9ee5b7134ad63b669",
+  "commit_note": "本地提交哈希见最终回报；本清单不写入提交哈希以避免自引用",
+  "jobs_mode_production": "off",
+  "production_config_untouched": [
+    "data/site.json",
+    ".github/workflows"
+  ],
+  "files": [
+    {
+      "path": "data/jobs/config.json",
+      "bytes": 2173,
+      "sha256": "4d1b39d2266e1e7a9e14dbbd569a1d0a5fe418eafedbc832c5c765cc92bc589e"
+    },
+    {
+      "path": "data/jobs/published/remote-rn.json",
+      "bytes": 84539,
+      "sha256": "4bbd4206d302345c9a4253d4a1e3c731a19fe701b0f419f107b859cd5d644bab"
+    },
+    {
+      "path": "site/build.py",
+      "bytes": 293181,
+      "sha256": "9ab7bf1472e2983c190d2775c52c18801536f325652805fba9f6c336e2307212"
+    },
+    {
+      "path": "site/static/home-jobs.js",
+      "bytes": 14350,
+      "sha256": "a5e91f18699a340a17ebe7bbedb1237b2e49ecbac406dbbe9dbdd432d13afb71"
+    },
+    {
+      "path": "site/static/jobs/remote-rn.js",
+      "bytes": 67878,
+      "sha256": "9b2a734fa17e42a55cbd232692ab76d9ed6266d434e04f46f69cc88f4faaefc9"
+    },
+    {
+      "path": "site/static/site.css",
+      "bytes": 108751,
+      "sha256": "68710092f40af3bb7a2339a4be5bca4300d7c60108aedd510d6b03d98f05a04d"
+    },
+    {
+      "path": "tools/jobs/residence.py",
+      "bytes": 18216,
+      "sha256": "f31c9b535019798858cf9ca3798ad6ff717fbe4557344403d31a29f13ddcbcdf"
+    },
+    {
+      "path": "tools/jobs/residence_cases.py",
+      "bytes": 7930,
+      "sha256": "7d38ac05b0fa230281a7594e8c7bda294ac3feef1168daf8b375ff9fb60a1716"
+    },
+    {
+      "path": "tools/jobs/publish.py",
+      "bytes": 29929,
+      "sha256": "a97d1093c685dddc3849cef64ac362579db413d45076a099c927bf4964808d2d"
+    },
+    {
+      "path": "tools/jobs/tests/test_m2_residence.py",
+      "bytes": 13821,
+      "sha256": "d18351025bfda647c5e8fbf8eea045531e5f7dca675cd5c05e3116b5df586a6f"
+    },
+    {
+      "path": "tools/test_m2.py",
+      "bytes": 41351,
+      "sha256": "7aa1f0e20a6f3ee02715536d93a6950354b3e29e702b1cf3b52aab13a045b371"
+    },
+    {
+      "path": "tools/test_m2_jobs_js.js",
+      "bytes": 37080,
+      "sha256": "925c5590be5fa5af5dd822a736efad5afa22b60f2285d38f5c61ec2e2bc4114f"
+    },
+    {
+      "path": "tools/capture_m23.py",
+      "bytes": 18502,
+      "sha256": "751e82497a4c45b2419e4fa6c2436c7b43e17ec1f79a8c61e10c1a2c1aa05007"
+    },
+    {
+      "path": "tools/build_m23_docs.py",
+      "bytes": 84698,
+      "sha256": "82b21c9f8a0637d1096d309b20eb692853b0c6f596b3a60a7d0ba16199fd24c2"
+    },
+    {
+      "path": "docs/CompactIndex-V2-Tracker.md",
+      "bytes": 40791,
+      "sha256": "2b2590dcde8366e0dd5cb9952bd7c59eadefd56d9d39c35dabb5812313752e5a"
+    },
+    {
+      "path": "docs/M2.3/M2.3-QA.md",
+      "bytes": 21099,
+      "sha256": "4f3fce0e73de45f1459acad6094f1b7561ce6fd2fa34e37eae0e97ea6631292e"
+    },
+    {
+      "path": "docs/M2.3/M2.3-License-Matrix.md",
+      "bytes": 12533,
+      "sha256": "567234e1c001b85e7c112b392e5d29daec3d2372fa073d00e9af383027fd67e6"
+    },
+    {
+      "path": "docs/M2.3/M2.3-Residence-Matrix.md",
+      "bytes": 11307,
+      "sha256": "968369c5735af7fc2d097cc68c8c09541f5e4fc0a3ab715845c9e87e1a07eb48"
+    },
+    {
+      "path": "docs/M2.3/M2.3-Test-Results.json",
+      "bytes": 10334,
+      "sha256": "56697df9b858d9d09bb05fef5a8a8806a0c4a917756023da36b00d1a33bafb21"
+    },
+    {
+      "path": "docs/M2.3/M2.3-Layout-Metrics.json",
+      "bytes": 17360,
+      "sha256": "fc6a8794c71c12eafd3af81b064456eb31deaa3f60d4cce8c942b0957bf59ef7"
+    },
+    {
+      "path": "docs/M2.3/visual-review.html",
+      "bytes": 26669,
+      "sha256": "07db65dd1b3db8c2d0f0acb8077008018353e00e46a031647061d8f7d83afd84"
+    }
+  ],
+  "missing_files": [],
+  "screenshots": [
+    {
+      "path": "docs/M2.3/screenshots/accepted-filter.png",
+      "bytes": 105079,
+      "sha256": "61d4a53e4735ac46a62701ce514a6cb5189452430810d874438b4c796c0e3dce",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/accepted-preferred-job.png",
+      "bytes": 109806,
+      "sha256": "1fcd606593e141e01b216aee1ffe10219b2123e3ac32cad9517325e43ba3e0fa",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/after-desktop.png",
+      "bytes": 104077,
+      "sha256": "dc7c9273f0e9900d7f3d1079591a3be30988f6217876023ba92c7e3d50b143cb",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/after-laptop.png",
+      "bytes": 93841,
+      "sha256": "eda45ab74fa71fce7f0b5e9add98614289308d2cc37aee2a7c298e1bbb5e915a",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "path": "docs/M2.3/screenshots/after-mobile-small.png",
+      "bytes": 163292,
+      "sha256": "82f524715d7cf23599839caf292adf91c0ff83ff5ce83dc57a98e99a36f282d8",
+      "width": 720,
+      "height": 1600
+    },
+    {
+      "path": "docs/M2.3/screenshots/after-mobile.png",
+      "bytes": 170792,
+      "sha256": "2e04de576cd89aff9750100bb9ded2b7ebcf71aa8e9ec8ea26775cb76060bf49",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "docs/M2.3/screenshots/before-desktop.png",
+      "bytes": 93514,
+      "sha256": "4dddd17ff567866faae87b8ee65031f42e2df0b5be327b12935a54882e3b59c4",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/before-laptop.png",
+      "bytes": 79822,
+      "sha256": "facb4558a54b6781da4bc97e6901f3b95ac1529c1a9744ecb490ddbe1a0ca63c",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "path": "docs/M2.3/screenshots/before-mobile-small.png",
+      "bytes": 153110,
+      "sha256": "8a06de01865fdcfb5e1f48e3321992e7640fc64b99397ef917bc81ece20ca63f",
+      "width": 720,
+      "height": 1600
+    },
+    {
+      "path": "docs/M2.3/screenshots/before-mobile.png",
+      "bytes": 160442,
+      "sha256": "c67f5b4ed8a2a287de6ce454f73fef4e4c07c6e5c5c3b6ba083e208bfd5f8afb",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "docs/M2.3/screenshots/combined-filter.png",
+      "bytes": 108852,
+      "sha256": "557d6700f8654b45a79b4c231cb6e290ee1ebb5ca22472abd6968cd3b9154436",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/empty-results.png",
+      "bytes": 94027,
+      "sha256": "ed9c89c26890e29f0f9d44449324df9ea6c0dc02c7d840faaf0b7dd4c3d0de9a",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/job-expanded.png",
+      "bytes": 111900,
+      "sha256": "da58ca7ac49a47ee1e00f76eee5febf1c0c94234e2e18ddd9d21fd5319190e05",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/mobile-filter.png",
+      "bytes": 131876,
+      "sha256": "26db6e30cef525d6fa6275ba5e6fbf0d95610d53ec82baaa46bb3f5f5d9614aa",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "docs/M2.3/screenshots/preferred-filter.png",
+      "bytes": 109426,
+      "sha256": "8e2490b05217524a8d313bf9a49120c2ee2d4a8a9806b499632aba1d8c9f609c",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/regional-restriction.png",
+      "bytes": 125247,
+      "sha256": "21e0fab41abfcd1a25b442f8f2f452fa05c044259fffd6c58e74c76c8919daa9",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "path": "docs/M2.3/screenshots/residence-filter.png",
+      "bytes": 106240,
+      "sha256": "745a27dda0d55204fb2fd8e0b275ecc4081f63592bd64a0f7561466bcc987ab0",
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "screenshot_count": 17,
+  "build_output": {
+    "html_pages_default_build": 375,
+    "sitemap_urls": 374,
+    "atom_entries": 14,
+    "jobs_page_noindex_follow": true,
+    "jobs_page_in_sitemap": false,
+    "jobposting_jsonld": false,
+    "source": ".tmp/m23-testlogs/build_default.log, .tmp/m23-testlogs/check_links.log, tools/test_m2.py test_01-test_04"
+  },
+  "test_results": {
+    "commands_listed": 17,
+    "commands_exit_zero": 17,
+    "new_specialized_tests_added": 32,
+    "all_pass": true
+  }
+}
