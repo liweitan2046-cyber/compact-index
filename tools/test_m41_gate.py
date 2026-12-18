@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
-from production_commerce_gate import APPROVED_PLAYBOOK_URL, check_release_config, check_release_dist  # noqa: E402
+from production_commerce_gate import APPROVED_PLAYBOOK_URL, check_release_config, check_release_dist, check_release_mode  # noqa: E402
 
 SITE_CFG = json.loads((ROOT / "data" / "site.json").read_text(encoding="utf-8"))
 WORK = ROOT / ".tmp" / "m41-tests"
@@ -103,6 +103,25 @@ def main() -> int:
     check("release_dist_no_19", "$19" not in html.replace("$199", ""))
     res = check_release_dist(rel)
     check("release_dist_gate_pass", res["ok"], res["errors"])
+    check("release_mode_off_pass", check_release_mode(rel, "off") == [], check_release_mode(rel, "off"))
+    check("release_mode_sample_on_off_build_fails", bool(check_release_mode(rel, "sample")))
+
+    # 5b. release build in sample mode passes both commerce and jobs-mode contracts
+    rel_sample = WORK / "release-sample-ok"
+    proc = run_build(rel_sample, COMPACT_RELEASE_BUILD="1", COMPACT_JOBS_MODE="sample", COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL)
+    check("release_sample_build_ok", proc.returncode == 0, (proc.returncode, proc.stderr[-400:]))
+    check("release_mode_sample_pass", check_release_mode(rel_sample, "sample") == [], check_release_mode(rel_sample, "sample"))
+    sample_html = (rel_sample / "jobs" / "remote-rn" / "index.html").read_text(encoding="utf-8")
+    check("release_sample_research_copy", "not live openings" in sample_html and "does not guarantee" in sample_html and "/api/jobs/remote-rn" not in sample_html)
+    check("release_mode_sample_wrong_mode_fails", bool(check_release_mode(rel_sample, "off")) and bool(check_release_mode(rel_sample, "live")))
+
+    # 5c. release build in live mode keeps raw job data out of static HTML
+    rel_live = WORK / "release-live-ok"
+    proc = run_build(rel_live, COMPACT_RELEASE_BUILD="1", COMPACT_JOBS_MODE="live", COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL)
+    check("release_live_build_ok", proc.returncode == 0, (proc.returncode, proc.stderr[-400:]))
+    check("release_mode_live_pass", check_release_mode(rel_live, "live") == [], check_release_mode(rel_live, "live"))
+    live_html = (rel_live / "jobs" / "remote-rn" / "index.html").read_text(encoding="utf-8")
+    check("release_live_no_embedded_jobs", "data-jobs-data" not in live_html and 'data-jobs-api="/api/jobs/remote-rn"' in live_html)
 
     # 6. ordinary dev build without config still degrades safely (non-release)
     dev = WORK / "dev-fallback"
@@ -122,6 +141,7 @@ def main() -> int:
     # 8. workflow wiring
     wf = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
     check("workflow_release_flag", 'COMPACT_RELEASE_BUILD: "1"' in wf and "python site/build.py" in wf)
+    check("workflow_jobs_mode_wired", "COMPACT_JOBS_MODE: ${{ vars.COMPACT_JOBS_MODE || 'off' }}" in wf)
     check("workflow_dist_gate_step", "python tools/production_commerce_gate.py site/dist" in wf)
     try:
         import yaml  # type: ignore

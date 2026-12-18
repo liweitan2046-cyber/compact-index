@@ -31,6 +31,9 @@ jobs:
       - name: Build static site (production release, strict commerce gate)
         env:
           COMPACT_RELEASE_BUILD: "1"
+          # Stage-one sample release requires the repository variable COMPACT_JOBS_MODE=sample;
+          # unset/invalid falls back to off (safe default, no jobs page).
+          COMPACT_JOBS_MODE: ${{ vars.COMPACT_JOBS_MODE || 'off' }}
         run: python site/build.py
       - name: Enforce production release commerce gate on build output
         run: python tools/production_commerce_gate.py site/dist

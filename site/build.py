@@ -5522,7 +5522,13 @@ def main() -> int:
             for err in result["errors"]:
                 print(" - " + err, file=sys.stderr)
             return 3
-        print("Release commerce gate: PASS (approved $39 Playbook checkout present; no $19 / disabled fallback)")
+        mode_errors = gate.check_release_mode(DIST, jobs_mode())
+        if mode_errors:
+            print("RELEASE MODE GATE FAILED (post-build); refusing to release this build:", file=sys.stderr)
+            for err in mode_errors:
+                print(" - " + err, file=sys.stderr)
+            return 4
+        print(f"Release commerce gate: PASS (approved $39 Playbook checkout present; no $19 / disabled fallback; jobs.mode={jobs_mode()})")
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
     jobs_extra = ", jobs page 1" if jobs_mode() != "off" else ""

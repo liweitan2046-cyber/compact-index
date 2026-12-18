@@ -199,6 +199,66 @@ def check_release_dist(dist: Path, approved_url: str = APPROVED_PLAYBOOK_URL) ->
     return {"ok": not errors, "errors": errors, "stats": stats}
 
 
+def check_release_mode(dist: Path, mode: str) -> list[str]:
+    """Validate that a production release build matches its jobs mode contract."""
+    errors: list[str] = []
+    dist = Path(dist)
+    mode = str(mode or "off")
+    if mode not in ("off", "sample", "live"):
+        return [f"unknown jobs mode for release build: {mode!r}"]
+    sitemap_path = dist / "sitemap.xml"
+    home_path = dist / "index.html"
+    jobs_path = dist / "jobs" / "remote-rn" / "index.html"
+    headers_path = dist / "_headers"
+    if not sitemap_path.is_file() or not home_path.is_file():
+        return ["build output missing sitemap.xml or index.html"]
+    sitemap = sitemap_path.read_text(encoding="utf-8")
+    locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
+    if len(locs) != 374:
+        errors.append(f"sitemap must contain 374 URLs, found {len(locs)}")
+    if any("/jobs/" in loc for loc in locs):
+        errors.append("sitemap must not include /jobs/ URLs")
+    home = home_path.read_text(encoding="utf-8")
+    if re.search(r'<meta name="robots" content="[^"]*noindex', home):
+        errors.append("index.html must not be noindex in a production release build")
+    if headers_path.is_file():
+        first_block = headers_path.read_text(encoding="utf-8").split("\n\n")[0]
+        if re.search(r"X-Robots-Tag:\s*noindex", first_block, flags=re.I):
+            errors.append("_headers global /* rule must not inject sitewide noindex in production")
+    has_jobs = jobs_path.is_file()
+    home_link = 'href="/jobs/remote-rn/"' in home
+    if mode == "off":
+        if has_jobs:
+            errors.append("jobs.mode=off build must not contain /jobs/remote-rn/")
+        if home_link:
+            errors.append("jobs.mode=off build must not link to /jobs/remote-rn/")
+        return errors
+    if not has_jobs:
+        errors.append(f"jobs.mode={mode} build is missing /jobs/remote-rn/")
+        return errors
+    jobs = jobs_path.read_text(encoding="utf-8")
+    if '<meta name="robots" content="noindex,follow">' not in jobs:
+        errors.append("/jobs/remote-rn/ must keep meta robots noindex,follow")
+    if not home_link:
+        errors.append("home page must include the /jobs/remote-rn/ entry for sample/live release builds")
+    if mode == "sample":
+        if 'data-jobs-mode="sample"' not in home:
+            errors.append("sample release build home page missing data-jobs-mode=sample")
+        for phrase in ("Historical research examples, not live openings", "does not guarantee", "may have closed", "Research example"):
+            if phrase not in jobs:
+                errors.append(f"sample jobs page missing required research-example phrase: {phrase!r}")
+        if "/api/jobs/remote-rn" in jobs or "data-jobs-api" in jobs:
+            errors.append("sample jobs page must not reference the live jobs API")
+    elif mode == "live":
+        if 'data-jobs-mode="live"' not in home:
+            errors.append("live release build home page missing data-jobs-mode=live")
+        if "data-jobs-data" in jobs:
+            errors.append("live jobs page must not embed job data in static HTML")
+        if 'data-jobs-api="/api/jobs/remote-rn"' not in jobs:
+            errors.append("live jobs page missing live API container")
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Production release commerce gate")
     ap.add_argument("dist", nargs="?", help="Built dist directory to verify")
