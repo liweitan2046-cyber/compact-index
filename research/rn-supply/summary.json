@@ -1,0 +1,248 @@
+{
+  "generated_at": "2026-12-18T00:41:09Z",
+  "verification_date_utc": "2026-12-18",
+  "qa_round": "RN-SUPPLY-01.1",
+  "verdict": "PASS",
+  "hard_criteria": {
+    "employers_investigated_min_20": {
+      "value": 34,
+      "target_min": 20,
+      "pass": true
+    },
+    "verified_jobs_min_15": {
+      "value": 40,
+      "target_min": 15,
+      "ideal": 50,
+      "pass": true
+    },
+    "verified_employers_min_5": {
+      "value": 10,
+      "target_min": 5,
+      "ideal": 15,
+      "pass": true
+    },
+    "top_employer_share_max_60pct": {
+      "value": 0.45,
+      "top_employer": "centene",
+      "top_employer_jobs": 18,
+      "target_max": 0.6,
+      "ideal_max": 0.3,
+      "pass": true
+    },
+    "duplicate_jobs_zero": {
+      "value": 0,
+      "pass": true
+    },
+    "apply_entry_verification_100pct": {
+      "value": 1.0,
+      "verified_jobs": 40,
+      "passed": 40,
+      "pass": true
+    },
+    "remote_and_rn_evidence_100pct": {
+      "value": 1.0,
+      "verified_jobs": 40,
+      "passed": 40,
+      "pass": true
+    },
+    "official_source_traceable_100pct": {
+      "value": 1.0,
+      "verified_jobs": 40,
+      "passed": 40,
+      "pass": true
+    },
+    "schema_conformance_100pct": {
+      "value": 1.0,
+      "verified_jobs": 40,
+      "passed": 40,
+      "pass": true
+    },
+    "manual_review_minutes_max_120": {
+      "value": 0.4,
+      "measured_manual_minutes": 0.4,
+      "automation_minutes": 8.22,
+      "actual_total_minutes": 8.62,
+      "estimate_minutes": 45.4,
+      "target_max": 120,
+      "ideal_max": 30,
+      "pass": true
+    },
+    "negative_tests_all_passed": {
+      "value": "12/12",
+      "passed": 12,
+      "total": 12,
+      "pass": true
+    }
+  },
+  "counts": {
+    "employers_investigated": 34,
+    "verified_jobs": 40,
+    "verified_employers": 10,
+    "pending_jobs": 6,
+    "qa_rejected_jobs": 1,
+    "rejected_or_excluded_jobs": 801,
+    "total_job_records_considered": 847,
+    "live_verified_jobs": 40
+  },
+  "employer_distribution": {
+    "centene": 18,
+    "elevance": 6,
+    "uhg": 4,
+    "cvs": 3,
+    "oscar": 3,
+    "includedhealth": 2,
+    "highmark": 1,
+    "magellan": 1,
+    "pointc": 1,
+    "imagine360": 1
+  },
+  "pending_by_reason": {
+    "apply_flow_unconfirmed": 4,
+    "apply_identity_mismatch": 3,
+    "license_condition_conflict": 2,
+    "schema_invalid": 2,
+    "evidence_file_missing": 2,
+    "posting_not_open": 2,
+    "official_source_unverified": 2,
+    "official_identity_mismatch": 2
+  },
+  "pending_job_keys": [
+    "centene:1680106",
+    "centene:1678861",
+    "acentra:9321",
+    "newport:21486",
+    "direct:nyl-44702261",
+    "direct:corvel-TELEP012169"
+  ],
+  "qa_checks": {
+    "all_47_jobs": {
+      "official_source": 44,
+      "official_identity": 44,
+      "open_status": 44,
+      "apply_entry": 42,
+      "apply_identity": 43,
+      "apply_flow": 43,
+      "remote_evidence": 47,
+      "rn_evidence": 47,
+      "compact_evidence": 47,
+      "fields_consistent": 45,
+      "evidence_exists": 45
+    },
+    "verified_jobs": {
+      "official_source": 40,
+      "official_identity": 40,
+      "open_status": 40,
+      "apply_entry": 40,
+      "apply_identity": 40,
+      "apply_flow": 40,
+      "remote_evidence": 40,
+      "rn_evidence": 40,
+      "compact_evidence": 40,
+      "fields_consistent": 40,
+      "evidence_exists": 40
+    },
+    "checks_total": 11
+  },
+  "compact_license": {
+    "required": 4,
+    "accepted": 25,
+    "not_accepted": 0,
+    "unclear": 11,
+    "explicit_required_or_accepted": 29,
+    "explicit_share": 0.725,
+    "required_share": 0.1,
+    "jobs_with_license_conflict": 0,
+    "explicit_excluding_conflicts": 29,
+    "explicit_excluding_conflicts_share": 0.725
+  },
+  "posted_within_days": {
+    "as_of_utc_date": "2026-12-18",
+    "definition": "UTC calendar day; within N days = 0 <= (as_of_date - posted_date).days < N",
+    "posted_known": 40,
+    "posted_unknown": 0,
+    "posted_future_excluded": 0,
+    "within_7_days": 13,
+    "within_14_days": 24,
+    "within_30_days": 34,
+    "older_than_30_days": 6
+  },
+  "role_family": {
+    "utilization_review": 17,
+    "case_management": 22,
+    "telephone_triage": 1
+  },
+  "residence_rule": {
+    "not_stated": 15,
+    "required_in_state": 13,
+    "restricted_to_posting_locations": 6,
+    "restricted_states": 6
+  },
+  "work_timezone_stated": 19,
+  "work_timezone_not_stated": 21,
+  "weekend_rule": {
+    "unclear": 29,
+    "required": 10,
+    "explicitly_free": 1
+  },
+  "salary_public": 32,
+  "salary_public_share": 0.8,
+  "automation": {
+    "ats_api_jobs": 35,
+    "html_or_embedded_jobs": 5,
+    "ats_api_share": 0.875,
+    "workday_hosted_jobs": 29
+  },
+  "daily_review_estimate_minutes": {
+    "total": 45.4,
+    "formula": "workday_hosted_jobs*1.0 + other_jobs*0.4 + verified_jobs*0.3",
+    "workday_hosted_jobs": 29,
+    "other_jobs": 11
+  },
+  "maintenance_measurement": {
+    "run_started_at_utc": "2026-12-18T00:30:40Z",
+    "run_finished_at_utc": "2026-12-18T00:38:53Z",
+    "automation_elapsed_seconds": 493.3,
+    "automation_elapsed_minutes": 8.22,
+    "manual_intervention_minutes": 0.4,
+    "manual_intervention_notes": "Manual intervention was limited to reviewing pending/rejected exceptions and spot-checking apply-form evidence; all 47 jobs were fetched and checked by the automated script (493.3 s, 124 HTTP requests).",
+    "manual_intervention_actions": [
+      "Reviewed 6 pending rows in pending-jobs.csv and confirmed reason codes",
+      "Reviewed 1 QA-rejected row (UHG 104387978656, HTTP 404 Custom Job Error)",
+      "Confirmed acentra/newport apply pages returned AWS WAF Human Verification (HTTP 405)",
+      "Confirmed NYL and CorVel apply flows are not statically confirmable (JS widget / generic UltiPro login)",
+      "Spot-checked 5 verified jobs' apply evidence (UHG Taleo, Oscar embed, Lever, Point C Greenhouse, Imagine360)"
+    ],
+    "actual_total_minutes": 8.62,
+    "success_verified_jobs": 40,
+    "pending_jobs": 6,
+    "invalid_jobs": 1,
+    "rate_limited_jobs": 0,
+    "rate_limited_job_keys": [],
+    "requests_issued": 124,
+    "http_429_responses": 0,
+    "network_errors": 2,
+    "jobs_checked": 47
+  },
+  "historical_snapshot": {
+    "path": "evidence/snapshots/2026-12-17/",
+    "note": "2026-12-17 v1 deliverables and live-check preserved unchanged; this summary is the 2026-12-18 QA-01.1 snapshot.",
+    "manifest": "evidence/snapshots/2026-12-17/manifest.json"
+  },
+  "rejected_by_reason": {
+    "onsite_or_field_location": 708,
+    "field_travel_required": 29,
+    "hybrid_role": 18,
+    "license_excludes_rn": 18,
+    "closed_posting": 13,
+    "remote_not_stated": 8,
+    "non_licensed_role": 6,
+    "rn_not_required": 1
+  },
+  "qa_artifacts": {
+    "pending_jobs_csv": "pending-jobs.csv",
+    "qa_report": "QA-01.1.md",
+    "test_results": "test-results.json",
+    "live_check_evidence": "evidence/qa-01.1/live-check.jsonl",
+    "run_meta": "evidence/qa-01.1/run-meta.json"
+  }
+}

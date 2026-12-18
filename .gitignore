@@ -9,10 +9,30 @@ node_modules/
 
 # Untracked handoff / planning documents
 docs/HANDOFF-*.md
+docs/SEARCH-BASELINE-*.md
+docs/T07-2-CRAWLER-AUDIT-*.md
+docs/BACKLINK-PLAN-*.md
+docs/GEO-SITE-INSTRUCTION-*.md
+docs/TASKS-*.md
+docs/backlinks/
 
 AUDIT-REPORT-*.md
 OPERATIONS-AND-ISSUES-PLAN.md
 .workbuddy-ai/
-docs/SEARCH-BASELINE-*.md
-docs/T07-2-CRAWLER-AUDIT-*.md
+
+# Jobs data system: generated/local-only runtime data and raw research evidence.
+# Committed: tools/jobs/, site/static/jobs/, data/jobs/config.json,
+# data/jobs/sources.json, research/rn-supply/scripts/ and top-level research
+# reports. Everything below is reproducible via tools.jobs (or kept in the
+# local backup archive), never committed.
+site/jobs-dist/
+research/rn-supply/evidence/
+data/jobs/store/
+data/jobs/published/
+data/jobs/logs/
+data/jobs/snapshots/
+data/jobs/candidates/
+data/jobs/audit/
+data/jobs/locks/
+data/jobs/schedule/
 

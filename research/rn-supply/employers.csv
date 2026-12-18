@@ -1,0 +1,35 @@
+employer_id,employer_name,official_careers_url,ats_platform,discovery_channel,official_entry_verified,investigated_at,verified_jobs,verified_job_ids,pending_jobs,pending_job_ids,rejected_or_excluded_jobs,notes
+centene,Centene Corporation,https://jobs.centene.com,Phenom career site + Workday (centene.wd5.myworkdayjobs.com),Employer sitemap + official job pages; Workday CXS for apply verification,yes,2026-12-17,18,1676761; 1678427; 1678429; 1659874; 1679681; 1677934; 1678997; 1678998; 1678060; 1679190; 1679249; 1679573; 1679594; 1679899; 1678375; 1673382; 1679895; 1665344,2,1680106; 1678861,50,Largest verified source; many field/travel LTSS roles excluded.
+cvs,CVS Health,https://jobs.cvshealth.com,Phenom career site + Workday (cvshealth.wd1.myworkdayjobs.com),Employer sitemap + official job pages; Workday CXS for apply verification,yes,2026-12-17,3,R1086695; R1121198; R1094958,0,,36,Many field case-management roles and 11 filled postings excluded.
+uhg,UnitedHealth Group,https://careers.unitedhealthgroup.com,TalentBrew career site + Taleo apply,Employer sitemap + official job pages,yes,2026-12-17,4,104401357520; 102812992288; 102882853232; 104451018096,0,,11,JSON-LD descriptions are truncated; qualifications read from full page text.
+elevance,Elevance Health,https://careers.elevancehealth.com,Workday (elevancehealth.wd1.myworkdayjobs.com/ANT),Workday CXS job records,yes,2026-12-17,6,JR214567; JR210266; JR213722; JR212506; JR213546; JR213408,0,,0,Most roles require residence within commuting distance of a posted office location.
+highmark,Highmark Health,https://careers.highmarkhealth.org,Workday (highmarkhealth.wd1.myworkdayjobs.com/highmark),Workday CXS job records,yes,2026-12-17,1,J289852,0,,0,
+acentra,Acentra Health,https://careers.acentra.com,iCIMS (Jibe) career site,Employer sitemap + official job pages,yes,2026-12-17,0,,1,9321,11,Many roles are behavioral health / social work or non-clinical.
+newport,Newport Healthcare,https://careers.newporthealthcare.com,iCIMS (Jibe) career site,Employer sitemap + official job pages,yes,2026-12-17,0,,1,21486,1,Predominantly onsite inpatient clinical roles.
+magellan,Magellan Health,https://careers.magellanhealth.com,Phenom career site + Workday (magellanhealth.wd5.myworkdayjobs.com),Employer sitemap + official job pages; Workday CXS for apply verification,yes,2026-12-17,1,R00000071650,0,,0,
+oscar,Oscar Health,https://job-boards.greenhouse.io/oscar,Greenhouse,ATS board API probe,yes,2026-12-17,3,8379619; 8379985; 8380048,0,,5,Care Manager roles accept RN or behavioral health licensure.
+pointc,Point C,https://job-boards.greenhouse.io/pointc,Greenhouse,ATS board API probe,yes,2026-12-17,1,5508120008,0,,0,
+includedhealth,Included Health,https://jobs.lever.co/includedhealth,Lever,ATS board API probe,yes,2026-12-17,2,eae812ab-f23f-437f-bf12-d829fe28a7a7; bdcd833a-ef6d-42ac-8d89-d874cfdeda5b,0,,0,Both matched Nurse Care Manager roles verified.
+aledade,Aledade,https://jobs.lever.co/aledade,Lever,ATS board API probe,yes,2026-12-17,0,,0,,1,Single matched role is primarily remote with in-person check-ins.
+bayada,Bayada Home Health Care,https://jobs.bayada.com,Greenhouse (embedded on jobs.bayada.com),ATS board API probe,yes,2026-12-17,0,,0,,683,2534 open requisitions; all 683 keyword matches are location-based home-care roles.
+cloverhealth,Clover Health,https://job-boards.greenhouse.io/cloverhealth,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,3,Matched utilization-management roles are physician Medical Director positions.
+talkiatry,Talkiatry,https://jobs.ashbyhq.com/talkiatry,Ashby,ATS board API probe,yes,2026-12-17,0,,0,,0,No RN/UR/CM/triage keyword matches.
+headway,Headway,https://jobs.ashbyhq.com/headway,Ashby,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+alma,Alma,https://jobs.ashbyhq.com/alma,Ashby,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+vesta,Vesta Healthcare,https://jobs.ashbyhq.com/vesta,Ashby,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+shiftkey,ShiftKey,https://jobs.ashbyhq.com/shiftkey,Ashby,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+medely,Medely,https://jobs.ashbyhq.com/medely,Ashby,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+mavenclinic,Maven Clinic,https://job-boards.greenhouse.io/mavenclinic,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+omadahealth,Omada Health,https://job-boards.greenhouse.io/omadahealth,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+twochairs,Two Chairs,https://job-boards.greenhouse.io/twochairs,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,Care Coordinator roles are non-RN.
+wellthy,Wellthy,https://job-boards.greenhouse.io/wellthy,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,Care Coordinator roles are non-RN.
+tia,Tia,https://job-boards.greenhouse.io/tia,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+zocdoc,Zocdoc,https://job-boards.greenhouse.io/zocdoc,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+circlemedical,Circle Medical,https://job-boards.greenhouse.io/circlemedical,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,Board returned zero open jobs.
+flatironhealth,Flatiron Health,https://job-boards.greenhouse.io/flatironhealth,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+swordhealth,Sword Health,https://job-boards.greenhouse.io/swordhealth,Greenhouse,ATS board API probe,yes,2026-12-17,0,,0,,0,No keyword matches.
+rula,Rula Health,https://jobs.ashbyhq.com/rula,Ashby,Aggregator lead -> official Ashby posting API,yes,2026-12-17,0,,0,,0,32 open postings; no RN/UR/CM/triage keyword matches.
+imagine360,Imagine360,https://imagine360.isolvedhire.com,iSolved Hire,Aggregator lead -> official career site,yes,2026-12-17,1,imagine360-1919284,0,,0,
+newyorklife,New York Life,https://careers.newyorklife.com,Eightfold career site,Aggregator lead -> official career site,yes,2026-12-17,0,,1,nyl-44702261,0,
+corvel,CorVel,https://recruiting2.ultipro.com/COR1025CVEL,UKG UltiPro,Aggregator lead -> official career site,yes,2026-12-17,0,,1,corvel-TELEP012169,0,
+teladoc,Teladoc Health,https://careers.teladochealth.com,Employer career site,Public careers site review,partial,2026-12-17,0,,0,,0,"Only NP/physician and Canada-based case manager roles observed during review; raw listing not archived, no verified jobs counted."

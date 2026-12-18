@@ -1,0 +1,312 @@
+{
+  "generated_at": "2026-12-18T02:52:05Z",
+  "suite": "RN-SUPPLY-01.1 negative and regression tests",
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "all_passed": true,
+  "cases": [
+    {
+      "id": "P00",
+      "name": "positive_control_centene",
+      "expected": "verified",
+      "actual_status": "verified",
+      "pass": true,
+      "reasons": [],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": true,
+        "apply_identity": true,
+        "apply_flow": true,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": "fixture sanity check"
+    },
+    {
+      "id": "T01",
+      "name": "http_200_blank_page",
+      "expected": "blocked",
+      "actual_status": "rejected",
+      "pass": true,
+      "reasons": [
+        "official_identity_mismatch",
+        "apply_entry_unconfirmed",
+        "apply_identity_mismatch",
+        "apply_flow_unconfirmed"
+      ],
+      "hard_invalid": [
+        "closed_posting"
+      ],
+      "checks": {
+        "official_source": true,
+        "official_identity": false,
+        "open_status": false,
+        "apply_entry": false,
+        "apply_identity": false,
+        "apply_flow": false,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T02",
+      "name": "http_200_closed_job",
+      "expected": "blocked",
+      "actual_status": "rejected",
+      "pass": true,
+      "reasons": [
+        "official_identity_mismatch"
+      ],
+      "hard_invalid": [
+        "closed_posting"
+      ],
+      "checks": {
+        "official_source": true,
+        "official_identity": false,
+        "open_status": false,
+        "apply_entry": true,
+        "apply_identity": true,
+        "apply_flow": true,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T03",
+      "name": "redirect_to_careers_homepage",
+      "expected": "blocked",
+      "actual_status": "pending",
+      "pass": true,
+      "reasons": [
+        "apply_entry_unconfirmed",
+        "apply_identity_mismatch"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": false,
+        "apply_identity": false,
+        "apply_flow": true,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T04",
+      "name": "job_id_mismatch",
+      "expected": "blocked",
+      "actual_status": "pending",
+      "pass": true,
+      "reasons": [
+        "posting_not_open",
+        "official_identity_mismatch",
+        "apply_entry_unconfirmed",
+        "apply_identity_mismatch"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": false,
+        "open_status": false,
+        "apply_entry": false,
+        "apply_identity": false,
+        "apply_flow": true,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T05",
+      "name": "can_apply_false",
+      "expected": "blocked",
+      "actual_status": "pending",
+      "pass": true,
+      "reasons": [
+        "apply_entry_unconfirmed",
+        "apply_flow_unconfirmed"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": false,
+        "apply_identity": true,
+        "apply_flow": false,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T06",
+      "name": "rate_limited_429_fallback_unconfirmed",
+      "expected": "blocked",
+      "actual_status": "pending",
+      "pass": true,
+      "reasons": [
+        "rate_limited_fallback_unconfirmed",
+        "apply_identity_mismatch",
+        "apply_flow_unconfirmed"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": false,
+        "apply_identity": false,
+        "apply_flow": false,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T07",
+      "name": "missing_rn_evidence",
+      "expected": "blocked",
+      "actual_status": "pending",
+      "pass": true,
+      "reasons": [
+        "missing_rn_evidence"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": true,
+        "apply_identity": true,
+        "apply_flow": true,
+        "remote_evidence": true,
+        "rn_evidence": false,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T08",
+      "name": "missing_remote_evidence",
+      "expected": "blocked",
+      "actual_status": "pending",
+      "pass": true,
+      "reasons": [
+        "missing_remote_evidence",
+        "schema_invalid"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": true,
+        "apply_identity": true,
+        "apply_flow": true,
+        "remote_evidence": false,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": false,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T09",
+      "name": "license_condition_conflict",
+      "expected": "blocked",
+      "actual_status": "pending",
+      "pass": true,
+      "reasons": [
+        "license_condition_conflict",
+        "schema_invalid"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": true,
+        "apply_identity": true,
+        "apply_flow": true,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": false,
+        "evidence_exists": true
+      },
+      "note": ""
+    },
+    {
+      "id": "T10",
+      "name": "duplicate_and_multistate_duplicate",
+      "expected": "blocked",
+      "actual_status": "duplicate_flagged",
+      "pass": true,
+      "reasons": [
+        "duplicate_job"
+      ],
+      "hard_invalid": [],
+      "checks": {
+        "duplicate_flagged": true
+      },
+      "note": "flagged=[0, 1] groups=[\"('emp_jid', 'centene', '1680106')\", \"('canonical', 'https://jobs.centene.com/us/en/jobs/1680106/x/')\"]"
+    },
+    {
+      "id": "T11",
+      "name": "workday_429_preserved_with_cxs_confirmed",
+      "expected": "verified",
+      "actual_status": "verified",
+      "pass": true,
+      "reasons": [],
+      "hard_invalid": [],
+      "checks": {
+        "official_source": true,
+        "official_identity": true,
+        "open_status": true,
+        "apply_entry": true,
+        "apply_identity": true,
+        "apply_flow": true,
+        "remote_evidence": true,
+        "rn_evidence": true,
+        "compact_evidence": true,
+        "fields_consistent": true,
+        "evidence_exists": true
+      },
+      "note": "original 429 kept; CXS separate fallback"
+    }
+  ]
+}
