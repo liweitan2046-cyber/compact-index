@@ -1383,3 +1383,32 @@ table.data-table.pathway-compare-table th:nth-child(3), table.data-table.pathway
   .jobs-filter-toggle { padding: 8px 11px; }
   .jobs-sort select { padding-right: 20px; }
 }
+
+/* M3: contextual policy-to-jobs entries and checker result entry (light, low-interruption) */
+.form-actions .reset-btn { flex: 0 0 auto; min-height: 44px; padding: 10px 16px; }
+.result-jobs { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--m1-line); font-size: 12.5px; line-height: 1.5; }
+.result-jobs-title { margin: 0 0 2px; font-weight: 800; color: var(--m1-ink); }
+.result-jobs-copy { margin: 0 0 4px; color: var(--m1-ink-2); }
+.result-jobs-note { margin: 0 0 4px; color: var(--m1-muted); }
+.result-jobs-link { margin: 0; }
+.result-jobs-link a { font-weight: 750; color: var(--m1-accent-dark); text-decoration: none; border-bottom: 1px solid rgba(12, 107, 99, 0.35); }
+.result-jobs-link a:hover { border-color: currentColor; }
+.jobs-context-band { padding-top: 8px; padding-bottom: 20px; }
+.context-jobs-line { margin: 0; padding: 12px 16px; border: 1px solid var(--m1-line, var(--line)); border-radius: 12px; background: #f8faf9; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+.context-jobs-line strong { color: var(--ink); }
+.context-jobs-line a { font-weight: 700; color: var(--teal-dark); }
+.context-panel { max-width: 860px; }
+.context-panel p { font-size: 14px; }
+.context-panel .chip-link { margin: 4px 8px 4px 0; }
+.detail-context-jobs { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--m1-line, var(--line)); border-radius: 12px; background: #f8faf9; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+.detail-context-jobs .detail-context-label { display: inline-block; margin-right: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); }
+.detail-context-jobs a { font-weight: 700; color: var(--teal-dark); }
+.state-jobs-details { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--m1-line, var(--line)); border-radius: 12px; background: #f8faf9; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+.state-jobs-details summary { cursor: pointer; font-weight: 750; color: var(--ink); }
+.state-jobs-details summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+.state-jobs-details p { margin: 8px 0 0; }
+.state-jobs-details a { font-weight: 700; color: var(--teal-dark); }
+@media (max-width: 600px) {
+  .form-actions .reset-btn { width: 100%; }
+  .detail-context-jobs { padding: 11px 12px; }
+}

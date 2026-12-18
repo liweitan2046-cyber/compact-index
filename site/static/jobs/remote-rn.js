@@ -87,6 +87,78 @@
   // -------------------------------------------------------------------------
   // Pure helpers
   // -------------------------------------------------------------------------
+  var STATE_NAME_CODES = {
+    "Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA", "Colorado": "CO",
+    "Connecticut": "CT", "Delaware": "DE", "District of Columbia": "DC", "Florida": "FL", "Georgia": "GA",
+    "Hawaii": "HI", "Idaho": "ID", "Illinois": "IL", "Indiana": "IN", "Iowa": "IA", "Kansas": "KS", "Kentucky": "KY",
+    "Louisiana": "LA", "Maine": "ME", "Maryland": "MD", "Massachusetts": "MA", "Michigan": "MI", "Minnesota": "MN",
+    "Mississippi": "MS", "Missouri": "MO", "Montana": "MT", "Nebraska": "NE", "Nevada": "NV", "New Hampshire": "NH",
+    "New Jersey": "NJ", "New Mexico": "NM", "New York": "NY", "North Carolina": "NC", "North Dakota": "ND",
+    "Ohio": "OH", "Oklahoma": "OK", "Oregon": "OR", "Pennsylvania": "PA", "Rhode Island": "RI",
+    "South Carolina": "SC", "South Dakota": "SD", "Tennessee": "TN", "Texas": "TX", "Utah": "UT", "Vermont": "VT",
+    "Virginia": "VA", "Washington": "WA", "West Virginia": "WV", "Wisconsin": "WI", "Wyoming": "WY"
+  };
+
+  function domIdFor(job) {
+    return "rn-detail-" + (text(job.employer_id) + "-" + text(job.source_job_id)).replace(/[^A-Za-z0-9_-]+/g, "-");
+  }
+
+  // Full state names named in the employer's license wording only. Deliberately
+  // avoids two-letter codes inside free text (IN, OR, ME, OK, HI are words).
+  function licenseStatesFor(job) {
+    var raw = text(job && job.specified_licenses);
+    if (!raw) return [];
+    var found = [];
+    Object.keys(STATE_NAME_CODES).forEach(function (name) {
+      var re = new RegExp("\\b" + name.replace(/\s+/g, "\\s+") + "\\b", "i");
+      if (re.test(raw) && found.indexOf(STATE_NAME_CODES[name]) === -1) found.push(STATE_NAME_CODES[name]);
+    });
+    return found.sort();
+  }
+
+  function cleanExpandedIds(ids, validJobs) {
+    var allowed = {};
+    (validJobs || []).forEach(function (j) { allowed[domIdFor(j)] = true; });
+    var out = [];
+    (Array.isArray(ids) ? ids : []).forEach(function (id) {
+      if (typeof id === "string" && allowed[id] && out.indexOf(id) === -1) out.push(id);
+    });
+    return out;
+  }
+
+  function buildStoredView(search, scrollY, at, expandedIds) {
+    var clean = [];
+    (Array.isArray(expandedIds) ? expandedIds : []).forEach(function (id) {
+      if (typeof id === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(id) && clean.indexOf(id) === -1) clean.push(id);
+    });
+    return JSON.stringify({
+      search: typeof search === "string" ? search : "",
+      scrollY: typeof scrollY === "number" && isFinite(scrollY) && scrollY >= 0 ? scrollY : 0,
+      at: typeof at === "number" && isFinite(at) ? at : 0,
+      expanded: clean.slice(0, 40)
+    });
+  }
+
+  function sanitizeStoredView(raw, search, now) {
+    if (typeof raw !== "string" || !raw) return null;
+    var v;
+    try { v = JSON.parse(raw); } catch (e) { return null; }
+    if (!v || typeof v !== "object") return null;
+    if (v.search !== (typeof search === "string" ? search : "")) return null;
+    if (typeof v.at !== "number" || !isFinite(v.at)) return null;
+    var age = (typeof now === "number" ? now : Date.now()) - v.at;
+    if (age < 0 || age >= 6 * 3600 * 1000) return null;
+    var expandedIds = [];
+    (Array.isArray(v.expanded) ? v.expanded : []).forEach(function (id) {
+      if (typeof id === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(id) && expandedIds.indexOf(id) === -1) expandedIds.push(id);
+    });
+    return {
+      scrollY: typeof v.scrollY === "number" && isFinite(v.scrollY) && v.scrollY >= 0 ? v.scrollY : 0,
+      at: v.at,
+      expanded: expandedIds.slice(0, 40)
+    };
+  }
+
   function text(v) { return v === null || v === undefined ? "" : String(v).trim(); }
 
   function isUnknown(v) {
@@ -539,7 +611,8 @@
     defaultState: defaultState, parseQuery: parseQuery, toQuery: toQuery,
     activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
     sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
-    chipLabel: chipLabel
+    chipLabel: chipLabel, domIdFor: domIdFor, licenseStatesFor: licenseStatesFor,
+    cleanExpandedIds: cleanExpandedIds, buildStoredView: buildStoredView, sanitizeStoredView: sanitizeStoredView
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -978,15 +1051,34 @@
       textLinks.appendChild(h("a", { href: "/compacts/nlc/", text: "Check NLC rules" }));
       textLinks.appendChild(document.createTextNode(" \u00b7 "));
       textLinks.appendChild(h("a", { href: "/tools/checker/?compact=nlc", text: "Open the license checker" }));
+      textLinks.appendChild(document.createTextNode(" \u00b7 "));
+      textLinks.appendChild(h("a", { href: "/method/#jobs-data", text: "How listings are checked" }));
       var allowed = allowedStatesFor(job, cfg);
+      var linkedAllowedCode = null;
       if (allowed.mode === "explicit" && allowed.states.length === 1) {
         var code = allowed.states[0];
         if (stateSlugs[code]) {
+          linkedAllowedCode = code;
           textLinks.appendChild(document.createTextNode(" \u00b7 "));
           textLinks.appendChild(h("a", { href: "/states/" + stateSlugs[code] + "/", text: "Read " + (stateNames[code] || code) + " licensing rules" }));
         }
       }
+      // Employer license wording that names a state: link that state's official
+      // rules, kept explicitly separate from any residence restriction below.
+      // When the residence section already linked the same state, reuse that
+      // single link instead of repeating the same destination twice.
+      var licenseStates = licenseStatesFor(job);
+      if (licenseStates.length && stateSlugs[licenseStates[0]]) {
+        var lcode = licenseStates[0];
+        if (lcode !== linkedAllowedCode) {
+          textLinks.appendChild(document.createTextNode(" \u00b7 "));
+          textLinks.appendChild(h("a", { href: "/states/" + stateSlugs[lcode] + "/", text: "Read " + (stateNames[lcode] || lcode) + " licensing rules (license wording)" }));
+        }
+      }
       actions.appendChild(textLinks);
+      if (licenseStates.length) {
+        actions.appendChild(h("p", { class: "rn-detail-note", text: "Employer license wording names " + (stateNames[licenseStates[0]] || licenseStates[0]) + ". That license requirement is separate from any residence restriction: a role can name one state's license while limiting where you live, or the reverse. Confirm both with the employer and the relevant state board." }));
+      }
       if (sample) {
         actions.appendChild(h("p", { class: "rn-detail-note", text: "Research example \u2014 these roles may have closed. Re-check the employer's current posting before applying." }));
       }
@@ -1081,8 +1173,7 @@
       if (!els.list) return;
       els.list.textContent = "";
       sorted.forEach(function (job) {
-        var domId = "rn-detail-" + (text(job.employer_id) + "-" + text(job.source_job_id)).replace(/[^A-Za-z0-9_-]+/g, "-");
-        els.list.appendChild(buildCard(job, domId));
+        els.list.appendChild(buildCard(job, domIdFor(job)));
       });
     }
 
@@ -1212,8 +1303,15 @@
             return;
           }
           dataReady = true;
-          renderAll();
-          if (!restoredView) { restoredView = true; restoreView(); }
+          if (!restoredView) {
+            restoredView = true;
+            var restored = storedViewNow();
+            applyStoredExpanded(restored);
+            renderAll();
+            if (restored) { try { if (typeof root.scrollTo === "function") root.scrollTo(0, restored.scrollY); } catch (e) { /* ignore */ } }
+          } else {
+            renderAll();
+          }
         })
         .catch(function (err) {
           if (mySeq !== requestSeq) return;
@@ -1228,19 +1326,40 @@
     // ---- history / scroll -------------------------------------------------
     function saveView() {
       try {
-        sessionStorage.setItem("compact-rn-jobs-view", JSON.stringify({ search: root.location.search, scrollY: root.scrollY || 0, at: Date.now() }));
+        var valid = validJobs();
+        var openIds = [];
+        var allowed = {};
+        valid.forEach(function (j) { allowed[domIdFor(j)] = true; });
+        Object.keys(expanded).forEach(function (id) {
+          if (expanded[id] && allowed[id]) openIds.push(id);
+        });
+        sessionStorage.setItem("compact-rn-jobs-view", buildStoredView(root.location.search, root.scrollY || 0, Date.now(), openIds));
       } catch (e) { /* storage unavailable */ }
     }
 
-    function restoreView() {
+    function storedViewNow() {
       try {
         var raw = sessionStorage.getItem("compact-rn-jobs-view");
-        if (!raw) return;
-        var v = JSON.parse(raw);
-        if (v && v.search === root.location.search && typeof v.scrollY === "number" && Date.now() - v.at < 6 * 3600 * 1000) {
-          root.scrollTo(0, v.scrollY);
-        }
-      } catch (e) { /* ignore */ }
+        if (!raw) return null;
+        return sanitizeStoredView(raw, root.location.search, Date.now());
+      } catch (e) { return null; }
+    }
+
+    function applyStoredExpanded(v) {
+      expanded = {};
+      if (!v || !Array.isArray(v.expanded) || !v.expanded.length) return;
+      // Only currently valid jobs can be re-expanded, so an expired role can
+      // never be restored from storage or browser history.
+      var ids = cleanExpandedIds(v.expanded, validJobs());
+      ids.forEach(function (id) { expanded[id] = true; });
+    }
+
+    function restoreView() {
+      var v = storedViewNow();
+      if (!v) return;
+      applyStoredExpanded(v);
+      if (live && dataReady) renderAll();
+      try { if (typeof root.scrollTo === "function") root.scrollTo(0, v.scrollY); } catch (e) { /* ignore */ }
     }
 
     function applyAndSync(push) {
@@ -1417,6 +1536,7 @@
           detail.hidden = !open;
           toggle.setAttribute("aria-expanded", open ? "true" : "false");
           toggle.textContent = open ? "Hide requirements" : "View requirements";
+          saveView();
           return;
         }
         var copyBtn = closestAttr(ev.target, "data-copy-question");
@@ -1489,9 +1609,11 @@
         jobs = JSON.parse(dataEl ? dataEl.textContent : "[]");
         if (!Array.isArray(jobs)) jobs = [];
       } catch (e) { jobs = []; }
+      var restoredSample = storedViewNow();
+      applyStoredExpanded(restoredSample);
       renderAll();
       if (els.sort) els.sort.value = filterState.sort;
-      restoreView();
+      if (restoredSample) { try { if (typeof root.scrollTo === "function") root.scrollTo(0, restoredSample.scrollY); } catch (e) { /* ignore */ } }
     }
   }
 

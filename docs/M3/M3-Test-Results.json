@@ -1,0 +1,1088 @@
+{
+ "deliverable": "M3-Test-Results.json",
+ "generated_at": "2026-12-18T13:07:21Z",
+ "environment": {
+  "os": "Windows (Windows-11-10.0.26300-SP0)",
+  "python": "3.13.14",
+  "node": "v22.23.4",
+  "browser": "Headless Chrome via CDP (tools/capture_m3.py, port 9345)",
+  "branch": "feature/v2-policy-jobs-integration",
+  "baseline_commit": "6fba9da",
+  "jobs_mode_production": "off",
+  "cwd": "."
+ },
+ "summary": {
+  "commands_total": 17,
+  "exit_zero": 17,
+  "all_exit_zero": true,
+  "browser_checks_total": 51,
+  "browser_checks_passed": 51,
+  "browser_checks_failed": 0,
+  "screenshots": 21,
+  "overflow_cells": 72,
+  "overflow_true": 0,
+  "max_overflow_px": 0,
+  "new_m3_specialized_tests": 34,
+  "m3_python_tests": 15,
+  "m3_js_tests": 19,
+  "checker_combinations": 15606,
+  "all_passed": true
+ },
+ "automated_tests": [
+  {
+   "name": "data_gates",
+   "command": "python -B -X utf8 tools/test_data_gates.py",
+   "exit_code": 0,
+   "count": 14,
+   "unit": "tests",
+   "summary": "14/14 OK"
+  },
+  {
+   "name": "site_gates",
+   "command": "python -B -X utf8 tools/test_gates.py",
+   "exit_code": 0,
+   "count": 31,
+   "unit": "tests",
+   "summary": "31/31 OK"
+  },
+  {
+   "name": "playbook_gates",
+   "command": "python -B -X utf8 tools/test_playbook_gates.py",
+   "exit_code": 0,
+   "count": 7,
+   "unit": "tests",
+   "summary": "7/7 OK"
+  },
+  {
+   "name": "release_gates",
+   "command": "python -B -X utf8 tools/test_release_gates.py",
+   "exit_code": 0,
+   "count": 6,
+   "unit": "tests",
+   "summary": "6/6 OK"
+  },
+  {
+   "name": "m1_homepage",
+   "command": "python -B -X utf8 -m unittest tools.test_m1_homepage -v",
+   "exit_code": 0,
+   "count": 28,
+   "unit": "tests",
+   "summary": "28/28 OK"
+  },
+  {
+   "name": "m13",
+   "command": "python -B -X utf8 -m unittest tools.test_m13 -v",
+   "exit_code": 0,
+   "count": 22,
+   "unit": "tests",
+   "summary": "22/22 OK"
+  },
+  {
+   "name": "m2",
+   "command": "python -B -X utf8 -m unittest tools.test_m2 -v",
+   "exit_code": 0,
+   "count": 22,
+   "unit": "tests",
+   "summary": "22/22 OK"
+  },
+  {
+   "name": "jobs_suite",
+   "command": "python -B -X utf8 -m unittest discover -s tools/jobs/tests -t .",
+   "exit_code": 0,
+   "count": 147,
+   "unit": "tests",
+   "summary": "147/147 OK"
+  },
+  {
+   "name": "m3_new",
+   "command": "python -B -X utf8 -m unittest tools.test_m3 -v",
+   "exit_code": 0,
+   "count": 15,
+   "unit": "tests",
+   "summary": "15/15 OK"
+  },
+  {
+   "name": "jobs_js_harness",
+   "command": "node tools/jobs/tests/js_harness.js",
+   "exit_code": 0,
+   "count": 17,
+   "unit": "tests",
+   "summary": "17/17 passed"
+  },
+  {
+   "name": "m13_home_js",
+   "command": "node tools/test_m13_home_js.js",
+   "exit_code": 0,
+   "count": 18,
+   "unit": "tests",
+   "summary": "18/18 passed"
+  },
+  {
+   "name": "m2_jobs_js",
+   "command": "node tools/test_m2_jobs_js.js",
+   "exit_code": 0,
+   "count": 34,
+   "unit": "tests",
+   "summary": "34/34 passed"
+  },
+  {
+   "name": "m2_timeout_js",
+   "command": "node tools/test_m2_timeout_js.js",
+   "exit_code": 0,
+   "count": 13,
+   "unit": "tests",
+   "summary": "13/13 passed"
+  },
+  {
+   "name": "m3_new_js",
+   "command": "node tools/test_m3_js.js",
+   "exit_code": 0,
+   "count": 19,
+   "unit": "tests",
+   "summary": "19/19 passed"
+  },
+  {
+   "name": "checker_regression",
+   "command": "node tools/checker_regression.js site/static/checker.js .tmp/m3-preview/off/assets/data/checker.json .tmp/m3-logs/checker-regression.json current",
+   "exit_code": 0,
+   "count": 15606,
+   "unit": "combinations",
+   "summary": "{'combinations': 15606, 'same_state': 306, 'cross_state': 15300, 'compacts': 6, 'states': 51}",
+   "extra": {
+    "totals": {
+     "combinations": 15606,
+     "same_state": 306,
+     "cross_state": 15300,
+     "compacts": 6,
+     "states": 51
+    },
+    "failure_counts": {}
+   }
+  },
+  {
+   "name": "build_off",
+   "command": "python -B -X utf8 site/build.py",
+   "exit_code": 0,
+   "count": 375,
+   "unit": "HTML pages",
+   "summary": "375 HTML / 374 sitemap URLs / 14 feed entries",
+   "extra": {
+    "sitemap_urls": 374,
+    "feed_entries": 14
+   }
+  },
+  {
+   "name": "check_links",
+   "command": "python -B -X utf8 tools/check_links.py",
+   "exit_code": 0,
+   "count": 1,
+   "unit": "audit",
+   "summary": "PASS (dead internal 0, missing assets 0, invalid anchors 0, disallowed external 0, sitemap errors 0)"
+  }
+ ],
+ "browser_tests": {
+  "source": ".tmp/m3-browser-audit.json (tools/capture_m3.py)",
+  "generated_at": "2026-12-18T12:54:24Z",
+  "duration_s": 124.9,
+  "passed": 51,
+  "failed": [],
+  "fixtures": {
+   "expiry": "copy of data/jobs with verified last_verified_at moved so the 48h TTL expires ~14s after fixture creation",
+   "timeout": "local handler sleeps 12s on the first /api/jobs/remote-rn request; production timeout is 10s",
+   "delayed": "local handler sleeps 4s on the first /api/jobs/remote-rn request then answers normally (stale response after reset)",
+   "error": "local same-origin API returns 503 status=unavailable"
+  },
+  "checks": [
+   {
+    "id": "C01_sample_nlc_entry",
+    "ok": true
+   },
+   {
+    "id": "C01b_home_checker_same_entry",
+    "ok": true
+   },
+   {
+    "id": "C02a_non_nlc",
+    "ok": true
+   },
+   {
+    "id": "C02b_same_state",
+    "ok": true
+   },
+   {
+    "id": "C02c_nlc_to_nonmember",
+    "ok": true
+   },
+   {
+    "id": "C02d_nlc_to_implementing",
+    "ok": true
+   },
+   {
+    "id": "C02e_pending_target",
+    "ok": true
+   },
+   {
+    "id": "C02f_incomplete_no_context",
+    "ok": true
+   },
+   {
+    "id": "C02g_invalid_param_no_context",
+    "ok": true
+   },
+   {
+    "id": "C03_reset_clears_all",
+    "ok": true
+   },
+   {
+    "id": "C04a_resubmit_sets_context",
+    "ok": true
+   },
+   {
+    "id": "C04b_switch_profession_clears",
+    "ok": true
+   },
+   {
+    "id": "C04c_switch_target_nonmember_clears",
+    "ok": true
+   },
+   {
+    "id": "C04d_switch_home_nonmember_clears",
+    "ok": true
+   },
+   {
+    "id": "C05_back_forward_refresh_restore",
+    "ok": true
+   },
+   {
+    "id": "C07_off_checker_no_jobs_entry",
+    "ok": true
+   },
+   {
+    "id": "C07b_off_home_no_jobs_links",
+    "ok": true
+   },
+   {
+    "id": "C08_live_success_entry",
+    "ok": true
+   },
+   {
+    "id": "C09_live_error_keeps_policy_result",
+    "ok": true
+   },
+   {
+    "id": "C10_live_timeout_unavailable_no_late_entry",
+    "ok": true
+   },
+   {
+    "id": "C11_stale_async_after_reset_ignored",
+    "ok": true
+   },
+   {
+    "id": "J01_sample_jobs_page",
+    "ok": true
+   },
+   {
+    "id": "J01b_sample_no_external_links",
+    "ok": true
+   },
+   {
+    "id": "J02_reverse_policy_links",
+    "ok": true
+   },
+   {
+    "id": "J03a_job_to_policy_landed",
+    "ok": true
+   },
+   {
+    "id": "J03b_back_restores_view",
+    "ok": true
+   },
+   {
+    "id": "P01_nlc_compact_band",
+    "ok": true
+   },
+   {
+    "id": "P01b_band_after_cta",
+    "ok": true
+   },
+   {
+    "id": "P01c_other_compacts_no_entry",
+    "ok": true
+   },
+   {
+    "id": "P02_nlc_detail_active",
+    "ok": true
+   },
+   {
+    "id": "P02_nlc_detail_implementing",
+    "ok": true
+   },
+   {
+    "id": "P02_nlc_detail_pending",
+    "ok": true
+   },
+   {
+    "id": "P02_nlc_detail_inactive",
+    "ok": true
+   },
+   {
+    "id": "P03_states_index_band",
+    "ok": true
+   },
+   {
+    "id": "P04_state_profile_details",
+    "ok": true
+   },
+   {
+    "id": "P05_california_guide_section",
+    "ok": true
+   },
+   {
+    "id": "P06_method_jobs_data",
+    "ok": true
+   },
+   {
+    "id": "P07_dataset_separation",
+    "ok": true
+   },
+   {
+    "id": "P08_terms_privacy_consistency",
+    "ok": true
+   },
+   {
+    "id": "P09_pricing_39_not_19",
+    "ok": true
+   },
+   {
+    "id": "P10_off_compact_no_context",
+    "ok": true
+   },
+   {
+    "id": "P10b_off_state_no_details",
+    "ok": true
+   },
+   {
+    "id": "P10c_off_guide_no_context",
+    "ok": true
+   },
+   {
+    "id": "P10d_off_method_no_context",
+    "ok": true
+   },
+   {
+    "id": "MODE_three_mode_consistency",
+    "ok": true
+   },
+   {
+    "id": "MODE_live_jobs_38",
+    "ok": true
+   },
+   {
+    "id": "MODE_external_links_no_filter_leak",
+    "ok": true
+   },
+   {
+    "id": "J04_live_feed_error_state",
+    "ok": true
+   },
+   {
+    "id": "J05_expiry_removes_jobs_and_actions",
+    "ok": true
+   },
+   {
+    "id": "J06_stale_expired_view_not_restored",
+    "ok": true
+   },
+   {
+    "id": "VIEW_overflow_matrix_zero",
+    "ok": true
+   }
+  ],
+  "screenshots": {
+   "checker-nlc-result.png": {
+    "bytes": 109510,
+    "width": 1440,
+    "height": 900
+   },
+   "checker-non-nlc.png": {
+    "bytes": 104049,
+    "width": 1440,
+    "height": 900
+   },
+   "checker-reset.png": {
+    "bytes": 118094,
+    "width": 1440,
+    "height": 900
+   },
+   "checker-mobile.png": {
+    "bytes": 210653,
+    "width": 780,
+    "height": 1688
+   },
+   "checker-live-result.png": {
+    "bytes": 109784,
+    "width": 1440,
+    "height": 900
+   },
+   "checker-live-unavailable.png": {
+    "bytes": 106556,
+    "width": 1440,
+    "height": 900
+   },
+   "jobs-to-policy.png": {
+    "bytes": 90857,
+    "width": 1440,
+    "height": 900
+   },
+   "jobs-landed-policy.png": {
+    "bytes": 113726,
+    "width": 1440,
+    "height": 900
+   },
+   "jobs-return-restored.png": {
+    "bytes": 95462,
+    "width": 1440,
+    "height": 900
+   },
+   "nlc-overview.png": {
+    "bytes": 89222,
+    "width": 1440,
+    "height": 900
+   },
+   "nlc-state-active.png": {
+    "bytes": 116342,
+    "width": 1440,
+    "height": 900
+   },
+   "nlc-state-implementing.png": {
+    "bytes": 120029,
+    "width": 1440,
+    "height": 900
+   },
+   "nlc-state-pending.png": {
+    "bytes": 118578,
+    "width": 1440,
+    "height": 900
+   },
+   "nlc-state-inactive.png": {
+    "bytes": 121427,
+    "width": 1440,
+    "height": 900
+   },
+   "state-profile.png": {
+    "bytes": 99534,
+    "width": 1440,
+    "height": 900
+   },
+   "mobile-state-profile.png": {
+    "bytes": 169902,
+    "width": 780,
+    "height": 1688
+   },
+   "california-rn-guide.png": {
+    "bytes": 82205,
+    "width": 1440,
+    "height": 900
+   },
+   "method.png": {
+    "bytes": 107416,
+    "width": 1440,
+    "height": 900
+   },
+   "pricing.png": {
+    "bytes": 126667,
+    "width": 1440,
+    "height": 900
+   },
+   "jobs-unavailable.png": {
+    "bytes": 94619,
+    "width": 1440,
+    "height": 900
+   },
+   "jobs-expired-removed.png": {
+    "bytes": 95478,
+    "width": 1440,
+    "height": 900
+   }
+  },
+  "sample_checker_verdicts": {
+   "C02a_non_nlc": {
+    "resultType": "no",
+    "verdict": "No — Texas is not a Counseling Compact state, so no compact pathway to California is available",
+    "jobsContext": ""
+   },
+   "C02b_same_state": {
+    "resultType": "same_state",
+    "verdict": "Same state selected — no interstate pathway to check",
+    "jobsContext": ""
+   },
+   "C02c_nlc_to_nonmember": {
+    "resultType": "no",
+    "verdict": "No — California is not an NLC state",
+    "jobsContext": ""
+   },
+   "C02d_nlc_to_implementing": {
+    "resultType": "not-yet",
+    "verdict": "Not yet — Massachusetts has enacted NLC, but is not yet issuing",
+    "jobsContext": ""
+   },
+   "C02e_pending_target": {
+    "resultType": "not-yet",
+    "verdict": "Not yet — legislation is pending in Michigan",
+    "jobsContext": ""
+   }
+  },
+  "jobs_restore": {
+   "saved": {
+    "url": "/jobs/remote-rn/?license=accepted&sort=posted",
+    "search": "?license=accepted&sort=posted",
+    "scrollY": 1557,
+    "expanded": [
+     "rn-detail-centene-1676761"
+    ],
+    "sort": "posted",
+    "checked": [
+     "license:accepted"
+    ],
+    "stored": "{\"search\":\"?license=accepted&sort=posted\",\"scrollY\":0,\"at\":1797598391741,\"expanded\":[\"rn-detail-centene-1676761\"]}"
+   },
+   "restored": {
+    "url": "/jobs/remote-rn/?license=accepted&sort=posted",
+    "scrollY": 1557,
+    "sortValue": "posted",
+    "checked": [
+     "license:accepted"
+    ],
+    "expanded": [
+     "rn-detail-centene-1676761"
+    ]
+   },
+   "scroll_delta": 0,
+   "detail": {
+    "ok": true,
+    "links": [
+     "/compacts/nlc/",
+     "/tools/checker/?compact=nlc",
+     "/method/#jobs-data",
+     "/states/texas/"
+    ],
+    "top": -570,
+    "visible": true
+   }
+  },
+  "live_failure": {
+   "error_state": {
+    "stateKind": "unavailable",
+    "stateTitle": "We couldn't refresh these listings.",
+    "stateBody": "The listings feed returned an error, so no cached or expired postings are shown. Try again in a moment.",
+    "cards": 0,
+    "stateHidden": false
+   },
+   "expiry": {
+    "first_title": "Case Manager RN (Remote)",
+    "elapsed_s": 13.58,
+    "after": {
+     "cards": 0,
+     "stateTitle": "No recently verified openings.",
+     "stateKind": "empty"
+    },
+    "stale": {
+     "cards": 0,
+     "detailsCount": 0,
+     "expanded": [],
+     "stateTitle": "No recently verified openings."
+    }
+   }
+  },
+  "mode_consistency": {
+   "off": {
+    "compact_band": false,
+    "compact_link": null,
+    "home_examples": {
+     "exists": false
+    },
+    "state_details": false,
+    "state_link": null
+   },
+   "sample": {
+    "compact_band": true,
+    "compact_link": [
+     "Compare example RN job requirements →",
+     "How job listings are checked"
+    ],
+    "home_examples": {
+     "exists": true,
+     "mode": "sample",
+     "links": [
+      "/jobs/remote-rn/"
+     ],
+     "text": "Remote RN roles What does a remote RN job actually require? Dated research examples from official employer postings. These roles may have closed. Compare example RN job requirements → Highmark Health Job ID J289852 Case Manager RN (Remote) Research example · checked December 18, 2026 License requirementCompact license acceptedPA RN license OR eNLC multistate license OR WV, DE, or NY RN license Decisive condition3 years in any combination of clinical, case/utilization management, and/or disease c"
+    },
+    "state_details": true,
+    "state_link": [
+     "Compare example RN job requirements →"
+    ]
+   },
+   "live": {
+    "compact_band": true,
+    "compact_link": [
+     "Compare remote RN job requirements →",
+     "How job listings are checked"
+    ],
+    "home_examples": {
+     "exists": true,
+     "mode": "live",
+     "links": [
+      "/jobs/remote-rn/",
+      "/tools/checker/?compact=nlc"
+     ],
+     "text": "Remote RN roles What does a remote RN job actually require? Verified remote RN summaries with license wording, residence limits and the date each role was last checked. Compare all remote RN roles → <style>.jobs-live .jobs-live-status{display:none}</style> <div class=\"jobs-notice jobs-live-noscript\"><strong>Live job summaries need JavaScript.</strong> Listings are shown only after a live validity check, so none are displayed here. The license checker above works without JavaScript.</div> UnitedH"
+    },
+    "state_details": true,
+    "state_link": [
+     "Compare remote RN job requirements →"
+    ]
+   },
+   "live_jobs": {
+    "cards": 38,
+    "mode": "live",
+    "countText": "Showing 38 of 38 verified openings",
+    "summaryText": "38 verified openings from 10 employers · Most recently verified December 18, 2026",
+    "stateHidden": true,
+    "externalLinks": [
+     {
+      "href": "https://careers.unitedhealthgroup.com/job/nashville/discharge-care-management-nurse-rn-remote-in-tn/34088/104451018096",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2396334",
+      "text": "Open application"
+     },
+     {
+      "href": "https://careers.unitedhealthgroup.com/job/phoenix/rn-case-manager-remote-in-arizona/34088/104401357520",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2404064",
+      "text": "Open application"
+     },
+     {
+      "href": "https://careers.unitedhealthgroup.com/job/el-paso/rn-case-manager-el-paso-texas-remote-in-el-paso-area/34088/102882853232",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2395166",
+      "text": "Open application"
+     },
+     {
+      "href": "https://careers.unitedhealthgroup.com/job/draper/rn-case-manager-snf-remote-in-utah/34088/102812992288",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2396596",
+      "text": "Open application"
+     },
+     {
+      "href": "https://job-boards.greenhouse.io/pointc/jobs/5508120008",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://oscarhealth.com/careers/jobs?gh_jid=8380048",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://job-boards.greenhouse.io/embed/job_app?for=oscar&token=8380048",
+      "text": "Open application"
+     },
+     {
+      "href": "https://oscarhealth.com/careers/jobs?gh_jid=8379985",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://job-boards.greenhouse.io/embed/job_app?for=oscar&token=8379985",
+      "text": "Open application"
+     },
+     {
+      "href": "https://oscarhealth.com/careers/jobs?gh_jid=8379619",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://job-boards.greenhouse.io/embed/job_app?for=oscar&token=8379619",
+      "text": "Open application"
+     },
+     {
+      "href": "https://careers.magellanhealth.com/us/en/job/R00000071650/Care-Manager-BH-Remote-Louisiana-license-required",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://magellanhealth.wd5.myworkdayjobs.com/magellan_health_careers/job/Remote-LA-Shreveport-71119/Care-Manager--BH---Remote--Louisiana-license-required-_R00000071650/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.lever.co/includedhealth/eae812ab-f23f-437f-bf12-d829fe28a7a7",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://jobs.lever.co/includedhealth/eae812ab-f23f-437f-bf12-d829fe28a7a7/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.lever.co/includedhealth/bdcd833a-ef6d-42ac-8d89-d874cfdeda5b",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://jobs.lever.co/includedhealth/bdcd833a-ef6d-42ac-8d89-d874cfdeda5b/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://imagine360.isolvedhire.com/jobs/1919284.html",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark/job/PA-Working-at-Home---Pennsylvania/Case-Manager-RN--Remote-_J289852",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark/job/PA-Working-at-Home---Pennsylvania/Case-Manager-RN--Remote-_J289852/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR214567",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR214567/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/CA-WOODLAND-HILLS-21215-BURBANK-BLVD/Med-Mgmt-Nurse--US-_JR213546-1",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/CA-WOODLAND-HILLS-21215-BURBANK-BLVD/Med-Mgmt-Nurse--US-_JR213546-1/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/WA-SEATTLE-705-5TH-AVE-S-STE-300/Transitions-of-Care-RN--Carebridge-100--Virtual--Bilingual-Preferred_JR212506",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/WA-SEATTLE-705-5TH-AVE-S-STE-300/Transitions-of-Care-RN--Carebridge-100--Virtual--Bilingual-Preferred_JR212506/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR210266-1",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR210266-1/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.cvshealth.com/us/en/job/R1121198/Case-Manager-Registered-Nurse-Work-At-Home-San-Antonio-Texas",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/TX---San-Antonio/Case-Manager-Registered-Nurse---Work-At-Home---San-Antonio-Texas_R1121198/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.cvshealth.com/us/en/job/R1094958/RN-Case-Manager-Must-live-in-Louisiana-Region-2",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/LA---Work-from-home/RN-Case-Manager_R1094958/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.cvshealth.com/us/en/job/R1086695/Utilization-Management-Nurse-Consultant-Behavioral-Health-Remote",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/AZ---Work-from-home/Utilization-Management-Nurse-Consultant---Behavioral-Health--Remote-_R1086695/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1679899/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-GA/Utilization-Review-Clinician---Behavioral-Health_1679899/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1679895/care-manager-rn/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Care-Manager--RN-_1679895/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1679681/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Utilization-Review-Clinician---Behavioral-Health_1679681/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1679594/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Utilization-Review-Clinician---Behavioral-Health_1679594/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1679573/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Utilization-Review-Clinician---Behavioral-Health_1679573-1/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1679249/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-TX/Utilization-Review-Clinician---Behavioral-Health_1679249/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1679190/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Utilization-Review-Clinician---Behavioral-Health_1679190-1/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1678998/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1678998/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1678997/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1678997/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1678429/clinical-review-nurse-concurrent-review-rn/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Clinical-Review-Nurse---Concurrent-Review--RN-_1678429-1/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1678427/clinical-review-nurse-concurrent-review-rn/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Clinical-Review-Nurse---Concurrent-Review--RN-_1678427/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1678375/care-manager-rn/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WA-State/Care-Manager--RN-_1678375/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1678060/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-OK/Utilization-Review-Clinician---Behavioral-Health_1678060/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1677934/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WA-State/Utilization-Review-Clinician---Behavioral-Health_1677934/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1676761/clinical-review-nurse-concurrent-review-nicu/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-TX/Clinical-Review-Nurse---Concurrent-Review-NICU_1676761/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1673382/rn-care-manager-ob/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/RN-Care-Manager----OB_1673382/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1665344/care-manager-transition-of-care/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WI/Care-Manager-Transition-of-Care_1665344/apply",
+      "text": "Open application"
+     },
+     {
+      "href": "https://jobs.centene.com/us/en/jobs/1659874/utilization-review-clinician-behavioral-health/",
+      "text": "View employer posting"
+     },
+     {
+      "href": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1659874/apply",
+      "text": "Open application"
+     }
+    ]
+   }
+  }
+ },
+ "layout": {
+  "viewports": [
+   "desktop",
+   "laptop",
+   "tablet",
+   "mobile",
+   "mobile-small",
+   "small-320"
+  ],
+  "viewport_sizes": {
+   "desktop": "1440x900",
+   "laptop": "1280x800",
+   "tablet": "768x1024",
+   "mobile": "390x844",
+   "mobile-small": "360x800",
+   "small-320": "320x700"
+  },
+  "pages": [
+   "/",
+   "/compacts/nlc/",
+   "/compacts/nlc/california/",
+   "/compacts/nlc/texas/",
+   "/guides/california-rn-endorsement/",
+   "/jobs/remote-rn/",
+   "/method/",
+   "/pricing/",
+   "/states/",
+   "/states/texas/",
+   "/terms/",
+   "/tools/checker/?compact=nlc&home=TX&target=FL"
+  ],
+  "overflow_matrix_entries": 72,
+  "overflow_true_entries": [],
+  "max_scroll_minus_inner_px": 0,
+  "per_viewport_max_delta_px": {
+   "desktop": 0,
+   "laptop": 0,
+   "tablet": 0,
+   "mobile": 0,
+   "mobile-small": 0,
+   "small-320": 0
+  }
+ },
+ "data_snapshot": {
+  "policy_records": 306,
+  "states": 51,
+  "compacts": 6,
+  "policy_data_as_of": "2026-12-15",
+  "jobs": 38,
+  "employers": 10,
+  "published_generated_at": "2026-12-18T12:00:18Z",
+  "published_valid_until": "2026-12-20T04:32:21Z",
+  "published_status": "ok",
+  "public_fields": 36,
+  "samples": 3,
+  "sample_date": "2026-12-18",
+  "sample_note": "Dated research examples from official employer postings. These roles may have closed.",
+  "production_jobs_mode": "off"
+ },
+ "seo": {
+  "baseline_commit": "6fba9da",
+  "modes": {
+   "off": {
+    "html": {
+     "baseline": 375,
+     "current": 375
+    },
+    "sitemap_urls": 374,
+    "sitemap_same_bytes": true,
+    "feed_entries": 14,
+    "feed_same_bytes": true,
+    "robots_txt_same": true,
+    "head_change_counts": {
+     "title": 0,
+     "description": 0,
+     "canonical": 0,
+     "robots": 0,
+     "ld": 0
+    },
+    "llms_added_lines": 0,
+    "jobs_in_sitemap": false,
+    "has_jobposting_any": false,
+    "data_files_same_as_baseline": true
+   },
+   "sample": {
+    "html": {
+     "baseline": 376,
+     "current": 376
+    },
+    "sitemap_urls": 374,
+    "sitemap_same_bytes": true,
+    "feed_entries": 14,
+    "feed_same_bytes": true,
+    "robots_txt_same": true,
+    "head_change_counts": {
+     "title": 0,
+     "description": 0,
+     "canonical": 0,
+     "robots": 0,
+     "ld": 0
+    },
+    "llms_added_lines": 4,
+    "jobs_in_sitemap": false,
+    "has_jobposting_any": false,
+    "data_files_same_as_baseline": true
+   },
+   "live": {
+    "html": {
+     "baseline": 376,
+     "current": 376
+    },
+    "sitemap_urls": 374,
+    "sitemap_same_bytes": true,
+    "feed_entries": 14,
+    "feed_same_bytes": true,
+    "robots_txt_same": true,
+    "head_change_counts": {
+     "title": 0,
+     "description": 0,
+     "canonical": 0,
+     "robots": 0,
+     "ld": 0
+    },
+    "llms_added_lines": 4,
+    "jobs_in_sitemap": false,
+    "has_jobposting_any": false,
+    "data_files_same_as_baseline": true
+   }
+  }
+ },
+ "not_tested": [
+  "真实 iOS/Android 设备与屏幕阅读器人工测试（移动端以 headless Chrome 视口/触摸仿真与溢出、折叠实测为准）",
+  "独立验收复核（由验收人执行，开发方不自行判定 M3 通过）",
+  "搜索引擎真实收录/排名监测（发布后观察项）"
+ ]
+}

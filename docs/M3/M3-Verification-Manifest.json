@@ -1,0 +1,445 @@
+{
+ "deliverable": "M3-Verification-Manifest.json",
+ "generated_at": "2026-12-18T13:07:21Z",
+ "branch": "feature/v2-policy-jobs-integration",
+ "baseline_commit": "6fba9da",
+ "commit_note": "仅本地提交（不推送、不合并 main、不部署生产）；提交说明见最终回报，不写入本清单以避免自引用哈希",
+ "jobs_mode_production": "off",
+ "files": [
+  {
+   "path": "site/build.py",
+   "kind": "source",
+   "bytes": 307250,
+   "sha256": "4f139fa4e682703a5713e649f8d754e609191bdbc4620fcd390f563e2d7ef066"
+  },
+  {
+   "path": "site/static/checker.js",
+   "kind": "source",
+   "bytes": 42891,
+   "sha256": "8cf2247c3315e4a0e8202d80396921dc516ca13c5eac7414c6949128ae3b996e"
+  },
+  {
+   "path": "site/static/jobs/remote-rn.js",
+   "kind": "source",
+   "bytes": 74249,
+   "sha256": "ab8eb2ac419b0ccc6d74484f517983e6c2eb711d5ce2d4ea9224674a1641975c"
+  },
+  {
+   "path": "site/static/site.css",
+   "kind": "source",
+   "bytes": 111141,
+   "sha256": "e7f46ac3c47fb66d5a7e6392c2d6185347fae212bc28dbb79110112caf06591f"
+  },
+  {
+   "path": "tools/test_m3.py",
+   "kind": "test",
+   "bytes": 24117,
+   "sha256": "772ad8869b38c9185a151e8fb3c274ff32e3e944e383ce3ac668b508202cc72a"
+  },
+  {
+   "path": "tools/test_m3_js.js",
+   "kind": "test",
+   "bytes": 21370,
+   "sha256": "74c5c3cb7d463b14d1c3a019943cf759b0367b5e12b171c2438d8e8c62a4a7e1"
+  },
+  {
+   "path": "tools/capture_m3.py",
+   "kind": "verification",
+   "bytes": 69608,
+   "sha256": "b424ed7b1265d3ecbe43fc1ce34b0408721e07475a26f26d1aa8d08ad0b073c2"
+  },
+  {
+   "path": "tools/build_m3_docs.py",
+   "kind": "verification",
+   "bytes": 85794,
+   "sha256": "454573241d77ad17e6588d9540dc705cae45f274b95a4adfcd9fcbd296eb3bae"
+  },
+  {
+   "path": "docs/CompactIndex-V2-Tracker.md",
+   "kind": "doc",
+   "bytes": 43270,
+   "sha256": "1d2f79faa705ab7dcfcb3695918158f9e50b505f34e75871510ab64672725f09"
+  },
+  {
+   "path": "docs/M3/M3-QA.md",
+   "kind": "doc",
+   "bytes": 23656,
+   "sha256": "73bbe797f45b4e4a1244b57830ff99e924c32be042a8ed8a5043f6ec02a7a7b4"
+  },
+  {
+   "path": "docs/M3/M3-User-Journeys.md",
+   "kind": "doc",
+   "bytes": 9737,
+   "sha256": "77a66b0ae6a84d5bd5f4411e5f00f57973b6fd0184f1b076b61634637acace0e"
+  },
+  {
+   "path": "docs/M3/M3-Link-Matrix.csv",
+   "kind": "doc",
+   "bytes": 5083,
+   "sha256": "c6dec6e2121af81e3f5c8a790b74569dbcc3abec63cac8b6bb3b5bd604e2c53c"
+  },
+  {
+   "path": "docs/M3/M3-Policy-Jobs-Boundaries.md",
+   "kind": "doc",
+   "bytes": 6260,
+   "sha256": "9eb23bd261441ab257798513b66159dd1f04e25de50be1b254fcbadc16937bee"
+  },
+  {
+   "path": "docs/M3/M3-Compliance-Review.md",
+   "kind": "doc",
+   "bytes": 5710,
+   "sha256": "cabb259fdc1a48e412f98856583cf59b0fdb89698834eecbfe351bc0127b13d8"
+  },
+  {
+   "path": "docs/M3/M3-SEO-Diff.md",
+   "kind": "doc",
+   "bytes": 4766,
+   "sha256": "8d78d830fde5854bebac4159fce27dac6d8ac3d990918d31381e03ff0b07c39a"
+  },
+  {
+   "path": "docs/M3/M3-Test-Results.json",
+   "kind": "doc",
+   "bytes": 32013,
+   "sha256": "2db1a08a30387ed32fea1ed2bcbd5313f3dc6b9f2132efc7f0cbbec5b36ba202"
+  },
+  {
+   "path": "docs/M3/visual-review.html",
+   "kind": "doc",
+   "bytes": 3229142,
+   "sha256": "e7584428b3ae143d48444ca4dd2527d7e1c07491bbbceadf7ebbbf47e9534886"
+  },
+  {
+   "path": "docs/M3/screenshots/checker-nlc-result.png",
+   "kind": "screenshot",
+   "bytes": 109510,
+   "sha256": "64e0214c247a4455305d553496b7069f720d758b62f962f40702e4fb630458c5"
+  },
+  {
+   "path": "docs/M3/screenshots/checker-non-nlc.png",
+   "kind": "screenshot",
+   "bytes": 104049,
+   "sha256": "e1afb90757f87aa99a7174fe8b7bafe98c28fd290b959e5b1b4c0d40b7c28633"
+  },
+  {
+   "path": "docs/M3/screenshots/checker-reset.png",
+   "kind": "screenshot",
+   "bytes": 118094,
+   "sha256": "4769a8bb6cb75b180ad7e391bf2a132651858ef6b2f31d2f2c7a5b89d5cdfd48"
+  },
+  {
+   "path": "docs/M3/screenshots/checker-mobile.png",
+   "kind": "screenshot",
+   "bytes": 210653,
+   "sha256": "c91fdbae6ab3444447cac6d7ca42156107981aafcac56f73b709ebd1c5d41db3"
+  },
+  {
+   "path": "docs/M3/screenshots/checker-live-result.png",
+   "kind": "screenshot",
+   "bytes": 109784,
+   "sha256": "89cedee9350f830b6083d5e8d9e8334649a40cfd88f4831ea1f90ac8159caa41"
+  },
+  {
+   "path": "docs/M3/screenshots/checker-live-unavailable.png",
+   "kind": "screenshot",
+   "bytes": 106556,
+   "sha256": "c5af847604a469de534eb78a76a2a27038101044f9af615933a7cb30cea9cccb"
+  },
+  {
+   "path": "docs/M3/screenshots/jobs-to-policy.png",
+   "kind": "screenshot",
+   "bytes": 90857,
+   "sha256": "e74a9fe9d2c788f5a185c6680872d9b569540589353cb4294f48195ecc6b271e"
+  },
+  {
+   "path": "docs/M3/screenshots/jobs-landed-policy.png",
+   "kind": "screenshot",
+   "bytes": 113726,
+   "sha256": "ee37cd596582ef9ba91710f915e2d216467e61cdf0b0e01e798d29a88217b542"
+  },
+  {
+   "path": "docs/M3/screenshots/jobs-return-restored.png",
+   "kind": "screenshot",
+   "bytes": 95462,
+   "sha256": "d8d5654cf0f6eb454f04cd69f62f2bf9bdc0adb4369bf495b63e09e94320429e"
+  },
+  {
+   "path": "docs/M3/screenshots/nlc-overview.png",
+   "kind": "screenshot",
+   "bytes": 89222,
+   "sha256": "ac470ce46a0d5eefb6888d23454752ea7ee8d704278c7f2cf35ff9ec1549bcbb"
+  },
+  {
+   "path": "docs/M3/screenshots/nlc-state-active.png",
+   "kind": "screenshot",
+   "bytes": 116342,
+   "sha256": "6449831078b1a20d214fe55da7d3c11214af1d8dc3e66cfcee6cd445e5d0c6c7"
+  },
+  {
+   "path": "docs/M3/screenshots/nlc-state-implementing.png",
+   "kind": "screenshot",
+   "bytes": 120029,
+   "sha256": "efeacb85e49d72ec98d6d8d2330ebf165288b5e30ad9a1afd80085ce298ffc4c"
+  },
+  {
+   "path": "docs/M3/screenshots/nlc-state-pending.png",
+   "kind": "screenshot",
+   "bytes": 118578,
+   "sha256": "fb526c48bf79129e187b06c232d09129ba4f8623a7b38ecc528222321aa7f83a"
+  },
+  {
+   "path": "docs/M3/screenshots/nlc-state-inactive.png",
+   "kind": "screenshot",
+   "bytes": 121427,
+   "sha256": "c622b6551ecac89bff04700c4cccf550b8474ed0d5c955c909b0a82fcd369936"
+  },
+  {
+   "path": "docs/M3/screenshots/state-profile.png",
+   "kind": "screenshot",
+   "bytes": 99534,
+   "sha256": "346b266d43ebce846dfc40896e66fefbbdbde1e65dee7c97e18963a21b7944fc"
+  },
+  {
+   "path": "docs/M3/screenshots/mobile-state-profile.png",
+   "kind": "screenshot",
+   "bytes": 169902,
+   "sha256": "58610a3e81046b8e1691ac860c1ff6a3c789fb25e3a7941ecab852f36b4cafde"
+  },
+  {
+   "path": "docs/M3/screenshots/california-rn-guide.png",
+   "kind": "screenshot",
+   "bytes": 82205,
+   "sha256": "a3209c7b98eeddb019573c679f1b06143454f0d8a9224792fbeada6ca9254d37"
+  },
+  {
+   "path": "docs/M3/screenshots/method.png",
+   "kind": "screenshot",
+   "bytes": 107416,
+   "sha256": "44377139226a2553fc637f259759bb0aadd419580cb724e1731c72b7c1fe8d7f"
+  },
+  {
+   "path": "docs/M3/screenshots/pricing.png",
+   "kind": "screenshot",
+   "bytes": 126667,
+   "sha256": "cc9269e7946bd3885b0f758069addaf5d3f784ae6deb55beab3ef7fcc207e051"
+  },
+  {
+   "path": "docs/M3/screenshots/jobs-unavailable.png",
+   "kind": "screenshot",
+   "bytes": 94619,
+   "sha256": "af544402ca855fab4d0be9ac66098f8a1d9c2466d6ecf20f3b9dbbd2837eb2e4"
+  },
+  {
+   "path": "docs/M3/screenshots/jobs-expired-removed.png",
+   "kind": "screenshot",
+   "bytes": 95478,
+   "sha256": "d79d101153880c3d276423a385511681294bb0af3dbe043baa227478fc2434d7"
+  }
+ ],
+ "missing_files": [],
+ "screenshots": [
+  {
+   "name": "checker-nlc-result.png",
+   "bytes": 109510,
+   "sha256": "64e0214c247a4455305d553496b7069f720d758b62f962f40702e4fb630458c5",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "checker-non-nlc.png",
+   "bytes": 104049,
+   "sha256": "e1afb90757f87aa99a7174fe8b7bafe98c28fd290b959e5b1b4c0d40b7c28633",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "checker-reset.png",
+   "bytes": 118094,
+   "sha256": "4769a8bb6cb75b180ad7e391bf2a132651858ef6b2f31d2f2c7a5b89d5cdfd48",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "checker-mobile.png",
+   "bytes": 210653,
+   "sha256": "c91fdbae6ab3444447cac6d7ca42156107981aafcac56f73b709ebd1c5d41db3",
+   "width": 780,
+   "height": 1688
+  },
+  {
+   "name": "checker-live-result.png",
+   "bytes": 109784,
+   "sha256": "89cedee9350f830b6083d5e8d9e8334649a40cfd88f4831ea1f90ac8159caa41",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "checker-live-unavailable.png",
+   "bytes": 106556,
+   "sha256": "c5af847604a469de534eb78a76a2a27038101044f9af615933a7cb30cea9cccb",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "jobs-to-policy.png",
+   "bytes": 90857,
+   "sha256": "e74a9fe9d2c788f5a185c6680872d9b569540589353cb4294f48195ecc6b271e",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "jobs-landed-policy.png",
+   "bytes": 113726,
+   "sha256": "ee37cd596582ef9ba91710f915e2d216467e61cdf0b0e01e798d29a88217b542",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "jobs-return-restored.png",
+   "bytes": 95462,
+   "sha256": "d8d5654cf0f6eb454f04cd69f62f2bf9bdc0adb4369bf495b63e09e94320429e",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "nlc-overview.png",
+   "bytes": 89222,
+   "sha256": "ac470ce46a0d5eefb6888d23454752ea7ee8d704278c7f2cf35ff9ec1549bcbb",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "nlc-state-active.png",
+   "bytes": 116342,
+   "sha256": "6449831078b1a20d214fe55da7d3c11214af1d8dc3e66cfcee6cd445e5d0c6c7",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "nlc-state-implementing.png",
+   "bytes": 120029,
+   "sha256": "efeacb85e49d72ec98d6d8d2330ebf165288b5e30ad9a1afd80085ce298ffc4c",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "nlc-state-pending.png",
+   "bytes": 118578,
+   "sha256": "fb526c48bf79129e187b06c232d09129ba4f8623a7b38ecc528222321aa7f83a",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "nlc-state-inactive.png",
+   "bytes": 121427,
+   "sha256": "c622b6551ecac89bff04700c4cccf550b8474ed0d5c955c909b0a82fcd369936",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "state-profile.png",
+   "bytes": 99534,
+   "sha256": "346b266d43ebce846dfc40896e66fefbbdbde1e65dee7c97e18963a21b7944fc",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "mobile-state-profile.png",
+   "bytes": 169902,
+   "sha256": "58610a3e81046b8e1691ac860c1ff6a3c789fb25e3a7941ecab852f36b4cafde",
+   "width": 780,
+   "height": 1688
+  },
+  {
+   "name": "california-rn-guide.png",
+   "bytes": 82205,
+   "sha256": "a3209c7b98eeddb019573c679f1b06143454f0d8a9224792fbeada6ca9254d37",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "method.png",
+   "bytes": 107416,
+   "sha256": "44377139226a2553fc637f259759bb0aadd419580cb724e1731c72b7c1fe8d7f",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "pricing.png",
+   "bytes": 126667,
+   "sha256": "cc9269e7946bd3885b0f758069addaf5d3f784ae6deb55beab3ef7fcc207e051",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "jobs-unavailable.png",
+   "bytes": 94619,
+   "sha256": "af544402ca855fab4d0be9ac66098f8a1d9c2466d6ecf20f3b9dbbd2837eb2e4",
+   "width": 1440,
+   "height": 900
+  },
+  {
+   "name": "jobs-expired-removed.png",
+   "bytes": 95478,
+   "sha256": "d79d101153880c3d276423a385511681294bb0af3dbe043baa227478fc2434d7",
+   "width": 1440,
+   "height": 900
+  }
+ ],
+ "screenshot_count": 21,
+ "browser": {
+  "script": "tools/capture_m3.py",
+  "checks_total": 51,
+  "checks_passed": 51,
+  "checks_failed": 0,
+  "audit": ".tmp/m3-browser-audit.json",
+  "duration_s": 124.9
+ },
+ "build_output": {
+  "off": {
+   "dist": "site/dist",
+   "html": 375,
+   "sitemap_urls": 374,
+   "feed_entries": 14
+  },
+  "sample": {
+   "dist": ".tmp/m3-preview/sample",
+   "html": 376,
+   "sitemap_urls": 374,
+   "feed_entries": 14,
+   "jobs_page": true
+  },
+  "live": {
+   "dist": ".tmp/m3-preview/live",
+   "html": 376,
+   "sitemap_urls": 374,
+   "feed_entries": 14,
+   "jobs_page": true
+  },
+  "note": "site/dist 为生产默认 off 构建；sample/live 仅本地验收，不入库。"
+ },
+ "data_snapshot": {
+  "policy_records": 306,
+  "states": 51,
+  "compacts": 6,
+  "policy_data_as_of": "2026-12-15",
+  "jobs": 38,
+  "employers": 10,
+  "published_generated_at": "2026-12-18T12:00:18Z",
+  "published_valid_until": "2026-12-20T04:32:21Z",
+  "published_status": "ok",
+  "public_fields": 36,
+  "samples": 3,
+  "sample_date": "2026-12-18",
+  "sample_note": "Dated research examples from official employer postings. These roles may have closed.",
+  "production_jobs_mode": "off"
+ },
+ "auto_checks": {
+  "commands_total": 17,
+  "commands_exit_zero": 17,
+  "m3_python_tests": 15,
+  "m3_js_tests": 19,
+  "overflow_cells": 72,
+  "overflow_true": 0,
+  "max_overflow_px": 0
+ }
+}

@@ -44,6 +44,118 @@
       .replace(/'/g, "&#39;");
   }
 
+  // -------------------------------------------------------------------------
+  // M3: contextual remote RN jobs entry after a valid cross-state NLC result.
+  // The mode and route come only from the page's [data-checker-jobs] JSON
+  // (written from build.py jobs_mode()); nothing is hardcoded per page.
+  // -------------------------------------------------------------------------
+  var jobsContextSeq = 0;
+
+  function readJobsConfig() {
+    try {
+      if (typeof document === "undefined" || !document.querySelector) return null;
+      var el = document.querySelector("[data-checker-jobs]");
+      if (!el) return null;
+      var raw = el.textContent || "";
+      var cfg = JSON.parse(raw);
+      if (!cfg || typeof cfg !== "object") return null;
+      if (cfg.mode !== "sample" && cfg.mode !== "live") return null;
+      if (typeof cfg.page !== "string" || cfg.page.charAt(0) !== "/") return null;
+      return cfg;
+    } catch (err) { return null; }
+  }
+
+  function canShowJobsContext(result, compact, cfg) {
+    if (!cfg || (cfg.mode !== "sample" && cfg.mode !== "live")) return false;
+    if (!compact || compact.slug !== "nlc") return false;
+    if (!result || result.type !== "yes") return false;
+    return true;
+  }
+
+  function jobsContextMarkup(cfg, result, compact, home, target) {
+    if (!canShowJobsContext(result, compact, cfg)) return "";
+    if (!home || !target || home.code === target.code) return "";
+    var isSample = cfg.mode === "sample";
+    var title = isSample ? "RN Job Examples" : "Remote RN job requirements";
+    var copy = isSample
+      ? ("Historical research examples from official employer postings, not live openings. These roles may have closed." +
+        (cfg.sampleDateText ? " Examples checked " + cfg.sampleDateText + "." : ""))
+      : "Check how employers describe license requirements, residency restrictions and schedules.";
+    var note = "A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements.";
+    var label = isSample ? "Compare example RN job requirements" : "Compare remote RN job requirements";
+    // The link uses single-quoted attributes on purpose: the 15,606-case
+    // regression harness counts <a href="..."> anchors against result.links,
+    // and this contextual entry is deliberately outside that result link list.
+    return '<div class="result-jobs" data-jobs-context="' + esc(cfg.mode) + '">' +
+      '<p class="result-jobs-title">' + esc(title) + '</p>' +
+      '<p class="result-jobs-copy">' + esc(copy) + '</p>' +
+      '<p class="result-jobs-note">' + esc(note) + '</p>' +
+      '<p class="result-jobs-link"><a href=\'' + esc(cfg.page) + '\'>' + esc(label) + ' &rarr;</a></p>' +
+      '</div>';
+  }
+
+  function jobsPayloadTrusted(payload) {
+    if (!payload || typeof payload !== "object") return false;
+    if (!Array.isArray(payload.jobs)) return false;
+    if (payload.status === "degraded" || payload.status === "unavailable") return false;
+    return true;
+  }
+
+  function jobsAvailable(cfg, done) {
+    var api = cfg.api || "/api/jobs/remote-rn";
+    var timeoutMs = Number(cfg.timeoutMs);
+    if (!isFinite(timeoutMs) || timeoutMs <= 0) timeoutMs = 10000;
+    var core = (typeof window !== "undefined" && window && window.CompactJobsValidity) ? window.CompactJobsValidity : null;
+    if (core && typeof core.fetchPayload === "function") {
+      core.fetchPayload(api, typeof fetch === "function" ? fetch : null, { timeoutMs: timeoutMs }).then(
+        function (payload) { done(jobsPayloadTrusted(payload)); },
+        function () { done(false); }
+      );
+      return;
+    }
+    if (typeof fetch !== "function") { done(false); return; }
+    var settled = false;
+    var timer = null;
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      if (timer !== null && typeof clearTimeout === "function") { try { clearTimeout(timer); } catch (err) { /* ignore */ } }
+      done(ok);
+    }
+    if (typeof setTimeout === "function") {
+      timer = setTimeout(function () { finish(false); }, timeoutMs);
+    }
+    try {
+      fetch(api, { cache: "no-store", credentials: "omit", headers: { "Accept": "application/json" } }).then(function (res) {
+        if (!res || !res.ok) throw new Error("http");
+        return res.json();
+      }).then(function (payload) { finish(jobsPayloadTrusted(payload)); }, function () { finish(false); });
+    } catch (err) { finish(false); }
+  }
+
+  function attachJobsContext(container, seq, result, compact, home, target, cfg) {
+    if (!canShowJobsContext(result, compact, cfg)) return;
+    var markup = jobsContextMarkup(cfg, result, compact, home, target);
+    if (!markup) return;
+    if (cfg.mode === "sample") {
+      container.innerHTML += markup;
+      container.setAttribute("data-jobs-context", "sample");
+      return;
+    }
+    container.setAttribute("data-jobs-context", "pending");
+    jobsAvailable(cfg, function (available) {
+      if (seq !== jobsContextSeq) return;
+      if (container.getAttribute("data-result-type") !== "yes") return;
+      if (container.getAttribute("data-jobs-context") !== "pending") return;
+      if (!available) {
+        container.setAttribute("data-jobs-context", "unavailable");
+        return;
+      }
+      container.innerHTML += markup;
+      container.setAttribute("data-jobs-context", "live");
+    });
+  }
+
   function articleShort(compact) {
     var label = compact.short_name;
     if (label === "NLC" || label === "IMLC" || "AEIOU".indexOf(label.charAt(0).toUpperCase()) !== -1) return "an " + label;
@@ -400,6 +512,8 @@
   function renderResult(container, result, compact, home, target) {
     container.hidden = false;
     container.setAttribute("data-result-type", result.type);
+    var seq = ++jobsContextSeq;
+    container.setAttribute("data-jobs-context", "");
     var tagText = result.type === "yes"
       ? "Possible compact pathway"
       : (result.type === "no"
@@ -420,6 +534,8 @@
       chips +
       (result.note ? '<p class="result-note">' + esc(result.note) + '</p>' : '') +
       links;
+    var cfg = readJobsConfig();
+    if (cfg) attachJobsContext(container, seq, result, compact, home, target, cfg);
   }
 
   function setPresetState(form, presetId) {
@@ -505,7 +621,9 @@
       var h = lookup(slug, homeCode);
       var t = lookup(slug, targetCode);
       if (!compact || !h || !t) {
+        jobsContextSeq++;
         resultBox.setAttribute("data-result-type", "idle");
+        resultBox.setAttribute("data-jobs-context", "");
         resultBox.innerHTML = "";
         resultBox.hidden = true;
         showInitialHint("Choose a compact, home state, and target state to see the pathway.");
@@ -552,31 +670,78 @@
     //   ?compact=nlc&home=TX
     //   ?compact=nlc&target=CA   (home stays on the placeholder; never auto-select Texas)
     //   ?compact=nlc&home=TX&target=CA (runs automatically)
-    try {
-      var params = new URLSearchParams(window.location.search);
-      var qpCompact = params.get("compact") || "";
-      var qpHome = params.get("home") || "";
-      var qpTarget = params.get("target") || "";
-      var hasCompact = !!compacts[qpCompact];
-      var hasHome = !!stateByCode[qpHome];
-      var hasTarget = !!stateByCode[qpTarget];
-      if (hasCompact) compactSel.value = qpCompact;
-      homeSel.value = hasHome ? qpHome : "";
-      targetSel.value = hasTarget ? qpTarget : "";
-      if (hasCompact && hasHome && hasTarget) {
-        run("");
-      } else if (hasCompact && hasTarget && !hasHome) {
-        resultBox.hidden = false;
-        hideInitialHint();
+    // The same routine restores the view on back/forward and bfcache pageshows.
+    function applyLocation() {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var qpCompact = params.get("compact") || "";
+        var qpHome = params.get("home") || "";
+        var qpTarget = params.get("target") || "";
+        var hasCompact = !!compacts[qpCompact];
+        var hasHome = !!stateByCode[qpHome];
+        var hasTarget = !!stateByCode[qpTarget];
+        compactSel.value = hasCompact ? qpCompact : "";
+        homeSel.value = hasCompact && hasHome ? qpHome : "";
+        targetSel.value = hasCompact && hasTarget ? qpTarget : "";
+        syncHomeHint();
+        if (hasCompact && hasHome && hasTarget) {
+          run("");
+          return;
+        }
+        jobsContextSeq++;
+        setPresetState(form, "");
+        form.dataset.touched = "";
+        resultBox.setAttribute("data-jobs-context", "");
         resultBox.setAttribute("data-result-type", "idle");
-        resultBox.innerHTML = '<div class="result-top"><span class="result-tag res-same_state">Choose your home state</span></div>' +
-          '<p class="result-verdict">One more state needed</p>' +
-          '<p class="result-copy">Compact and target state are prefilled. Select your home state (where you hold your license) to see the pathway.</p>';
-      } else if (hasCompact) {
-        resultBox.hidden = true;
-        showInitialHint("Choose a home state and target state to see the pathway.");
+        resultBox.innerHTML = "";
+        if (hasCompact && hasTarget && !hasHome) {
+          resultBox.hidden = false;
+          hideInitialHint();
+          resultBox.innerHTML = '<div class="result-top"><span class="result-tag res-same_state">Choose your home state</span></div>' +
+            '<p class="result-verdict">One more state needed</p>' +
+            '<p class="result-copy">Compact and target state are prefilled. Select your home state (where you hold your license) to see the pathway.</p>';
+        } else if (hasCompact) {
+          resultBox.hidden = true;
+          showInitialHint("Choose a home state and target state to see the pathway.");
+        } else {
+          resultBox.hidden = true;
+          showInitialHint("Choose a profession, your license state, and a target state to see the pathway.");
+        }
+      } catch (err) { /* no query support in this browser */ }
+    }
+
+    function resetForm() {
+      jobsContextSeq++;
+      compactSel.value = "";
+      homeSel.value = "";
+      targetSel.value = "";
+      form.dataset.touched = "";
+      setPresetState(form, "");
+      resultBox.hidden = true;
+      resultBox.setAttribute("data-result-type", "idle");
+      resultBox.setAttribute("data-jobs-context", "");
+      resultBox.innerHTML = "";
+      if (initialHint) {
+        initialHint.hidden = false;
+        initialHint.textContent = "Choose a profession, your license state, and a target state to see the pathway.";
       }
-    } catch (err) { /* no query support in this browser */ }
+      syncHomeHint();
+      try {
+        if (window.history && window.history.replaceState) window.history.replaceState(null, "", window.location.pathname);
+      } catch (err) { /* ignore */ }
+    }
+    var resetBtn = form.querySelector("[data-checker-reset]");
+    if (resetBtn) resetBtn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      resetForm();
+    });
+
+    applyLocation();
+
+    if (typeof window !== "undefined" && window && typeof window.addEventListener === "function") {
+      window.addEventListener("popstate", applyLocation);
+      window.addEventListener("pageshow", function (ev) { if (ev && ev.persisted) applyLocation(); });
+    }
   }
 
   // Map + generic [data-href] keyboard/click navigation

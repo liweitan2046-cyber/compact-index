@@ -1222,7 +1222,7 @@ def page_remote_rn() -> str:
     <p class="jobs-summary" {summary_attr} role="status" aria-live="polite">{summary_text}</p>
     <div class="jobs-meta-row">
       <p class="jobs-coverage">{esc(JOBS_COVERAGE_NOTE)}</p>
-      <p class="jobs-intro-links"><a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a></p>
+      <p class="jobs-intro-links"><a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a> &middot; <a href="/states/">State licensing profiles</a></p>
     </div>
   </header>
 
@@ -1261,7 +1261,7 @@ def page_remote_rn() -> str:
     <p>We include fully remote RN roles in case management, utilization review and telephone triage from employers&rsquo; official career sites and their authorized application systems. Each listing must state that the role is remote and accepts RN licensure, and must pass a check of the official posting and application link.</p>
     <p>Each summary is re-checked against the employer&rsquo;s posting and removed automatically after {ttl} hours without re-verification, at any deadline the employer states, or when the employer closes the role. An open page refreshes every {refresh} minutes and re-checks when you return to the tab.</p>
     <p>Compact wording reflects the employer&rsquo;s own words. &ldquo;Compact accepted&rdquo; does not confirm you qualify, and &ldquo;remote&rdquo; does not mean the employer accepts applicants from every state. Confirm requirements with the employer and the relevant state board before you apply.</p>
-    <p>Compact Index does not apply on your behalf, collect r&eacute;sum&eacute;s or license numbers, or require an account. Spot an error or a closed posting? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/">the method</a>.</p>
+    <p>Compact Index does not apply on your behalf, collect r&eacute;sum&eacute;s or license numbers, or require an account. Spot an error or a closed posting? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/#jobs-data">how job listings are researched and verified</a>.</p>
   </section>
 </div>
 {embedded}
@@ -1543,6 +1543,7 @@ def checker_form(prefix: str = "home") -> str:
   <p class="field-hint field-hint-row" id="{prefix}-home-hint" data-checker-home-hint>Your license state is where you hold an active license. For the NLC, this is your primary residence state.</p>
   <div class="form-actions">
     <button class="btn btn-teal" type="submit">Check pathway &rarr;</button>
+    <button class="btn btn-ghost reset-btn" type="button" data-checker-reset>Reset</button>
     <span class="form-note">Free to use. No account or email.</span>
   </div>
   <p class="checker-hint" data-checker-hint>Choose a profession, your license state, and a target state to see the pathway.</p>
@@ -1556,6 +1557,59 @@ def checker_form(prefix: str = "home") -> str:
     </details>
   </div>
 </form>"""
+
+
+def checker_jobs_config_script() -> str:
+    """Single mode/config source read by checker.js. Empty in off mode.
+
+    The context entry in the checker result is rendered only from this JSON;
+    nothing about job listings is emitted for an off build.
+    """
+    mode = jobs_mode()
+    if mode == "off":
+        return ""
+    cfg: dict = {"mode": mode, "page": JOBS_PAGE_PATH}
+    if mode == "sample":
+        _samples, meta = load_sample_jobs()
+        date_text = _rn_fmt_day(meta.get("sample_date") or "")
+        cfg["sampleDate"] = str(meta.get("sample_date") or "")
+        cfg["sampleDateText"] = "" if date_text == "Not stated" else date_text
+    else:
+        cfg["api"] = "/api/jobs/remote-rn"
+        cfg["timeoutMs"] = jobs_timeout_ms()
+        cfg["ttlHours"] = jobs_ttl_hours()
+        cfg["refreshMinutes"] = jobs_refresh_minutes()
+    return (
+        f'\n<script type="application/json" data-checker-jobs data-jobs-mode="{mode}">'
+        f'{_json_for_script(cfg)}</script>'
+    )
+
+
+def context_jobs_label(mode: str) -> str:
+    """Consistent mode-aware link wording for every contextual jobs entry."""
+    if mode == "sample":
+        return "Compare example RN job requirements"
+    return "Compare remote RN job requirements"
+
+
+def nlc_detail_jobs_note(state: dict, status: str, mode: str) -> str:
+    """Compact contextual entry for the 51 NLC state records (mode != off)."""
+    if mode == "off":
+        return ""
+    if status == "active":
+        lead = f"{state['name']} is an active NLC state. That is a license rule, not an employer hiring decision."
+    elif status == "implementing":
+        lead = f"{state['name']} has enacted the NLC but is not yet issuing multistate licenses. That status is separate from any employer's hiring requirements."
+    elif status == "pending_legislation":
+        lead = f"NLC legislation is pending in {state['name']}. Compact status is separate from any employer's hiring requirements."
+    else:
+        lead = f"{state['name']} is not an NLC state, so the compact pathway does not apply here. Employer postings may still add their own license, residency and schedule conditions."
+    return (
+        f'<p class="detail-context-jobs" data-jobs-context="detail"><span class="detail-context-label">Remote RN roles</span> '
+        f'{esc(lead)} Remote work does not mean a role accepts applicants from every state. '
+        f'<a href="{JOBS_PAGE_PATH}">{esc(context_jobs_label(mode))} &rarr;</a> '
+        f'<span class="muted">Checking employer requirements is separate from license status.</span></p>'
+    )
 
 
 PAGE_COPY = {}
@@ -1757,7 +1811,7 @@ def page_home() -> str:
       <div class="checker-card-head">
         <h2>Check a licensing pathway</h2>
       </div>
-      {checker_form("home")}
+      {checker_form("home")}{checker_jobs_config_script()}
     </div>
     <div class="home-hero-meta">
       {rn_entry}
@@ -2138,6 +2192,19 @@ def page_compact(slug: str) -> str:
     title = f"{comp['name']} ({comp['short_name']}) States & Rules | Compact Index"
     desc = f"{comp['name']}: {ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member across 51 jurisdictions. Official map, fees, requirements and exact quotes."
     url_path = f"/compacts/{slug}/"
+    compact_jobs_section = ""
+    if slug == "nlc" and jobs_mode() != "off":
+        compact_jobs_section = f"""
+<section class="section section-rule jobs-context-band" id="rn-job-requirements" data-jobs-context="compact">
+  <div class="wrap">
+    <div class="panel content-block context-panel">
+      <span class="eyebrow">Remote RN roles</span>
+      <h2>Comparing remote RN roles?</h2>
+      <p>Employer job postings can add their own license, residency and schedule requirements on top of NLC rules. Remote work does not mean a role accepts nurses from every state; check the employer&rsquo;s wording and confirm with the employer and the relevant state board.</p>
+      <p style="margin-bottom:0;"><a class="chip-link" href="{JOBS_PAGE_PATH}">{esc(context_jobs_label(jobs_mode()))} &rarr;</a> <a class="chip-link" href="/method/#jobs-data">How job listings are checked</a></p>
+    </div>
+  </div>
+</section>"""
 
     body = f"""
 <section class="page-hero compact-tone">
@@ -2252,6 +2319,7 @@ def page_compact(slug: str) -> str:
     </div>
   </div>
 </section>
+{compact_jobs_section}
 """
     nodes = [
         webpage_node(url_path, title, desc),
@@ -2281,6 +2349,15 @@ def page_states_index() -> str:
   <td>{esc(active_text)}</td>
   <td><a class="source-link" href="/states/{st['slug']}/">View profile &rarr;</a></td>
 </tr>""")
+    mode = jobs_mode()
+    states_index_jobs_band = ""
+    if mode != "off":
+        states_index_jobs_band = f"""
+<section class="section section-tight jobs-context-band" data-jobs-context="states-index">
+  <div class="wrap">
+    <p class="context-jobs-line"><strong>Nursing roles:</strong> compare how remote RN job postings describe license requirements, residency restrictions and schedules. <a href="{JOBS_PAGE_PATH}">{esc(context_jobs_label(mode))} &rarr;</a> <span class="muted">Job listings are employment research, separate from compact status data.</span></p>
+  </div>
+</section>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -2313,6 +2390,7 @@ def page_states_index() -> str:
     </div>
   </div>
 </section>
+{states_index_jobs_band}
 """
     title = "All 51 U.S. Jurisdictions: Licensure Compact Membership | Compact Index"
     desc = "Browse all 50 states and the District of Columbia to see active, implementing, pending and non-member status across six U.S. health licensure compacts."
@@ -2419,6 +2497,13 @@ def page_state(state: dict) -> str:
     title = f"{state['name']} Licensure Compacts: Full Membership Map | Compact Index"
     desc = f"{state['name']} across six U.S. health licensure compacts: {c.get('active', 0)} active, {c.get('implementing', 0)} implementing, {c.get('pending_legislation', 0)} pending, {c.get('not_member', 0)} not a member. Verified {fmt_date_long()}."
     url_path = f"/states/{slug}/"
+    state_jobs_details = ""
+    if jobs_mode() != "off":
+        state_jobs_details = f"""
+<details class="state-jobs-details" data-jobs-context="state">
+  <summary>Remote RN roles and {esc(state['name'])} compact status</summary>
+  <p>Nursing is one of the six compacts shown on this page. If you are comparing nursing roles, you can see how remote RN postings describe license requirements, residency restrictions and schedules. Employer postings may add their own conditions, and a remote role does not mean the employer accepts applicants from every state. <a href="{JOBS_PAGE_PATH}">{esc(context_jobs_label(jobs_mode()))} &rarr;</a></p>
+</details>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -2467,6 +2552,7 @@ def page_state(state: dict) -> str:
       </div>
       <span class="small muted">Verified {fmt_date_long()} &middot; {correction_link()}</span>
     </div>
+    {state_jobs_details}
   </div>
 </section>
 """
@@ -3041,6 +3127,7 @@ def page_detail(comp: dict, state: dict) -> str:
   {status_badge(orec['status'], short=True)}
 </a>""")
 
+    jobs_note = nlc_detail_jobs_note(state, status, jobs_mode()) if slug == "nlc" else ""
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], f"/compacts/{slug}/"), (state["name"], url_path)]),
@@ -3135,6 +3222,7 @@ def page_detail(comp: dict, state: dict) -> str:
         </div>
       </aside>
     </div>
+    {jobs_note}
   </div>
 </section>
 """
@@ -3252,7 +3340,7 @@ def page_checker() -> str:
           <div><h2>Practice pathway checker</h2><p>Six compacts, 51 jurisdictions, one clear answer.</p></div>
           <span class="checker-tag">Free tool</span>
         </div>
-        {checker_form("checker")}
+        {checker_form("checker")}{checker_jobs_config_script()}
       </div>
       <div class="info-stack">
         <div class="panel info-tile">
@@ -3364,7 +3452,10 @@ def page_checker() -> str:
         },
         faq_node(url_path, qas),
     ]
-    return render_shell(url_path, title, desc, body, current="checker", jsonld_nodes=nodes, needs_js=True)
+    return render_shell(
+        url_path, title, desc, body, current="checker", jsonld_nodes=nodes, needs_js=True,
+        extra_scripts=["/assets/jobs-validity.js"] if jobs_mode() == "live" else None,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -3515,6 +3606,21 @@ def page_terms() -> str:
         <li><a href="#contact-support">Contact &amp; Support</a></li>
       </ul>
     </nav>"""
+    terms_mode = jobs_mode()
+    terms_jobs_use = ""
+    terms_jobs_privacy = ""
+    if terms_mode != "off":
+        jobs_label = "RN Job Examples" if terms_mode == "sample" else "Remote RN Jobs"
+        sample_note = (
+            " In the current example mode, the listed roles are dated historical research examples, not live openings."
+            if terms_mode == "sample" else ""
+        )
+        terms_jobs_use = f"""
+      <h3>Remote RN job listings</h3>
+      <p>When the <a href="{JOBS_PAGE_PATH}">{jobs_label}</a> feature is available, Compact Index summarizes requirements stated in employers&rsquo; public job postings for general reference.{sample_note} Listings are not licensure advice and are not an employer&rsquo;s offer, decision or endorsement; Compact Index is not affiliated with any employer or state board. Applications are completed on the employer&rsquo;s own website under the employer&rsquo;s terms. Listings may close at any time and are removed when a re-check fails, when a stated deadline passes, or after 48 hours without re-verification. Employer requirements are separate from compact rules; confirm both with the employer and the relevant state board.</p>"""
+        terms_jobs_privacy = f"""
+      <h3>Job listing search and browser storage</h3>
+      <p>When the remote RN job listing page or a job comparison entry is available, the filters you choose, search terms and sorting are kept in the page URL so the view can be restored when you return. A copy of that view &mdash; the URL query, scroll position, any expanded job cards and a timestamp &mdash; is stored in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; and is cleared when the browser tab is closed. The listing page requests job summaries from the same-origin address /api/jobs/remote-rn. Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -3555,7 +3661,7 @@ def page_terms() -> str:
       <h2>Terms of Use &amp; Independent Reference Disclaimer</h2>
       <p>Compact Index is an independent reference website built from official state board and compact commission sources. We are not affiliated with, endorsed by, or operated by any state licensing board or interstate compact commission. Nothing on this site constitutes legal advice or professional licensure advice.</p>
       <p>Statuses, dates, fees and official excerpts are provided for general information only and may change. Your license eligibility, application decisions and multistate practice authority must be confirmed directly with the official state board or the relevant compact commission before you rely on them or pay any fee.</p>
-      <p>Compact Index's original compilation &mdash; record structure, status classification, notes, summaries and documentation &mdash; is licensed under CC BY 4.0. Official excerpts, official documents, and commission or state board names and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license; when reusing them, keep the original official source attribution and follow that agency's terms of use.</p>
+      <p>Compact Index's original compilation &mdash; record structure, status classification, notes, summaries and documentation &mdash; is licensed under CC BY 4.0. Official excerpts, official documents, and commission or state board names and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license; when reusing them, keep the original official source attribution and follow that agency's terms of use.</p>{terms_jobs_use}
     </article>
 
     <article class="panel content-block legal-block" id="privacy-policy">
@@ -3566,7 +3672,7 @@ def page_terms() -> str:
       <h3>Hosting and access logs</h3>
       <p>The site is hosted on Cloudflare Pages. As hosting and content-delivery provider, Cloudflare processes standard technical request data &mdash; such as IP address, request headers, browser or device type, requested URL and timestamps &mdash; in its network and security logs to deliver the site and protect it against abuse. Compact Index does not keep its own server-side visitor database. Cloudflare's handling of that data is governed by Cloudflare's own privacy policy and terms.</p>
       <h3>Analytics</h3>
-      <p>Cloudflare Web Analytics is enabled on the production site. It is configured to measure aggregate page views and traffic patterns without cookies and without tracking visitors across other websites. Cloudflare Web Analytics is designed not to build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. The hosting and access-log statement above still applies: because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed.</p>
+      <p>Cloudflare Web Analytics is enabled on the production site. It is configured to measure aggregate page views and traffic patterns without cookies and without tracking visitors across other websites. Cloudflare Web Analytics is designed not to build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. The hosting and access-log statement above still applies: because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed.</p>{terms_jobs_privacy}
       <h3>Email, corrections and support</h3>
       <p>When you email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> for support, a correction report or a privacy request, we receive your email address, message content and any attachments or links you choose to send. We use that information to answer the request, investigate the reported error and keep a record of corrections. Please do not send patient information, license numbers, identity documents or personal application files. Our email service provider processes messages sent to the support mailbox on our behalf.</p>
       <h3>Orders, checkout and refunds</h3>
@@ -4392,6 +4498,11 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
       <p>Open dataset release bundle v0.1.0 ready for Zenodo DOI, Hugging Face, and Kaggle distribution.</p>
       <p class="small muted" style="margin-bottom:0;">No external archive DOI has been assigned yet. The dataset is published here under CC BY 4.0, and a formal DOI citation will appear here after an archive record is created.</p>
     </div>"""
+    dataset_mode = jobs_mode()
+    dataset_jobs_note = ""
+    if dataset_mode != "off":
+        dataset_jobs_note = f"""
+      <p class="small muted">The open dataset covers state-compact policy records and verified state board records only. Remote RN job listings on the <a href="{JOBS_PAGE_PATH}">{'RN Job Examples' if dataset_mode == 'sample' else 'Remote RN Jobs'}</a> page are a separate type of employment research, are not part of these files or counts, and are not included in the CC BY 4.0 state-compact compilation.</p>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -4477,7 +4588,7 @@ https://compactindex.com/dataset/</div>
     <div class="panel content-block">
       <h2>What the dataset is — and is not</h2>
       <p>It is a verified reference snapshot of official compact status as of {fmt_date_long()}. It is not legal advice and it is not a live approval system.</p>
-      <p>Each record links to the official commission source and includes the official excerpt used. Where a state has no published fee or date, the value is left empty rather than estimated.</p>
+      <p>Each record links to the official commission source and includes the official excerpt used. Where a state has no published fee or date, the value is left empty rather than estimated.</p>{dataset_jobs_note}
       <p class="small muted" style="margin-bottom:0;">Always confirm a final licensure decision with the official state board or compact commission.</p>
     </div>
   </div>
@@ -4518,6 +4629,29 @@ def page_method() -> str:
         ("Does Compact Index provide legal or licensure advice?", "No. Compact Index is an independent reference built from official sources. Licensure decisions, eligibility questions and applications must be confirmed with the official state board or compact commission."),
     ]
     url_path = "/method/"
+    method_mode = jobs_mode()
+    method_jobs_section = ""
+    if method_mode != "off":
+        method_jobs_section = f"""
+<section class="section section-rule" id="jobs-data" data-jobs-context="method">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Employment listing research</span><h2>Remote RN job listings are a separate data type</h2><p>Job summaries on the <a href="{JOBS_PAGE_PATH}">{'RN Job Examples' if method_mode == 'sample' else 'Remote RN Jobs'}</a> page are employment research. They are not part of the compact policy records, the Atom change feed or the open dataset.</p></div></div>
+    <div class="panel content-block">
+      <ul>
+        <li><strong>Sources:</strong> public employer career pages and authorized application systems.</li>
+        <li><strong>What is included:</strong> fully remote RN roles in case management, utilization review and telephone triage from listed employers. Each posting must state that the role is remote and accepts RN licensure, and must pass a check of the official posting and application link. The list is a curated comparison, not every remote nursing job in the U.S.</li>
+        <li><strong>License wording:</strong> the employer&rsquo;s own wording is classified as compact required, compact accepted, compact not accepted, unclear or conflicting. A &ldquo;compact preferred&rdquo; note is kept as a separate, optional flag and is not a requirement. The wording is the employer&rsquo;s, not a legal conclusion about eligibility.</li>
+        <li><strong>Residence limits:</strong> employer residency wording is kept with its original text. Regional, commuting distance and excluded-state conditions are shown separately and never treated as permission to work from a state.</li>
+        <li><strong>Dates:</strong> the original posting date is shown separately from the date the information was last re-checked. A role is removed automatically after 48 hours without re-verification, at any deadline the employer states, or when the employer closes the role.</li>
+        <li><strong>Application links:</strong> the employer&rsquo;s posting and application link are re-checked together. Once a role expires or closes it is not shown and its application link is not restored from browser history or storage.</li>
+        <li><strong>Unknown or conflicting terms:</strong> details the posting does not state stay marked as not stated and appear as questions to ask the employer. Conflicting license wording is flagged, not resolved.</li>
+        <li><strong>Limits:</strong> roles can close at any time; inclusion is not an offer, an employer endorsement or a board approval, and does not mean an applicant meets the employer&rsquo;s requirements. This page and the listings are not legal or licensure advice.</li>
+      </ul>
+      <p class="small muted" style="margin-bottom:0;">Policy counts, the changes feed and the open dataset cover state-compact policy records only. Employment listings are not counted as policy records and are not mixed into the dataset or the official excerpts.</p>
+    </div>
+  </div>
+</section>"""
+
     title = "Method & Official Sources | Compact Index"
     desc = "How Compact Index verifies U.S. licensure compact status: official commission sources, four-state classification, exact official quotes and honest nulls for unpublished fields."
     body = f"""
@@ -4579,7 +4713,7 @@ def page_method() -> str:
     </div>
   </div>
 </section>
-
+{method_jobs_section}
 <section class="section section-rule" style="padding-top:20px;">
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Questions</span><h2>Method FAQ</h2></div></div>
@@ -4669,6 +4803,27 @@ def page_guide_ca_rn() -> str:
     qa_html = "".join(
         f'<div class="faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in qas
     )
+    guide_mode = jobs_mode()
+    guide_jobs_section = ""
+    if guide_mode != "off":
+        guide_jobs_section = f"""
+<section class="section section-rule" id="after-california-license" data-jobs-context="guide">
+  <div class="wrap two-col">
+    <div class="panel content-block">
+      <span class="eyebrow">Compact rules</span>
+      <h2>After the California RN license: compact rules</h2>
+      <p>California issues its own RN license and is not an NLC state, so the California BRN requirements above control. If you are weighing practice in another state, check whether a compact pathway exists there before you rely on it.</p>
+      <p style="margin-bottom:0;"><a href="/compacts/nlc/">NLC rules and state map</a> &middot; <a href="/compacts/nlc/california/">California NLC record</a> &middot; <a href="/tools/checker/?compact=nlc">Check an NLC state pair</a></p>
+    </div>
+    <div class="panel content-block">
+      <span class="eyebrow">Employer requirements</span>
+      <h2>Comparing remote RN roles?</h2>
+      <p>Employer job postings can add their own license, residency and schedule requirements on top of any state license. Remote work does not mean a role accepts nurses from every state. The $39 Playbook covers license steps, not employer hiring decisions.</p>
+      <p style="margin-bottom:0;"><a href="{JOBS_PAGE_PATH}">{esc(context_jobs_label(guide_mode))} &rarr;</a></p>
+    </div>
+  </div>
+</section>"""
+
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -4785,6 +4940,8 @@ def page_guide_ca_rn() -> str:
     </div>
   </div>
 </section>
+
+{guide_jobs_section}
 
 <section class="section section-rule">
   <div class="wrap">
@@ -5142,6 +5299,27 @@ def build_llms() -> str:
         else:
             note = f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member in the 51-jurisdiction matrix; official total is {c['official_member_total']}."
         lines.append(f"- [{c['name']} ({c['short_name']})](https://compactindex.com/compacts/{c['slug']}/): {note}")
+    jobs_mode_now = jobs_mode()
+    if jobs_mode_now != "off":
+        if jobs_mode_now == "sample":
+            _samples, _meta = load_sample_jobs()
+            _sample_day = _rn_fmt_day(_meta.get("sample_date") or "")
+            jobs_line = (
+                f"- [RN Job Examples](https://compactindex.com/jobs/remote-rn/): dated historical research examples from official employer postings "
+                f"(checked {_sample_day}); not live openings. A noindex page, separate from the compact policy records."
+            )
+        else:
+            jobs_line = (
+                "- [Remote RN Jobs](https://compactindex.com/jobs/remote-rn/): remote RN job summaries from official employer postings, "
+                "re-checked against the employer's posting and application link, and removed when expired or closed. A noindex page, separate from the compact policy records."
+            )
+        lines += [
+            "",
+            "## Remote RN job listings (separate from policy data)",
+            jobs_line,
+            "- Policy counts, the Atom changes feed and the open dataset cover state-compact policy records only. Job listings are employment research, not part of the policy dataset, and are not counted as policy records.",
+            "- Employer postings may add their own license, residency and schedule requirements. Remote work does not mean an employer accepts applicants from every state, and a compact rule is not an employer hiring decision.",
+        ]
     lines += [
         "",
         "## Data downloads",

@@ -1,0 +1,20 @@
+﻿来源页,目标页,入口位置,显示条件,招聘模式,实际验证结果
+/tools/checker/,/jobs/remote-rn/,结果框内 `.result-links` 之后追加 `.result-jobs`,sample/live + 选择 NLC + 有效查询 + 两州有效且不同 + 结果为 yes；非 NLC/同州/not-yet/无效/失败/超时/重置/切换不显示,sample：RN Job Examples + 日期；live：Remote RN job requirements,C01/C01b/C02a–g/C03/C04a–d/C05/C08/C09/C10/C11；checker-nlc-result.png、checker-non-nlc.png、checker-reset.png、checker-mobile.png、checker-live-result.png、checker-live-unavailable.png
+/,/jobs/remote-rn/,首页查询器结果框 `.result-links` 之后（与 /tools/checker/ 同一逻辑）,同上,同查询器,C01b；首页 sample 亦展示 #rn-examples 带日期样例
+/compacts/nlc/,/jobs/remote-rn/,`.cta-band` 之后 `#rn-job-requirements` 区块（`.context-panel` 内 chip-link）,sample/live；正文已完成官方规则/费用/核心要求/CTA 之后,sample：Compare example RN job requirements；live：Compare remote RN job requirements,P01/P01b；nlc-overview.png
+/compacts/nlc/,/method/#jobs-data,`#rn-job-requirements` 区块第二个 chip-link `How job listings are checked`,sample/live,与模式一致,P01；锚点 `#jobs-data` 在 /method/ 存在（test_m3.test_14 内链解析）
+/compacts/nlc/{51 state}/,/jobs/remote-rn/,`detail-layout` 之后 `p.detail-context-jobs`（`.detail-context-label` + 正文 + 链接 + muted 说明）,sample/live；51 州全部；文案按 active/implementing/pending_legislation/not_member 区分,sample：Compare example RN job requirements；live：Compare remote RN job requirements,P02 TX/MA/MI/CA 四态 + test_m3.test_07 51 页；nlc-state-active.png、nlc-state-inactive.png、nlc-state-implementing.png、nlc-state-pending.png
+/states/,/jobs/remote-rn/,"`main table` 之后 `[data-jobs-context=""states-index""]` 单一 `.context-jobs-line`",sample/live；仅护理行 1 处，不每行重复,sample：Compare example RN job requirements；live：Compare remote RN job requirements,P03；test_m3.test_08
+/states/{51 state}/,/jobs/remote-rn/,`.state-summary-grid` 之后 `details.state-jobs-details` 展开内容内链接,sample/live；51 州全部；默认折叠,sample：Compare example RN job requirements；live：Compare remote RN job requirements,P04（桌面/移动展开）；state-profile.png、mobile-state-profile.png；test_m3.test_08
+/guides/california-rn-endorsement/,/compacts/nlc/,`#scope` 之后、CTA 之前 `#after-california-license` 左栏 `Compact rules`,sample/live；原指南路径/内容/$39 保留,模式一致,P05；california-rn-guide.png；test_m3.test_09
+/guides/california-rn-endorsement/,/compacts/nlc/california/,`#after-california-license` 左栏 `Compact rules`,sample/live,模式一致,P05
+/guides/california-rn-endorsement/,/tools/checker/?compact=nlc,`#after-california-license` 左栏 `Compact rules`,sample/live,模式一致,P05
+/guides/california-rn-endorsement/,/jobs/remote-rn/,"`#after-california-license` 右栏 `Comparing remote RN roles?`（`The $39 Playbook covers license steps, not employer hiring decisions.`）",sample/live,sample：Compare example RN job requirements；live：Compare remote RN job requirements,P05；california-rn-guide.png
+/jobs/remote-rn/（展开职位详情 Next steps）,/compacts/nlc/,`.rn-actions .rn-next-links` 首链接 `Check NLC rules`,sample/live；每个职位详情展开后,与模式一致,J02 三张卡片全部含；jobs-to-policy.png；test_m3.test_10
+/jobs/remote-rn/（展开职位详情 Next steps）,/tools/checker/?compact=nlc,`.rn-next-links` `Open the license checker`,sample/live,与模式一致,J02
+/jobs/remote-rn/（展开职位详情 Next steps）,/method/#jobs-data,`.rn-next-links` `How listings are checked`,sample/live,与模式一致,J02；test_m3.test_10
+/jobs/remote-rn/（展开职位详情 Next steps）,/states/texas/,`.rn-next-links` `Read Texas licensing rules (license wording)`（Centene NICU，specified_licenses 含 Texas）,sample/live；职位执照措辞明确某州且居住段落未链接同州；附注说明执照要求与居住限制分开,与模式一致,J02；jobs-to-policy.png；点击落点 jobs-landed-policy.png；后退恢复 jobs-return-restored.png
+/jobs/remote-rn/（展开职位详情 Next steps）,/states/louisiana/,`.rn-next-links` `Read Louisiana licensing rules`（Magellan；居住段已链接同州，执照措辞链接去重）,sample/live；同州居住与执照措辞同时存在时仅 1 个链接 + 分开说明,与模式一致,J02（4 链接、louisiana 1 个）；test_m3_js R05
+/dataset/,（文字说明）,数据范围段落后追加招聘不纳入说明（无招聘链接入口）,sample/live,独立说明,P07；test_m3.test_12
+/method/#jobs-data,（锚点/说明）,Limits and corrections 之后、Method FAQ 之前,sample/live,独立说明,P06；method.png
+/terms/,（文案说明）,Terms `Remote RN job listings`；Privacy `Job listing search and browser storage`,sample/live（示例模式句仅 sample）,与模式一致,P08；test_m3.test_12
