@@ -1,6 +1,6 @@
 # M4 未关闭问题与风险清单
 
-- 生成时间：2026-12-18T15:08:56Z；分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`。
+- 生成时间：2026-12-18T15:11:11Z；分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`。
 - 统计：**P0 = 0（已关闭/无未决）；P1 = 1（A21 待站长执行，不阻塞独立验收但上线前需完成或豁免）；P2 = 7（NOT TESTED / 说明 / 视觉优化）**。
 - 本轮实际缺陷修复：① 查询器无 JS 说明缺失（已在 `site/build.py` 增加 `<noscript>` 提示并重建三模式 + 复测 `A02_nojs_fallback` PASS）；② 首轮 A19 测得桌面 live 招聘页 CLS 0.364（>0.1，加载完成插入岗位卡片把下方区块推入视口），已在 `site/static/site.css` 与 `site/static/jobs/remote-rn.js` 为加载中的列表预留首屏高度，重建三模式后复测 27/27 浏览器检查、全站审计、M2 JS 单测与性能（修复后数值见 `M4-Performance.md` 第 6 节），A19 通过；③ 审计脚本自身缺陷（提交解析、正则转义、基线键名）已在交付前修复并重跑。M3 遗留三项整改已在 `fix(m3)` 提交（a762a17）完成并推送。
 

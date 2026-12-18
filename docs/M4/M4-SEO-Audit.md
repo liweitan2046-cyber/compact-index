@@ -1,6 +1,6 @@
 # M4 SEO / GEO 全站差异审计（A13–A14）
 
-- 生成时间：2026-12-18T15:08:56Z；候选分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`。
+- 生成时间：2026-12-18T15:11:11Z；候选分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`。
 - 基线：M0 归档生产证据（374 URL 响应体、sitemap、robots、feed、llms）与当前正式站只读抓取（2026-12-18；374/374 HTTP 200；sitemap/robots/feed 与 M0 逐字节一致）。
 - 候选：`.tmp/m4-preview/{off,sample,live}` 本地 HTTP 实抓（每模式 374 sitemap URL + 额外路径）。
 - 结论：🟢 通过（P0=0）；独立验收待复核。

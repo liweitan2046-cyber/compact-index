@@ -1,6 +1,6 @@
 # M4 回滚与恢复演练（A19/发布保护）
 
-- 生成时间：2026-12-18T15:08:56Z；演练环境：本地隔离目录 `.tmp/m4-rollback/` 与本地预览服务；**未改生产、未改 DNS、未部署、未执行真实支付/邮件/调度**。
+- 生成时间：2026-12-18T15:11:11Z；演练环境：本地隔离目录 `.tmp/m4-rollback/` 与本地预览服务；**未改生产、未改 DNS、未部署、未执行真实支付/邮件/调度**。
 - 演练结果：**全部通过**（8/8 故障检测与恢复 + 2 项模式切换 + 原构建字节级还原 + 证据完整性）。
 
 ## 1. 版本与发布物记录
@@ -9,7 +9,7 @@
 |---|---|
 | 当前正式生产部署 | Cloudflare Pages `compact-index`，deployment `b8c4c75b-41ab-48b8-9208-bfad6690a693`（M0 证据 `.tmp/v2/M0/cloudflare-deployment.json`，captured 2026-12-17）；Actions run `50002354189`；来源 `origin/main` `9ba97a3` |
 | 当前生产模式 | 旧版主站（`data/site.json jobs.mode=off`）；无 `/jobs/remote-rn/`、无 `$19`、仅 `$39` Playbook |
-| 候选分支 / 提交 | `feature/v2-release-candidate` / `8c596c7899c06b6cb906cd688acaa53ffa860e61`（M4 验收代码与文档提交；候选构建源 `9ba97a3` 之后的 M1–M3 合并链） |
+| 候选分支 / 提交 | `feature/v2-release-candidate` / `2f265d83bc55737ebb83ef21b23faa24823d76d1`（M4 验收代码与文档提交；候选构建源 `9ba97a3` 之后的 M1–M3 合并链） |
 | M3 远程分支 | `origin/feature/v2-policy-jobs-integration` @ `a762a17323793727dbb02b488975e109a03287c4`（a762a17，已推送，未合并 main） |
 | `origin/main`（本轮未改） | `9ba97a30eb5e9882f27356875104b5aa57a534fc`（9ba97a3） |
 | 候选构建 | `docs/M4/release-candidate/compact-index-m4-candidate.zip`，SHA256 `fb4028a20147614d2ea90949be589dea969dc7e29e5e8e933358e5eca92de90a`；manifest 文件 395 个；manifest_sha256 见 `release-candidate/release-manifest.json` |

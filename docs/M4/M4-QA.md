@@ -1,7 +1,7 @@
 # M4 发布前综合验收（CompactIndex）
 
 - 项目：CompactIndex 2.0｜M4 全站发布前综合验收（A01–A21）
-- 分支：`feature/v2-release-candidate`（由 M3 远程 `origin/feature/v2-policy-jobs-integration` @ `a762a17323793727dbb02b488975e109a03287c4` 创建）；HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`。
+- 分支：`feature/v2-release-candidate`（由 M3 远程 `origin/feature/v2-policy-jobs-integration` @ `a762a17323793727dbb02b488975e109a03287c4` 创建）；HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`。
 - 基线：`origin/main` `9ba97a30eb5e9882f27356875104b5aa57a534fc`（生产 `9ba97a3`，未改）；M3 整改提交 `a762a17`（已推送）；工作区仅 M4 验收材料/工具变更。
 - 生产状态：`data/site.json jobs.mode=off`；未部署生产、未合并 main、未改 DNS、未改生产支付、未开启招聘调度、未开放 `$19`、未删除原始证据。
 - 总体结论：**待独立验收（P0 未决 = 0；P1 未决 = 1 且为 A21 待站长执行；P2 = 7 说明/未测/优化项）**。建议见 `M4-Release-Decision.md`（CONDITIONAL GO）。
@@ -39,7 +39,7 @@
 | A16 | 免费付费边界、7 份公开数据文件与 26 条州级记录 | 免费查询不被付费墙阻断；7 份导出与 26 条记录逐文件保留 | 三模式查询器表单在、付费墙词 0；7 份导出 LF 归一化 7/7 语义一致（原始 3/7 因 Windows CRLF，datapackage bytes 为平台差异说明）；26 条记录 26/26；全站 `$19` 文本 0；未执行真实支付/订单/邮件 | PASS | M4-Commerce-QA.md; checks.json |
 | A17 | 隐私合规、第三方脚本、存储、公开字段、构建产物 | 无密钥/内部证据/原始数据泄漏；无新增第三方追踪；披露与实现一致 | 三模式敏感扫描 0 泄漏、外部脚本 0、表单全 GET 且无敏感输入、sessionStorage 仅 `compact-rn-jobs-view`、无 localStorage/cookie；Terms/Privacy/Method/Dataset 披露项全部命中；外链 https+rel 安全；构建产物无 .env/日志/内部证据/岗位数据整包；无律师/监管批准宣称 | PASS | M4-Privacy-Compliance.md; checks.json |
 | A18 | 可访问性静态 + 键盘/焦点/Escape/缩放/读屏/减少动态 | 语义表单、标签、错误提示、aria-live、对比度 4.5:1、200% 缩放、无 JS 基础路径、焦点恢复 | 375/376 页 lang/main/skip/H1=1、未标注控件 0、缺 ALT 0、空按钮 0、检查器 aria-live 与 3 标签/提示关联；Tab 首焦 skip link、focus outline 每步可见、移动菜单 Escape 关闭且焦点返回、200% 缩放 4 页无溢出；文本对比度全 ≥4.5；新增 noscript 提示；真实读屏 NOT TESTED；焦点深底对比 2.52 P2 记录 | PASS（真机/读屏 NOT TESTED） | M4-Accessibility.md; browser-audit.json |
-| A19 | 性能与设备（实验室冷缓存 3 次中位数、目标 LCP/CLS、招聘不阻塞） | 移动 LCP ≤2.5s、CLS ≤0.1；改版前后对比；真实 INP 不足标 NOT TESTED | 本地移动/桌面 3 次冷缓存中位数：首页/州页/招聘 sample/live LCP 全部 ≤2.5s、CLS ≤0.1、第三方请求 0；招聘加载不阻塞查询器（DCL 差 ≤500ms）；首轮桌面 live 招聘页 CLS 0.364 已修复（加载中为列表预留首屏高度）并全套复测通过；详见 M4-Performance.md；真实 INP 与生产 CDN 性能 NOT TESTED | PASS（INP NOT TESTED） | M4-Performance.md; perf.json |
+| A19 | 性能与设备（实验室冷缓存 3 次中位数、目标 LCP/CLS、招聘不阻塞） | 移动 LCP ≤2.5s、CLS ≤0.1；改版前后对比；真实 INP 不足标 NOT TESTED | 本地移动/桌面 3 次冷缓存中位数：首页/州页/招聘 sample/live LCP 全部 ≤2.5s、CLS ≤0.1、第三方请求仅既有 Findly 归属徽标 1 项（无第三方脚本）；招聘加载不阻塞查询器（DCL 差 ≤500ms）；首轮桌面 live 招聘页 CLS 0.364 已修复（加载中为列表预留首屏高度）并全套复测通过；详见 M4-Performance.md；真实 INP 与生产 CDN 性能 NOT TESTED | PASS（INP NOT TESTED） | M4-Performance.md; perf.json |
 | A20 | 多视口截图/溢出矩阵/真实浏览器验收 | 6 视口（1440/1280/768/390/360/320）与关键页真实截图、无横向溢出 | 210 组合 0 溢出；26 张真实浏览器截图（首页改版前后、三模式、三结果、live/error、NLC 四状态、州综合、指南、商品、手机/桌面、招聘异常）；真实 iOS/Android 真机 NOT TESTED | PASS（真机 NOT TESTED） | docs/M4/screenshots/; visual-review.html; browser-audit.json |
 | A21 | 用户理解 5 秒/入口/三误读 | 5 名真实用户执行；不得虚构；不宣称完全通过 | 未执行真实用户测试：专家启发式审查完成（H-01–H-06） + 5 人任务表已备（含通过标准与 P0 触发条件）；状态 BLOCKED 待站长执行 | BLOCKED（待站长执行） | M4-User-Test.md |
 
@@ -50,7 +50,7 @@
 - **招聘有效数据**：38 岗位 / 10 雇主（最大 Centene 18/38=47.37%）；最新核验时间 `2026-12-18T04:40:56Z`；最早岗位截止 `2026-12-20T04:32:21Z`；38/38 全部 `fully_remote`；撤销账本 7 条均不在公开 payload；最新公开数据读取于本地受控 API（生产调度未启用）。
 - **SEO 索引保护**：374 sitemap 不含招聘页；招聘页仅 sample/live 产出且 `noindex,follow`；全站 JobPosting 0；Dataset 仅 `/dataset/`；feed 14 条；`robots.txt` 未拦 `/jobs`；未提前开放 live 索引。
 - **$39 商业保护**：仅 Playbook `$39` 一次性；三模式 `$19` 文本 0；有效 checkout 测试配置 CTA 正确；缺/无效配置安全禁用；旧 Alerts 配置忽略；7 份公开数据 LF 归一化 7/7 语义一致、26 条州级记录保留；未执行真实支付。
-- **性能（本地实验室，中位数）**：详见 `M4-Performance.md`；移动 after 页面 LCP 全部 ≤2500ms、CLS ≤0.1、第三方请求 0；真实 INP NOT TESTED。
+- **性能（本地实验室，中位数）**：详见 `M4-Performance.md`；移动 after 页面 LCP 全部 ≤2500ms、CLS ≤0.1；第三方请求仅既有 Findly 归属徽标 1 项（生产改版前 2 项含 Cloudflare Web Analytics）；真实 INP NOT TESTED。
 - **隐私合规**：三模式敏感扫描 0 泄漏、外部脚本 0、表单全 GET、无 localStorage/cookie、披露页齐全；无律师/监管批准宣称；最终法律复核待独立验收。
 - **真机 / 真人测试**：真实设备与读屏 NOT TESTED；A21 5 人真实用户测试 BLOCKED 待站长执行（不虚构、不宣称通过）。
 - **回滚**：8/8 故障场景通过 + live→sample + sample→off + 原构建字节级还原 + 撤销/证据完整性通过；上一版本 `9ba97a3` 可恢复且不重新公开已关闭岗位。
@@ -68,7 +68,7 @@
 |---|---|---|---|---|---|---|---|
 | A01 | 374 sitemap URLs + jobs entry + empty /jobs/ + r | 374/374 200, jobs page off 404 & sample/live 200 noindex,follow, /jobs | {'rows': 377, 'sitemap_rows': 374, 'bad_candidate_status': 0, 'prod_live_not_200': 0, 'removed_links': 0, 'unapproved_added_pages' | PASS | P0 | 0.01 | — |
 | A01-PROD | Current production read-only baseline vs M0 arch | 374/374 200; sitemap/robots/feed byte-identical to M0 | {'status_200': 374, 'status_other': [], 'sitemap_status': 200, 'sitemap_urls': 374, 'prod_sitemap_loc_set_matches_m0': True, 'site | PASS | P1 | 0.0 | — |
-| A02-JS | Checker JS contract suite (jobs trust, NLC yes/n | node tools/test_m3_js.js exit 0, all cases passed | {'exit': 0, 'passed': 23, 'total': 23, 'failed': 0} | PASS | P0 | 1.43 | — |
+| A02-JS | Checker JS contract suite (jobs trust, NLC yes/n | node tools/test_m3_js.js exit 0, all cases passed | {'exit': 0, 'passed': 23, 'total': 23, 'failed': 0} | PASS | P0 | 1.53 | — |
 | A02-MATRIX | 15,606 state-pair × compact matrix in off/sample | 15606 combos; yes 6522 / no 4504 / not-yet 4274 / same-state 306; base | {'totals': {'combinations': 15606, 'same_state': 306, 'cross_state': 15300, 'compacts': 6, 'states': 51, 'yes': 6522, 'no': 4504,  | PASS | P0 | 0.0 | — |
 | A01-BASE | Archived M0 checker baseline TSV integrity | 15607 lines, sha256 e7b42ea8e138d338c462359699c3fa3624048057300797f1b6 | {'sha256': 'e7b42ea8e138d338c462359699c3fa3624048057300797f1b6fc768f144a1b85', 'lines': 15607} | PASS | P0 | 0.01 | — |
 | A02_sample_checker_yes | Browser checker flow: A02_sample_checker_yes | browser assertion PASS | {'type': 'yes', 'jobsCount': 1, 'jobsKind': 'yes', 'jobsMode': 'sample', 'jobsAnchors': [{'href': '/jobs/remote-rn/', 'text': 'Com | PASS | P0 | 0.0 | — |
@@ -93,14 +93,14 @@
 | A10_jobs_error_no_stale | Browser jobs behaviour: A10_jobs_error_no_stale | browser assertion PASS | {'cards': 0, 'external': 0, 'text': "We couldn't refresh these listings. The listings feed returned an error, so no cached or expi | PASS | P0 | 0.0 | — |
 | A13-A14 | SEO/GEO for 375/376/376 pages: title/meta/canoni | 374 URL set preserved, unique title/desc, canonical self, single H1, n | {'issues': [], 'mode_diff': {'title': 0, 'desc': 0, 'canonical': 0, 'robots': 0}, 'sitemap_off_sample_live': {'off': 374, 'sample' | PASS | P0 | 0.0 | — |
 | A15-A16 | Commerce protection: $39 Playbook, no $19/old Al | $39 one-time unchanged; no $19 entry; valid URL active; missing/invali | {'products': {'playbook': {'id': 'state-to-state-playbook', 'name': 'State-to-State Licensure Playbook', 'price_usd': 39, 'billing | PASS | P0 | 0.0 | — |
-| A16-19 | No $19 offer/reminder text in any candidate page | 0 pages containing $19 | {'dollar19_pages': []} | PASS | P0 | 2.09 | — |
+| A16-19 | No $19 offer/reminder text in any candidate page | 0 pages containing $19 | {'dollar19_pages': []} | PASS | P0 | 2.02 | — |
 | A17 | Privacy/compliance: no secrets/private paths/evi | 0 forbidden findings; no third-party scripts; terms/privacy/method/dat | {'privacy_findings': {'off': {}, 'sample': {}, 'live': {}}, 'external_scripts': {'off': 0, 'sample': 0, 'live': 0}, 'forms_total': | PASS | P0 | 0.0 | — |
 | A18 | Accessibility static + browser keyboard (skip li | 0 unlabeled controls / missing alt / multi-H1; skip link first; Escape | {'issues': [], 'css': {'focus_contrast_on_white': 6.37, 'focus_contrast_on_dark_teal_deep': 2.52, 'footer_focus_contrast_on_deep': | PASS | P1 | 0.0 | — |
 | A19 | Lab performance cold-cache median of 3: mobile L | mobile LCP<=2500ms, CLS<=0.1, DCL delta <=500ms | {'mobile_after': {'after:/': {'lcp_ms': 112, 'cls': 0, 'fcp_ms': 112, 'ttfb_ms': 8, 'requests': 7}, 'after:/compacts/nlc/texas/':  | PASS | P1 | 0.0 | — |
 | A19-INP | Real-user INP field data | field INP available | no real-user field data collected | NOT TESTED | P2 | 0.0 | Real-user INP not measurable without production traffic/RUM; lab metrics recorded instead. |
 | A20-REAL-DEVICE | Physical iOS Safari / Android Chrome devices and | 真机与读屏实测 | only headless Chrome CDP emulation (6 viewports, 210 page-viewport combos, 200% zoom) and static a11y checks executed | NOT TESTED | P2 | 0.0 | No physical devices/screen readers in this environment; requires station owner execution. |
 | A21 | 5 real user comprehension sessions (5-second pur | 5 real participants executed; no fabricated result | heuristic expert review done; 5-person task script prepared in docs/M4/M4-User-Test.md; 0 real participants | BLOCKED | P1 | 0.0 | Pending station owner execution; A21 is NOT claimed passed. |
-| REL | Release candidate bundle + SHA256SUMS + per-file | zip exists, SHA256 matches SHA256SUMS, extracted files match manifest  | {'zip_sha256': 'fb4028a20147614d2ea90949be589dea969dc7e29e5e8e933358e5eca92de90a', 'manifest_files': 395, 'verified': True, 'sourc | PASS | P0 | 0.05 | — |
+| REL | Release candidate bundle + SHA256SUMS + per-file | zip exists, SHA256 matches SHA256SUMS, extracted files match manifest  | {'zip_sha256': 'fb4028a20147614d2ea90949be589dea969dc7e29e5e8e933358e5eca92de90a', 'manifest_files': 395, 'verified': True, 'sourc | PASS | P0 | 0.01 | — |
 | ROLLBACK | Rollback drill: 8 fault scenarios + live->sample | all_passed true, 8/8 scenarios, restore byte-identical, data/store unt | {'all_passed': True, 'scenarios': 8, 'restore': True, 'integrity': True, 'switches': {'live_to_sample': True, 'sample_to_off': Tru | PASS | P0 | 0.0 | — |
 | A20 | 6 viewports x 12 pages x 3 modes overflow matrix | 0 horizontal overflow across >=210 combos, 0 zoom overflow, >=20 real  | {'tested': 210, 'overflows': [], 'zoom_overflows': [], 'screenshots': 26} | PASS | P1 | 0.0 | — |
 

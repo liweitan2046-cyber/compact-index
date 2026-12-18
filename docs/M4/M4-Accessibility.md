@@ -1,6 +1,6 @@
 # M4 可访问性与设备验收（A18 / A20 可访问性部分）
 
-- 生成时间：2026-12-18T15:08:56Z；分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`。
+- 生成时间：2026-12-18T15:11:11Z；分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`。
 - 方法：全量 HTML 静态语义盘点 + headless Chrome CDP 真实键盘/焦点/菜单/缩放/溢出实测 + CSS 色彩对比度计算；**未使用真实读屏或真机，单列 NOT TESTED**。
 - 结论：🟢 静态与浏览器自测通过；1 项 P2 焦点配色边界待优化；真实读屏/真机未测。
 

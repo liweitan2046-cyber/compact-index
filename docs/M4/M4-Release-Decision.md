@@ -1,6 +1,6 @@
 # M4 发布候选决策（待独立验收）
 
-- 生成时间：2026-12-18T15:08:56Z；分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`；M3 远程 `a762a17323793727dbb02b488975e109a03287c4`；`origin/main` `9ba97a30eb5e9882f27356875104b5aa57a534fc`。
+- 生成时间：2026-12-18T15:11:11Z；分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`；M3 远程 `a762a17323793727dbb02b488975e109a03287c4`；`origin/main` `9ba97a30eb5e9882f27356875104b5aa57a534fc`。
 - 发布候选包：`docs/M4/release-candidate/compact-index-m4-candidate.zip`，SHA256 `fb4028a20147614d2ea90949be589dea969dc7e29e5e8e933358e5eca92de90a`。
 
 ## 结论

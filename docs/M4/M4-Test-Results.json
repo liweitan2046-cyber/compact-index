@@ -1,6 +1,6 @@
 {
  "deliverable": "M4-Test-Results",
- "generated_at": "2026-12-18T15:08:56Z",
+ "generated_at": "2026-12-18T15:11:11Z",
  "environment": {
   "os": "Windows 11",
   "python": "3.13.14",
@@ -9,7 +9,7 @@
  },
  "baseline": {
   "branch": "feature/v2-release-candidate",
-  "head": "8c596c7899c06b6cb906cd688acaa53ffa860e61",
+  "head": "2f265d83bc55737ebb83ef21b23faa24823d76d1",
   "m3_remote_commit": "a762a17323793727dbb02b488975e109a03287c4",
   "origin_main": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
   "production_deployment": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
@@ -114,7 +114,7 @@
    "status": "PASS",
    "severity": "P0",
    "evidence": ".tmp/m4-evidence/browser-audit.json; tools/test_m3_js.js",
-   "duration_s": 1.43,
+   "duration_s": 1.53,
    "failure_reason": ""
   },
   {
@@ -726,7 +726,7 @@
    "status": "PASS",
    "severity": "P0",
    "evidence": ".tmp/m4-preview",
-   "duration_s": 2.09,
+   "duration_s": 2.02,
    "failure_reason": ""
   },
   {
@@ -982,7 +982,7 @@
    "status": "PASS",
    "severity": "P0",
    "evidence": "docs/M4/release-candidate/",
-   "duration_s": 0.05,
+   "duration_s": 0.01,
    "failure_reason": ""
   },
   {
@@ -1173,7 +1173,7 @@
   },
   ".tmp/m4-evidence/test-m4-release.json": {
    "bytes": 29690,
-   "sha256": "386c601baa611992d95ddc381f607d60e78a56802aa025b88c5374101432b195"
+   "sha256": "e036b16d5b1b656d174ee897140f9b2fdb7daa089a5549e4f397a17ddae4509b"
   },
   ".tmp/m4-evidence/test_m3_js_final.json": {
    "bytes": 4566,

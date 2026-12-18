@@ -1,6 +1,6 @@
 # M4 商业保护验收（A15–A16）
 
-- 生成时间：2026-12-18T15:08:56Z；分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`。
+- 生成时间：2026-12-18T15:11:11Z；分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`。
 - 范围：仅本地构建与文本/链接检查；**未执行真实支付、订单、邮件、下载或生产支付配置修改**。生产 checkout 链接由 Actions secret/vars 提供，本轮不读取、不写入。
 - 结论：🟢 本地自测通过（P0=0）；独立验收待复核。
 

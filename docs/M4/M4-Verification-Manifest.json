@@ -1,15 +1,15 @@
 {
  "deliverable": "M4-Verification-Manifest",
- "generated_at": "2026-12-18T15:08:57Z",
+ "generated_at": "2026-12-18T15:11:12Z",
  "branch": "feature/v2-release-candidate",
- "head": "8c596c7899c06b6cb906cd688acaa53ffa860e61",
+ "head": "2f265d83bc55737ebb83ef21b23faa24823d76d1",
  "m3_remote_commit": "a762a17323793727dbb02b488975e109a03287c4",
  "origin_main": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
  "files_count": 44,
  "files": {
   "M4-Accessibility.md": {
    "bytes": 5536,
-   "sha256": "4c8ce11d4ebb1fb845fb66e0f5c1bcd1e053a5307b892f779be2b06b9c9cd993"
+   "sha256": "41232e69cea68df0ebbe7f9e5f2d6c0c341cfeabf05db92c24f4d3f81664d7b5"
   },
   "M4-Checker-Regression.json": {
    "bytes": 26828,
@@ -17,43 +17,43 @@
   },
   "M4-Commerce-QA.md": {
    "bytes": 5210,
-   "sha256": "85893c663f32fe368d13e82464e5e9fda87f1dfe79987d0fccba0fe370e600c3"
+   "sha256": "2d5980661be8373cdb85648b7cc37908945b4dedef74eae91147d00d34973bf3"
   },
   "M4-Jobs-QA.md": {
    "bytes": 8863,
-   "sha256": "f1bf24c1ad55403ad4477cb01327905399f3fa3e6b0ea63fe19c01f38fce255d"
+   "sha256": "d407b5a790bf601ecc04e0281a11302d33ac63b0f632c6102708513b4825789f"
   },
   "M4-Open-Issues.md": {
    "bytes": 3555,
-   "sha256": "916e340af649b52c826effc03e1304489905a46ce357922c7414d022914dc194"
+   "sha256": "b47217c71f094ac8198be54d01d341982333fc477018f180bf59c3173ba93663"
   },
   "M4-Performance.md": {
-   "bytes": 6912,
-   "sha256": "5635010cf6f66219c835134a5ad41ac339b11c62387c2f2dc5462fa93df22025"
+   "bytes": 7292,
+   "sha256": "288e680b1dcd30899dbf876f18789d809f71fc165285e84afe2ede887101ea03"
   },
   "M4-Privacy-Compliance.md": {
    "bytes": 5749,
-   "sha256": "18a323f6cc3109145f3a646596241dede33b55d904732893a9a710e3c173a57c"
+   "sha256": "4d82ad1f5e2f59288733acb83998b277c8e2734d6847d984d4e89c0772f0d454"
   },
   "M4-QA.md": {
-   "bytes": 28018,
-   "sha256": "37478577cdcc13490f1752e18dd46b64fd722d0c1f96c5536bc7a5222b44b395"
+   "bytes": 28163,
+   "sha256": "051f81c3a2c4d92f16be3763b1463ba950bf79ad45a20ea34895a00aa13ad9dc"
   },
   "M4-Release-Decision.md": {
    "bytes": 2987,
-   "sha256": "f068560ddaf306334d5d03948553f0e1d4307652f00e7a8d584d22ba60570fdc"
+   "sha256": "295f46201e02d21cede9961b72436c63c9552fe8d94201d88c8aacd39501c220"
   },
   "M4-Rollback.md": {
    "bytes": 7385,
-   "sha256": "7325c7230035e3e2550d78c75fe6b3afd249b29d92354a35d89048a75c1e00bb"
+   "sha256": "e0edb33167ea97452e7a97d2ca163a61f5ba746e063fb1e2a13b7a1c81bc9a32"
   },
   "M4-SEO-Audit.md": {
    "bytes": 4547,
-   "sha256": "c4bd6fd08eee7ea366950b28ebe3f4fa1e8f49706e889adaaed260ec281a5c74"
+   "sha256": "2a463c4524094fb8d02f326ea53c9b47e7aa9231b4a9619eadabeed6d54d6fe1"
   },
   "M4-Test-Results.json": {
    "bytes": 35318,
-   "sha256": "b418d4e268b7b364bb05ec70815b6e87d1af1dbadf70cdde4460ed876195b6f1"
+   "sha256": "c26f02f61fe7aba55c197d331bd624d658f16dfd452c98b5bff19884a2325abf"
   },
   "M4-URL-Audit.csv": {
    "bytes": 96991,
@@ -61,7 +61,7 @@
   },
   "M4-User-Test.md": {
    "bytes": 4076,
-   "sha256": "26c1b09daa63df024fda3136a22614ab63818fe74df7cf1950d8f6de661decad"
+   "sha256": "960d8f50248c6eb52f405deeb785d59dd927d147feea704b2f24d6ae911cca69"
   },
   "release-candidate/compact-index-m4-candidate.zip": {
    "bytes": 2116916,
@@ -181,10 +181,10 @@
   },
   "visual-review.html": {
    "bytes": 5924642,
-   "sha256": "9cfd43e9c763e53e8a5b517a2b944ab8a325e0e5d14ccf07cbdb1965a9a72761"
+   "sha256": "ee0357a00d5e58f3bf5a730b32b757841232293343352650d312e7cffb4cba77"
   }
  },
- "total_bytes": 12567419,
+ "total_bytes": 12567944,
  "self_sha256": null,
  "self_sha256_note": "This manifest excludes itself; verify files with files[].sha256 and release-candidate/SHA256SUMS.txt."
 }

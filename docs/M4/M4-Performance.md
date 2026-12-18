@@ -1,6 +1,6 @@
 # M4 性能与设备验收（A19）
 
-- 生成时间：2026-12-18T15:08:56Z；分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`；Chrome headless，桌面 1440×900、移动 390×844（DPR2，触摸仿真）。
+- 生成时间：2026-12-18T15:11:11Z；分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`；Chrome headless，桌面 1440×900、移动 390×844（DPR2，触摸仿真）。
 - 方法：同一 Chrome 二进制与同一网络；每次运行前清缓存并禁用缓存，**冷缓存 3 次取中位数**；LCP/CLS/longtask 通过注入 PerformanceObserver 采集；TTFB/FCP/请求数/传输字节来自 Navigation/Resource Timing。
 - 改版前（before）= 当前正式站 `https://compactindex.com` 只读实测；改版后（after）= 本地候选 `off` 构建（生产默认配置，`jobs.mode=off`）+ sample/live 招聘本地站点。本地服务无 CDN/网络 RTT，改版后 TTFB/LCP 含本机服务差异，不能直接等同生产 CDN 表现；正式上线后需在生产复测。
 - 结论：🟢 实验室目标通过（移动 LCP ≤2.5s、CLS ≤0.1、招聘不阻塞查询器）；真实 INP **NOT TESTED**。
@@ -37,7 +37,7 @@
 | 查询器 sample | desktop | 116 | 0 | 116 | 7 | 82 | 1136 | 7 | 392472 | 47821 | 1 | 0 |
 
 - 招聘加载不阻塞查询器：off 查询器 DCL 130 ms vs sample 查询器 DCL 82 ms（-48 ms，阈值 500ms 内）；live 首页/查询器只发起同源 `/api/jobs/remote-rn` 请求，不阻塞表单渲染。
-- 违规目标检查：移动 after 页面 LCP 全部 ≤2500ms、CLS 全部 ≤0.1、第三方请求 0；详见门禁 `A19` 行。
+- 违规目标检查：移动 after 页面 LCP 全部 ≤2500ms、CLS 全部 ≤0.1；third-party 请求仅 1 个，为 M0 既有的 Findly 归属徽标图片（`https://findly.tools/badges/findly-tools-badge-light.svg`，按要求保留，不新增加载脚本/追踪；改版前生产为 2 = Cloudflare Web Analytics + Findly 徽标）。详见门禁 `A19` 行。
 
 ## 6. 本轮发现并修复的性能缺陷
 
@@ -56,7 +56,7 @@
 
 ## 5. 指标口径与限制
 
-- 传输字节使用 Resource Timing `encodedBodySize`（跨源资源无 TAO 时仍可用）；第三方请求=非同源资源。
+- 传输字节使用 Resource Timing `encodedBodySize`（跨源资源无 TAO 时仍可用）；第三方请求=非同源资源，after 页面仅 Findly 归属徽标 1 项（生产改版前另有 Cloudflare Web Analytics，共 2 项）；页面无任何第三方 `<script>`。
 - 长任务为浏览器 `longtask` 观察总和；真实主线程阻塞/TBT 与真实用户 INP 需生产 RUM，**本轮未测（NOT TESTED）**。
 - 生产 CDN 边缘缓存、HTTP/2、Cloudflare 压缩与本地静态服务器不同；本轮结论用于“改版前后同设备同浏览器相对变化”与本地目标筛查，不能替代上线后生产 Lighthouse/RUM。
 - 本地 `jobs` 页面 live 模式会请求本地 API；sample 无网络请求。

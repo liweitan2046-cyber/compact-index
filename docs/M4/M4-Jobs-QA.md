@@ -1,6 +1,6 @@
 # M4 招聘数据与异常保护验收（A08–A12）
 
-- 生成时间：2026-12-18T15:08:56Z（UTC）；候选分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`。
+- 生成时间：2026-12-18T15:11:11Z（UTC）；候选分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`。
 - 范围：仅读取 `data/jobs/` 公开发布数据与本地同源 API；未启用生产调度、未修改 `data/jobs/published` 或 `store`、未部署、未执行真实支付/外发。
 - 结论：🟢 本地自测通过（P0=0）；独立验收待复核。
 
@@ -16,7 +16,7 @@
 | 官方链接 | `canonical_url`、`apply_url` 均为 `https://` 合法地址 | True | 🟢 |
 | 公开字段白名单 | 36 项公开字段；无 `_evidence`/内部备注/原始负载 | 字段数 36；泄漏键 `[]` | 🟢 |
 | 远程类型 | 仅 `fully_remote` 计入公开发布 | `['fully_remote']` | 🟢 |
-| 有效期 | `valid_until > generated_at`，TTL ≤48h；当前（2026-12-18T15:08:56Z）仍在有效期内 | generated_at `2026-12-18T12:00:18Z`；valid_until `2026-12-20T04:32:21Z`；TTL 40.53h；已生成 2.92h；still_valid=True | 🟢 |
+| 有效期 | `valid_until > generated_at`，TTL ≤48h；当前（2026-12-18T15:11:11Z）仍在有效期内 | generated_at `2026-12-18T12:00:18Z`；valid_until `2026-12-20T04:32:21Z`；TTL 40.53h；已生成 2.92h；still_valid=True | 🟢 |
 | 最新核验时间 | 岗位 `last_verified_at` 不晚于当前时间 +5min 时钟偏移 | 最新 `2026-12-18T04:40:56Z`；最早过期 `2026-12-20T04:32:21Z` | 🟢 |
 | compact 规则分布 | `accepted / preferred / unclear` 等分区，不混淆 `preferred` 与 `accepted` | {"unclear": 12, "accepted": 22, "required": 4}；`compact_preferred=true` 2 条（与 accepted 独立字段） | 🟢 |
 

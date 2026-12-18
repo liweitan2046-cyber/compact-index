@@ -1,6 +1,6 @@
 # M4 隐私、合规与构建产物审计（A17，部分 A18 静态项）
 
-- 生成时间：2026-12-18T15:08:56Z；候选分支 `feature/v2-release-candidate` HEAD `8c596c7899c06b6cb906cd688acaa53ffa860e61`。
+- 生成时间：2026-12-18T15:11:11Z；候选分支 `feature/v2-release-candidate` HEAD `2f265d83bc55737ebb83ef21b23faa24823d76d1`。
 - 方式：对 `.tmp/m4-preview/{off,sample,live}` 全部构建文件做正则/结构扫描 + 披露页文本核对；未新增任何数据收集、未发送网络请求（仅本地静态审计与本地 API 读取）。
 - 结论：🟢 P0 隐私/合规缺陷 0；以下边界需独立验收人复核法律表述。
 
