@@ -1226,7 +1226,7 @@ def page_remote_rn() -> str:
     </div>
   </header>
 
-  <section class="jobs-browser" aria-label="Remote RN job listings" {browser_attrs}>
+  <section class="jobs-browser{' is-live-loading' if mode == 'live' else ''}" aria-label="Remote RN job listings" {browser_attrs}>
     {noscript_note}
     <div class="jobs-toolbar">
       <button type="button" class="btn btn-outline jobs-filter-toggle" data-jobs-filter-toggle aria-expanded="false" aria-controls="jobs-filters">Filters<span class="jobs-filter-badge" data-jobs-filter-badge hidden></span></button>
@@ -1549,6 +1549,7 @@ def checker_form(prefix: str = "home") -> str:
     <span class="form-note">Free to use. No account or email.</span>
   </div>
   <p class="checker-hint" data-checker-hint>Choose a profession, your license state, and a target state to see the pathway.</p>
+  <noscript><p class="checker-hint checker-noscript" role="note">JavaScript is off in this browser, so the interactive result cannot be calculated here. The compact status tables and state pages linked from this page remain fully readable; enable JavaScript to run the checker.</p></noscript>
   <div class="checker-result" data-checker-result data-result-type="idle" aria-live="polite" hidden></div>
   <div class="preset-block">
     <span class="preset-label">Try an example</span>

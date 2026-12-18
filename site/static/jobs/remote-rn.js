@@ -723,6 +723,7 @@
     // ---- state box --------------------------------------------------------
     function showState(kind, title, body, actions) {
       if (!els.state) return;
+      if (kind !== "loading") browser.classList.remove("is-live-loading");
       els.state.hidden = false;
       els.state.setAttribute("data-state", kind);
       els.state.className = "jobs-state" + (kind === "unavailable" || kind === "timeout" ? " is-error" : "") + (kind === "empty" ? " is-empty" : "");
@@ -1171,6 +1172,7 @@
 
     function renderList(sorted) {
       if (!els.list) return;
+      browser.classList.remove("is-live-loading");
       els.list.textContent = "";
       sorted.forEach(function (job) {
         els.list.appendChild(buildCard(job, domIdFor(job)));

@@ -1253,6 +1253,17 @@ table.data-table.pathway-compare-table th:nth-child(3), table.data-table.pathway
 /* Job list: compact structured rows */
 .jobs-list { display: grid; gap: 10px; min-width: 0; }
 .rn-job-list:empty { display: none; }
+/* While live listings are being fetched, reserve the rest of the first
+   viewport so the method section and footer below the list do not shift
+   into view when the cards arrive (CLS). The live page ships the
+   is-live-loading class in the static HTML so the space is reserved at
+   first paint; remote-rn.js removes it on first render or non-loading
+   state. With scripting disabled the reservation is dropped (the
+   noscript notice already explains that live listings need JavaScript). */
+.jobs-browser.is-live-loading .rn-job-list { display: grid; min-height: calc(100vh - 48px); }
+@media (scripting: none) {
+  .jobs-browser.is-live-loading .rn-job-list { display: none; min-height: 0; }
+}
 .rn-job { min-width: 0; padding: 14px 16px; border: 1px solid var(--m1-line); border-radius: 12px; background: #fff; }
 .rn-job[data-compact-rule="conflict"] { border-color: #e2bfa8; }
 .rn-job-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
