@@ -1,0 +1,412 @@
+{
+  "deliverable": "M2-Verification-Manifest.json",
+  "generated_at": "2026-12-18T08:22:24Z",
+  "branch": "feature/v2-remote-rn-jobs",
+  "baseline_commit": "e8dfaf2",
+  "parent_commit": "e8dfaf2",
+  "commit_note": "本地阶段性提交见最终回报（不修改本清单以避免自引用哈希）",
+  "jobs_mode_production": "off",
+  "files": [
+    {
+      "path": "data/site.json",
+      "bytes": 2980,
+      "sha256": "662c72c0f8bc99296a3df977c8a0db8cb19023f39340a29b2fba2cc75bd4dcc2"
+    },
+    {
+      "path": "data/jobs/config.json",
+      "bytes": 1996,
+      "sha256": "38d9945486e3fd7689a1a67f50d1488ad4a95ac2ca5fbd7feddb8ab14165fe6d"
+    },
+    {
+      "path": "data/jobs/samples.json",
+      "bytes": 3250,
+      "sha256": "aa64779ad41464b30d01106f43895ab66a9c1be7e7dcc44cc3c9e1f980b5cda6"
+    },
+    {
+      "path": "data/jobs/published/remote-rn.json",
+      "bytes": 71218,
+      "sha256": "27c0c108ba6da59914877ff9f588e7fab0dbc8328e29703ac4b64d8273a3602b"
+    },
+    {
+      "path": "site/build.py",
+      "bytes": 297900,
+      "sha256": "6b0eb7a4a4052d5a02f0da86b3f5e1a682e82e721afd16f249100753dad64e30"
+    },
+    {
+      "path": "site/static/site.css",
+      "bytes": 109044,
+      "sha256": "3683742550304be179fb3269c23ac70dfa39ec5a03e53a97dd7fc62ef6fd0745"
+    },
+    {
+      "path": "site/static/home-jobs.js",
+      "bytes": 12366,
+      "sha256": "1496e93607dd7a4cf2147b9bbfcf8b3c6ed8bc0e8b0b3406eaaa37faa48d3d64"
+    },
+    {
+      "path": "site/static/jobs/jobs-validity.js",
+      "bytes": 7214,
+      "sha256": "ed916393cab4393cd155980226a515c01222af154aec292520127686876128cc"
+    },
+    {
+      "path": "site/static/jobs/jobs.js",
+      "bytes": 13259,
+      "sha256": "21b85671e38f352bf7e0807cc0694cdf9a58fb4853773106b18f711365801d5c"
+    },
+    {
+      "path": "site/static/jobs/remote-rn.js",
+      "bytes": 62232,
+      "sha256": "cb68a78291f3f3f1458e46e94b54f39a5f2e4a7ea841e27aec749e6a8bd5b87d"
+    },
+    {
+      "path": "tools/jobs/publish.py",
+      "bytes": 28562,
+      "sha256": "8edf33877810d9d038959006ea432ecc27083f8f15ed9e63f634ce2c28ad361f"
+    },
+    {
+      "path": "tools/jobs/public_api.py",
+      "bytes": 4736,
+      "sha256": "ae5f7aa0a81e3e76e5af9927ed19a652b89b2654e5ff4acbb1a1d7ebf4cb49c1"
+    },
+    {
+      "path": "tools/jobs/tests/test_m2_public_fields.py",
+      "bytes": 5318,
+      "sha256": "2993d17494407bf67d4687775c26b3a991dfed37a1449cd1cf7103dae0f0fa34"
+    },
+    {
+      "path": "tools/test_m1_homepage.py",
+      "bytes": 34111,
+      "sha256": "e8137da04204a6d5de35781a533547cf66d0da61d6608362ef0c623677ee5668"
+    },
+    {
+      "path": "tools/test_m13.py",
+      "bytes": 26305,
+      "sha256": "8fbdb004bcecb8e8ccdd6842170934d41821fa3478ceb58079d03d37443f5fc6"
+    },
+    {
+      "path": "tools/test_m2.py",
+      "bytes": 32956,
+      "sha256": "ab01829e8e8df250906a868637140026f2bcfcb52ad76928c023655e3c40cc3e"
+    },
+    {
+      "path": "tools/test_m2_timeout_js.js",
+      "bytes": 21473,
+      "sha256": "544ca9fdbdb7a91cf7889354748da513d056a280b443672ea8d2e0c54a619bd8"
+    },
+    {
+      "path": "tools/test_m2_jobs_js.js",
+      "bytes": 20821,
+      "sha256": "63b6fd6ed2756c6aa1f6e124049d7558bf45ba5cbdf61b254d96857e54a4afa2"
+    },
+    {
+      "path": "tools/capture_m2.py",
+      "bytes": 55583,
+      "sha256": "7a4035b809df8858b5c0824dfda9c9fcc5dd9eebb59d6a8b6c2af6870df7183c"
+    },
+    {
+      "path": "tools/build_m2_docs.py",
+      "bytes": 45221,
+      "sha256": "7df476fff84b332f1c21d0c93be1eae521fb9acaf705de4c1bf3567b08a34555"
+    },
+    {
+      "path": "docs/M2/M2-QA.md",
+      "bytes": 26941,
+      "sha256": "93a021b68a6990c8880b415e208ec87442e032ac67b15dc0c297f14c7b1bf058"
+    },
+    {
+      "path": "docs/M2/M2-Design.md",
+      "bytes": 15999,
+      "sha256": "a32dabdf723b615a98c31c5417dfbbdac510edfd3974a3e302f4b2ede1eae2b3"
+    },
+    {
+      "path": "docs/M2/M2-Data-Contract.md",
+      "bytes": 13621,
+      "sha256": "d03bf42df54374a96bb61e988b37ae8e5e34a7000c536d68b226bb16ee9958ba"
+    },
+    {
+      "path": "docs/M2/M2-Filter-Matrix.md",
+      "bytes": 10365,
+      "sha256": "21fee05a28ed019cbabbbf02dd318edb300c41100f238e701413aae60b859644"
+    },
+    {
+      "path": "docs/M2/M2-Jobs-Consistency.md",
+      "bytes": 12183,
+      "sha256": "36010eff5121bd74ce3352e75fefc7448c31d5261d7c9426d5f672452774d817"
+    },
+    {
+      "path": "docs/M2/M2-SEO-Diff.md",
+      "bytes": 8137,
+      "sha256": "04f4884a27edebd5949d725eec0b477b4e666c4ae3013fb82ba74ee57945c1a3"
+    },
+    {
+      "path": "docs/M2/M2-Layout-Metrics.json",
+      "bytes": 7672,
+      "sha256": "71a2f8b2d52eda4ce6ba710ccd7935f570bee49e2ffe5cfc5eae3f2a527b96f4"
+    },
+    {
+      "path": "docs/M2/M2-Test-Results.json",
+      "bytes": 28956,
+      "sha256": "625da0ef41c6e8d71fb6a23e2d8fa5e862954bb93b5ae42edda4fda00f073b7e"
+    },
+    {
+      "path": "docs/M2/visual-review.html",
+      "bytes": 2797526,
+      "sha256": "e33bb3fc26526b6b0d47ad8b71f2efd3727c224a67c3f1302885c02da5d3a93a"
+    },
+    {
+      "path": "site/dist/index.html",
+      "bytes": 39237,
+      "sha256": "5ec68f5f77f989c519307e54600246af888b3bf7a214ed81b4ed027fe7c04f1d"
+    },
+    {
+      "path": "site/dist/tools/checker/index.html",
+      "bytes": 31390,
+      "sha256": "8048730aeeb09702769aa5fe357949e24ec9d77be2f335743363a180561a488b"
+    },
+    {
+      "path": "site/dist/assets/site.css",
+      "bytes": 109044,
+      "sha256": "3683742550304be179fb3269c23ac70dfa39ec5a03e53a97dd7fc62ef6fd0745"
+    },
+    {
+      "path": "site/dist/assets/remote-rn.js",
+      "bytes": 62232,
+      "sha256": "cb68a78291f3f3f1458e46e94b54f39a5f2e4a7ea841e27aec749e6a8bd5b87d"
+    },
+    {
+      "path": "site/dist/assets/home-jobs.js",
+      "bytes": 12366,
+      "sha256": "1496e93607dd7a4cf2147b9bbfcf8b3c6ed8bc0e8b0b3406eaaa37faa48d3d64"
+    },
+    {
+      "path": "site/dist/assets/jobs-validity.js",
+      "bytes": 7214,
+      "sha256": "ed916393cab4393cd155980226a515c01222af154aec292520127686876128cc"
+    },
+    {
+      "path": "site/dist/assets/data/checker.json",
+      "bytes": 200184,
+      "sha256": "20c360c2714c71b5168429ce8714264ec437852730e019f66a8d5a58c1bb45d9"
+    },
+    {
+      "path": "site/dist/sitemap.xml",
+      "bytes": 67789,
+      "sha256": "620817891bcf4f7a2b7ddf9ca5594f6d156f9bd9d79180c26dca86bbdc5f33ff"
+    },
+    {
+      "path": "site/dist/_headers",
+      "bytes": 780,
+      "sha256": "2ee0fadc0f0ce507f65b2742c35da923e2f9f5b8ca18d5470394bfb5a3d6f25c"
+    },
+    {
+      "path": "site/dist/robots.txt",
+      "bytes": 3911,
+      "sha256": "3754373bd55aa08c53a5d016f82ddc1ea8439ec691aca63f78a9a38e80947791"
+    },
+    {
+      "path": "site/dist/llms.txt",
+      "bytes": 7205,
+      "sha256": "fe53a42255e14311c41d9dd722ac5661c4c4936ff097295670c4b4abd0f085c2"
+    },
+    {
+      "path": "site/dist/changes/feed.xml",
+      "bytes": 14374,
+      "sha256": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd"
+    }
+  ],
+  "missing_files": [],
+  "screenshots": [
+    {
+      "path": "docs/M2/screenshots/desktop-first-screen.png",
+      "bytes": 93471,
+      "width": 1440,
+      "height": 900,
+      "sha256": "cf820d789e53ef499e056446585f7b40abb1c9132ada340c4d1ebb3d8d322daf"
+    },
+    {
+      "path": "docs/M2/screenshots/desktop-full.png",
+      "bytes": 927853,
+      "width": 1440,
+      "height": 9849,
+      "sha256": "c7b64082a487434ea7a98cf3457c30add707bb5a537ba62a9737336dc858366f"
+    },
+    {
+      "path": "docs/M2/screenshots/employer-question.png",
+      "bytes": 24185,
+      "width": 1440,
+      "height": 359,
+      "sha256": "4aa8c7b738d25133bed36d0dcdbcf021961af08de62e82e69d1f18e25936a16d"
+    },
+    {
+      "path": "docs/M2/screenshots/empty-supply.png",
+      "bytes": 91004,
+      "width": 1440,
+      "height": 900,
+      "sha256": "55179e503f6057cb454db030d79cf21ebef655fb1c8017692abb18cb12c27b3e"
+    },
+    {
+      "path": "docs/M2/screenshots/expiry-removed.png",
+      "bytes": 91004,
+      "width": 1440,
+      "height": 900,
+      "sha256": "55179e503f6057cb454db030d79cf21ebef655fb1c8017692abb18cb12c27b3e"
+    },
+    {
+      "path": "docs/M2/screenshots/filter-combination.png",
+      "bytes": 94024,
+      "width": 1440,
+      "height": 900,
+      "sha256": "395ca213ddc2d1383a6c372139713f0ca4aa8b8aba720377ab85fb19becd128b"
+    },
+    {
+      "path": "docs/M2/screenshots/homepage-jobs-entry.png",
+      "bytes": 100219,
+      "width": 1440,
+      "height": 1034,
+      "sha256": "795612476fc7800159825a6a72b3b145d10335eec22563b7573f05a28053831c"
+    },
+    {
+      "path": "docs/M2/screenshots/job-expanded.png",
+      "bytes": 123080,
+      "width": 1440,
+      "height": 900,
+      "sha256": "e3fa981e56ba5d70365b158ccab1d931efd670d2db51c633a1f1fe606e22b43a"
+    },
+    {
+      "path": "docs/M2/screenshots/jobs-live.png",
+      "bytes": 88314,
+      "width": 1440,
+      "height": 900,
+      "sha256": "bf79d18d8783cf2e70bbbed7c67e94b691bc272a156ef03343d5419165097538"
+    },
+    {
+      "path": "docs/M2/screenshots/jobs-no-js.png",
+      "bytes": 92020,
+      "width": 1440,
+      "height": 900,
+      "sha256": "91bb4c92cb767125d56dc89425bf48d2565434ebf588c807484df8fe7088fd76"
+    },
+    {
+      "path": "docs/M2/screenshots/jobs-sample.png",
+      "bytes": 84538,
+      "width": 1440,
+      "height": 900,
+      "sha256": "cbb121fef6b4bb96291753e544bf4ddd56b5141399cea89a917d327ceb17a37b"
+    },
+    {
+      "path": "docs/M2/screenshots/laptop.png",
+      "bytes": 79822,
+      "width": 1280,
+      "height": 800,
+      "sha256": "facb4558a54b6781da4bc97e6901f3b95ac1529c1a9744ecb490ddbe1a0ca63c"
+    },
+    {
+      "path": "docs/M2/screenshots/license-evidence.png",
+      "bytes": 36124,
+      "width": 1440,
+      "height": 257,
+      "sha256": "068967fc726ba8e21a3b48db52e393d9a1c1a317e41217a394e7baa9b86b0dc5"
+    },
+    {
+      "path": "docs/M2/screenshots/mobile-filter.png",
+      "bytes": 119778,
+      "width": 780,
+      "height": 1688,
+      "sha256": "8de617a634fc7fb3e6532c9425f90fb3607b203c9f12a858048049ed7abd2039"
+    },
+    {
+      "path": "docs/M2/screenshots/mobile-first-screen.png",
+      "bytes": 160442,
+      "width": 780,
+      "height": 1688,
+      "sha256": "c67f5b4ed8a2a287de6ce454f73fef4e4c07c6e5c5c3b6ba083e208bfd5f8afb"
+    },
+    {
+      "path": "docs/M2/screenshots/mobile-full.png",
+      "bytes": 2833037,
+      "width": 780,
+      "height": 35682,
+      "sha256": "56a12550d13882e53898f2f2e9dc4e0f37d1b826fce278895e8bcea193d4a817"
+    },
+    {
+      "path": "docs/M2/screenshots/mobile-small.png",
+      "bytes": 153110,
+      "width": 720,
+      "height": 1600,
+      "sha256": "8a06de01865fdcfb5e1f48e3321992e7640fc64b99397ef917bc81ece20ca63f"
+    },
+    {
+      "path": "docs/M2/screenshots/network-error-offline.png",
+      "bytes": 87794,
+      "width": 1440,
+      "height": 900,
+      "sha256": "f8643e8ae76fb73dc3791333187babbe90a53020feecc96d9009a76f094674f1"
+    },
+    {
+      "path": "docs/M2/screenshots/network-error.png",
+      "bytes": 87982,
+      "width": 1440,
+      "height": 900,
+      "sha256": "0d6addabea9a8e0040188c018ef461956c0e11ef4df03690352775f9164df232"
+    },
+    {
+      "path": "docs/M2/screenshots/no-results.png",
+      "bytes": 85640,
+      "width": 1440,
+      "height": 900,
+      "sha256": "0d40144f127e5be1d2708ba0102fcaf6dbe68c675d93c1ba9683b58d9b8fc221"
+    },
+    {
+      "path": "docs/M2/screenshots/request-timeout.png",
+      "bytes": 88141,
+      "width": 1440,
+      "height": 900,
+      "sha256": "b3f914584e42c34de0f6b164255640a9e6abff157e297175fa3ef690925118ad"
+    },
+    {
+      "path": "docs/M2/screenshots/sample-no-js.png",
+      "bytes": 94915,
+      "width": 1440,
+      "height": 900,
+      "sha256": "4763cff8cfa12145124dafbb8807e7f67a1c35768c677afbfc31a363542e3d6c"
+    },
+    {
+      "path": "docs/M2/screenshots/tablet.png",
+      "bytes": 81840,
+      "width": 768,
+      "height": 1024,
+      "sha256": "cfe71684b8068f4c2d29ce5c7d97c300420dca367ea8c50be574c7109ad6b287"
+    }
+  ],
+  "screenshot_count": 23,
+  "build_output": {
+    "off": {
+      "files": 395,
+      "html": 375,
+      "sitemap_urls": 374,
+      "jobs_page": false
+    },
+    "sample": {
+      "files": 396,
+      "html": 376,
+      "sitemap_urls": 374,
+      "jobs_page": true
+    },
+    "live": {
+      "files": 396,
+      "html": 376,
+      "sitemap_urls": 374,
+      "jobs_page": true
+    },
+    "assets": [
+      "checker.js",
+      "favicon.svg",
+      "home-jobs.js",
+      "jobs-validity.js",
+      "nav.js",
+      "og-default.png",
+      "remote-rn.js",
+      "site.css"
+    ],
+    "note": "site/dist 为生产默认 off 构建；sample/live 构建仅用于本地验收（.tmp/m2-seo、.tmp/m2-preview），不入库。"
+  }
+}

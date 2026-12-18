@@ -1,0 +1,813 @@
+{
+  "deliverable": "M2-Test-Results.json",
+  "generated_at": "2026-12-18T08:22:23Z",
+  "environment": {
+    "os": "Windows (win32)",
+    "python": "Python 3.13.14",
+    "node": "v22.23.4",
+    "browser": "Headless Chrome via CDP (tools/capture_m2.py, port 9344; real mouse events via Input.dispatchMouseEvent)",
+    "cwd": ".",
+    "branch": "feature/v2-remote-rn-jobs",
+    "baseline_commit": "e8dfaf2",
+    "jobs_mode_production": "off"
+  },
+  "automated_tests": [
+    {
+      "name": "test_data_gates",
+      "command": "python tools/test_data_gates.py",
+      "log": ".tmp/m2-testlogs/data_gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 14,
+      "duration_s": 3.75,
+      "output_tail": "  territory adjustment: GU=active (outside the 51-jurisdiction matrix)\n  Note: PT official total = 38 active Member States + 3 Enacted Legislation; PSYPACT total = 47 enacted; IMLC total = 44 Member States + 2 US Territories (46).\n  Social Work Licensure Compact operational status is implementing, so active = 0."
+    },
+    {
+      "name": "test_gates",
+      "command": "python tools/test_gates.py",
+      "log": ".tmp/m2-testlogs/gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 31,
+      "duration_s": 25.055,
+      "output_tail": "OK\nCompact Index site gates — dist: D:\\codex\\compact-index\\site\\dist\nCHECKER_MATRIX total=15606 same_state=306 cross=15300 types={'no': 4504, 'not-yet': 4274, 'same_state': 306, 'yes': 6522}"
+    },
+    {
+      "name": "test_playbook_gates",
+      "command": "python tools/test_playbook_gates.py",
+      "log": ".tmp/m2-testlogs/playbook_gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 7,
+      "duration_s": 0.148,
+      "output_tail": "\nOK\nPlaybook deliverable gates — bundle: D:\\codex\\compact-index\\.tmp\\playbook-v0.1.0"
+    },
+    {
+      "name": "test_release_gates",
+      "command": "python tools/test_release_gates.py",
+      "log": ".tmp/m2-testlogs/release_gates.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 6,
+      "duration_s": 1.61,
+      "output_tail": "OK\nCompact Index release, metadata and marketing gates\nBundle: D:\\codex\\compact-index\\.tmp\\release-v0.1.0"
+    },
+    {
+      "name": "test_m1_homepage",
+      "command": "python -B -X utf8 -m unittest tools.test_m1_homepage -v",
+      "log": ".tmp/m2-testlogs/m1_homepage.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 28,
+      "duration_s": 56.593,
+      "output_tail": "Ran 28 tests in 56.593s\n\nOK"
+    },
+    {
+      "name": "test_m13",
+      "command": "python -B -X utf8 -m unittest tools.test_m13 -v",
+      "log": ".tmp/m2-testlogs/m13.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 22,
+      "duration_s": 28.691,
+      "output_tail": "Ran 22 tests in 28.691s\n\nOK"
+    },
+    {
+      "name": "test_m2",
+      "command": "python -B -X utf8 -m unittest tools.test_m2 -v",
+      "log": ".tmp/m2-testlogs/m2.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 18,
+      "duration_s": 10.161,
+      "output_tail": "Ran 18 tests in 10.161s\n\nOK"
+    },
+    {
+      "name": "jobs_unittest",
+      "command": "python -B -X utf8 -m unittest discover -s tools/jobs/tests -t .",
+      "log": ".tmp/m2-testlogs/jobs_tests.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "tests": 124,
+      "duration_s": 13.735,
+      "output_tail": "CYCLE t-err-01 status=error: RuntimeError: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\nCYCLE t-timeout-01 status=timeout elapsed=0.62s publish={'attempted': False, 'ok': False, 'error': 'timed_out'} statuses={'verified': 2}\nLOG: C:\\Users\\ciel\\AppData\\Local\\Temp\\tmpcey5yisl\\data\\logs\\cycle-t-timeout-01.json"
+    },
+    {
+      "name": "jobs_js_harness",
+      "command": "node tools/jobs/tests/js_harness.js",
+      "log": ".tmp/m2-testlogs/js_harness.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "cases": 17,
+      "passed": 17,
+      "failed": 0,
+      "case_names": [
+        "normal_payload_renders_verified_job",
+        "expired_job_in_payload_never_rendered",
+        "expiry_while_page_open_removes_job",
+        "http_404_distinct_unavailable_state",
+        "network_error_hides_jobs_and_keeps_checker",
+        "empty_state_distinct_from_error",
+        "job_without_valid_until_is_dropped",
+        "unsafe_link_protocol_not_rendered",
+        "pageshow_bfcache_revalidates_validity",
+        "no_browser_storage_and_periodic_refresh",
+        "remaining_1s_renders_then_removed_at_expiry",
+        "remaining_10s_and_29s_stay_visible",
+        "ttl_boundary_removes_job_even_if_valid_until_far",
+        "fetch_uses_same_origin_api_with_no_store",
+        "focus_after_interval_refetches_and_removes_closed",
+        "pageshow_history_restore_after_interval_removes_closed",
+        "online_refresh_takes_new_payload_version"
+      ]
+    },
+    {
+      "name": "m13_home_js",
+      "command": "node tools/test_m13_home_js.js",
+      "log": ".tmp/m2-testlogs/m13_home_js.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "cases": 18,
+      "passed": 18,
+      "failed": 0,
+      "case_names": [
+        "normal_payload_renders_max3_distinct_sorted",
+        "expiry_while_page_open_removes_job",
+        "ttl_boundary_removes_job_even_if_valid_until_far",
+        "network_error_hides_jobs_and_keeps_checker_available",
+        "http_error_invalid_json_and_bad_shape_fail_safe",
+        "http_404_distinct_unavailable_message",
+        "empty_state_distinct_from_error",
+        "degraded_payload_without_jobs_shows_unavailable",
+        "pageshow_history_restore_refetches_and_removes_closed",
+        "focus_after_interval_refetches_and_removes_closed",
+        "online_refresh_takes_new_payload_version",
+        "fetch_uses_same_origin_api_no_store_omit_credentials",
+        "no_browser_storage_and_periodic_refresh",
+        "missing_validity_core_fails_safe",
+        "job_missing_valid_until_or_required_fields_is_dropped",
+        "untrusted_text_rendered_as_text_not_html",
+        "visibilitychange_visible_refetches_and_removes_closed",
+        "card_markup_matches_homepage_job_row_contract"
+      ]
+    },
+    {
+      "name": "m2_timeout_js",
+      "command": "node tools/test_m2_timeout_js.js",
+      "log": ".tmp/m2-testlogs/m2_timeout_js.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "cases": 13,
+      "passed": 13,
+      "failed": 0,
+      "case_names": [
+        "normal_request_renders_valid_jobs_both_clients",
+        "hanging_request_aborted_at_timeout_both_clients",
+        "inflight_released_after_timeout_next_cycle_requests",
+        "timed_out_refresh_hides_previously_shown_jobs",
+        "refresh_cycle_after_timeout_recovers",
+        "network_recovery_reshows_valid_jobs",
+        "late_response_cannot_override_newer_result",
+        "late_response_cannot_override_newer_result_jobs_page",
+        "home_and_jobs_page_share_core_timeout_and_validity",
+        "missing_core_or_script_failure_shows_no_unconfirmed_jobs",
+        "body_parse_timeout_and_distinct_error_kinds",
+        "timeout_state_distinct_from_http_500_state",
+        "timeout_without_abort_controller_still_releases_and_recovers"
+      ]
+    },
+    {
+      "name": "m2_jobs_js",
+      "command": "node tools/test_m2_jobs_js.js",
+      "log": ".tmp/m2-testlogs/m2_jobs_js.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "cases": 17,
+      "passed": 17,
+      "failed": 0,
+      "case_names": [
+        "real_payload_shape_38_jobs_10_employers_no_internal_fields",
+        "license_buckets_real_distribution_preferred_is_its_own_bucket",
+        "preferred_never_matches_accepted_or_required_filters",
+        "weekend_filters_do_not_mix_unknown_with_explicitly_free",
+        "residence_buckets_and_not_stated_never_matches_state_filter",
+        "state_modes_explicit_all_except_nlc_and_location_label_never_implies_residence",
+        "timezone_buckets_real_distribution",
+        "or_within_group_and_across_groups",
+        "search_matches_title_and_employer_case_insensitive",
+        "filter_options_only_show_values_with_data_and_sum_correctly",
+        "parse_query_ignores_invalid_and_roundtrips_valid_state",
+        "sort_verified_and_posted_with_unknown_last_and_no_mutation",
+        "questions_generated_from_gaps_only_natural_english",
+        "experience_buckets_unknown_never_matches_numeric_filter",
+        "every_option_filter_equals_bruteforce_and_union_covers_group",
+        "unknown_or_preferred_job_never_satisfies_hard_filters",
+        "sample_research_examples_supported_by_same_helpers"
+      ]
+    },
+    {
+      "name": "checker_regression",
+      "command": "node tools/checker_regression.js site/static/checker.js .tmp/m2-build/off/assets/data/checker.json .tmp/checker-main-rn.json current",
+      "log": ".tmp/m2-testlogs/checker_regression.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "pass": true,
+      "totals": {
+        "combinations": 15606,
+        "same_state": 306,
+        "cross_state": 15300,
+        "compacts": 6,
+        "states": 51
+      },
+      "same_state_type_counts": {
+        "yes": 0,
+        "no": 0,
+        "not-yet": 0,
+        "same_state": 306,
+        "other": 0
+      },
+      "cross_type_counts": {
+        "yes": 6522,
+        "no": 4504,
+        "not-yet": 4274,
+        "same_state": 0,
+        "other": 0
+      },
+      "failure_counts": {},
+      "scenario_checks": 49
+    },
+    {
+      "name": "check_links",
+      "command": "python -B -X utf8 -c \"from tools import check_links; ... run_audit(off/sample/live)\"",
+      "log": ".tmp/m2-testlogs/check_links.log",
+      "exit_code": 0,
+      "status": "PASS",
+      "results": {
+        "off": {
+          "code": 0,
+          "dead_internal": 0,
+          "missing_assets": 0,
+          "invalid_anchors": 0,
+          "bad_external": 0,
+          "sitemap_errors": 0,
+          "pages": 375
+        },
+        "sample": {
+          "code": 0,
+          "dead_internal": 0,
+          "missing_assets": 0,
+          "invalid_anchors": 0,
+          "bad_external": 0,
+          "sitemap_errors": 0,
+          "pages": 376
+        },
+        "live": {
+          "code": 0,
+          "dead_internal": 0,
+          "missing_assets": 0,
+          "invalid_anchors": 0,
+          "bad_external": 0,
+          "sitemap_errors": 0,
+          "pages": 376
+        }
+      }
+    }
+  ],
+  "checker_regression": {
+    "pass": true,
+    "totals": {
+      "combinations": 15606,
+      "same_state": 306,
+      "cross_state": 15300,
+      "compacts": 6,
+      "states": 51
+    },
+    "same_state_type_counts": {
+      "yes": 0,
+      "no": 0,
+      "not-yet": 0,
+      "same_state": 306,
+      "other": 0
+    },
+    "cross_type_counts": {
+      "yes": 6522,
+      "no": 4504,
+      "not-yet": 4274,
+      "same_state": 0,
+      "other": 0
+    },
+    "duplicate_urls": {
+      "results_with_duplicate_links": 0,
+      "extra_duplicate_links": 0,
+      "same_state_results_with_duplicate_links": 0,
+      "same_state_extra_duplicate_links": 0,
+      "cross_state_results_with_duplicate_links": 0,
+      "cross_state_extra_duplicate_links": 0
+    },
+    "failure_counts": {},
+    "scenario_checks": 49
+  },
+  "data_snapshot": {
+    "published_generated_at": "2026-12-18T07:21:06Z",
+    "published_valid_until": "2026-12-20T04:32:21Z",
+    "published_status": "ok",
+    "verified_jobs": 38,
+    "employers": 10,
+    "public_fields": 30,
+    "store_status_counts": {
+      "verified": 38,
+      "pending": 84,
+      "rejected": 367,
+      "expired": 2,
+      "closed": 1
+    },
+    "samples": 3
+  },
+  "browser_tests": {
+    "captured_at": "2026-12-18T08:17:47Z",
+    "fixtures": {
+      "live_fast": "copy of live dist with data-jobs-refresh-minutes=0.05 (3s) to exercise the interval timer; production HTML keeps 5 minutes",
+      "expiry": "copy of data/jobs with verified last_verified_at moved so the 48h TTL expires ~11s after page load",
+      "closed": "copy of data/jobs; one verified job is marked closed in the store after the page loads",
+      "slow": "local handler sleeps 13s on the first /api/jobs/remote-rn request; production timeout is 10s"
+    },
+    "screenshots": [
+      "desktop-first-screen.png",
+      "desktop-full.png",
+      "employer-question.png",
+      "empty-supply.png",
+      "expiry-removed.png",
+      "filter-combination.png",
+      "homepage-jobs-entry.png",
+      "job-expanded.png",
+      "jobs-live.png",
+      "jobs-no-js.png",
+      "jobs-sample.png",
+      "laptop.png",
+      "license-evidence.png",
+      "mobile-filter.png",
+      "mobile-first-screen.png",
+      "mobile-full.png",
+      "mobile-small.png",
+      "network-error-offline.png",
+      "network-error.png",
+      "no-results.png",
+      "request-timeout.png",
+      "sample-no-js.png",
+      "tablet.png"
+    ],
+    "screenshots_count": 23,
+    "live_initial": {
+      "cards": 38,
+      "count": "Showing 38 of 38 verified openings",
+      "summary": "38 verified openings from 10 employers · Most recently verified December 18, 2026",
+      "state": "ok",
+      "stateHidden": true,
+      "firstId": "104451018096",
+      "firstTitle": "Discharge Care Management Nurse RN - Remote in TN",
+      "apiRequests": 1,
+      "overflow": 0,
+      "sortValue": "verified"
+    },
+    "expand_collapse": {
+      "expanded": true,
+      "expandedBlocks": 7,
+      "expandedQuestions": 4,
+      "toggleTextExpanded": "Hide requirements",
+      "collapsed": true,
+      "toggleTextCollapsed": "View requirements",
+      "ariaAfterCollapse": "false",
+      "externalRel": "[\"noopener noreferrer nofollow\",\"noopener noreferrer nofollow\",\"noopener noreferrer nofollow\",\"noopener noreferrer nofollow\"]",
+      "externalHttps": true
+    },
+    "copy_question": {
+      "question": "Does this role require weekend shifts or on-call availability?",
+      "status": "Copied question to clipboard.",
+      "fallbackHidden": true,
+      "buttonText": "Copied",
+      "liveRegion": "polite",
+      "clipboardReadBack": "Does this role require weekend shifts or on-call availability?",
+      "clipboardMatchesQuestion": true,
+      "fallback": {
+        "status": "Clipboard access is unavailable. The question is selected below — press Ctrl+C or Command+C to copy.",
+        "fallbackHidden": false,
+        "fallbackValue": "What are the typical shift hours for this position?",
+        "fallbackFocused": true,
+        "fallbackSelected": true,
+        "fallbackReadonly": true
+      }
+    },
+    "filters": {
+      "license_accepted": {
+        "cards": 21,
+        "chips": [
+          "Compact accepted ×"
+        ],
+        "badge": "1",
+        "url": "/jobs/remote-rn/?license=accepted",
+        "count": "Showing 21 of 38 verified openings"
+      },
+      "accepted_and_weekend": {
+        "cards": 8,
+        "chips": [
+          "Compact accepted ×",
+          "Weekends required ×"
+        ],
+        "badge": "2",
+        "url": "/jobs/remote-rn/?license=accepted&weekend=required",
+        "count": "Showing 8 of 38 verified openings"
+      },
+      "accepted_weekend_central": {
+        "cards": 2,
+        "chips": [
+          "Compact accepted ×",
+          "Central Time ×",
+          "Weekends required ×"
+        ],
+        "badge": "3",
+        "url": "/jobs/remote-rn/?license=accepted&tz=central&weekend=required",
+        "count": "Showing 2 of 38 verified openings",
+        "firstTitle": "Utilization Review Clinician - Behavioral Health"
+      },
+      "remove_chip": {
+        "cards": 2,
+        "chips": [
+          "Compact accepted ×",
+          "Central Time ×"
+        ],
+        "url": "/jobs/remote-rn/?license=accepted&tz=central"
+      },
+      "clear_all": {
+        "cards": 38,
+        "chips": [],
+        "activeHidden": true,
+        "url": "/jobs/remote-rn/"
+      },
+      "role_case_management": {
+        "cards": 21,
+        "count": "Showing 21 of 38 verified openings",
+        "chips": [
+          "Case management ×"
+        ]
+      },
+      "role_and_state_LA": {
+        "cards": 4,
+        "count": "Showing 4 of 38 verified openings",
+        "chips": [
+          "Case management ×",
+          "Residence wording: Louisiana ×"
+        ],
+        "url": "/jobs/remote-rn/?role=case_management&state=LA"
+      },
+      "search_triage": {
+        "cards": 1,
+        "chips": [
+          "Search: triage ×"
+        ],
+        "url": "/jobs/remote-rn/?q=triage",
+        "firstTitle": "Triage RN"
+      },
+      "no_results": {
+        "cards": 0,
+        "state": "no-results",
+        "stateTitle": "No openings match these filters.",
+        "stateBody": "Try removing a filter or clearing all filters to see every verified opening.",
+        "chips": [
+          "Search: zzzz-nope ×"
+        ],
+        "url": "/jobs/remote-rn/?q=zzzz-nope"
+      },
+      "no_results_recovered": {
+        "cards": 38,
+        "state": "ok",
+        "chips": [],
+        "url": "/jobs/remote-rn/"
+      },
+      "invalid_url_params": {
+        "cards": 38,
+        "chips": [],
+        "url": "/jobs/remote-rn/?license=hacked&state=zz&sort=evil&q=",
+        "count": "Showing 38 of 38 verified openings"
+      }
+    },
+    "sorting": {
+      "posted": {
+        "firstId": "R00000071650",
+        "firstTitle": "Care Manager, BH - Remote (Louisiana license required)",
+        "url": "/jobs/remote-rn/?sort=posted",
+        "count": "Showing 38 of 38 verified openings"
+      },
+      "verified_first": {
+        "firstId": "104451018096",
+        "firstTitle": "Discharge Care Management Nurse RN - Remote in TN"
+      }
+    },
+    "history": {
+      "before_back": {
+        "url": "/jobs/remote-rn/?license=accepted&weekend=required",
+        "cards": 8,
+        "scrollY": 380,
+        "chips": [
+          "Compact accepted ×",
+          "Weekends required ×"
+        ]
+      },
+      "after_back": {
+        "url": "/jobs/remote-rn/?license=accepted",
+        "cards": 21,
+        "scrollY": 380,
+        "chips": [
+          "Compact accepted ×"
+        ]
+      },
+      "after_forward": {
+        "url": "/jobs/remote-rn/?license=accepted&weekend=required",
+        "cards": 8,
+        "scrollY": 380,
+        "chips": [
+          "Compact accepted ×",
+          "Weekends required ×"
+        ]
+      },
+      "view_restore_after_return": {
+        "url": "/jobs/remote-rn/?license=accepted",
+        "cards": 21,
+        "scrollY": 320,
+        "chips": [
+          "Compact accepted ×"
+        ]
+      }
+    },
+    "mobile": {
+      "filter_open": {
+        "display": "block",
+        "aria": "true",
+        "overflow": false
+      },
+      "filter_selected": {
+        "cards": 4,
+        "count": "Showing 4 of 38 verified openings",
+        "badge": "1",
+        "overflow": 0
+      },
+      "filter_closed": {
+        "display": "none",
+        "aria": "false",
+        "cards": 4
+      },
+      "escape": {
+        "display": "none",
+        "aria": "false",
+        "focusOnToggle": true
+      },
+      "expanded": {
+        "overflow": false,
+        "expanded": true,
+        "detailVisible": true,
+        "nextStepsVisible": true
+      },
+      "touch_targets": {
+        "checked": 98,
+        "below44": []
+      },
+      "keyboard_focus": {
+        "tag": "A",
+        "cls": "",
+        "outline": "solid",
+        "width": "2px"
+      }
+    },
+    "homepage_live_jobs": {
+      "mode": "live",
+      "api": "/api/jobs/remote-rn",
+      "timeout": "10000",
+      "cards": 3,
+      "ids": [
+        "104451018096",
+        "5508120008",
+        "8380048"
+      ],
+      "titles": [
+        "Discharge Care Management Nurse RN - Remote in TN",
+        "Case Manager",
+        "CCM Case Manager"
+      ],
+      "employers": [
+        "UnitedHealth Group Job ID 104451018096",
+        "Point C Job ID 5508120008",
+        "Oscar Health Job ID 8380048"
+      ],
+      "link": "/jobs/remote-rn/",
+      "nav": true,
+      "overflow": 0,
+      "subsetOfLivePage": true
+    },
+    "homepage_js_blocked": {
+      "rows": 0,
+      "api": "/api/jobs/remote-rn",
+      "status": "\n    Live listings load in your browser. Each role is shown only after a current validity check.\n  "
+    },
+    "sample": {
+      "initial": {
+        "cards": 3,
+        "summary": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings.",
+        "apiRequests": 0,
+        "count": "Showing 3 of 3 research examples"
+      },
+      "expanded": {
+        "expanded": true,
+        "blocks": 7,
+        "hasExternal": 0,
+        "text": "LICENSE REQUIREMENTS Compact requirement Compact wording unclear Compact preferred No Specified licenses Louisiana license; RN or CEAP, LMSW, LCSW, LSW, LPC Conflicting wording No EMPLOYER LICENSE WORDING (SHORT QUOTE) One or more of the following licensure is required for this role with necessary degrees: CEAP, LMSW, LCSW, LSW, LPC or RN. The posting does not clearly state whether an active multistate license is required. Confirm the license requirement with the employer before applying. LOCATI",
+        "apiRequests": 0
+      },
+      "filter_unclear": {
+        "cards": 1,
+        "chips": [
+          "Compact wording unclear ×"
+        ]
+      },
+      "no_js": {
+        "cards": 3,
+        "firstText": "Case Manager RN (Remote) Highmark Health Job ID J289852 Research example · checked December 18, 2026 LICENSE Compact license accepted PA RN license OR eNLC multistate license OR WV, DE, or NY RN license RESIDENCY Not stated SCHEDULE Time zone not stated · Weekends not stated EXPERIENCE 2–4 years",
+        "noscriptText": "Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.",
+        "staticSummary": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings.",
+        "toggleCount": 0,
+        "hasLinks": 0
+      }
+    },
+    "live_no_js": {
+      "cards": 0,
+      "noscriptVisible": true,
+      "noscriptText": "Live job listings need JavaScript. Openings are shown only after a live validity check against the employer’s official posting, so none are displayed here. You can still read the NLC rules or open the license checker.",
+      "summary": "Verified openings load in your browser. Each role is shown only after a current validity check.",
+      "stateHidden": true,
+      "externalLinks": 0,
+      "methodVisible": true
+    },
+    "js_blocked_remote_rn": {
+      "cards": 0,
+      "state": "loading",
+      "stateHidden": true
+    },
+    "js_blocked_core": {
+      "cards": 0,
+      "state": "unavailable",
+      "stateTitle": "The listings feed returned unexpected data.",
+      "stateBody": "No postings are shown until the feed can be confirmed. Try again in a moment."
+    },
+    "off_mode": {
+      "jobsLinks": 0,
+      "scripts": [],
+      "api": 0
+    },
+    "off_jobs_page": {
+      "title": "Page Not Found | Compact Index",
+      "cards": 0,
+      "bodyStart": "Skip to content Official-source licensure data / Licensure data verified December 15, 2026 Independent reference · Not a"
+    },
+    "empty_supply": {
+      "cards": 0,
+      "state": "empty",
+      "stateTitle": "No recently verified openings.",
+      "stateBody": "Every listing must pass a fresh check against the employer's official posting and is removed when it expires or closes. Check the NLC rules or use the license checker in the meantime.",
+      "summary": "No verified openings right now."
+    },
+    "api_503": {
+      "cards": 0,
+      "state": "unavailable",
+      "stateTitle": "We couldn't refresh these listings.",
+      "stateBody": "The listings feed returned an error, so no cached or expired postings are shown. Try again in a moment.",
+      "summary": "Verified openings could not be loaded."
+    },
+    "network_offline": {
+      "cards": 0,
+      "state": "unavailable",
+      "stateTitle": "We couldn't reach the listings feed.",
+      "stateBody": "Check your connection and try again. No cached or expired postings are shown."
+    },
+    "network_recovered": {
+      "cards": 38,
+      "state": "ok",
+      "summary": "38 verified openings from 10 employers · Most recently verified December 18, 2026"
+    },
+    "request_timeout": {
+      "loadingState": "loading",
+      "state": "timeout",
+      "title": "The listings feed did not respond in time.",
+      "body": "We could not confirm current openings within 10 seconds. No cached or expired postings are shown.",
+      "cards": 0,
+      "elapsed_seconds": 9.3,
+      "requests_seen_by_server": 1
+    },
+    "request_timeout_retry": {
+      "cards": 38,
+      "state": "ok",
+      "requests_seen_by_server": 2,
+      "summary": "38 verified openings from 10 employers · Most recently verified December 18, 2026"
+    },
+    "open_page_expiry": {
+      "initialCards": 38,
+      "finalCards": 0,
+      "state": "empty",
+      "title": "No recently verified openings.",
+      "body": "Every listing must pass a fresh check against the employer's official posting and is removed when it expires or closes. Check the NLC rules or use the license checker in the meantime.",
+      "elapsed_seconds": 10.83,
+      "apiRequests": 1
+    },
+    "official_close_refresh": {
+      "closedJobId": "104451018096",
+      "storeKey": "uhg:104451018096",
+      "cardsBefore": 38,
+      "cardsAfter": 37,
+      "stillPresent": false,
+      "count": "Showing 37 of 37 verified openings"
+    },
+    "interval_refresh_fixture": {
+      "initialApiRequests": 1,
+      "after4sApiRequests": 2,
+      "cards": 38,
+      "refreshAttr": "0.05"
+    }
+  },
+  "layout": {
+    "overflow_any": false,
+    "viewports": {
+      "desktop": {
+        "width": 1440,
+        "height": 900,
+        "overflow": false,
+        "doc_scroll_width": 1440,
+        "inner_width": 1440,
+        "filterDisplay": "block",
+        "toggleDisplay": "none",
+        "cards": 38
+      },
+      "laptop": {
+        "width": 1280,
+        "height": 800,
+        "overflow": false,
+        "doc_scroll_width": 1280,
+        "inner_width": 1280,
+        "filterDisplay": "block",
+        "toggleDisplay": "none",
+        "cards": 38
+      },
+      "tablet": {
+        "width": 768,
+        "height": 1024,
+        "overflow": false,
+        "doc_scroll_width": 768,
+        "inner_width": 768,
+        "filterDisplay": "none",
+        "toggleDisplay": "flex",
+        "cards": 38
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "overflow": false,
+        "doc_scroll_width": 390,
+        "inner_width": 390,
+        "filterDisplay": "none",
+        "toggleDisplay": "flex",
+        "cards": 38
+      },
+      "mobile-small": {
+        "width": 360,
+        "height": 800,
+        "overflow": false,
+        "doc_scroll_width": 360,
+        "inner_width": 360,
+        "filterDisplay": "none",
+        "toggleDisplay": "flex",
+        "cards": 38
+      },
+      "small-320": {
+        "width": 320,
+        "height": 700,
+        "overflow": false,
+        "doc_scroll_width": 320,
+        "inner_width": 320,
+        "filterDisplay": "none",
+        "toggleDisplay": "flex",
+        "cards": 38
+      }
+    },
+    "overflow_matrix_entries": 18,
+    "overflow_true_entries": [],
+    "touch_targets": {
+      "mobile-filter-open": {
+        "checked": 98,
+        "below44": []
+      }
+    },
+    "screenshots_count": 23
+  },
+  "not_tested": [
+    "真实移动设备（iOS Safari / Android Chrome）触摸与屏幕阅读器听测：BLOCKED（仅桌面 headless Chrome 移动视口模拟，dsf=2；已核对 role/aria-live/aria-expanded/aria-controls 与 DOM 变化）",
+    "跨浏览器（Safari / Firefox）视觉回归：NOT TESTED（沿用 M1/M1.3 范围，Chrome CDP 实测）",
+    "生产同源读时接口 /api/jobs/remote-rn（Cloudflare Pages Functions / Workers）：NOT TESTED（生产 jobs.mode=off；本地 tools/serve_m13.py 仅验证接口契约）",
+    "生产定时与完整招聘更新周期：未启用（M2 未改 tools/jobs 采集/核验/发布主逻辑）"
+  ]
+}

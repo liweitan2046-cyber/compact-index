@@ -48,7 +48,12 @@
   "salary_text",
   "posted_at",
   "last_verified_at",
-  "valid_until"
+  "valid_until",
+  "location_label",
+  "remote_evidence_short",
+  "rn_evidence_short",
+  "patient_states",
+  "compact_conflict"
  ],
  "forbidden_public_keys": [
   "review_reason",
@@ -82,5 +87,6 @@
  },
  "api_cache_max_age_seconds": 30,
  "run_timeout_seconds": 1800,
- "lock_stale_seconds": 1800
+ "lock_stale_seconds": 1800,
+ "frontend_timeout_ms": 10000
 }

@@ -1,0 +1,303 @@
+{
+  "generated_at": "2026-12-18T08:17:47Z",
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "height": 900,
+      "overflow": false,
+      "doc_scroll_width": 1440,
+      "inner_width": 1440,
+      "filterDisplay": "block",
+      "toggleDisplay": "none",
+      "cards": 38,
+      "h1": 43.1875,
+      "firstCard": "{\"width\":1200,\"height\":196}"
+    },
+    "laptop": {
+      "width": 1280,
+      "height": 800,
+      "overflow": false,
+      "doc_scroll_width": 1280,
+      "inner_width": 1280,
+      "filterDisplay": "block",
+      "toggleDisplay": "none",
+      "cards": 38,
+      "h1": 43.1875,
+      "firstCard": "{\"width\":1200,\"height\":196}"
+    },
+    "tablet": {
+      "width": 768,
+      "height": 1024,
+      "overflow": false,
+      "doc_scroll_width": 768,
+      "inner_width": 768,
+      "filterDisplay": "none",
+      "toggleDisplay": "flex",
+      "cards": 38,
+      "h1": 32.390625,
+      "firstCard": "{\"width\":720,\"height\":264}"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "overflow": false,
+      "doc_scroll_width": 390,
+      "inner_width": 390,
+      "filterDisplay": "none",
+      "toggleDisplay": "flex",
+      "cards": 38,
+      "h1": 62.625,
+      "firstCard": "{\"width\":366,\"height\":426}"
+    },
+    "mobile-small": {
+      "width": 360,
+      "height": 800,
+      "overflow": false,
+      "doc_scroll_width": 360,
+      "inner_width": 360,
+      "filterDisplay": "none",
+      "toggleDisplay": "flex",
+      "cards": 38,
+      "h1": 62.625,
+      "firstCard": "{\"width\":336,\"height\":426}"
+    },
+    "small-320": {
+      "width": 320,
+      "height": 700,
+      "overflow": false,
+      "doc_scroll_width": 320,
+      "inner_width": 320,
+      "filterDisplay": "none",
+      "toggleDisplay": "flex",
+      "cards": 38,
+      "h1": 62.625,
+      "firstCard": "{\"width\":296,\"height\":426}"
+    }
+  },
+  "overflow_matrix": {
+    "live-desktop": {
+      "inner_width": 1440,
+      "doc_client_width": 1440,
+      "doc_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "overflow": false,
+      "offenders": []
+    },
+    "live-laptop": {
+      "inner_width": 1280,
+      "doc_client_width": 1280,
+      "doc_scroll_width": 1280,
+      "body_scroll_width": 1280,
+      "overflow": false,
+      "offenders": []
+    },
+    "live-tablet": {
+      "inner_width": 768,
+      "doc_client_width": 768,
+      "doc_scroll_width": 768,
+      "body_scroll_width": 768,
+      "overflow": false,
+      "offenders": []
+    },
+    "live-mobile": {
+      "inner_width": 390,
+      "doc_client_width": 390,
+      "doc_scroll_width": 390,
+      "body_scroll_width": 390,
+      "overflow": false,
+      "offenders": []
+    },
+    "mobile-filter-open": {
+      "inner_width": 390,
+      "doc_client_width": 390,
+      "doc_scroll_width": 390,
+      "body_scroll_width": 390,
+      "overflow": false,
+      "offenders": []
+    },
+    "mobile-card-expanded": {
+      "inner_width": 390,
+      "doc_client_width": 390,
+      "doc_scroll_width": 390,
+      "body_scroll_width": 390,
+      "overflow": false,
+      "offenders": []
+    },
+    "mobile-small-filter-open": {
+      "inner_width": 360,
+      "doc_client_width": 360,
+      "doc_scroll_width": 360,
+      "body_scroll_width": 360,
+      "overflow": false,
+      "offenders": []
+    },
+    "small-320-filter-open": {
+      "inner_width": 320,
+      "doc_client_width": 320,
+      "doc_scroll_width": 320,
+      "body_scroll_width": 320,
+      "overflow": false,
+      "offenders": []
+    },
+    "live-mobile-small": {
+      "inner_width": 360,
+      "doc_client_width": 360,
+      "doc_scroll_width": 360,
+      "body_scroll_width": 360,
+      "overflow": false,
+      "offenders": []
+    },
+    "live-small-320": {
+      "inner_width": 320,
+      "doc_client_width": 320,
+      "doc_scroll_width": 320,
+      "body_scroll_width": 320,
+      "overflow": false,
+      "offenders": []
+    },
+    "sample-desktop": {
+      "inner_width": 1440,
+      "doc_client_width": 1440,
+      "doc_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "overflow": false,
+      "offenders": []
+    },
+    "sample-laptop": {
+      "inner_width": 1280,
+      "doc_client_width": 1280,
+      "doc_scroll_width": 1280,
+      "body_scroll_width": 1280,
+      "overflow": false,
+      "offenders": []
+    },
+    "sample-tablet": {
+      "inner_width": 768,
+      "doc_client_width": 768,
+      "doc_scroll_width": 768,
+      "body_scroll_width": 768,
+      "overflow": false,
+      "offenders": []
+    },
+    "sample-mobile": {
+      "inner_width": 390,
+      "doc_client_width": 390,
+      "doc_scroll_width": 390,
+      "body_scroll_width": 390,
+      "overflow": false,
+      "offenders": []
+    },
+    "sample-mobile-small": {
+      "inner_width": 360,
+      "doc_client_width": 360,
+      "doc_scroll_width": 360,
+      "body_scroll_width": 360,
+      "overflow": false,
+      "offenders": []
+    },
+    "sample-small-320": {
+      "inner_width": 320,
+      "doc_client_width": 320,
+      "doc_scroll_width": 320,
+      "body_scroll_width": 320,
+      "overflow": false,
+      "offenders": []
+    },
+    "home-live-mobile": {
+      "inner_width": 390,
+      "doc_client_width": 390,
+      "doc_scroll_width": 390,
+      "body_scroll_width": 390,
+      "overflow": false,
+      "offenders": []
+    },
+    "home-live-320": {
+      "inner_width": 320,
+      "doc_client_width": 320,
+      "doc_scroll_width": 320,
+      "body_scroll_width": 320,
+      "overflow": false,
+      "offenders": []
+    }
+  },
+  "touch_targets": {
+    "mobile-filter-open": {
+      "checked": 98,
+      "below44": []
+    }
+  },
+  "screenshots": {
+    "desktop-first-screen.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "desktop-full.png": {
+      "width": 1440,
+      "height": 9849
+    },
+    "jobs-live.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "job-expanded.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "license-evidence.png": {
+      "clip": true
+    },
+    "employer-question.png": {
+      "clip": true
+    },
+    "filter-combination.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "no-results.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "laptop.png": {
+      "viewport": "{\"w\":1280,\"h\":800}"
+    },
+    "tablet.png": {
+      "viewport": "{\"w\":768,\"h\":1024}"
+    },
+    "mobile-first-screen.png": {
+      "viewport": "{\"w\":390,\"h\":844}"
+    },
+    "mobile-full.png": {
+      "width": 390,
+      "height": 17841
+    },
+    "mobile-filter.png": {
+      "viewport": "{\"w\":390,\"h\":844}"
+    },
+    "mobile-small.png": {
+      "viewport": "{\"w\":360,\"h\":800}"
+    },
+    "homepage-jobs-entry.png": {
+      "clip": true
+    },
+    "jobs-sample.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "sample-no-js.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "jobs-no-js.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "empty-supply.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "network-error.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "network-error-offline.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "request-timeout.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    },
+    "expiry-removed.png": {
+      "viewport": "{\"w\":1440,\"h\":900}"
+    }
+  },
+  "screenshots_count": 23
+}

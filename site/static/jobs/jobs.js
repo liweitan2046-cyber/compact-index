@@ -12,8 +12,6 @@
   "use strict";
   var API = "/api/jobs/remote-rn";
   var core = window.CompactJobsValidity;
-  var TTL_MS = core.ttlMsFrom(window.JOBS_CONFIG && window.JOBS_CONFIG.ttlHours);
-  var REFRESH_MS = (window.JOBS_CONFIG && window.JOBS_CONFIG.refreshMinutes ? window.JOBS_CONFIG.refreshMinutes : 5) * 60 * 1000;
 
   var stateEl = document.getElementById("jobs-state");
   var listEl = document.getElementById("jobs-list");
@@ -22,6 +20,7 @@
   var expiryTimer = null;
   var lastFetchAt = 0;
   var inflight = false;
+  var requestSeq = 0;
   var lastPayload = null;
   var hasLoadedOnce = false;
 
@@ -35,6 +34,10 @@
     }
     return;
   }
+
+  var TTL_MS = core.ttlMsFrom(window.JOBS_CONFIG && window.JOBS_CONFIG.ttlHours);
+  var REFRESH_MS = (window.JOBS_CONFIG && window.JOBS_CONFIG.refreshMinutes ? window.JOBS_CONFIG.refreshMinutes : 5) * 60 * 1000;
+  var TIMEOUT_MS = core.timeoutFrom(window.JOBS_CONFIG && window.JOBS_CONFIG.timeoutMs);
 
   function nowMs() { return Date.now(); }
 
@@ -251,11 +254,14 @@
     if (inflight) return;
     inflight = true;
     lastFetchAt = now;
-    core.fetchPayload(API, typeof fetch === "function" ? fetch : null)
+    var mySeq = ++requestSeq;
+    core.fetchPayload(API, typeof fetch === "function" ? fetch : null, { timeoutMs: TIMEOUT_MS })
       .then(function (payload) {
+        if (mySeq !== requestSeq) return;
         hasLoadedOnce = true;
         if (!payload || typeof payload !== "object" || !Array.isArray(payload.jobs)) {
           renderJobs([]); lastPayload = null;
+          if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
           setState("unavailable", "Job listings are temporarily unavailable",
             "The listings feed returned an unexpected response, so nothing is shown. The license checker below still works.");
           renderMeta({ status: "unavailable", jobs: [] });
@@ -264,6 +270,7 @@
         renderPayload(payload);
       })
       .catch(function (err) {
+        if (mySeq !== requestSeq) return;
         hasLoadedOnce = true;
         renderJobs([]);
         lastPayload = null;
@@ -271,6 +278,9 @@
         if (err && err.kind === "not_found") {
           setState("unavailable", "Job listings endpoint was not found (404)",
             "This build does not include the live listings feed. No cached postings are shown. The license checker below remains available.");
+        } else if (err && err.kind === "timeout") {
+          setState("timeout", "Job listings timed out",
+            "We could not confirm current openings within " + Math.round(TIMEOUT_MS / 1000) + " seconds. No cached or expired postings are shown. The license checker below remains available.");
         } else if (err && err.kind === "invalid") {
           setState("unavailable", "Job listings are temporarily unavailable",
             "The listings feed returned invalid data, so no postings are shown. The license checker below remains available.");

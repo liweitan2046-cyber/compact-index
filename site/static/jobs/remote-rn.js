@@ -1,0 +1,1396 @@
+/* CompactIndex /jobs/remote-rn/ comparison page client (M2.2).
+ *
+ * One script serves both jobs modes:
+ *   - live:   fetches the same-origin M5.1.1 public API through the shared
+ *             validity/timeout core (jobs-validity.js), re-validates every job
+ *             against the browser clock, removes expired roles automatically,
+ *             refreshes every 5 minutes and on focus/visibility/pageshow/online.
+ *   - sample: renders the embedded dated research examples; no network.
+ *
+ * Pure classification / filtering / sorting / query helpers are exported on
+ * window.CompactRnJobs (and module.exports) so the Node harness can test the
+ * filter matrix without a browser. All job content is rendered with
+ * createElement/textContent — never innerHTML.
+ */
+(function (root) {
+  "use strict";
+
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var ALL_STATE_CODES = ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"];
+
+  var LICENSE_LABELS = {
+    required: "Compact required",
+    accepted: "Compact accepted",
+    preferred: "Compact preferred",
+    not_accepted: "Compact not accepted",
+    unclear: "Compact wording unclear",
+    conflict: "Verify with employer (conflicting wording)"
+  };
+  var LICENSE_ORDER = ["required", "accepted", "preferred", "not_accepted", "unclear", "conflict"];
+  var JOB_RULE_LABELS = {
+    required: "Compact license required",
+    accepted: "Compact license accepted",
+    preferred: "Compact license preferred",
+    not_accepted: "Compact license not accepted",
+    unclear: "Compact wording unclear",
+    conflict: "License wording conflicts \u2014 verify with employer"
+  };
+  var TIMEZONE_LABELS = {
+    eastern: "Eastern Time",
+    central: "Central Time",
+    mountain: "Mountain Time",
+    pacific: "Pacific Time",
+    multiple: "Multiple time zones",
+    other: "Other time-zone wording",
+    not_stated: "Not stated"
+  };
+  var TIMEZONE_ORDER = ["eastern", "central", "mountain", "pacific", "multiple", "other", "not_stated"];
+  var WEEKEND_LABELS = { required: "Weekends required", no_weekends: "Explicitly no weekends", not_stated: "Not stated" };
+  var WEEKEND_ORDER = ["required", "no_weekends", "not_stated"];
+  var RESIDENCE_LABELS = {
+    required_in_state: "Must live in a listed state",
+    restricted_states: "Restricted to listed states",
+    restricted_to_posting_locations: "Restricted to posting locations",
+    not_stated: "Not stated"
+  };
+  var RESIDENCE_ORDER = ["required_in_state", "restricted_states", "restricted_to_posting_locations", "not_stated"];
+  var EXPERIENCE_LABELS = { le1: "1 year or less", y2_4: "2\u20134 years", y5plus: "5 or more years", not_stated: "Not stated" };
+  var EXPERIENCE_ORDER = ["le1", "y2_4", "y5plus", "not_stated"];
+  var ROLE_LABELS = { case_management: "Case management", utilization_review: "Utilization review", telephone_triage: "Telephone triage" };
+  var ROLE_ORDER = ["case_management", "utilization_review", "telephone_triage"];
+
+  var LIST_GROUPS = ["license", "tz", "weekend", "role", "exp", "residence", "specialty", "employer"];
+  var ENUM_GROUPS = {
+    license: LICENSE_ORDER, tz: TIMEZONE_ORDER, weekend: WEEKEND_ORDER,
+    role: ROLE_ORDER, exp: EXPERIENCE_ORDER, residence: RESIDENCE_ORDER
+  };
+  var GROUP_LABELS = {
+    license: "License requirements", tz: "Work time zone", weekend: "Weekend schedule",
+    role: "Role category", exp: "Experience", residence: "Residence requirements",
+    state: "Live in state", specialty: "Specialty", employer: "Employer", q: "Search"
+  };
+
+  // -------------------------------------------------------------------------
+  // Pure helpers
+  // -------------------------------------------------------------------------
+  function text(v) { return v === null || v === undefined ? "" : String(v).trim(); }
+
+  function isUnknown(v) {
+    var t = text(v).toLowerCase();
+    return !t || t === "not stated" || t === "not_stated" || t === "unknown" || t === "n/a";
+  }
+
+  function jobValue(v, fallback) {
+    return isUnknown(v) ? (fallback === undefined ? "Not stated" : fallback) : text(v);
+  }
+
+  function formatDay(iso) {
+    var t = Date.parse(iso || "");
+    if (isNaN(t)) return "Not stated";
+    var d = new Date(t);
+    return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+  }
+
+  function licenseBucket(job) {
+    if (job && job.compact_conflict) return "conflict";
+    var rule = text(job && job.compact_rule) || "unclear";
+    if (rule === "required") return "required";
+    if (job && job.compact_preferred) return "preferred";
+    if (rule === "accepted") return "accepted";
+    if (rule === "not_accepted") return "not_accepted";
+    return "unclear";
+  }
+
+  function jobRuleLabel(job) {
+    return JOB_RULE_LABELS[licenseBucket(job)] || JOB_RULE_LABELS.unclear;
+  }
+
+  function timezoneBucket(raw) {
+    if (isUnknown(raw)) return "not_stated";
+    var s = text(raw);
+    var hits = 0;
+    if (/\b(eastern|est|edt|e\.t\.)\b/i.test(s)) hits++;
+    if (/\b(central|cst|cdt)\b/i.test(s)) hits++;
+    if (/\b(mountain|mst|mdt)\b/i.test(s)) hits++;
+    if (/\b(pacific|pst|pdt)\b/i.test(s)) hits++;
+    if (hits === 0) return "other";
+    if (hits > 1) return "multiple";
+    if (/\b(eastern|est|edt|e\.t\.)\b/i.test(s)) return "eastern";
+    if (/\b(central|cst|cdt)\b/i.test(s)) return "central";
+    if (/\b(mountain|mst|mdt)\b/i.test(s)) return "mountain";
+    return "pacific";
+  }
+
+  function weekendBucket(job) {
+    var rule = text(job && job.weekend_rule);
+    if (rule === "required") return "required";
+    if (rule === "explicitly_free") return "no_weekends";
+    return "not_stated";
+  }
+
+  function weekendText(job) {
+    var b = weekendBucket(job);
+    if (b === "required") return "Weekend availability required";
+    if (b === "no_weekends") return "No weekends required (stated in the posting)";
+    return "Not stated";
+  }
+
+  function residenceKey(job) {
+    var rule = text(job && job.residence_rule) || "not_stated";
+    return RESIDENCE_LABELS[rule] ? rule : "not_stated";
+  }
+
+  function residenceText(job) {
+    var rule = residenceKey(job);
+    var states = jobValue(job && job.allowed_residence_states, "");
+    if (rule === "not_stated" || !states) return rule === "not_stated" ? "Not stated" : RESIDENCE_LABELS[rule];
+    if (rule === "required_in_state") return "Must reside in: " + states;
+    if (rule === "restricted_states") return "Restricted to residents of: " + states;
+    if (rule === "restricted_to_posting_locations") return "Must live near posted locations: " + states;
+    return RESIDENCE_LABELS[rule];
+  }
+
+  function residenceShort(job) {
+    var rule = residenceKey(job);
+    var states = jobValue(job && job.allowed_residence_states, "");
+    if (rule === "not_stated" || !states) return RESIDENCE_LABELS[rule];
+    if (rule === "required_in_state") return "Must live in: " + states;
+    if (rule === "restricted_states") return "Restricted to: " + states;
+    if (rule === "restricted_to_posting_locations") return "Near posted locations: " + states;
+    return RESIDENCE_LABELS[rule];
+  }
+
+  function minYears(value) {
+    var s = text(value);
+    if (!s) return null;
+    var re = /(\d+)(?:\s*(?:\u2013|-|to)\s*(\d+))?\s*\+?\s*(?:years?|yrs?)\b/gi;
+    var best = null;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var n = parseInt(m[1], 10);
+      if (isFinite(n) && (best === null || n > best)) best = n;
+    }
+    return best;
+  }
+
+  function experienceBucket(job) {
+    var y = minYears(job && job.required_experience);
+    if (y === null) return "not_stated";
+    if (y <= 1) return "le1";
+    if (y <= 4) return "y2_4";
+    return "y5plus";
+  }
+
+  function experienceLabel(job) {
+    return EXPERIENCE_LABELS[experienceBucket(job)];
+  }
+
+  function scheduleShort(job) {
+    var tz = jobValue(job && job.work_timezone, "");
+    var tzText = tz || "Time zone not stated";
+    var we = weekendBucket(job) === "required" ? "Weekends required" : (weekendBucket(job) === "no_weekends" ? "No weekends" : "Weekends not stated");
+    return tzText + " \u00b7 " + we;
+  }
+
+  function nlcList(cfg) {
+    return (cfg && Array.isArray(cfg.nlcActiveStates)) ? cfg.nlcActiveStates : [];
+  }
+
+  function allowedStatesFor(job, cfg) {
+    var rule = residenceKey(job);
+    var raw = text(job && job.allowed_residence_states);
+    if (rule === "not_stated" || isUnknown(raw)) return { mode: "none", states: [] };
+    if (/^all\s+(?:u\.?s\.?|united states)\s+states?\s+except/i.test(raw)) {
+      var idx = raw.toLowerCase().indexOf("except");
+      var tail = raw.slice(idx + 6).split(";")[0];
+      var excluded = tail.match(/\b[A-Z]{2}\b/g) || [];
+      var out = ALL_STATE_CODES.filter(function (c) { return excluded.indexOf(c) === -1; });
+      return { mode: "all_except", states: out, excluded: excluded };
+    }
+    if (/(?:nlc|enlc|nurse licensure compact)/i.test(raw) && /states?|compact/i.test(raw)) {
+      return { mode: "nlc", states: nlcList(cfg).slice() };
+    }
+    var codes = raw.match(/\b[A-Z]{2}\b/g) || [];
+    var uniq = [];
+    codes.forEach(function (c) {
+      if (ALL_STATE_CODES.indexOf(c) !== -1 && uniq.indexOf(c) === -1) uniq.push(c);
+    });
+    if (!uniq.length) return { mode: "none", states: [] };
+    return { mode: "explicit", states: uniq };
+  }
+
+  function stateMatches(job, code, cfg) {
+    if (!code) return true;
+    var allowed = allowedStatesFor(job, cfg);
+    return allowed.states.indexOf(code) !== -1;
+  }
+
+  function defaultState() {
+    return { q: "", license: [], tz: [], weekend: [], role: [], exp: [], residence: [], state: "", specialty: [], employer: [], sort: "verified" };
+  }
+
+  function parseQuery(search) {
+    var out = defaultState();
+    if (!search) return out;
+    var s = String(search);
+    if (s.charAt(0) === "?") s = s.slice(1);
+    s.split("&").forEach(function (pair) {
+      if (!pair) return;
+      var i = pair.indexOf("=");
+      var k = i === -1 ? pair : pair.slice(0, i);
+      var v = i === -1 ? "" : pair.slice(i + 1);
+      try {
+        k = decodeURIComponent(k.replace(/\+/g, " "));
+        v = decodeURIComponent(v.replace(/\+/g, " "));
+      } catch (e) { return; }
+      if (k === "q") {
+        out.q = v.replace(/\s+/g, " ").trim().slice(0, 80);
+      } else if (ENUM_GROUPS[k]) {
+        var allowed = ENUM_GROUPS[k];
+        v.split(",").forEach(function (x) {
+          x = x.trim();
+          if (x && allowed.indexOf(x) !== -1 && out[k].indexOf(x) === -1) out[k].push(x);
+        });
+      } else if (k === "state") {
+        var u = v.trim().toUpperCase();
+        if (/^[A-Z]{2}$/.test(u) && ALL_STATE_CODES.indexOf(u) !== -1) out.state = u;
+      } else if (k === "specialty" || k === "employer") {
+        v.split(",").forEach(function (x) {
+          x = x.trim();
+          if (x && out[k].indexOf(x) === -1 && out[k].length < 30) out[k].push(x);
+        });
+      } else if (k === "sort") {
+        if (v === "posted" || v === "verified") out.sort = v;
+      }
+    });
+    return out;
+  }
+
+  function toQuery(state) {
+    var parts = [];
+    function add(k, v) { if (v) parts.push(k + "=" + encodeURIComponent(v)); }
+    function addList(k, arr) { if (arr && arr.length) parts.push(k + "=" + arr.map(encodeURIComponent).join(",")); }
+    if (state.q) add("q", state.q);
+    ["license", "tz", "weekend", "role", "exp", "residence"].forEach(function (k) { addList(k, state[k]); });
+    if (state.state) add("state", state.state);
+    ["specialty", "employer"].forEach(function (k) { addList(k, state[k]); });
+    if (state.sort && state.sort !== "verified") add("sort", state.sort);
+    return parts.length ? "?" + parts.join("&") : "";
+  }
+
+  function activeCount(state) {
+    var n = text(state.q) ? 1 : 0;
+    LIST_GROUPS.forEach(function (k) { n += (state[k] || []).length; });
+    if (state.state) n += 1;
+    return n;
+  }
+
+  function moreCount(state) {
+    var n = (state.role || []).length + (state.exp || []).length + (state.residence || []).length + (state.specialty || []).length + (state.employer || []).length;
+    if (state.state) n += 1;
+    return n;
+  }
+
+  function matches(job, state, cfg) {
+    var q = text(state.q).toLowerCase();
+    if (q) {
+      var hay = (text(job.title) + " " + text(job.employer_name)).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    if (state.license.length && state.license.indexOf(licenseBucket(job)) === -1) return false;
+    if (state.tz.length && state.tz.indexOf(timezoneBucket(job.work_timezone)) === -1) return false;
+    if (state.weekend.length && state.weekend.indexOf(weekendBucket(job)) === -1) return false;
+    if (state.role.length && state.role.indexOf(text(job.role_family)) === -1) return false;
+    if (state.exp.length && state.exp.indexOf(experienceBucket(job)) === -1) return false;
+    if (state.residence.length && state.residence.indexOf(residenceKey(job)) === -1) return false;
+    if (state.state && !stateMatches(job, state.state, cfg)) return false;
+    if (state.specialty.length && state.specialty.indexOf(text(job.specialty)) === -1) return false;
+    if (state.employer.length && state.employer.indexOf(text(job.employer_name)) === -1) return false;
+    return true;
+  }
+
+  function filterJobs(jobs, state, cfg) {
+    return (jobs || []).filter(function (j) { return matches(j, state, cfg || {}); });
+  }
+
+  function ts(v) {
+    if (!v) return NaN;
+    var t = Date.parse(v);
+    return isNaN(t) ? NaN : t;
+  }
+
+  function cmpTimeDesc(a, b) {
+    var na = isNaN(a), nb = isNaN(b);
+    if (na && nb) return 0;
+    if (na) return 1;
+    if (nb) return -1;
+    if (b !== a) return b - a;
+    return 0;
+  }
+
+  function cmpId(a, b) {
+    var ia = text(a.employer_id) + "|" + text(a.source_job_id);
+    var ib = text(b.employer_id) + "|" + text(b.source_job_id);
+    return ia < ib ? -1 : (ia > ib ? 1 : 0);
+  }
+
+  function sortJobs(jobs, sort) {
+    var list = (jobs || []).slice();
+    if (sort === "posted") {
+      list.sort(function (a, b) {
+        var c = cmpTimeDesc(ts(a.posted_at), ts(b.posted_at));
+        if (c) return c;
+        c = cmpTimeDesc(ts(a.last_verified_at), ts(b.last_verified_at));
+        if (c) return c;
+        return cmpId(a, b);
+      });
+    } else {
+      list.sort(function (a, b) {
+        var c = cmpTimeDesc(ts(a.last_verified_at), ts(b.last_verified_at));
+        if (c) return c;
+        c = cmpTimeDesc(ts(a.posted_at), ts(b.posted_at));
+        if (c) return c;
+        return cmpId(a, b);
+      });
+    }
+    return list;
+  }
+
+  function countBy(jobs, fn) {
+    var map = {};
+    (jobs || []).forEach(function (j) {
+      var k = fn(j);
+      if (k === null || k === undefined || k === "") return;
+      map[k] = (map[k] || 0) + 1;
+    });
+    return map;
+  }
+
+  function enumOptions(jobs, fn, order, labels) {
+    var counts = countBy(jobs, fn);
+    var out = [];
+    order.forEach(function (v) {
+      if (counts[v]) out.push({ value: v, label: labels[v], count: counts[v] });
+    });
+    return out;
+  }
+
+  function buildFilterOptions(jobs) {
+    var specCounts = {};
+    var empCounts = {};
+    (jobs || []).forEach(function (j) {
+      var sp = text(j.specialty);
+      if (!isUnknown(sp)) specCounts[sp] = (specCounts[sp] || 0) + 1;
+      var em = text(j.employer_name);
+      if (em) empCounts[em] = (empCounts[em] || 0) + 1;
+    });
+    var spec = Object.keys(specCounts).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0); })
+      .map(function (k) { return { value: k, label: k, count: specCounts[k] }; });
+    var emp = Object.keys(empCounts).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0); })
+      .map(function (k) { return { value: k, label: k, count: empCounts[k] }; });
+    return {
+      license: enumOptions(jobs, licenseBucket, LICENSE_ORDER, LICENSE_LABELS),
+      tz: enumOptions(jobs, function (j) { return timezoneBucket(j.work_timezone); }, TIMEZONE_ORDER, TIMEZONE_LABELS),
+      weekend: enumOptions(jobs, weekendBucket, WEEKEND_ORDER, WEEKEND_LABELS),
+      role: enumOptions(jobs, function (j) { return text(j.role_family); }, ROLE_ORDER, ROLE_LABELS),
+      exp: enumOptions(jobs, experienceBucket, EXPERIENCE_ORDER, EXPERIENCE_LABELS),
+      residence: enumOptions(jobs, residenceKey, RESIDENCE_ORDER, RESIDENCE_LABELS),
+      specialty: spec,
+      employer: emp
+    };
+  }
+
+  function questionsFor(job) {
+    var out = [];
+    var rule = licenseBucket(job);
+    if (rule === "conflict") {
+      out.push({ key: "license_conflict", text: "The posting contains conflicting license wording. Which RN license does this position actually require?" });
+    } else if (rule === "preferred") {
+      out.push({ key: "license_preferred", text: "The posting lists a compact (multistate) RN license as preferred. Is a multistate license required, or can a single-state RN license be accepted?" });
+    } else if (rule === "unclear") {
+      out.push({ key: "license_unclear", text: "Does this position accept an active multistate RN license, or is a separate state license required?" });
+    }
+    if (residenceKey(job) === "not_stated") {
+      out.push({ key: "residence", text: "Are there any state residency restrictions for this remote position?" });
+    }
+    if (weekendBucket(job) === "not_stated") {
+      out.push({ key: "weekend", text: "Does this role require weekend shifts or on-call availability?" });
+    }
+    if (isUnknown(job.work_timezone)) {
+      out.push({ key: "timezone", text: "Which time zone will this position work in?" });
+    }
+    if (isUnknown(job.shift_text)) {
+      out.push({ key: "shift", text: "What are the typical shift hours for this position?" });
+    }
+    if (isUnknown(job.required_experience)) {
+      out.push({ key: "experience", text: "How many years of RN experience does this position require?" });
+    }
+    if (isUnknown(job.travel)) {
+      out.push({ key: "travel", text: "Does this position require any travel?" });
+    }
+    if (isUnknown(job.patient_states)) {
+      out.push({ key: "patient_states", text: "Are there any restrictions based on where patients are located?" });
+    }
+    if (isUnknown(job.salary_text)) {
+      out.push({ key: "salary", text: "What is the compensation range for this position?" });
+    }
+    return out;
+  }
+
+  function chipLabel(state, group, value, stateNames) {
+    if (group === "q") return "Search: " + text(state.q);
+    if (group === "state") return "Residence wording: " + ((stateNames && stateNames[value]) || value);
+    var maps = { license: LICENSE_LABELS, tz: TIMEZONE_LABELS, weekend: WEEKEND_LABELS, role: ROLE_LABELS, exp: EXPERIENCE_LABELS, residence: RESIDENCE_LABELS };
+    if (maps[group]) return maps[group][value] || value;
+    return value;
+  }
+
+  var api = {
+    LICENSE_LABELS: LICENSE_LABELS, TIMEZONE_LABELS: TIMEZONE_LABELS, WEEKEND_LABELS: WEEKEND_LABELS,
+    RESIDENCE_LABELS: RESIDENCE_LABELS, EXPERIENCE_LABELS: EXPERIENCE_LABELS, ROLE_LABELS: ROLE_LABELS,
+    JOB_RULE_LABELS: JOB_RULE_LABELS, ALL_STATE_CODES: ALL_STATE_CODES,
+    isUnknown: isUnknown, jobValue: jobValue, formatDay: formatDay,
+    licenseBucket: licenseBucket, jobRuleLabel: jobRuleLabel, timezoneBucket: timezoneBucket,
+    weekendBucket: weekendBucket, weekendText: weekendText, residenceKey: residenceKey,
+    residenceText: residenceText, residenceShort: residenceShort, minYears: minYears,
+    experienceBucket: experienceBucket, experienceLabel: experienceLabel, scheduleShort: scheduleShort,
+    allowedStatesFor: allowedStatesFor, stateMatches: stateMatches,
+    defaultState: defaultState, parseQuery: parseQuery, toQuery: toQuery,
+    activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
+    sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
+    chipLabel: chipLabel
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (root) root.CompactRnJobs = api;
+
+  // -------------------------------------------------------------------------
+  // Browser UI (only when a page with [data-jobs-browser] exists)
+  // -------------------------------------------------------------------------
+  if (typeof document === "undefined") return;
+  if (root && root.__COMPACT_RN_NO_BOOT__) return;
+
+  function boot() {
+    var browser = document.querySelector ? document.querySelector("[data-jobs-browser]") : null;
+    if (!browser) return;
+
+    var mode = browser.getAttribute("data-jobs-mode") || "live";
+    var live = mode === "live";
+    var core = root.CompactJobsValidity;
+    var cfg = { nlcActiveStates: [], states: [] };
+    var stateNames = {};
+    var stateSlugs = {};
+    try {
+      var cfgEl = document.querySelector("[data-jobs-config]");
+      var parsed = JSON.parse(cfgEl ? cfgEl.textContent : "{}") || {};
+      cfg.nlcActiveStates = Array.isArray(parsed.nlcActiveStates) ? parsed.nlcActiveStates : [];
+      cfg.states = Array.isArray(parsed.states) ? parsed.states : [];
+      cfg.states.forEach(function (s) { stateNames[s.code] = s.name; stateSlugs[s.code] = s.slug; });
+    } catch (e) { /* defaults */ }
+
+    var els = {
+      list: browser.querySelector("[data-jobs-list]"),
+      state: browser.querySelector("[data-jobs-state]"),
+      count: browser.querySelector("[data-jobs-count]"),
+      summary: document.querySelector("[data-jobs-summary]"),
+      active: browser.querySelector("[data-jobs-active]"),
+      fields: browser.querySelector("[data-jobs-filter-fields]"),
+      form: browser.querySelector("[data-jobs-filters]"),
+      toggle: browser.querySelector("[data-jobs-filter-toggle]"),
+      badge: browser.querySelector("[data-jobs-filter-badge]"),
+      search: browser.querySelector("[data-jobs-search]"),
+      sort: browser.querySelector("[data-jobs-sort]"),
+      clearAll: browser.querySelector("[data-jobs-clear-all]"),
+      done: browser.querySelector("[data-jobs-filter-done]")
+    };
+
+    var filterState = parseQuery(root.location ? root.location.search : "");
+    var jobs = [];
+    var expanded = {};
+    var options = null;
+    var controlsBuilt = false;
+    var controlsSig = "";
+    var dataReady = false;
+    var lastPayload = null;
+    var inflight = false;
+    var requestSeq = 0;
+    var lastFetchAt = 0;
+    var restoredView = false;
+    var refreshTimer = null;
+    var expiryTimer = null;
+    var panelOpen = false;
+    var ttlMs = 48 * 3600 * 1000;
+    var refreshMs = 5 * 60 * 1000;
+    var timeoutMs = 10000;
+
+    function nowMs() { return Date.now(); }
+
+    function h(tag, attrs, kids) {
+      var n = document.createElement(tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          var v = attrs[k];
+          if (v === null || v === undefined || v === false) return;
+          if (k === "class") n.className = v;
+          else if (k === "text") n.textContent = String(v);
+          else if (k === "hidden") { if (v) n.hidden = true; }
+          else n.setAttribute(k, v === true ? "" : String(v));
+        });
+      }
+      (kids || []).forEach(function (c) {
+        if (c === null || c === undefined) return;
+        if (typeof c === "string") n.appendChild(document.createTextNode(c));
+        else n.appendChild(c);
+      });
+      return n;
+    }
+
+    function clearExpiry() {
+      if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
+    }
+
+    function safeHttpsUrl(u) {
+      if (typeof u !== "string" || !u) return null;
+      try {
+        var p = new URL(u, root.location.origin);
+        if (p.protocol !== "https:") return null;
+        return p.href;
+      } catch (e) { return null; }
+    }
+
+    function extend(a, b) {
+      var out = {};
+      [a, b].forEach(function (o) {
+        if (o && typeof o === "object") Object.keys(o).forEach(function (k) { out[k] = o[k]; });
+      });
+      return out;
+    }
+
+    // ---- state box --------------------------------------------------------
+    function showState(kind, title, body, actions) {
+      if (!els.state) return;
+      els.state.hidden = false;
+      els.state.setAttribute("data-state", kind);
+      els.state.className = "jobs-state" + (kind === "unavailable" || kind === "timeout" ? " is-error" : "") + (kind === "empty" ? " is-empty" : "");
+      els.state.textContent = "";
+      els.state.appendChild(h("h2", { class: "jobs-state-title", text: title }));
+      if (body) els.state.appendChild(h("p", { class: "jobs-state-body", text: body }));
+      if (actions && actions.length) {
+        var wrap = h("div", { class: "jobs-state-actions" });
+        actions.forEach(function (a) {
+          if (a.href) {
+            wrap.appendChild(h("a", { class: "btn btn-outline", href: a.href, text: a.label }));
+          } else {
+            var attrs = { class: "btn " + (a.action === "clear" ? "btn-teal" : "btn-outline"), type: "button", text: a.label };
+            if (a.action === "retry") attrs["data-jobs-retry"] = "";
+            if (a.action === "clear") attrs["data-jobs-clear-filters"] = "";
+            wrap.appendChild(h("button", attrs));
+          }
+        });
+        els.state.appendChild(wrap);
+      }
+    }
+
+    function hideState() {
+      if (!els.state) return;
+      els.state.hidden = true;
+      els.state.setAttribute("data-state", "ok");
+      els.state.className = "jobs-state";
+      els.state.textContent = "";
+    }
+
+    function setSupplyVisible(visible) {
+      if (visible) browser.classList.remove("is-empty-supply");
+      else browser.classList.add("is-empty-supply");
+    }
+
+    // ---- summary / count / chips -----------------------------------------
+    function updateSummary(valid) {
+      if (!els.summary) return;
+      if (els.summary.getAttribute("data-static") === "1") return;
+      if (!live) return;
+      if (!dataReady) { els.summary.textContent = "Verified openings load in your browser. Each role is shown only after a current validity check."; return; }
+      if (valid && valid.length) {
+        var emps = {};
+        var latest = 0;
+        valid.forEach(function (j) {
+          emps[text(j.employer_id) || text(j.employer_name)] = true;
+          var t = Date.parse(j.last_verified_at || "");
+          if (!isNaN(t) && t > latest) latest = t;
+        });
+        var n = valid.length;
+        var m = Object.keys(emps).length;
+        els.summary.textContent = n + " verified opening" + (n === 1 ? "" : "s") + " from " + m + " employer" + (m === 1 ? "" : "s") +
+          (latest ? " \u00b7 Most recently verified " + formatDay(new Date(latest).toISOString()) : "");
+      } else {
+        els.summary.textContent = "No verified openings right now.";
+      }
+    }
+
+    function renderCount(shown, total) {
+      if (!els.count) return;
+      if (shown === null) { els.count.textContent = ""; return; }
+      if (!live) {
+        els.count.textContent = "Showing " + shown + " of " + total + " research examples";
+      } else {
+        els.count.textContent = "Showing " + shown + " of " + total + " verified opening" + (total === 1 ? "" : "s");
+      }
+    }
+
+    function hideActive() {
+      if (!els.active) return;
+      els.active.hidden = true;
+      els.active.textContent = "";
+    }
+
+    function renderActive() {
+      if (!els.active) return;
+      els.active.textContent = "";
+      var n = activeCount(filterState);
+      if (!n) { els.active.hidden = true; return; }
+      els.active.hidden = false;
+      els.active.appendChild(h("span", { class: "jobs-active-label", text: n + " active filter" + (n === 1 ? "" : "s") + ":" }));
+      function chip(group, value) {
+        var label = chipLabel(filterState, group, value, stateNames);
+        var btn = h("button", { type: "button", class: "rn-chip-x", "data-remove-filter": "", "data-group": group, "data-value": value, "aria-label": "Remove filter: " + label, text: "\u00d7" });
+        els.active.appendChild(h("span", { class: "rn-chip" }, [h("span", { text: label }), btn]));
+      }
+      if (filterState.q) chip("q", filterState.q);
+      ["license", "tz", "weekend", "role", "exp", "residence"].forEach(function (g) {
+        filterState[g].forEach(function (v) { chip(g, v); });
+      });
+      if (filterState.state) chip("state", filterState.state);
+      ["specialty", "employer"].forEach(function (g) {
+        filterState[g].forEach(function (v) { chip(g, v); });
+      });
+      els.active.appendChild(h("button", { type: "button", class: "rn-clear-inline", "data-clear-all-inline": "", text: "Clear all" }));
+    }
+
+    function updateBadges() {
+      var n = activeCount(filterState);
+      if (els.badge) {
+        els.badge.textContent = n ? String(n) : "";
+        els.badge.hidden = !n;
+      }
+      var more = browser.querySelector("[data-jobs-more-count]");
+      if (more) more.textContent = moreCount(filterState) ? " (" + moreCount(filterState) + ")" : "";
+    }
+
+    // ---- filter controls --------------------------------------------------
+    function fieldset(group, legend, items) {
+      var opts = h("div", { class: "rn-options" + (items.length > 6 ? " rn-options-scroll" : "") });
+      items.forEach(function (it) {
+        var input = h("input", { type: "checkbox", "data-filter": group, value: it.value });
+        if (filterState[group].indexOf(it.value) !== -1) input.checked = true;
+        opts.appendChild(h("label", { class: "rn-check" }, [
+          input,
+          h("span", { class: "rn-check-text", text: it.label }),
+          h("span", { class: "rn-check-count", text: String(it.count) })
+        ]));
+      });
+      return h("fieldset", { class: "rn-filter", "data-filter-group": group }, [h("legend", { text: legend }), opts]);
+    }
+
+    function optionsSig(opts) {
+      try { return JSON.stringify(opts); } catch (e) { return ""; }
+    }
+
+    function buildControls() {
+      if (!els.fields) return;
+      var prevMore = els.fields.querySelector("[data-jobs-more]");
+      var wasOpen = !!(prevMore && prevMore.open);
+      els.fields.textContent = "";
+      var firstRow = h("div", { class: "rn-filter-row" }, [
+        fieldset("license", GROUP_LABELS.license, options.license),
+        fieldset("tz", GROUP_LABELS.tz, options.tz),
+        fieldset("weekend", GROUP_LABELS.weekend, options.weekend)
+      ]);
+      els.fields.appendChild(firstRow);
+
+      var stateSel = h("select", { id: "rn-state-filter", "data-filter-state": "" }, [h("option", { value: "", text: "Any state" })]);
+      cfg.states.forEach(function (s) {
+        var opt = h("option", { value: s.code, text: s.name });
+        if (filterState.state === s.code) opt.selected = true;
+        stateSel.appendChild(opt);
+      });
+      var stateField = h("div", { class: "rn-filter rn-field" }, [
+        h("label", { for: "rn-state-filter", text: "Live in state (matches employer residence wording only)" }),
+        stateSel
+      ]);
+
+      var moreGrid = h("div", { class: "rn-more-grid" }, [
+        fieldset("role", GROUP_LABELS.role, options.role),
+        fieldset("exp", GROUP_LABELS.exp, options.exp),
+        fieldset("residence", GROUP_LABELS.residence, options.residence),
+        stateField,
+        fieldset("specialty", GROUP_LABELS.specialty, options.specialty),
+        fieldset("employer", GROUP_LABELS.employer, options.employer)
+      ]);
+      var more = h("details", { class: "rn-more", "data-jobs-more": "" }, [
+        h("summary", {}, ["More filters", h("span", { class: "rn-more-count", "data-jobs-more-count": "" })]),
+        moreGrid
+      ]);
+      if (wasOpen) more.open = true;
+      els.fields.appendChild(more);
+      controlsBuilt = true;
+      controlsSig = optionsSig(options);
+    }
+
+    function syncControls() {
+      if (els.search) els.search.value = filterState.q;
+      if (els.sort) els.sort.value = filterState.sort;
+      if (!els.fields) return;
+      var boxes = els.fields.querySelectorAll("input[data-filter]");
+      Array.prototype.forEach.call(boxes, function (box) {
+        var g = box.getAttribute("data-filter");
+        box.checked = filterState[g] && filterState[g].indexOf(box.value) !== -1;
+      });
+      var sel = els.fields.querySelector("[data-filter-state]");
+      if (sel) sel.value = filterState.state;
+      updateBadges();
+    }
+
+    // ---- job cards --------------------------------------------------------
+    function dl(rows) {
+      var node = h("dl", { class: "rn-dl" });
+      rows.forEach(function (r) {
+        if (!r) return;
+        var dd = h("dd");
+        if (typeof r[1] === "string") dd.textContent = r[1];
+        else if (r[1]) dd.appendChild(r[1]);
+        node.appendChild(h("div", { class: "rn-dl-row" }, [h("dt", { text: r[0] }), dd]));
+      });
+      return node;
+    }
+
+    function quoteBlock(label, textValue) {
+      return h("div", { class: "rn-quote-wrap" }, [
+        h("p", { class: "rn-quote-label", text: label }),
+        h("blockquote", { class: "job-quote rn-quote", text: textValue })
+      ]);
+    }
+
+    function section(title, kids) {
+      return h("section", { class: "rn-detail-block" }, [h("h4", { text: title })].concat(kids || []));
+    }
+
+    function linkOrNull(url, label) {
+      var safe = safeHttpsUrl(url);
+      if (!safe) return null;
+      return h("a", { href: safe, target: "_blank", rel: "noopener noreferrer nofollow", text: label });
+    }
+
+    function buildDetail(job, domId) {
+      var detail = h("div", { class: "rn-job-detail", id: domId, "data-job-detail": "" });
+      var rule = licenseBucket(job);
+      var sample = !live;
+      var verifiedDay = formatDay(job.last_verified_at);
+
+      // 9.1 License requirements
+      var licenseKids = [
+        dl([
+          ["Compact requirement", jobRuleLabel(job)],
+          ["Compact preferred", job.compact_preferred ? "Yes \u2014 preferred, not required" : "No"],
+          ["Specified licenses", jobValue(job.specified_licenses, "Not stated")],
+          ["Conflicting wording", job.compact_conflict ? "Yes \u2014 verify with the employer before applying" : "No"]
+        ])
+      ];
+      if (job.license_evidence_short) licenseKids.push(quoteBlock("Employer license wording (short quote)", job.license_evidence_short));
+      if (job.rn_evidence_short && job.rn_evidence_short !== job.license_evidence_short) {
+        licenseKids.push(quoteBlock("RN qualification wording (short quote)", job.rn_evidence_short));
+      }
+      if (rule === "unclear" || rule === "preferred" || rule === "conflict") {
+        licenseKids.push(h("p", { class: "rn-detail-note", text: "The posting does not clearly state whether an active multistate license is required. Confirm the license requirement with the employer before applying." }));
+      }
+
+      // 9.2 Location and residency
+      var locationKids = [
+        dl([
+          ["Original posting location", jobValue(job.location_label, "Not stated")],
+          ["Residency requirement", residenceText(job)],
+          ["Work time zone", jobValue(job.work_timezone, "Not stated")],
+          ["Travel", jobValue(job.travel, "Not stated")],
+          ["Patient or service area", jobValue(job.patient_states, "Not stated")]
+        ]),
+        h("p", { class: "rn-detail-note", text: "The posting location label is not a residency requirement, and remote does not mean the employer accepts applicants from every state." })
+      ];
+
+      // 9.3 Schedule
+      var shift = jobValue(job.shift_text, "");
+      var nightText = /\b(night|nights|overnight|3rd shift|third shift)\b/i.test(shift) ? "Mentioned in the shift details" : "Not stated";
+      var scheduleKids = [
+        dl([
+          ["Shift or hours", jobValue(job.shift_text, "Not stated")],
+          ["Work time zone", jobValue(job.work_timezone, "Not stated")],
+          ["Weekends", weekendText(job)],
+          ["Night or overnight shifts", nightText]
+        ])
+      ];
+
+      // 9.4 Experience
+      var years = minYears(job.required_experience);
+      var experienceKids = [
+        dl([
+          ["Minimum experience", jobValue(job.required_experience, "Not stated")],
+          ["Minimum years stated", years === null ? "Not stated" : years + (years === 1 ? " year" : " years") + " (as stated in the posting)"],
+          ["Preferred qualifications", jobValue(job.preferred_experience, "Not stated")],
+          ["Specialty", jobValue(job.specialty, "Not stated")]
+        ])
+      ];
+
+      // 9.5 Compensation
+      var compKids = [
+        dl([["Pay", isUnknown(job.salary_text) ? "Not publicly stated by the employer." : text(job.salary_text)]]),
+        h("p", { class: "rn-detail-note", text: "Only amounts the employer states are shown. Compact Index does not estimate pay." })
+      ];
+
+      // 9.6 Source and verification
+      var sourceRows = [
+        ["Employer", jobValue(job.employer_name, "Not stated")],
+        ["Job ID", jobValue(job.source_job_id, "Not stated")],
+        ["Original posting date", isUnknown(job.posted_at) ? "Not stated" : formatDay(job.posted_at)],
+        ["Last verified", verifiedDay]
+      ];
+      if (live) sourceRows.push(["Valid until", formatDay(job.valid_until) + " (UTC)"]);
+      var canonLink = sample ? null : linkOrNull(job.canonical_url, "Open the employer's official posting");
+      var applyLink = sample ? null : linkOrNull(job.apply_url, "Open the employer application page");
+      if (canonLink) sourceRows.push(["Official job posting", canonLink]);
+      if (applyLink) sourceRows.push(["Verified application link", applyLink]);
+      sourceRows.push(["How this was verified", live
+        ? "Checked against the employer's official posting and application link on " + verifiedDay + ". Removed after 48 hours without re-checking, at any deadline the employer states, or when the employer closes the role."
+        : "Research example checked on " + verifiedDay + ". Re-check the employer's current posting before applying."]);
+      sourceRows.push(["Remote work evidence", jobValue(job.remote_evidence_short, sample ? "Not recorded for this research example" : "Not stated")]);
+      sourceRows.push(["RN qualification evidence", jobValue(job.rn_evidence_short || job.license_evidence_short, "Not stated")]);
+      var sourceKids = [dl(sourceRows)];
+
+      // 9.7 Next steps + employer questions
+      var actions = h("div", { class: "rn-actions" });
+      if (live && canonLink) {
+        actions.appendChild(h("a", { class: "btn btn-teal", href: safeHttpsUrl(job.canonical_url), target: "_blank", rel: "noopener noreferrer nofollow", "data-external": "", text: "View employer posting" }));
+      }
+      if (live && applyLink && safeHttpsUrl(job.apply_url) !== safeHttpsUrl(job.canonical_url)) {
+        actions.appendChild(h("a", { class: "btn btn-outline", href: safeHttpsUrl(job.apply_url), target: "_blank", rel: "noopener noreferrer nofollow", "data-external": "", text: "Open application" }));
+      }
+      var textLinks = h("p", { class: "rn-next-links" });
+      textLinks.appendChild(h("a", { href: "/compacts/nlc/", text: "Check NLC rules" }));
+      textLinks.appendChild(document.createTextNode(" \u00b7 "));
+      textLinks.appendChild(h("a", { href: "/tools/checker/?compact=nlc", text: "Open the license checker" }));
+      var allowed = allowedStatesFor(job, cfg);
+      if (allowed.mode === "explicit" && allowed.states.length === 1) {
+        var code = allowed.states[0];
+        if (stateSlugs[code]) {
+          textLinks.appendChild(document.createTextNode(" \u00b7 "));
+          textLinks.appendChild(h("a", { href: "/states/" + stateSlugs[code] + "/", text: "Read " + (stateNames[code] || code) + " licensing rules" }));
+        }
+      }
+      actions.appendChild(textLinks);
+      if (sample) {
+        actions.appendChild(h("p", { class: "rn-detail-note", text: "Research example \u2014 these roles may have closed. Re-check the employer's current posting before applying." }));
+      }
+      actions.appendChild(h("p", { class: "rn-detail-note", text: "Compact Index does not apply on your behalf, collect r\u00e9sum\u00e9s or license numbers, or require an account. Confirm requirements with the employer and the relevant state board." }));
+
+      var qWrap = h("div", { class: "rn-questions-wrap" });
+      var qs = questionsFor(job);
+      qWrap.appendChild(h("h5", { class: "rn-subhead", text: "Questions to ask the employer" }));
+      if (!qs.length) {
+        qWrap.appendChild(h("p", { class: "rn-detail-note", text: "The posting states these requirements clearly. Confirm the details with the employer before applying." }));
+      } else {
+        qWrap.appendChild(h("p", { class: "rn-detail-note", text: "Copy any question the posting leaves unanswered. Nothing is sent automatically." }));
+        var ul = h("ul", { class: "rn-questions" });
+        qs.forEach(function (q) {
+          var btn = h("button", { type: "button", class: "rn-copy", "data-copy-question": "", text: "Copy question" });
+          ul.appendChild(h("li", { class: "rn-question" }, [
+            h("p", { class: "rn-question-text", text: q.text }),
+            btn
+          ]));
+        });
+        qWrap.appendChild(ul);
+        qWrap.appendChild(h("p", { class: "rn-copy-status", "data-copy-status": "", role: "status", "aria-live": "polite" }));
+        var fb = h("textarea", { class: "rn-copy-fallback", "data-copy-fallback": "", readonly: "", rows: "2", "aria-label": "Question text to copy manually" });
+        fb.hidden = true;
+        qWrap.appendChild(fb);
+      }
+
+      var grid = h("div", { class: "rn-detail-grid" }, [
+        section("License requirements", licenseKids),
+        section("Location and residency", locationKids),
+        section("Schedule", scheduleKids),
+        section("Experience", experienceKids),
+        section("Compensation", compKids),
+        section("Source and verification", sourceKids)
+      ]);
+      detail.appendChild(grid);
+      detail.appendChild(section("Next steps", [actions, qWrap]));
+      return detail;
+    }
+
+    function buildCard(job, domId) {
+      var sample = !live;
+      var ruleKey = licenseBucket(job);
+      var tag = sample
+        ? h("span", { class: "job-tag is-sample", text: "Research example \u00b7 checked " + formatDay(job.last_verified_at) })
+        : h("span", { class: "job-tag is-live", text: "Verified " + formatDay(job.last_verified_at) });
+      var tags = h("p", { class: "rn-job-tags" }, [tag]);
+      if (job.compact_preferred) tags.appendChild(h("span", { class: "job-flag", text: "Compact preferred" }));
+
+      var specified = jobValue(job.specified_licenses, "");
+      var licenseDd = h("dd");
+      licenseDd.appendChild(h("strong", { text: jobRuleLabel(job) }));
+      if (specified) licenseDd.appendChild(h("span", { class: "rn-key-sub", text: specified }));
+
+      var key = h("dl", { class: "rn-job-key" }, [
+        h("div", { class: "rn-key" }, [h("dt", { text: "License" }), licenseDd]),
+        h("div", { class: "rn-key" }, [h("dt", { text: "Residency" }), h("dd", { text: residenceShort(job) })]),
+        h("div", { class: "rn-key" }, [h("dt", { text: "Schedule" }), h("dd", { text: scheduleShort(job) })]),
+        h("div", { class: "rn-key" }, [h("dt", { text: "Experience" }), h("dd", { text: experienceLabel(job) })])
+      ]);
+
+      var postedText = sample ? "" : (isUnknown(job.posted_at) ? "Posted date not stated" : "Posted " + formatDay(job.posted_at));
+      var btn = h("button", { type: "button", class: "rn-job-toggle", "data-job-toggle": "", "aria-expanded": "false", "aria-controls": domId, text: "View requirements" });
+      var foot = h("div", { class: "rn-job-foot" }, [h("span", { class: "rn-job-posted", text: postedText }), btn]);
+
+      var card = h("article", { class: "rn-job", "data-job-id": text(job.source_job_id), "data-compact-rule": ruleKey }, [
+        h("div", { class: "rn-job-head" }, [
+          h("div", { class: "rn-job-heading" }, [
+            h("h3", { class: "rn-job-title", text: text(job.title) }),
+            h("p", { class: "rn-job-employer" }, [text(job.employer_name) + " ", h("span", { class: "rn-job-id", text: "Job ID " + text(job.source_job_id) })])
+          ]),
+          tags
+        ]),
+        key,
+        foot
+      ]);
+
+      var detail = buildDetail(job, domId);
+      if (expanded[domId]) {
+        detail.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        btn.textContent = "Hide requirements";
+      } else {
+        detail.hidden = true;
+      }
+      card.appendChild(detail);
+      return card;
+    }
+
+    function renderList(sorted) {
+      if (!els.list) return;
+      els.list.textContent = "";
+      sorted.forEach(function (job) {
+        var domId = "rn-detail-" + (text(job.employer_id) + "-" + text(job.source_job_id)).replace(/[^A-Za-z0-9_-]+/g, "-");
+        els.list.appendChild(buildCard(job, domId));
+      });
+    }
+
+    // ---- expiry -----------------------------------------------------------
+    function scheduleExpiry(valid) {
+      clearExpiry();
+      if (!live || !valid || !valid.length) return;
+      var now = nowMs();
+      var nearest = core.nearestExpiry(valid, now, ttlMs);
+      if (nearest === Infinity) return;
+      var delay = Math.max(250, Math.min(nearest - now + 50, 2147483000));
+      expiryTimer = setTimeout(function () { renderAll(); }, delay);
+    }
+
+    // ---- main render ------------------------------------------------------
+    function validJobs() {
+      if (!live) return jobs.slice();
+      return core.validJobs(jobs, nowMs(), ttlMs);
+    }
+
+    function renderAll() {
+      if (live && !dataReady) { syncControls(); return; }
+      var valid = validJobs();
+      if (!valid.length) {
+        clearExpiry();
+        renderCount(null);
+        hideActive();
+        if (els.list) els.list.textContent = "";
+        setSupplyVisible(false);
+        updateSummary([]);
+        if (live) {
+          showState("empty", "No recently verified openings.",
+            "Every listing must pass a fresh check against the employer's official posting and is removed when it expires or closes. Check the NLC rules or use the license checker in the meantime.",
+            [{ label: "Check NLC rules", href: "/compacts/nlc/" }, { label: "Open the license checker", href: "/tools/checker/?compact=nlc" }]);
+        } else {
+          showState("empty", "No research examples are available right now.",
+            "Dated research examples will appear here when available. Check the NLC rules or use the license checker in the meantime.",
+            [{ label: "Check NLC rules", href: "/compacts/nlc/" }, { label: "Open the license checker", href: "/tools/checker/?compact=nlc" }]);
+        }
+        return;
+      }
+      setSupplyVisible(true);
+      options = buildFilterOptions(valid);
+      if (!controlsBuilt || optionsSig(options) !== controlsSig) buildControls();
+      syncControls();
+      var filtered = filterJobs(valid, filterState, cfg);
+      var sorted = sortJobs(filtered, filterState.sort);
+      renderCount(sorted.length, valid.length);
+      renderActive();
+      updateSummary(valid);
+      if (sorted.length) {
+        hideState();
+        renderList(sorted);
+        scheduleExpiry(valid);
+      } else {
+        clearExpiry();
+        if (els.list) els.list.textContent = "";
+        showState("no-results", "No openings match these filters.",
+          "Try removing a filter or clearing all filters to see every verified opening.",
+          [{ label: "Clear filters", action: "clear" }]);
+      }
+    }
+
+    // ---- fetch (live) -----------------------------------------------------
+    function failState(kind) {
+      clearExpiry();
+      if (els.list) els.list.textContent = "";
+      renderCount(null);
+      hideActive();
+      setSupplyVisible(false);
+      if (els.summary && els.summary.getAttribute("data-static") !== "1") els.summary.textContent = "Verified openings could not be loaded.";
+      if (kind === "not_found") {
+        showState("unavailable", "Live job listings are not available in this build.",
+          "No cached postings are shown. You can still check the NLC rules or open the license checker.",
+          [{ label: "Check NLC rules", href: "/compacts/nlc/" }, { label: "Open the license checker", href: "/tools/checker/?compact=nlc" }]);
+      } else if (kind === "timeout") {
+        showState("timeout", "The listings feed did not respond in time.",
+          "We could not confirm current openings within " + Math.round(timeoutMs / 1000) + " seconds. No cached or expired postings are shown.",
+          [{ label: "Try again", action: "retry" }]);
+      } else if (kind === "invalid") {
+        showState("unavailable", "The listings feed returned unexpected data.",
+          "No postings are shown until the feed can be confirmed. Try again in a moment.",
+          [{ label: "Try again", action: "retry" }]);
+      } else if (kind === "degraded") {
+        showState("unavailable", "Job listings are temporarily degraded.",
+          "The most recent verification run had problems, so no listings can be confirmed right now. No cached or expired postings are shown.",
+          [{ label: "Try again", action: "retry" }]);
+      } else if (kind === "http") {
+        showState("unavailable", "We couldn't refresh these listings.",
+          "The listings feed returned an error, so no cached or expired postings are shown. Try again in a moment.",
+          [{ label: "Try again", action: "retry" }]);
+      } else {
+        showState("unavailable", "We couldn't reach the listings feed.",
+          "Check your connection and try again. No cached or expired postings are shown.",
+          [{ label: "Try again", action: "retry" }]);
+      }
+    }
+
+    function fetchJobs(force) {
+      if (!live || !core) return;
+      var now = nowMs();
+      if (!force && now - lastFetchAt < 8000) { if (dataReady) renderAll(); return; }
+      if (inflight) return;
+      inflight = true;
+      lastFetchAt = now;
+      var mySeq = ++requestSeq;
+      if (!dataReady) {
+        setSupplyVisible(false);
+        showState("loading", "Checking current listings\u2026", "Each role is shown only after a current validity check.");
+      }
+      core.fetchPayload(browser.getAttribute("data-jobs-api") || "/api/jobs/remote-rn", typeof fetch === "function" ? fetch : null, { timeoutMs: timeoutMs })
+        .then(function (payload) {
+          if (mySeq !== requestSeq) return;
+          if (!payload || typeof payload !== "object" || !Array.isArray(payload.jobs)) {
+            dataReady = false;
+            jobs = [];
+            lastPayload = null;
+            failState("invalid");
+            return;
+          }
+          lastPayload = payload;
+          jobs = payload.jobs.slice();
+          if (payload.status === "degraded" || payload.status === "unavailable") {
+            dataReady = false;
+            jobs = [];
+            failState("degraded");
+            return;
+          }
+          dataReady = true;
+          renderAll();
+          if (!restoredView) { restoredView = true; restoreView(); }
+        })
+        .catch(function (err) {
+          if (mySeq !== requestSeq) return;
+          dataReady = false;
+          jobs = [];
+          lastPayload = null;
+          failState(err && err.kind ? err.kind : "network");
+        })
+        .then(function () { inflight = false; });
+    }
+
+    // ---- history / scroll -------------------------------------------------
+    function saveView() {
+      try {
+        sessionStorage.setItem("compact-rn-jobs-view", JSON.stringify({ search: root.location.search, scrollY: root.scrollY || 0, at: Date.now() }));
+      } catch (e) { /* storage unavailable */ }
+    }
+
+    function restoreView() {
+      try {
+        var raw = sessionStorage.getItem("compact-rn-jobs-view");
+        if (!raw) return;
+        var v = JSON.parse(raw);
+        if (v && v.search === root.location.search && typeof v.scrollY === "number" && Date.now() - v.at < 6 * 3600 * 1000) {
+          root.scrollTo(0, v.scrollY);
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function applyAndSync(push) {
+      var url = root.location.pathname + toQuery(filterState);
+      try {
+        if (push && root.history && root.history.pushState) {
+          var prev = root.history.state && typeof root.history.state === "object" ? root.history.state : {};
+          root.history.replaceState(extend(prev, { rnScroll: root.scrollY || 0 }), "");
+          root.history.pushState({ rnScroll: root.scrollY || 0 }, "", url);
+        } else if (root.history && root.history.replaceState) {
+          var cur = root.history.state && typeof root.history.state === "object" ? root.history.state : {};
+          root.history.replaceState(extend(cur, { rnScroll: root.scrollY || 0 }), "", url);
+        }
+      } catch (e) { /* file:// or sandboxed history */ }
+      renderAll();
+    }
+
+    function clearFilters(push) {
+      var sort = filterState.sort;
+      filterState = defaultState();
+      filterState.sort = sort;
+      if (els.fields) {
+        var more = els.fields.querySelector("[data-jobs-more]");
+        // keep the "more filters" disclosure state as-is
+        void more;
+      }
+      applyAndSync(push);
+    }
+
+    // ---- panel (mobile) ---------------------------------------------------
+    function setPanel(open, focusToggle) {
+      panelOpen = !!open;
+      if (els.form) {
+        if (panelOpen) els.form.classList.add("is-open");
+        else els.form.classList.remove("is-open");
+      }
+      if (els.toggle) els.toggle.setAttribute("aria-expanded", panelOpen ? "true" : "false");
+      if (panelOpen && els.form && root.innerWidth <= 900 && root.scrollTo) {
+        // On small screens the inline panel opens below the toolbar; bring its
+        // top into view instantly (below the sticky header) so the controls and
+        // sticky actions are usable without waiting for a smooth scroll.
+        try {
+          var top = els.form.getBoundingClientRect().top + (root.pageYOffset || 0) - 84;
+          top = Math.max(0, top);
+          try {
+            root.scrollTo({ top: top, left: 0, behavior: "instant" });
+          } catch (e2) {
+            root.scrollTo(0, top);
+          }
+        } catch (e) { /* ignore */ }
+      }
+      if (focusToggle && els.toggle && els.toggle.focus) els.toggle.focus();
+    }
+
+    // ---- copy question ----------------------------------------------------
+    function feedback(ok, btn, statusEl, fallbackEl) {
+      if (ok) {
+        fallbackEl.hidden = true;
+        statusEl.textContent = "Copied question to clipboard.";
+        btn.textContent = "Copied";
+        if (btn._rnTimer) clearTimeout(btn._rnTimer);
+        btn._rnTimer = setTimeout(function () { btn.textContent = "Copy question"; }, 2000);
+      } else {
+        fallbackEl.hidden = false;
+        try { fallbackEl.focus(); fallbackEl.select(); } catch (e) { /* ignore */ }
+        statusEl.textContent = "Clipboard access is unavailable. The question is selected below \u2014 press Ctrl+C or Command+C to copy.";
+      }
+    }
+
+    function copyQuestion(textValue, btn, statusEl, fallbackEl) {
+      var legacy = function () {
+        var ok = false;
+        try {
+          fallbackEl.hidden = false;
+          fallbackEl.value = textValue;
+          fallbackEl.focus();
+          fallbackEl.select();
+          ok = !!(document.execCommand && document.execCommand("copy"));
+        } catch (e) { ok = false; }
+        feedback(ok, btn, statusEl, fallbackEl);
+      };
+      if (root.navigator && root.navigator.clipboard && typeof root.navigator.clipboard.writeText === "function") {
+        try {
+          root.navigator.clipboard.writeText(textValue).then(function () { feedback(true, btn, statusEl, fallbackEl); }, legacy);
+          return;
+        } catch (e) { /* fall through */ }
+      }
+      legacy();
+    }
+
+    function closestAttr(node, attr) {
+      var n = node;
+      while (n && n.getAttribute) {
+        if (n.getAttribute(attr) !== null) return n;
+        n = n.parentNode;
+      }
+      return null;
+    }
+
+    // ---- events -----------------------------------------------------------
+    function onFilterChange(ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      var group = t.getAttribute("data-filter");
+      if (group && filterState[group]) {
+        var v = t.value;
+        var arr = filterState[group];
+        if (t.checked) { if (arr.indexOf(v) === -1) arr.push(v); }
+        else { filterState[group] = arr.filter(function (x) { return x !== v; }); }
+        applyAndSync(true);
+        return;
+      }
+      if (t.getAttribute("data-filter-state") !== null) {
+        filterState.state = t.value || "";
+        applyAndSync(true);
+      }
+    }
+
+    if (els.form) {
+      els.form.addEventListener("submit", function (ev) { ev.preventDefault(); });
+      els.form.addEventListener("change", onFilterChange);
+    }
+    if (els.search) {
+      els.search.addEventListener("input", function () {
+        filterState.q = els.search.value.slice(0, 80);
+        applyAndSync(false);
+      });
+    }
+    if (els.sort) {
+      els.sort.addEventListener("change", function () {
+        filterState.sort = els.sort.value === "posted" ? "posted" : "verified";
+        applyAndSync(true);
+      });
+    }
+    if (els.clearAll) els.clearAll.addEventListener("click", function () { clearFilters(true); });
+    if (els.done) els.done.addEventListener("click", function () { setPanel(false, false); });
+    if (els.toggle) {
+      els.toggle.addEventListener("click", function () { setPanel(!panelOpen, false); });
+    }
+    if (els.active) {
+      els.active.addEventListener("click", function (ev) {
+        var rm = closestAttr(ev.target, "data-remove-filter");
+        if (rm) {
+          var g = rm.getAttribute("data-group");
+          var v = rm.getAttribute("data-value");
+          if (g === "q") filterState.q = "";
+          else if (g === "state") filterState.state = "";
+          else if (filterState[g]) filterState[g] = filterState[g].filter(function (x) { return x !== v; });
+          applyAndSync(true);
+          return;
+        }
+        if (closestAttr(ev.target, "data-clear-all-inline")) clearFilters(true);
+      });
+    }
+    if (els.state) {
+      els.state.addEventListener("click", function (ev) {
+        if (closestAttr(ev.target, "data-jobs-retry")) {
+          fetchJobs(true);
+          return;
+        }
+        if (closestAttr(ev.target, "data-jobs-clear-filters")) clearFilters(true);
+      });
+    }
+    if (els.list) {
+      els.list.addEventListener("click", function (ev) {
+        var toggle = closestAttr(ev.target, "data-job-toggle");
+        if (toggle) {
+          var card = closestAttr(toggle, "data-job-id");
+          var detail = card ? card.querySelector("[data-job-detail]") : null;
+          if (!detail) return;
+          var id = detail.id;
+          var open = !expanded[id];
+          expanded[id] = open;
+          detail.hidden = !open;
+          toggle.setAttribute("aria-expanded", open ? "true" : "false");
+          toggle.textContent = open ? "Hide requirements" : "View requirements";
+          return;
+        }
+        var copyBtn = closestAttr(ev.target, "data-copy-question");
+        if (copyBtn) {
+          var det = closestAttr(copyBtn, "data-job-detail");
+          if (!det) return;
+          var q = copyBtn.parentNode ? copyBtn.parentNode.querySelector(".rn-question-text") : null;
+          var statusEl = det.querySelector("[data-copy-status]");
+          var fallbackEl = det.querySelector("[data-copy-fallback]");
+          if (q && statusEl && fallbackEl) copyQuestion(q.textContent || "", copyBtn, statusEl, fallbackEl);
+        }
+      });
+      els.list.addEventListener("click", function (ev) {
+        if (closestAttr(ev.target, "data-external")) saveView();
+      }, true);
+    }
+
+    document.addEventListener("keydown", function (ev) {
+      if ((ev.key === "Escape" || ev.key === "Esc") && panelOpen) {
+        setPanel(false, true);
+      }
+    });
+
+    root.addEventListener("popstate", function (ev) {
+      filterState = parseQuery(root.location.search);
+      syncControls();
+      renderAll();
+      var y = ev && ev.state && typeof ev.state.rnScroll === "number" ? ev.state.rnScroll : null;
+      if (y !== null && root.scrollTo) root.scrollTo(0, y);
+    });
+
+    function revalidateOnReturn() {
+      if (!live) return;
+      if (dataReady) renderAll();
+      fetchJobs(false);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") revalidateOnReturn();
+    });
+    root.addEventListener("pageshow", function (ev) {
+      if (ev && ev.persisted) {
+        revalidateOnReturn();
+        restoreView();
+      }
+    });
+    root.addEventListener("focus", revalidateOnReturn);
+    root.addEventListener("online", function () { fetchJobs(true); });
+    root.addEventListener("pagehide", function () {
+      clearExpiry();
+      saveView();
+    });
+
+    // ---- start ------------------------------------------------------------
+    if (live) {
+      if (!core) {
+        failState("invalid");
+        return;
+      }
+      ttlMs = core.ttlMsFrom(browser.getAttribute("data-jobs-ttl-hours") || (cfg && cfg.ttlHours));
+      var rm = Number(browser.getAttribute("data-jobs-refresh-minutes"));
+      refreshMs = (isFinite(rm) && rm > 0 ? rm : 5) * 60 * 1000;
+      timeoutMs = core.timeoutFrom(browser.getAttribute("data-jobs-timeout-ms") || (cfg && cfg.timeoutMs));
+      fetchJobs(true);
+      refreshTimer = setInterval(function () { fetchJobs(true); }, refreshMs);
+      if (refreshTimer && refreshTimer.unref) refreshTimer.unref();
+    } else {
+      try {
+        var dataEl = document.querySelector("[data-jobs-data]");
+        jobs = JSON.parse(dataEl ? dataEl.textContent : "[]");
+        if (!Array.isArray(jobs)) jobs = [];
+      } catch (e) { jobs = []; }
+      renderAll();
+      if (els.sort) els.sort.value = filterState.sort;
+      restoreView();
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})(typeof window !== "undefined" ? window : this);

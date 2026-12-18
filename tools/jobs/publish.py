@@ -82,6 +82,16 @@ def public_job(rec):
         "posted_at": rec.get("posted_at", ""),
         "last_verified_at": rec.get("last_verified_at", ""),
         "valid_until": rec.get("valid_until", ""),
+        # M2 business fields (explicit, public-safe projections only):
+        # original posting location label (never a residence requirement),
+        # short evidence quotes proving remote work and RN qualification, the
+        # employer-stated service area, and a boolean conflict flag (the raw
+        # internal conflict notes stay private).
+        "location_label": clean_text(rec.get("location_label", ""), 120),
+        "remote_evidence_short": short_license_evidence(rec.get("remote_evidence", ""), 200),
+        "rn_evidence_short": short_license_evidence(rec.get("rn_license_evidence") or rec.get("license_text") or "", 200),
+        "patient_states": clean_text(rec.get("patient_states", "unknown"), 160),
+        "compact_conflict": bool(str(rec.get("conflict") or "").strip()),
     }
 
 

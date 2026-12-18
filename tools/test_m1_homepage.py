@@ -226,10 +226,11 @@ class HomepageStructureTests(M1Base):
                 self.assertEqual(items, CORE_NAV, name)
             elif name == "sample":
                 self.assertEqual(items[:4] + items[5:], CORE_NAV, name)
-                self.assertEqual(items[4], ("RN Job Examples", "/#rn-examples"), name)
+                # M2: the nav entry points to the single standalone jobs route.
+                self.assertEqual(items[4], ("RN Job Examples", "/jobs/remote-rn/"), name)
             else:
                 self.assertEqual(items[:4] + items[5:], CORE_NAV, name)
-                self.assertEqual(items[4], ("Remote RN Jobs", "/#rn-examples"), name)
+                self.assertEqual(items[4], ("Remote RN Jobs", "/jobs/remote-rn/"), name)
             self.assertEqual(len(nav_links(self.html[name])), len(items))
 
     def test_04_primary_nav_on_interior_pages(self) -> None:
@@ -422,7 +423,7 @@ class JobsModeTests(M1Base):
         self.assertNotIn("https://", block, "homepage job cards must not link to employer pages")
         self.assertIn("Compare example RN job requirements", text)
         footer = text[text.index('<footer class="site-footer">') : text.index("</footer>")]
-        self.assertIn('href="/#rn-examples"', footer)
+        self.assertIn('href="/jobs/remote-rn/"', footer)
         self.assertIn("RN job examples", footer)
 
     def test_22_live_static_html_contains_no_job_data_and_uses_public_api(self) -> None:

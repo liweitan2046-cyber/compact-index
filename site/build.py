@@ -956,6 +956,326 @@ def _job_card(job: dict, *, sample: bool, sample_date: str = "") -> str:
 
 
 # ---------------------------------------------------------------------------
+# M2: Remote RN Job Requirements comparison page (/jobs/remote-rn/)
+# ---------------------------------------------------------------------------
+JOBS_PAGE_PATH = "/jobs/remote-rn/"
+JOBS_PAGE_TITLE = "Remote RN Job Requirements: License, Shifts & Experience | Compact Index"
+JOBS_PAGE_DESC = (
+    "Compare remote RN job requirements before you apply: compact license wording, residency limits, "
+    "work time zones, weekend schedules and experience, with links to the employer's official posting."
+)
+JOBS_PAGE_H1 = "Remote RN Job Requirements"
+JOBS_PAGE_SUBTITLE = "Compare license requirements, residency restrictions and schedules before you apply."
+JOBS_COVERAGE_NOTE = (
+    "Coverage: fully remote RN roles in case management, utilization review and telephone triage that passed "
+    "a fresh check against the employer's official posting. This is a curated comparison, not every remote "
+    "nursing job in the U.S."
+)
+
+WEEKEND_RULE_LABELS = {
+    "required": "Weekend availability required",
+    "explicitly_free": "No weekends required (stated in the posting)",
+    "unclear": "Not stated",
+}
+ROLE_FAMILY_LABELS = {
+    "case_management": "Case management",
+    "utilization_review": "Utilization review",
+    "telephone_triage": "Telephone triage",
+}
+RN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
+def jobs_timeout_ms() -> int:
+    try:
+        return max(50, int(jobs_settings().get("frontend_timeout_ms", 10000)))
+    except (TypeError, ValueError):
+        return 10000
+
+
+def jobs_nlc_active_states() -> list[str]:
+    return sorted({r["state_code"] for r in RECORDS if r.get("compact_slug") == "nlc" and r.get("status") == "active"})
+
+
+def _rn_fmt_day(value: str | None) -> str:
+    dt = _parse_utc(value)
+    if dt is None:
+        return "Not stated"
+    return f"{RN_MONTHS[dt.month - 1]} {dt.day}, {dt.year}"
+
+
+def _rn_rule_key(job: dict) -> str:
+    """Mutually exclusive license filter bucket.
+
+    Preferred is kept separate from accepted/required so that filtering for
+    "Compact accepted" can never silently include a role where Compact is only
+    preferred. A conflict never matches accepted or required.
+    """
+    if job.get("compact_conflict"):
+        return "conflict"
+    rule = str(job.get("compact_rule") or "unclear")
+    if rule == "required":
+        return "required"
+    if job.get("compact_preferred"):
+        return "preferred"
+    if rule == "accepted":
+        return "accepted"
+    if rule == "not_accepted":
+        return "not_accepted"
+    return "unclear"
+
+
+def _rn_rule_label(job: dict) -> str:
+    key = _rn_rule_key(job)
+    if key == "conflict":
+        return "License wording conflicts — verify with employer"
+    if key == "required":
+        return "Compact license required"
+    if key == "preferred":
+        return "Compact license preferred"
+    if key == "accepted":
+        return "Compact license accepted"
+    if key == "not_accepted":
+        return "Compact license not accepted"
+    return "Compact wording unclear"
+
+
+def _rn_residence_label(rule: str) -> str:
+    return {
+        "required_in_state": "Must live in a listed state",
+        "restricted_states": "Restricted to listed states",
+        "restricted_to_posting_locations": "Restricted to posting locations",
+        "not_stated": "Not stated",
+    }.get(str(rule or "not_stated"), "Not stated")
+
+
+def _rn_residence_short(job: dict) -> str:
+    rule = str(job.get("residence_rule") or "not_stated")
+    states = _job_value(job.get("allowed_residence_states"), "")
+    if rule == "not_stated" or not states:
+        return _rn_residence_label(rule)
+    if rule == "required_in_state":
+        return f"Must live in: {states}"
+    if rule == "restricted_states":
+        return f"Restricted to: {states}"
+    if rule == "restricted_to_posting_locations":
+        return f"Near posted locations: {states}"
+    return _rn_residence_label(rule)
+
+
+def _rn_schedule_short(job: dict) -> str:
+    tz = _job_value(job.get("work_timezone"), "")
+    tz_text = tz if tz else "Time zone not stated"
+    rule = str(job.get("weekend_rule") or "unclear")
+    if rule == "required":
+        we = "Weekends required"
+    elif rule == "explicitly_free":
+        we = "No weekends"
+    else:
+        we = "Weekends not stated"
+    return f"{tz_text} &middot; {we}"
+
+
+def _rn_min_years(text: str | None) -> int | None:
+    """Lowest bound of the highest year requirement stated in the posting text.
+
+    "2–4 years" -> 2, "5+ years" -> 5, "minimum of 5 years ... 2+ years" -> 5.
+    Returns None when no year requirement can be read (never guessed).
+    """
+    import re as _re
+    if not text:
+        return None
+    best = None
+    for m in _re.finditer(r"(\d+)(?:\s*(?:–|-|to)\s*(\d+))?\s*\+?\s*(?:years?|yrs?)\b", str(text), flags=_re.I):
+        try:
+            n = int(m.group(1))
+        except ValueError:
+            continue
+        if best is None or n > best:
+            best = n
+    return best
+
+
+def _rn_experience_label(job: dict) -> str:
+    years = _rn_min_years(job.get("required_experience"))
+    if years is None:
+        return "Not stated"
+    if years <= 1:
+        return "1 year or less"
+    if years <= 4:
+        return "2&ndash;4 years"
+    return "5 or more years"
+
+
+def _rn_job_dom_id(job: dict) -> str:
+    import re as _re
+    raw = f"{job.get('employer_id') or 'job'}-{job.get('source_job_id') or '0'}"
+    return "rn-detail-" + _re.sub(r"[^A-Za-z0-9_-]+", "-", raw).strip("-")
+
+
+def _rn_sample_card(job: dict) -> str:
+    """Server-rendered collapsed card for sample mode (readable without JS).
+
+    JS replaces the list with the full interactive card (details, copy
+    questions) when it runs; without JS this summary stays readable.
+    """
+    rule_key = _rn_rule_key(job)
+    preferred = '<span class="job-flag">Compact preferred</span>' if job.get("compact_preferred") else ""
+    specified = _job_value(job.get("specified_licenses"), "")
+    specified_html = f'<span class="rn-key-sub">{esc(specified)}</span>' if specified else ""
+    return f"""
+<article class="rn-job" data-job-id="{esc(job.get('source_job_id') or '')}" data-compact-rule="{esc(rule_key)}">
+  <div class="rn-job-head">
+    <div class="rn-job-heading">
+      <h3 class="rn-job-title">{esc(job.get('title') or '')}</h3>
+      <p class="rn-job-employer">{esc(job.get('employer_name') or '')} <span class="rn-job-id">Job ID {esc(job.get('source_job_id') or '')}</span></p>
+    </div>
+    <p class="rn-job-tags"><span class="job-tag is-sample">Research example &middot; checked {esc(_rn_fmt_day(job.get('last_verified_at')))}</span>{preferred}</p>
+  </div>
+  <dl class="rn-job-key">
+    <div class="rn-key"><dt>License</dt><dd><strong>{esc(_rn_rule_label(job))}</strong>{specified_html}</dd></div>
+    <div class="rn-key"><dt>Residency</dt><dd>{esc(_rn_residence_short(job))}</dd></div>
+    <div class="rn-key"><dt>Schedule</dt><dd>{_rn_schedule_short(job)}</dd></div>
+    <div class="rn-key"><dt>Experience</dt><dd>{_rn_experience_label(job)}</dd></div>
+  </dl>
+</article>"""
+
+
+def _json_for_script(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def _breadcrumb_node(crumbs: list[tuple[str, str]]) -> dict:
+    return {
+        "@type": "BreadcrumbList",
+        "@id": SITE_URL + JOBS_PAGE_PATH + "#breadcrumb",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": name, "item": url}
+            for i, (name, url) in enumerate(crumbs)
+        ],
+    }
+
+
+def page_remote_rn() -> str:
+    """M2: the only new HTML route — /jobs/remote-rn/ (noindex, follow).
+
+    sample: dated research examples rendered in static HTML (readable without
+            JavaScript) plus an embedded JSON copy for the interactive filters.
+    live:   static HTML carries only the container, method notes and the
+            no-JavaScript notice; remote-rn.js reads the same-origin M5.1.1
+            public API with the shared validity/timeout core.
+    """
+    mode = jobs_mode()
+    if mode not in ("sample", "live"):
+        raise RuntimeError("page_remote_rn() requires jobs mode sample or live")
+    ttl = jobs_ttl_hours()
+    refresh = jobs_refresh_minutes()
+    timeout = jobs_timeout_ms()
+    config = {
+        "nlcActiveStates": jobs_nlc_active_states(),
+        "states": [{"code": s["code"], "name": s["name"], "slug": s["slug"]} for s in sorted(STATES, key=lambda x: x["name"])],
+        "ttlHours": ttl,
+        "refreshMinutes": refresh,
+        "timeoutMs": timeout,
+    }
+    config_json = _json_for_script(config)
+
+    if mode == "sample":
+        samples, meta = load_sample_jobs()
+        sample_date = (_parse_utc(meta.get("sample_date") or "") or _parse_utc(samples[0].get("last_verified_at"))) if samples else None
+        checked = f"{RN_MONTHS[sample_date.month - 1]} {sample_date.day}, {sample_date.year}" if sample_date else "Not stated"
+        employers = len({j.get("employer_id") or j.get("employer_name") for j in samples})
+        summary_text = f"{len(samples)} research examples from {employers} employers &middot; Checked {esc(checked)}. Historical research examples, not live openings."
+        static_cards = "".join(_rn_sample_card(j) for j in samples)
+        embedded = f'<script type="application/json" data-jobs-data>{_json_for_script(samples)}</script>'
+        state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
+        noscript_note = '<noscript><p class="jobs-footnote">Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.</p></noscript>'
+        count_text = f"Showing {len(samples)} of {len(samples)} research examples"
+        summary_attr = 'data-jobs-summary data-static="1"'
+    else:
+        summary_text = "Verified openings load in your browser. Each role is shown only after a current validity check."
+        static_cards = ""
+        embedded = ""
+        state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
+        noscript_note = (
+            '<noscript><div class="jobs-notice jobs-noscript"><strong>Live job listings need JavaScript.</strong> '
+            'Openings are shown only after a live validity check against the employer&rsquo;s official posting, so none are displayed here. '
+            'You can still read the <a href="/compacts/nlc/">NLC rules</a> or open the <a href="/tools/checker/?compact=nlc">license checker</a>.</div></noscript>'
+        )
+        count_text = "Verified openings load in your browser."
+        summary_attr = 'data-jobs-summary'
+
+    browser_attrs = f'data-jobs-browser data-jobs-mode="{mode}"'
+    if mode == "live":
+        browser_attrs += (
+            f' data-jobs-api="/api/jobs/remote-rn" data-jobs-ttl-hours="{ttl}"'
+            f' data-jobs-refresh-minutes="{refresh}" data-jobs-timeout-ms="{timeout}"'
+        )
+    body = f"""
+<div class="wrap jobs-wrap">
+  {breadcrumbs([("Home", "/"), (JOBS_PAGE_H1, None)])}
+  <header class="jobs-intro">
+    <p class="home-eyebrow">Remote RN roles</p>
+    <h1>{esc(JOBS_PAGE_H1)}</h1>
+    <p class="jobs-lede">{esc(JOBS_PAGE_SUBTITLE)}</p>
+    <p class="jobs-summary" {summary_attr} role="status" aria-live="polite">{summary_text}</p>
+    <p class="jobs-coverage">{esc(JOBS_COVERAGE_NOTE)}</p>
+    <p class="jobs-intro-links"><a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a></p>
+  </header>
+
+  <section class="jobs-browser" aria-label="Remote RN job listings" {browser_attrs}>
+    {noscript_note}
+    <div class="jobs-toolbar">
+      <button type="button" class="btn btn-outline jobs-filter-toggle" data-jobs-filter-toggle aria-expanded="false" aria-controls="jobs-filters">Filters<span class="jobs-filter-badge" data-jobs-filter-badge hidden></span></button>
+      <label class="jobs-search" for="jobs-search">
+        <span class="jobs-search-label">Search</span>
+        <input id="jobs-search" type="search" data-jobs-search placeholder="Job title or employer" autocomplete="off">
+      </label>
+      <p class="jobs-count" data-jobs-count role="status" aria-live="polite">{count_text}</p>
+      <label class="jobs-sort" for="jobs-sort">Sort
+        <select id="jobs-sort" data-jobs-sort>
+          <option value="verified">Recently verified</option>
+          <option value="posted">Newest posted</option>
+        </select>
+      </label>
+    </div>
+    <form class="jobs-filters" id="jobs-filters" data-jobs-filters aria-label="Filter job listings" novalidate>
+      <div class="jobs-filters-body" data-jobs-filters-body>
+        <div class="jobs-filter-fields" data-jobs-filter-fields></div>
+        <div class="jobs-filter-actions">
+          <button type="button" class="btn btn-outline" data-jobs-clear-all>Clear all</button>
+          <button type="button" class="btn btn-teal jobs-filter-done" data-jobs-filter-done>Show results</button>
+        </div>
+      </div>
+    </form>
+    <div class="jobs-active" data-jobs-active aria-label="Active filters" hidden></div>
+    {state_html}
+    <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite">{static_cards}</div>
+  </section>
+
+  <section class="jobs-method" aria-labelledby="jobs-method-title">
+    <h2 id="jobs-method-title">How these listings are checked</h2>
+    <p>We include fully remote RN roles in case management, utilization review and telephone triage from employers&rsquo; official career sites and their authorized application systems. Each listing must state that the role is remote and accepts RN licensure, and must pass a check of the official posting and application link.</p>
+    <p>Each summary is re-checked against the employer&rsquo;s posting and removed automatically after {ttl} hours without re-verification, at any deadline the employer states, or when the employer closes the role. An open page refreshes every {refresh} minutes and re-checks when you return to the tab.</p>
+    <p>Compact wording reflects the employer&rsquo;s own words. &ldquo;Compact accepted&rdquo; does not confirm you qualify, and &ldquo;remote&rdquo; does not mean the employer accepts applicants from every state. Confirm requirements with the employer and the relevant state board before you apply.</p>
+    <p>Compact Index does not apply on your behalf, collect r&eacute;sum&eacute;s or license numbers, or require an account. Spot an error or a closed posting? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/">the method</a>.</p>
+  </section>
+</div>
+{embedded}
+<script type="application/json" data-jobs-config>{config_json}</script>"""
+
+    nodes = [
+        _breadcrumb_node([("Home", SITE_URL + "/"), (JOBS_PAGE_H1, SITE_URL + JOBS_PAGE_PATH)]),
+        webpage_node(JOBS_PAGE_PATH, JOBS_PAGE_TITLE, JOBS_PAGE_DESC, page_type="CollectionPage"),
+    ]
+    extra_scripts = ["/assets/jobs-validity.js", "/assets/remote-rn.js"] if mode == "live" else ["/assets/remote-rn.js"]
+    return render_shell(
+        JOBS_PAGE_PATH, JOBS_PAGE_TITLE, JOBS_PAGE_DESC, body,
+        current="jobs", jsonld_nodes=nodes, extra_scripts=extra_scripts,
+        noindex=True, body_class="page-jobs",
+    )
+
+
+# ---------------------------------------------------------------------------
 # Shared UI fragments
 # ---------------------------------------------------------------------------
 NAV_ITEMS = [
@@ -973,9 +1293,9 @@ def nav_items() -> list[tuple[str, str, str]]:
     mode = jobs_mode()
     if mode != "off":
         label = "RN Job Examples" if mode == "sample" else "Remote RN Jobs"
-        # The standalone /jobs/remote-rn/ page is delivered in M2; until then the
-        # entry points to the homepage section so it is functional and never a 404.
-        items.insert(4, ("jobs", label, "/#rn-examples"))
+        # M2: the standalone comparison page is the single jobs route; nav and
+        # footer entries point to it whenever the page is built (sample/live).
+        items.insert(4, ("jobs", label, JOBS_PAGE_PATH))
     return items
 
 
@@ -1018,7 +1338,7 @@ def site_footer() -> str:
     job_link = ""
     if mode != "off":
         label = "RN job examples" if mode == "sample" else "Remote RN jobs"
-        job_link = f'\n        <a href="/#rn-examples">{label}</a>'
+        job_link = f'\n        <a href="{JOBS_PAGE_PATH}">{label}</a>'
     return f"""
 <footer class="site-footer">
   <div class="wrap">
@@ -1273,7 +1593,7 @@ def _home_jobs_section(mode: str) -> str:
                 'Confirm details with the employer and the relevant board.</p>'
             )
         heading_sub = esc(note)
-        right_link = '<a class="home-more" href="/method/">How we verify &rarr;</a>'
+        right_link = f'<a class="home-more" href="{JOBS_PAGE_PATH}">Compare example RN job requirements &rarr;</a>'
     else:
         # P0-01: live mode never embeds job data in static HTML. The container is
         # filled only by /assets/home-jobs.js from the same-origin M5.1.1 API,
@@ -1281,7 +1601,7 @@ def _home_jobs_section(mode: str) -> str:
         # request. Without JavaScript (or if the script fails) nothing is shown.
         ttl = jobs_ttl_hours()
         inner = f'''
-<div class="jobs-live" data-jobs-live data-jobs-api="/api/jobs/remote-rn" data-jobs-ttl-hours="{ttl}" data-jobs-refresh-minutes="{jobs_refresh_minutes()}" data-jobs-max-items="{jobs_max_items()}">
+<div class="jobs-live" data-jobs-live data-jobs-api="/api/jobs/remote-rn" data-jobs-ttl-hours="{ttl}" data-jobs-refresh-minutes="{jobs_refresh_minutes()}" data-jobs-timeout-ms="{jobs_timeout_ms()}" data-jobs-max-items="{jobs_max_items()}">
   <noscript><style>.jobs-live .jobs-live-status{{display:none}}</style></noscript>
   <div class="jobs-notice jobs-live-status" data-jobs-live-status data-state="loading" role="status" aria-live="polite">
     <p><strong>Live listings load in your browser.</strong> Each role is shown only after a current validity check.</p>
@@ -1291,9 +1611,9 @@ def _home_jobs_section(mode: str) -> str:
   </noscript>
   <div class="job-list" data-jobs-live-list aria-live="polite"></div>
 </div>
-<p class="jobs-footnote">Each summary shows the date it was last verified. Roles are removed after {ttl} hours or at the employer&rsquo;s stated deadline. Remote does not mean open nationwide, and &ldquo;Compact accepted&rdquo; does not confirm you meet the employer&rsquo;s requirements. Confirm details with the employer and the relevant board.</p>'''
+<p class="jobs-footnote">Each summary shows the date it was last verified. Roles are removed after {ttl} hours or at the employer&rsquo;s stated deadline. Remote does not mean open nationwide, and &ldquo;Compact accepted&rdquo; does not confirm you meet the employer&rsquo;s requirements. Confirm details with the employer and the relevant board. <a href="/tools/checker/?compact=nlc">Check NLC rules</a>.</p>'''
         heading_sub = "Verified remote RN summaries with license wording, residence limits and the date each role was last checked."
-        right_link = '<a class="home-more" href="/tools/checker/?compact=nlc">Check NLC rules &rarr;</a>'
+        right_link = f'<a class="home-more" href="{JOBS_PAGE_PATH}">Compare all remote RN roles &rarr;</a>'
     return f"""
 <section class="home-section home-jobs" id="rn-examples" data-jobs-mode="{mode}" aria-labelledby="rn-jobs-title">
   <div class="wrap">
@@ -1368,7 +1688,7 @@ def page_home() -> str:
         rn_label = "Compare example RN job requirements" if mode == "sample" else "Explore remote RN jobs"
         rn_entry = f"""
       <div class="home-rn-entry">
-        <a class="home-rn-link" href="#rn-examples">{rn_label} &rarr;</a>
+        <a class="home-rn-link" href="{JOBS_PAGE_PATH}">{rn_label} &rarr;</a>
         <p>Compare license wording, shifts and experience before you apply.</p>
       </div>"""
 
@@ -4697,6 +5017,13 @@ def build_headers() -> str:
 /assets/home-jobs.js
   Cache-Control: public, max-age=3600
 
+/assets/remote-rn.js
+  Cache-Control: public, max-age=3600
+
+/jobs/remote-rn/
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, follow
+
 /assets/favicon.svg
   Cache-Control: public, max-age=3600
 
@@ -4851,6 +5178,7 @@ def copy_static_assets() -> None:
     for name in ("site.css", "checker.js", "nav.js", "home-jobs.js", "favicon.svg", "og-default.png"):
         shutil.copy2(STATIC_DIR / name, assets / name)
     shutil.copy2(STATIC_DIR / "jobs" / "jobs-validity.js", assets / "jobs-validity.js")
+    shutil.copy2(STATIC_DIR / "jobs" / "remote-rn.js", assets / "remote-rn.js")
 
 
 def _max_date(dates) -> str | None:
@@ -4953,6 +5281,10 @@ def build() -> dict:
     write_page("/method/", page_method(), priority="0.4", lastmod=lastmods["/method/"])
     write_page("/brandpack/", page_brandpack(), priority="0.3", lastmod=lastmods["/brandpack/"])
     write_page("/terms/", page_terms(), priority="0.3", lastmod=lastmods["/terms/"])
+    # M2: the only new HTML route. Built only in sample/live, always noindex
+    # and excluded from the sitemap (indexable=False), so off stays 375/374.
+    if jobs_mode() != "off":
+        write_page(JOBS_PAGE_PATH, page_remote_rn(), priority="0.5", changefreq="daily", indexable=False)
     write_page("/404.html", page_404(), indexable=False)
 
     # Machine-readable site files
@@ -4976,7 +5308,8 @@ def main() -> int:
     stats = build()
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
-    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guide 1, dataset 1, method 1, brandpack 1, terms 1, 404 1)")
+    jobs_extra = ", jobs page 1" if jobs_mode() != "off" else ""
+    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guide 1, dataset 1, method 1, brandpack 1, terms 1{jobs_extra}, 404 1)")
     print(f"Sitemap URLs: {stats['sitemap_urls']}")
     print(f"Atom feed entries: {stats['feed_entries']}")
     print("Assets: " + ", ".join(stats["assets"]))

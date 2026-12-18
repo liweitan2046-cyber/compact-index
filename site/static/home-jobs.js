@@ -29,7 +29,7 @@
     if (!statusEl) return;
     statusEl.hidden = false;
     statusEl.setAttribute("data-state", kind);
-    statusEl.className = "jobs-notice jobs-live-status" + (kind === "unavailable" ? " is-error" : "");
+    statusEl.className = "jobs-notice jobs-live-status" + (kind === "unavailable" || kind === "timeout" ? " is-error" : "");
     statusEl.textContent = "";
     var p = document.createElement("p");
     var strong = document.createElement("strong");
@@ -62,6 +62,7 @@
     var m = Number(rootEl.getAttribute("data-jobs-refresh-minutes"));
     return (isFinite(m) && m > 0 ? m : 5) * 60 * 1000;
   })();
+  var timeoutMs = core.timeoutFrom(rootEl.getAttribute("data-jobs-timeout-ms"));
   var maxItems = (function () {
     var n = Number(rootEl.getAttribute("data-jobs-max-items"));
     if (!isFinite(n) || n < 1) n = 3;
@@ -72,6 +73,7 @@
   var refreshTimer = null;
   var lastFetchAt = 0;
   var inflight = false;
+  var requestSeq = 0;
   var lastPayload = null;
 
   var COMPACT_RULE_LABELS = {
@@ -246,6 +248,12 @@
     setStatus("unavailable", "Verified job summaries are temporarily unavailable.", "No cached or expired postings are shown. The license checker above is unaffected.");
   }
 
+  function showTimeout() {
+    renderJobs([]);
+    clearExpiry();
+    setStatus("timeout", "Live job listings timed out.", "We could not confirm current openings within " + Math.round(timeoutMs / 1000) + " seconds, so none are shown. No cached or expired postings are shown. The license checker above is unaffected.");
+  }
+
   function pruneAndRender() {
     if (!lastPayload) return;
     var picked = pickJobs(lastPayload, nowMs());
@@ -277,8 +285,10 @@
     if (inflight) return;
     inflight = true;
     lastFetchAt = now;
-    core.fetchPayload(api, typeof fetch === "function" ? fetch : null)
+    var mySeq = ++requestSeq;
+    core.fetchPayload(api, typeof fetch === "function" ? fetch : null, { timeoutMs: timeoutMs })
       .then(function (payload) {
+        if (mySeq !== requestSeq) return;
         if (!payload || typeof payload !== "object" || !Array.isArray(payload.jobs)) {
           lastPayload = null;
           showUnavailable();
@@ -287,11 +297,16 @@
         renderPayload(payload);
       })
       .catch(function (err) {
+        if (mySeq !== requestSeq) return;
+        // Any failed refresh removes every previously shown listing: a job that
+        // can no longer be re-confirmed must never keep looking "verified".
         lastPayload = null;
         if (err && err.kind === "not_found") {
           renderJobs([]);
           clearExpiry();
           setStatus("unavailable", "Live job listings are not available in this build.", "No cached postings are shown. The license checker above is unaffected.");
+        } else if (err && err.kind === "timeout") {
+          showTimeout();
         } else {
           showUnavailable();
         }
