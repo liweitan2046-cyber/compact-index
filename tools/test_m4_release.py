@@ -296,6 +296,13 @@ def main() -> int:
         ext_scripts = p.get("external_scripts", {})
         disc = p.get("disclosure_pages", {})
         forms = p.get("forms", {})
+
+        def form_is_get(tag: str) -> bool:
+            # HTML default form method is GET; an explicit method must be get.
+            m = re.search(r'\bmethod\s*=\s*["\']?([A-Za-z]+)', tag)
+            return (m.group(1).lower() == "get") if m else True
+
+        all_forms = [f for m in ("off", "sample", "live") for f in forms.get(m, [])]
         ok = (all(not v for v in hits.values())
               and all(not v for v in ext_scripts.values())
               and disc.get("terms/index.html", {}).get("Remote RN job listings") is True
@@ -303,8 +310,10 @@ def main() -> int:
               and disc.get("terms/index.html", {}).get("compact-rn-jobs-view") is True
               and disc.get("terms/index.html", {}).get("/api/jobs/remote-rn") is True
               and disc.get("terms/index.html", {}).get("Cloudflare Web Analytics") is True
-              and all("method=get" in f["tag"].lower() for f in forms.get("sample", [])))
+              and bool(all_forms) and all(form_is_get(f["tag"]) for f in all_forms))
         actual = {"privacy_findings": hits, "external_scripts": {m: len(v) for m, v in ext_scripts.items()},
+                  "forms_total": len(all_forms),
+                  "forms_non_get": [f["tag"][:120] for f in all_forms if not form_is_get(f["tag"])],
                   "forms_sample": [f["tag"][:90] for f in forms.get("sample", [])], "disclosures": disc}
         return ok, actual, "privacy scan/disclosure failed"
     run_timed("A17", "Privacy/compliance: no secrets/private paths/evidence in dist, no external scripts, GET-only forms, disclosures present", "0 forbidden findings; no third-party scripts; terms/privacy/method/dataset disclosures complete", privacy, "P0", ".tmp/m4-evidence/checks.json; docs/M4/M4-Privacy-Compliance.md")
