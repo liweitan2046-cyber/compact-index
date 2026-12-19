@@ -496,6 +496,26 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True):
     return out
 
 
+def record_source_outcome(src, http_status, now_s):
+    """Update per-source health after one official/apply fetch.
+
+    404/410 on an individual posting mean the posting is closed, not that the
+    source is unhealthy; treating three closed postings as a degraded source
+    would mark the whole published payload "degraded" and hide every valid job.
+    Only transport/5xx/403-type failures count toward consecutive_failures.
+    """
+    if not src:
+        return
+    if http_status == 200 or http_status in (404, 410):
+        src["last_success_at"] = now_s
+        src["consecutive_failures"] = 0
+        src["last_error"] = None
+    else:
+        src["last_failure_at"] = now_s
+        src["consecutive_failures"] = int(src.get("consecutive_failures") or 0) + 1
+        src["last_error"] = f"official_http_{http_status}"
+
+
 def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sleep_ok=True,
              fixed_now=False):
     now_s = models.iso(now_dt)
@@ -580,15 +600,7 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
             log.append(f"VERIFY [{idx}/{len(targets)}] {key}: {ev['status']} off={row['official_http']} "
                        f"apply={row['apply_http']} fb={row['fallback_http']} reasons={','.join(ev['reasons'])}")
         # per-source bookkeeping
-        if src:
-            ok = off.get("http_status") == 200
-            if ok:
-                src["last_success_at"] = now_s
-                src["consecutive_failures"] = 0
-            else:
-                src["last_failure_at"] = now_s
-                src["consecutive_failures"] = int(src.get("consecutive_failures") or 0) + 1
-                src["last_error"] = f"official_http_{off.get('http_status')}"
+        record_source_outcome(src, off.get("http_status"), now_s)
         if sleep_ok and site in ("centene", "cvs", "magellan"):
             time.sleep(float(os.environ.get("WORKDAY_GAP", "4")))
     return results

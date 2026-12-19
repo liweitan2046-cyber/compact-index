@@ -70,6 +70,7 @@ def build_bundle(out_dir=None, now=None, degraded=False, cfg=None):
         "  Content-Type: application/json; charset=utf-8\n"
         "  Cache-Control: no-store, must-revalidate\n"
         "  X-Content-Type-Options: nosniff\n"
+        "  X-Robots-Tag: noindex, nofollow\n"
         "/jobs/remote-rn/*\n"
         "  Cache-Control: no-cache\n"
         "  X-Content-Type-Options: nosniff\n"

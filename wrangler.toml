@@ -1,3 +1,9 @@
 name = "compact-index"
 compatibility_date = "2026-12-15"
 pages_build_output_dir = "site/dist"
+
+# M5.2 preview-only KV binding for the same-origin jobs API (isolated preview
+# branch v2-m52-live-preview). Production has no KV binding and no Functions.
+[[env.preview.kv_namespaces]]
+binding = "JOBS_SNAPSHOT"
+id = "be2c0ab71dbf46cb92e1511ea313c95b"

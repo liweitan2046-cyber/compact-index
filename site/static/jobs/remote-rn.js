@@ -1339,7 +1339,7 @@
           lastPayload = null;
           failState(err && err.kind ? err.kind : "network");
         })
-        .then(function () { inflight = false; });
+        .then(function () { if (mySeq === requestSeq) inflight = false; });
     }
 
     // ---- history / scroll -------------------------------------------------
@@ -1587,22 +1587,34 @@
       if (y !== null && root.scrollTo) root.scrollTo(0, y);
     });
 
-    function revalidateOnReturn() {
+    // Invalidate any in-flight request so a late response from before a
+    // foreground restore / reset can never overwrite the fresh state.
+    function invalidateInflight() {
+      requestSeq++;
+      inflight = false;
+      clearExpiry();
+    }
+
+    function revalidateOnReturn(force) {
       if (!live) return;
       if (dataReady) renderAll();
-      fetchJobs(false);
+      fetchJobs(force === true);
     }
 
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible") revalidateOnReturn();
+      if (document.visibilityState === "visible") {
+        invalidateInflight();
+        revalidateOnReturn(true);
+      }
     });
     root.addEventListener("pageshow", function (ev) {
       if (ev && ev.persisted) {
-        revalidateOnReturn();
+        invalidateInflight();
+        revalidateOnReturn(true);
         restoreView();
       }
     });
-    root.addEventListener("focus", revalidateOnReturn);
+    root.addEventListener("focus", function () { revalidateOnReturn(false); });
     root.addEventListener("online", function () { fetchJobs(true); });
     root.addEventListener("pagehide", function () {
       clearExpiry();

@@ -19,6 +19,8 @@ from . import config, models, publish
 API_HEADERS = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "public, max-age=0, must-revalidate",
+    "X-Robots-Tag": "noindex, nofollow",
+    "X-Content-Type-Options": "nosniff",
 }
 
 
