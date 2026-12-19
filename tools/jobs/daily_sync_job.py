@@ -266,6 +266,7 @@ def execute(*, target_env, kv_namespace_id=None, dry_run=False, now=None, run_id
     started = time.time()
     started_wall = _now_iso()
     cfg = cfg or config.load_config()
+    fixed_now = (now is not None and now != "")
     if isinstance(now, str) and now:
         now_dt = models.parse_utc(now)
     elif now is not None and not isinstance(now, str):
@@ -379,11 +380,19 @@ def execute(*, target_env, kv_namespace_id=None, dry_run=False, now=None, run_id
         else:
             summary["cycle"] = {"rc": 0, "status": "skipped", "skipped": True, "log_path": "", "steps": []}
 
+        # Refresh the evaluation clock after the cycle: reverify writes fresh
+        # last_verified_at timestamps with real wall clock, so reusing the
+        # start-time clock would falsely flag them as fetched_at_in_future /
+        # invalid_last_verified_at. An explicit fixed --now stays fixed
+        # (matches run_cycle.py summary_now semantics).
+        eval_dt = now_dt if fixed_now else models.utc_now()
+        eval_s = models.iso(eval_dt)
+
         # --- independent quality check (writes its own local JSON report) ---
         try:
             q_run_id = f"{run_id}-gate"
-            report = (quality_fn(now_dt, q_run_id) if quality_fn
-                      else quality_check.run_check(now=now_dt, run_id=q_run_id))
+            report = (quality_fn(eval_dt, q_run_id) if quality_fn
+                      else quality_check.run_check(now=eval_dt, run_id=q_run_id))
         except Exception as e:  # noqa: BLE001
             summary["errors"].append("quality_exception:" + _scrub(f"{type(e).__name__}: {e}"))
             return finish(1, "error")
@@ -402,9 +411,9 @@ def execute(*, target_env, kv_namespace_id=None, dry_run=False, now=None, run_id
         payload_errors = []
         try:
             if payload_builder is not None:
-                payload = payload_builder(now_dt, published_dir)
+                payload = payload_builder(eval_dt, published_dir)
             else:
-                payload = cloudflare_sync.build_sync_payload(published_dir, now=now_dt)
+                payload = cloudflare_sync.build_sync_payload(published_dir, now=eval_dt)
         except Exception as e:  # noqa: BLE001
             msg = _scrub(f"{type(e).__name__}: {e}")
             summary["errors"].append("payload_build_failed:" + msg)
@@ -466,13 +475,13 @@ def execute(*, target_env, kv_namespace_id=None, dry_run=False, now=None, run_id
                 if sync_fn is not None:
                     res = sync_fn(payload, kv)
                 else:
-                    res = cloudflare_sync.sync_payload(payload, kv, synced_at=now_s)
+                    res = cloudflare_sync.sync_payload(payload, kv, synced_at=eval_s)
             else:
                 client = cloudflare_sync.CloudflareKV(kv_id)
                 if sync_fn is not None:
                     res = sync_fn(payload, client)
                 else:
-                    res = cloudflare_sync.sync_payload(payload, client, synced_at=now_s)
+                    res = cloudflare_sync.sync_payload(payload, client, synced_at=eval_s)
             res = res or {}
         except Exception as e:  # noqa: BLE001
             summary["errors"].append("sync_exception:" + _scrub(f"{type(e).__name__}: {e}"))
@@ -496,8 +505,8 @@ def execute(*, target_env, kv_namespace_id=None, dry_run=False, now=None, run_id
         # successful valid supply -> update local state timestamp
         new_state = dict(state)
         new_state.update({
-            "last_valid_supply_at": now_s,
-            "last_success_at": now_s,
+            "last_valid_supply_at": eval_s,
+            "last_success_at": eval_s,
             "last_run_id": run_id,
             "last_verified_count": summary["payload"].get("total"),
             "last_employer_count": summary["payload"].get("employer_count"),
@@ -505,7 +514,7 @@ def execute(*, target_env, kv_namespace_id=None, dry_run=False, now=None, run_id
         })
         write_state(state_path, new_state)
         summary["state_written"] = True
-        summary["supply_freshness"]["last_valid_supply_at_after"] = now_s
+        summary["supply_freshness"]["last_valid_supply_at_after"] = eval_s
         if freshness.get("level") in ("warning", "critical"):
             summary["supply_freshness"]["recovered_by_this_run"] = True
 

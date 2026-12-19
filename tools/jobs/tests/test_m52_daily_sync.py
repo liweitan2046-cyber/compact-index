@@ -11,6 +11,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import timedelta
 from unittest import mock
 
 from tools.jobs import cloudflare_sync, config, daily_sync_job, models, publish, run_cycle
@@ -409,6 +410,120 @@ class DryRunAndSync(DailySyncBase):
                               "CLOUDFLARE_API_TOKEN=env"):
             self.assertNotIn(secret_marker, raw)
         self.assertIn("[REDACTED]", raw)
+
+
+class PostCycleClock(DailySyncBase):
+    def _store_with_fresh_verification(self, lv_iso):
+        records = []
+        n = 0
+        for emp in ("centene", "e2", "e3", "e4", "e5"):
+            for i in range(3):
+                n += 1
+                records.append(make_record(
+                    jid=f"c{n:04d}", employer_id=emp, employer_name=emp.title(),
+                    lv=lv_iso, evidence_path="README.md",
+                    title=f"Utilization Review Nurse {emp} {i}"))
+        return make_store(*records)
+
+    def test_post_cycle_wall_clock_refreshes_when_now_not_fixed(self):
+        # Wall-clock mode (now=None): the cycle takes 15 minutes and reverify
+        # writes last_verified_at mid-cycle. The post-cycle gate/payload/sync/
+        # state accounting must use the refreshed wall clock, not start time.
+        start = models.parse_utc(T0)
+        end = start + timedelta(minutes=15)
+        fresh_lv = models.iso(end - timedelta(minutes=1))
+        store = self._store_with_fresh_verification(fresh_lv)
+        store_path = os.path.join(self.root, "store", "jobs.json")
+        os.makedirs(os.path.dirname(store_path), exist_ok=True)
+        with open(store_path, "w", encoding="utf-8") as fh:
+            json.dump(store, fh)
+        out = os.path.join(self.root, "pub-refresh")
+        res = publish.publish(store, now=end, out_dir=out, cfg=self.cfg)
+        self.assertTrue(res.get("ok"), msg=res.get("errors"))
+        sources_path = os.path.join(self.root, "sources.json")
+        with open(sources_path, "w", encoding="utf-8") as fh:
+            json.dump({"generated_at": T0, "source_count": 0, "sources": []}, fh)
+        kv = cloudflare_sync.MemoryKV()
+        cycle_calls = []
+
+        def cycle_runner(rid, nd):
+            cycle_calls.append((rid, nd))
+            return {"rc": 0, "summary": {"status": "ok", "steps": [
+                {"name": "reverify", "status": "ok", "elapsed_seconds": 900.0}]},
+                "log_path": os.path.join(self.log_dir, f"cycle-{rid}.json")}
+
+        with mock.patch.object(models, "utc_now", side_effect=[start, end]) as m_now, \
+                mock.patch.object(run_cycle, "LOCK_PATH", self.lock_path), \
+                mock.patch.object(config, "STORE_PATH", store_path), \
+                mock.patch.object(config, "PUBLISHED_DIR", out), \
+                mock.patch.object(config, "LOGS_DIR", self.log_dir), \
+                mock.patch.object(config, "SOURCES_PATH", sources_path):
+            code, summary = daily_sync_job.execute(
+                target_env="production",
+                kv_namespace_id=daily_sync_job.PRODUCTION_KV_ID,
+                dry_run=False, now=None, run_id="daily-clock-refresh",
+                cycle_runner=cycle_runner, kv=kv,
+                state_path=self.state_path, log_dir=self.log_dir,
+                published_dir=out, cfg=self.cfg)
+        self.assertEqual(code, 0, msg=summary)
+        self.assertEqual(summary["status"], "success")
+        self.assertEqual(len(cycle_calls), 1)
+        self.assertEqual(m_now.call_count, 2)
+        self.assertEqual(summary["cycle"]["rc"], 0)
+        self.assertEqual(summary["quality"]["critical_issue_count"], 0)
+        self.assertEqual(summary["quality"]["verified_count"], 15)
+        self.assertTrue(summary["gates"]["passed"], msg=summary["gates"])
+        self.assertEqual(summary["gates"]["failures"], [])
+        self.assertTrue(summary["sync_attempted"])
+        self.assertTrue(summary["sync_ok"])
+        self.assertTrue(summary["state_written"])
+        self.assertEqual(summary["errors"], [])
+        self.assertEqual(summary["supply_freshness"]["last_valid_supply_at_after"], models.iso(end))
+        st = daily_sync_job.read_state(self.state_path)
+        self.assertEqual(st["last_valid_supply_at"], models.iso(end))
+        self.assertEqual(st["last_success_at"], models.iso(end))
+        self.assertEqual(st["last_verified_count"], 15)
+        self.assertEqual(st["last_employer_count"], 5)
+        active = json.loads(kv.get(cloudflare_sync.ACTIVE_KEY))
+        self.assertEqual(active["synced_at"], models.iso(end))
+        self.assertIn(models.iso(end), active["version"])
+        self.assertEqual(len(active["jobs"]), 15)
+        self.assertFalse(os.path.exists(self.lock_path))
+
+    def test_fixed_now_clock_does_not_drift_after_cycle(self):
+        self.make_published({"e1": 3, "e2": 3, "e3": 3, "e4": 3, "e5": 3})
+        kv = cloudflare_sync.MemoryKV()
+        seen_quality = []
+        seen_builder = []
+
+        def quality_fn(nd, rid):
+            seen_quality.append(nd)
+            return self.quality_ok(15, 5)
+
+        def payload_builder(nd, pd):
+            seen_builder.append(nd)
+            return cloudflare_sync.build_sync_payload(pd, now=nd)
+
+        with mock.patch.object(models, "utc_now",
+                               side_effect=AssertionError("utc_now must not be used when --now is fixed")), \
+                mock.patch.object(run_cycle, "LOCK_PATH", self.lock_path):
+            code, summary = daily_sync_job.execute(
+                target_env="production",
+                kv_namespace_id=daily_sync_job.PRODUCTION_KV_ID,
+                dry_run=False, now=self.now, run_id="daily-clock-fixed",
+                cycle_runner=self.runner_ok(), quality_fn=quality_fn,
+                payload_builder=payload_builder, kv=kv,
+                state_path=self.state_path, log_dir=self.log_dir,
+                published_dir=self.pub_dir, cfg=self.cfg)
+        self.assertEqual(code, 0, msg=summary)
+        self.assertEqual(seen_quality, [self.now])
+        self.assertEqual(seen_builder, [self.now])
+        self.assertEqual(summary["supply_freshness"]["last_valid_supply_at_after"], T0)
+        st = daily_sync_job.read_state(self.state_path)
+        self.assertEqual(st["last_valid_supply_at"], T0)
+        self.assertEqual(st["last_success_at"], T0)
+        active = json.loads(kv.get(cloudflare_sync.ACTIVE_KEY))
+        self.assertEqual(active["synced_at"], T0)
 
 
 if __name__ == "__main__":
