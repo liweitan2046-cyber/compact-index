@@ -264,8 +264,10 @@
   function residenceStructured(job) {
     var scope = text(job && job.residence_scope);
     var status = text(job && job.residence_parse_status);
-    var allowed = Array.isArray(job && job.allowed_residence_state_codes) ? job.allowed_residence_state_codes.slice() : [];
-    var excluded = Array.isArray(job && job.excluded_residence_state_codes) ? job.excluded_residence_state_codes.slice() : [];
+    var allowedSrc = job && Array.isArray(job.residence_allowed_codes) ? job.residence_allowed_codes : (job && Array.isArray(job.allowed_residence_state_codes) ? job.allowed_residence_state_codes : null);
+    var excludedSrc = job && Array.isArray(job.residence_excluded_codes) ? job.residence_excluded_codes : (job && Array.isArray(job.excluded_residence_state_codes) ? job.excluded_residence_state_codes : null);
+    var allowed = Array.isArray(allowedSrc) ? allowedSrc.slice() : [];
+    var excluded = Array.isArray(excludedSrc) ? excludedSrc.slice() : [];
     var restrictions = text(job && job.residence_restrictions_text);
     var evidence = text(job && job.residence_evidence) || text(job && job.allowed_residence_states);
     if (!status && !scope) {

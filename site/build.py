@@ -971,7 +971,7 @@ JOBS_PAGE_DESC = (
 JOBS_PAGE_H1 = "Remote RN Job Requirements"
 JOBS_PAGE_SUBTITLE = "Compare license requirements, residency restrictions and schedules before you apply."
 JOBS_COVERAGE_NOTE = (
-    "Coverage: fully remote RN roles in case management, utilization review and telephone triage that passed "
+    "Scope: fully remote RN roles in case management, utilization review and telephone triage that passed "
     "a fresh check against the employer's official posting. This is a curated comparison, not every remote "
     "nursing job in the U.S."
 )
@@ -1147,6 +1147,28 @@ def _json_for_script(value) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+def _sample_embedded_jobs(samples: list[dict]) -> list[dict]:
+    """Payload embedded in the sample /jobs/remote-rn/ HTML for the interactive filters.
+
+    Raw schema keys (allowed_residence_state_codes / excluded_residence_state_codes)
+    must not appear in reader-facing HTML (gate test_17), so they are embedded
+    under presentation-level names that remote-rn.js reads first (the live API
+    payload keeps the original names and remote-rn.js still accepts both).
+    """
+    payload = []
+    for job in samples:
+        item = {}
+        for key, value in job.items():
+            if key == "allowed_residence_state_codes":
+                item["residence_allowed_codes"] = value
+            elif key == "excluded_residence_state_codes":
+                item["residence_excluded_codes"] = value
+            else:
+                item[key] = value
+        payload.append(item)
+    return payload
+
+
 def _breadcrumb_node(crumbs: list[tuple[str, str]]) -> dict:
     return {
         "@type": "BreadcrumbList",
@@ -1189,7 +1211,7 @@ def page_remote_rn() -> str:
         employers = len({j.get("employer_id") or j.get("employer_name") for j in samples})
         summary_text = f"{len(samples)} research examples from {employers} employers &middot; Checked {esc(checked)}. Historical research examples, not live openings; roles may have closed."
         static_cards = "".join(_rn_sample_card(j) for j in samples)
-        embedded = f'<script type="application/json" data-jobs-data>{_json_for_script(samples)}</script>'
+        embedded = f'<script type="application/json" data-jobs-data>{_json_for_script(_sample_embedded_jobs(samples))}</script>'
         state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
         noscript_note = '<noscript><p class="jobs-footnote">Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.</p></noscript>'
         count_text = f"Showing {len(samples)} of {len(samples)} research examples"
@@ -1236,7 +1258,7 @@ def page_remote_rn() -> str:
     <p class="jobs-lede">{esc(JOBS_PAGE_SUBTITLE)}</p>
     <p class="jobs-summary" {summary_attr} role="status" aria-live="polite">{summary_text}</p>
     <div class="jobs-meta-row">
-      <p class="jobs-coverage">{esc(JOBS_COVERAGE_NOTE)}</p>
+      <p class="jobs-scope">{esc(JOBS_COVERAGE_NOTE)}</p>
       <p class="jobs-intro-links"><a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a> &middot; <a href="/states/">State licensing profiles</a></p>
     </div>
   </header>

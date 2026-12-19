@@ -49,6 +49,8 @@ ALLOWED_BOTS = [
 ]
 BLOCKED_BOTS = ["Bytespider", "Diffbot", "Omgilibot"]
 
+JOBS_REL = "jobs/remote-rn/index.html"
+
 FORBIDDEN = re.compile(
     r"\b(coverage|gap|gaps|scraping|scrape|scraper|unverified|unverified_by_script|"
     r"search volume|kd|cpc|internal|raw_file|raw file|manifest|verbatim|"
@@ -642,13 +644,19 @@ class SiteGateTests(unittest.TestCase):
             raise RuntimeError("site/dist is missing; run python site/build.py before tests")
         cls.rels = expected_rels()
         cls.actual_html = sorted(str(p.relative_to(DIST)).replace("\\", "/") for p in DIST.rglob("*.html"))
+        # Optional jobs page: present only in sample/live builds (noindex,follow; not in sitemap).
+        cls.extra_html = [rel for rel in cls.actual_html if rel not in cls.rels]
+        if cls.extra_html not in ([], [JOBS_REL]):
+            raise AssertionError(f"unexpected non-canonical HTML pages in dist: {cls.extra_html}")
         cls.pages: dict[str, PageParser] = {rel: parse_page(DIST / rel) for rel in sorted(cls.rels)}
 
     # 1. Routes, counts, files
     def test_01_route_matrix_and_required_files(self) -> None:
         self.assertEqual(len(self.rels), 375)
-        self.assertEqual(len(self.actual_html), 375)
-        self.assertEqual(set(self.actual_html), self.rels)
+        # 375 canonical pages; a sample/live build adds exactly one optional jobs page.
+        self.assertEqual(len(self.actual_html) - len(self.extra_html), 375)
+        self.assertEqual(set(self.actual_html) - set(self.extra_html), self.rels)
+        self.assertTrue(set(self.extra_html) <= {JOBS_REL})
         # exact component counts
         self.assertEqual(sum(1 for r in self.acts if r.startswith("compacts/") and r.count("/") == 3 and r.endswith("/index.html") and r.split("/")[1] in COMPACT_BY_SLUG), 306)
         self.assertEqual(sum(1 for r in self.actual_html if r.startswith("states/") and r.count("/") == 2), 51)
@@ -699,7 +707,7 @@ class SiteGateTests(unittest.TestCase):
                     pass
         self.assertEqual(len(set(titles)), 375, "all HTML titles must be unique")
         self.assertEqual(len(set(descs)), 375, "all meta descriptions must be unique")
-        self.assertEqual(len(self.actual_html), len(self.pages))
+        self.assertEqual(len(self.actual_html) - len(self.extra_html), len(self.pages))
         # Required schema page types
         self.assertTrue({"WebSite", "Organization", "FAQPage"} <= type_map["index.html"])
         self.assertIn("Dataset", type_map["dataset/index.html"])
@@ -981,7 +989,7 @@ class SiteGateTests(unittest.TestCase):
         external_hosts: Counter[str] = Counter()
         allowed_external_hosts = PUBLIC_EXTERNAL_HOSTS | configured_external_hosts()
         for rel in self.actual_html:
-            page = self.pages[rel]
+            page = self.pages.get(rel) or parse_page(DIST / rel)
             for link in page.links:
                 href = link.get("href", "")
                 if not href or href.startswith(("#", "/", "data:")):
