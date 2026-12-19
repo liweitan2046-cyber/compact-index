@@ -53,8 +53,8 @@ SCHEMA = "compact-index-a21-m411"
 
 SAMPLE_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-sample.zip"
 OFF_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-off.zip"
-SAMPLE_ZIP_SHA = "54f5722b74bcd450cf50e1b97e280d6775487a08402d04d26d18f2171f61ce3b"
-OFF_ZIP_SHA = "93264253268931bcde19bb12bc447e7f44fd1f2d2f1686c25ab29639c1b7c454"
+SAMPLE_ZIP_SHA = "4015f3211d66858819042698243ff22e9ed3ffe12d60e4aab1c96c8f8bcd1131"
+OFF_ZIP_SHA = "bd3c98b94d6eb2bc75dd660d5194f99444d4fc918fb5938e8af52adec679e679"
 
 results: dict = {
     "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -809,8 +809,8 @@ def main() -> int:
                     "only_in_zip": only_zip[:10], "only_in_dist": only_dist[:10], "differing": differing[:10], "root_ok": root_ok}
         check("package_checks", f"{mode}_zip_sha256_unchanged", actual_zip_sha == expected_sha, actual_zip_sha)
         check("package_checks", f"{mode}_fresh_build_matches_candidate_zip", same, pk[mode])
-        # M5.2: dist now also ships _routes.json (395/396 -> 396/397 entries)
-        check("package_checks", f"{mode}_zip_root_and_entries", root_ok and len(zh) == (396 if mode == "off" else 397) and "_routes.json" in zh, {"root_ok": root_ok, "entries": len(zh)})
+        # M5.2 + funnel.js (main 12c82dc): dist ships _routes.json and funnel.js (397/398 entries)
+        check("package_checks", f"{mode}_zip_root_and_entries", root_ok and len(zh) == (397 if mode == "off" else 398) and "_routes.json" in zh, {"root_ok": root_ok, "entries": len(zh)})
     results["packages"] = pk
     # build outputs must be byte-identical to M4.1 prebuilt dirs if they exist
     for mode in ("off", "sample"):
