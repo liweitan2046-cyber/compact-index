@@ -47,7 +47,10 @@ def review_audit(today, window=45, root=ROOT):
         for rec in _walk(data):
             checked = rec.get("checked_at")
             if not checked: continue
-            key = (rec.get("raw_file") or "", rec.get("source_url") or "")
+            if rec.get("raw_file") or rec.get("source_url"):
+                key = (rec.get("raw_file") or "", rec.get("source_url") or "")
+            else:
+                key = (rec.get("name") or rec.get("title") or name, rec.get("official_home_url") or "(metadata)")
             g = groups.setdefault(key, {"raw_file": key[0], "source_url": key[1], "checked_at": checked, "records": 0})
             g["records"] += 1
             if checked < g["checked_at"]: g["checked_at"] = checked
@@ -113,19 +116,37 @@ def run_audit(mode="offline", today=None, window=45, page_fp_file=None, include_
     manual = [] if include_cdp else [{"raw_file": s["raw_file"], "url": s["url"], "compact": s.get("compact")} for s in cdp]
     results, page_changes = [], []
     if mode == "full":
-        fetch = fetch or real_fetch; quotes = quotes_by_raw(root); bodies = {}
-        for s in sources:
-            if s.get("method") == "cdp" and not include_cdp: continue
-            r = check_source(s, quotes.get(s["raw_file"], []), fetch); body = r.pop("body", None)
-            if body and r["status"] in ("ok", "quote_mismatch"): bodies[s["url"]] = body
-            results.append(r)
+        using_default_fetch = fetch is None
+        fetch = fetch or real_fetch; quotes = quotes_by_raw(root); bodies = {}; url_by_raw = {}
+        def _collect(fetch_fn):
+            for s in sources:
+                if s.get("method") == "cdp" and not include_cdp: continue
+                r = check_source(s, quotes.get(s["raw_file"], []), fetch_fn); body = r.pop("body", None)
+                if body and r["status"] in ("ok", "quote_mismatch"):
+                    bodies[s["raw_file"]] = body; url_by_raw[s["raw_file"]] = s["url"]
+                results.append(r)
+        if include_cdp and using_default_fetch:
+            from tools import fetch_official as fo
+            with fo.ChromeSession() as session:
+                def fetch_with_cdp(source, _fo=fo, _session=session):
+                    if source.get("method") == "cdp":
+                        result = _fo.cdp_fetch(source.get("fetch_url") or source["url"], _session.port)
+                        html = result.get("html", "") if isinstance(result, dict) else str(result or "")
+                        return 200, _fo.html_to_text(html)
+                    return real_fetch(source)
+                _collect(fetch_with_cdp)
+        else:
+            _collect(fetch)
         if page_fp_file:
             page_changes, new_baseline = collect_page_changes(bodies, load_baseline(page_fp_file), today.isoformat())
+            for c in page_changes:
+                c["raw_file"] = c.get("raw_file") or c.get("key")
+                c["url"] = url_by_raw.get(c["raw_file"], c.get("url"))
             save_baseline(page_fp_file, new_baseline)
     actionable = [f"{e['level']}:{e['kind']}:{e['id']}:{e['date']}" for e in events if e["level"] in ("P0", "P1")]
     actionable += [f"P1:review_overdue:{g['raw_file']}:{g['source_url']}" for g in review["overdue"]]
     actionable += [f"P0:{r['kind']}:{r['raw_file']}" for r in results if r["level"] == "P0"]
-    actionable += [f"P2:page_changed:{c['url']}" for c in page_changes]
+    actionable += [f"P2:page_changed:{c.get('raw_file') or c.get('key') or c['url']}" for c in page_changes]
     counts = {k: sum(1 for r in results if r["status"] == k) for k in ("ok", "quote_mismatch", "dead_source", "unchecked")}
     return {"mode": mode, "today": today.isoformat(), "events": events, "review": review, "sources_total": len(sources),
             "manual_browser_queue": manual, "results": results, "counts": counts, "page_changes": page_changes,
@@ -142,7 +163,14 @@ def render_md(report):
         if r["status"] != "ok":
             lines.append(f"- [{r['level']}] {r['status']} {r['raw_file']} {r['url']}")
             for m in r.get("missing", [])[:3]: lines.append(f"  - missing: {m['quote']}\n  - snippet: {m['snippet']}")
-    lines += ["", "## Page changes"] + ([f"- [P2] {c['url']} delta {c['len_delta_pct']}%" for c in report["page_changes"]] or ["- none"])
+    lines += ["", "## Page changes"]
+    if report["page_changes"]:
+        for c in report["page_changes"]:
+            lines.append(f"- [P2] {c.get('raw_file') or c.get('key') or ''} {c['url']} delta {c['len_delta_pct']}%")
+            for line in c.get("added", [])[:3]: lines.append(f"  - added: {line[:180]}")
+            for line in c.get("removed", [])[:3]: lines.append(f"  - removed: {line[:180]}")
+    else:
+        lines.append("- none")
     lines += ["", f"## Manual browser queue ({len(report['manual_browser_queue'])} CDP sources)"]
     lines += [f"- {m['raw_file']} {m['url']}" for m in report["manual_browser_queue"]]
     lines += ["", "Local recheck: `python tools/fetch_official.py` then `python tools/verify_quotes.py`", ""]

@@ -22,7 +22,7 @@ def extract_policy_lines(text: str) -> list[str]:
             seen.add(line); out.append(line)
         if len(out) >= 400: break
     return out
-def diff_page(url, text, prev_fp, today):
+def diff_page(key, text, prev_fp, today):
     if is_untrusted_body(text):
         return None, prev_fp
     lines = extract_policy_lines(text)
@@ -36,13 +36,13 @@ def diff_page(url, text, prev_fp, today):
     len_delta_pct = round(abs(len(text or "") - prev_len) / prev_len * 100, 2)
     hits = sum(1 for l in added + removed if POLICY_RE.search(l))
     if len_delta_pct >= 12 or hits >= 2:
-        return {"url": url, "level": "P2", "kind": "page_changed", "len_delta_pct": len_delta_pct, "added": added[:3], "removed": removed[:3]}, new_fp
+        return {"key": key, "raw_file": key, "url": key, "level": "P2", "kind": "page_changed", "len_delta_pct": len_delta_pct, "added": added[:3], "removed": removed[:3]}, new_fp
     return None, new_fp
 def collect_page_changes(bodies, baseline, today):
     changes, new_baseline = [], dict(baseline or {})
-    for url, text in bodies.items():
-        change, fp = diff_page(url, text, new_baseline.get(url), today)
-        if fp is not None: new_baseline[url] = fp
+    for key, text in bodies.items():
+        change, fp = diff_page(key, text, new_baseline.get(key), today)
+        if fp is not None: new_baseline[key] = fp
         if change: changes.append(change)
     return changes, new_baseline
 def load_baseline(path):

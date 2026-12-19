@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from pathlib import Path
-from tools.policy_freshness_audit import check_source, collect_events, load_sources, review_audit, run_audit
+from tools.policy_freshness_audit import check_source, collect_events, load_sources, render_md, review_audit, run_audit
 from tools.policy_page_diff import collect_page_changes, is_untrusted_body
 ROOT = Path(__file__).resolve().parent.parent
 LONG = "The Nurse Licensure Compact allows multistate license privilege in active compact states. " * 12
@@ -45,5 +45,29 @@ class PolicyFreshnessTests(unittest.TestCase):
     def test_workflow_structure_and_safety_boundaries(self):
         wf = (ROOT/".github/workflows/policy-freshness.yml").read_text(encoding="utf-8")
         for n in ["0 2 1,16 * *","workflow_dispatch","policy-freshness-alert","actions/upload-artifact","actions/cache/restore","actions/cache/save"]: self.assertIn(n, wf)
+        for n in ["contents: write","actions: write","git commit","git push","deploy.yml"]: self.assertNotIn(n, wf)
+
+    def test_page_diff_same_url_distinct_raw_files(self):
+        # Two raw_files sharing one URL must track baselines independently.
+        bodies = {"sw_map.txt": LONG, "sw_compact_map_data.csv": LONG + " Florida compact legislation pending bill HB45 effective 2027 for social work license."}
+        changes, base = collect_page_changes(bodies, {}, "2026-12-01")
+        self.assertEqual(changes, []); self.assertEqual(set(base), set(bodies))
+        changed = dict(bodies); changed["sw_map.txt"] = LONG + "\nThe compact fee becomes $200 effective 2027 for license renewal applications.\nNew legislation enacted makes the state active for multistate privilege."
+        changes, base2 = collect_page_changes(changed, base, "2026-12-19")
+        self.assertEqual(len(changes), 1); self.assertEqual(changes[0]["raw_file"], "sw_map.txt")
+        self.assertEqual(base2["sw_compact_map_data.csv"]["lines"], base["sw_compact_map_data.csv"]["lines"])
+    def test_render_md_page_change_excerpts_and_review_no_empty_key(self):
+        report = run_audit("offline", date(2026,12,19))
+        report["page_changes"] = [{"raw_file":"a.txt","url":"https://example.com","len_delta_pct":20,"added":["added fee line "+"x"*300],"removed":["removed effective line"]}]
+        md = render_md(report)
+        self.assertIn("added: added fee line", md); self.assertIn("removed: removed effective line", md)
+        self.assertNotIn("x"*181, md)
+        review = review_audit(date(2027,2,15))
+        for g in review["overdue"] + review["due_soon"]:
+            self.assertNotEqual((g["raw_file"], g["source_url"]), ("", ""))
+    def test_workflow_issue_body_cap(self):
+        wf = (ROOT/".github/workflows/policy-freshness.yml").read_text(encoding="utf-8")
+        self.assertIn("60000", wf); self.assertIn("Report truncated; see full copy in workflow artifact.", wf)
+        self.assertIn("policy-freshness-report-${{ github.run_id }}", wf)
         for n in ["contents: write","actions: write","git commit","git push","deploy.yml"]: self.assertNotIn(n, wf)
 if __name__ == "__main__": unittest.main()
