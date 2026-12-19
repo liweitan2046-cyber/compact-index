@@ -38,3 +38,5 @@ data/jobs/schedule/
 
 # Local Wrangler state (never commit)
 .wrangler/
+
+.policy-freshness-cache/
