@@ -72,7 +72,8 @@ SAME_AS_ENV = "COMPACT_SAME_AS_URLS"
 DOI_ENV = "COMPACT_DATASET_DOI_URL"
 
 # Baseline module constants; run_audit() never mutates these.
-ALLOWED_EXTERNAL_HOSTS = set(OFFICIAL_HOSTS) | {"creativecommons.org", "twelve.tools", "findly.tools"}
+# youtube-nocookie.com: own-channel video embeds only; youtube.com links stay forbidden below.
+ALLOWED_EXTERNAL_HOSTS = set(OFFICIAL_HOSTS) | {"creativecommons.org", "twelve.tools", "findly.tools", "youtube-nocookie.com"}
 FORBIDDEN_HOST_FRAGMENTS = (
     "imlcc.org", "wikipedia.org", "reddit.com", "facebook.com", "twitter.com",
     "x.com", "linkedin.com", "youtube.com", "instagram.com", "tiktok.com",
