@@ -47,8 +47,8 @@
  "candidates": {
   "off": {
    "file": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
-   "sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
-   "bytes": 2110032,
+   "sha256": "3d79416989e538741a30497f38f989c8c0ec345963642483f75dfcd9d743d3c9",
+   "bytes": 2110013,
    "entries": 395,
    "publish_root": ".",
    "root_contains_index_html": true,
@@ -57,8 +57,8 @@
   },
   "sample": {
    "file": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
-   "sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
-   "bytes": 2154271,
+   "sha256": "29584ab5eaae4de8b38dc6fab8b6b12d9ea91447e7765151ecbbed4d3c181ee4",
+   "bytes": 2154251,
    "entries": 396,
    "publish_root": ".",
    "root_contains_index_html": true,
@@ -131,20 +131,20 @@
    "bytes": 10546
   },
   "docs/M4.1/live-local-manifest.json": {
-   "sha256": "1293502fff7c36f4a5722ebc47f22b81ced3005cdd18644e908ead22a18fba04",
+   "sha256": "2e1a5205409c923e03cfee3a3119d17f96ebdcdb8b38f3815d8b95e7df189338",
    "bytes": 43712
   },
   "docs/M4.1/M4.1-Build-Matrix.md": {
-   "sha256": "385f2f4ab6e50621df158828bdd6130c26a09ac8f85d1892c6d1bf59b1143f22",
-   "bytes": 4948
+   "sha256": "fc43225121416b3f9b6e401b960bb9cb2de9c04f3f495b546f364737340763ea",
+   "bytes": 5727
   },
   "docs/M4.1/M4.1-Commerce-Gate.md": {
    "sha256": "4856db9e8fc861298fc793d6c6308a7bcbd526020c2ca329dceb6294ece724f4",
    "bytes": 7904
   },
   "docs/M4.1/M4.1-Final-QA.md": {
-   "sha256": "e434c6eabb193dea367d2878007a6182e48735fa946164954fc9313a07458272",
-   "bytes": 11098
+   "sha256": "4f29557e69b96e48c9b7aef7e67d6966af67654b8300b15edb3295b0c114a174",
+   "bytes": 11825
   },
   "docs/M4.1/M4.1-Preview-Report.md": {
    "sha256": "3d66c7da2062854045bf827bd4a488b59f7f4785120e9c6de74c304b18a9ef79",
@@ -155,35 +155,35 @@
    "bytes": 12573
   },
   "docs/M4.1/M4.1-Rollback.md": {
-   "sha256": "65a51b81451b7f51781cf42a9da754c5341e865aed5184a34a469f14a7cf93cf",
-   "bytes": 5370
+   "sha256": "b696ece964dfde8321e28705bea3857768617605ee0627c1cc5d17831b5581d9",
+   "bytes": 5318
   },
   "docs/M4.1/M4.1-URL-Audit.csv": {
    "sha256": "ebd60d449fcfdab87f86e4aff33e8ddae4c29227a9f6f83f48303b89002799a0",
    "bytes": 109255
   },
   "docs/M4.1/release-candidate/compact-index-v2-off.zip": {
-   "sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
-   "bytes": 2110032
+   "sha256": "3d79416989e538741a30497f38f989c8c0ec345963642483f75dfcd9d743d3c9",
+   "bytes": 2110013
   },
   "docs/M4.1/release-candidate/compact-index-v2-sample.zip": {
-   "sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
-   "bytes": 2154271
+   "sha256": "29584ab5eaae4de8b38dc6fab8b6b12d9ea91447e7765151ecbbed4d3c181ee4",
+   "bytes": 2154251
   },
   "docs/M4.1/release-candidate/manifest-off.json": {
-   "sha256": "f775d633577142304aff9711775518222fa6708c17cad3d5105442c0b161b2f2",
+   "sha256": "6d8035e078f099bc4df777d7bb24677cabf14c60d3c31dbcd486fc13d64ed787",
    "bytes": 43611
   },
   "docs/M4.1/release-candidate/manifest-sample.json": {
-   "sha256": "9dfd77155393ea37e744acf583cbaa5994f9711309ea4066eeb5e87c658914b5",
+   "sha256": "e0dafb0ca6aba0a0175e4e6231d97d1e9f167b46b46523b7aa05ba672f1630d1",
    "bytes": 43716
   },
   "docs/M4.1/release-candidate/release-manifest.json": {
-   "sha256": "b209949f980c59fda74199671809c9d7576bd0af782bdeac980bc1e129806359",
+   "sha256": "ab35816f0226eef702b167da14721245b902d436e97dc7986f3f0d49ca6fd6d7",
    "bytes": 3578
   },
   "docs/M4.1/release-candidate/SHA256SUMS.txt": {
-   "sha256": "496fa9b2ab1efb87c8ed068ec1a1ba3ca84651ed8582fc78050f20e703911443",
+   "sha256": "06cc1f9b134dd5c5d063f79938d462e23a82cce30885f5f56a025679c7b6b4b8",
    "bytes": 449
   },
   "docs/M4.1/screenshots/01-home-desktop.jpg": {
@@ -417,5 +417,24 @@
   "preview_redeployed": false,
   "production_changed": false,
   "note": "Updated hashes above for M4.1 files modified by M4.1.1 (User-Test.html, Final-QA, Commerce-Gate, Production-Runbook); all other M4.1 deliverable hashes unchanged."
+ },
+ "m411_release_patch": {
+  "date": "2026-12-19",
+  "fix_commit": "95ef0ea90e2b4779e1ebb71b2b01da6cf5705180",
+  "reason": "First main release run (50432406069) failed Run static site gates in sample dist (test_01/test_02 page count, test_06 coverage jargon, test_17 state_code schema key in embedded jobs JSON)",
+  "changed_files": [
+   "site/build.py",
+   "site/static/jobs/remote-rn.js",
+   "site/static/site.css",
+   "tools/test_gates.py"
+  ],
+  "candidate_source_commit": "95ef0ea90e2b4779e1ebb71b2b01da6cf5705180",
+  "candidate_build_time_utc": "2026-12-19T02:52:25Z",
+  "candidates_sha256": {
+   "off": "3d79416989e538741a30497f38f989c8c0ec345963642483f75dfcd9d743d3c9",
+   "sample": "29584ab5eaae4de8b38dc6fab8b6b12d9ea91447e7765151ecbbed4d3c181ee4"
+  },
+  "preview_redeploy": "8414286a-d683-47f6-ab09-1ba341462258",
+  "archive": "docs/M4-Production/"
  }
 }

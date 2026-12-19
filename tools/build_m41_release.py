@@ -235,7 +235,7 @@ def main() -> int:
         mpath = OUT / f"manifest-{mode}.json"
         sums.append(f"{sha256_file(mpath)}  {mpath.name}")
     sums.append(f"{sha256_file(manifest_path)}  {manifest_path.name}")
-    (OUT / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    (OUT / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
     summary = {
         "source_commit": source_commit,
         "branch": branch,

@@ -53,8 +53,8 @@ SCHEMA = "compact-index-a21-m411"
 
 SAMPLE_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-sample.zip"
 OFF_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-off.zip"
-SAMPLE_ZIP_SHA = "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280"
-OFF_ZIP_SHA = "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804"
+SAMPLE_ZIP_SHA = "29584ab5eaae4de8b38dc6fab8b6b12d9ea91447e7765151ecbbed4d3c181ee4"
+OFF_ZIP_SHA = "3d79416989e538741a30497f38f989c8c0ec345963642483f75dfcd9d743d3c9"
 
 results: dict = {
     "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -729,6 +729,19 @@ def main() -> int:
     check("build_checks", "sample_release_mode_gate_pass",
           check_release_mode(bdir / "sample", "sample") == [] and check_release_dist(bdir / "sample")["ok"])
 
+    # Regression for CI test_gates failures found on 2026-12-19 sample build:
+    # the sample jobs HTML must not carry raw schema field names or banned public terms.
+    raw_schema = ("application_fee_usd", "state_fee_usd", "special_role", "compact_slug", "state_code", "data_as_of")
+    def jobs_html_clean(jobs_html: Path) -> dict:
+        t = jobs_html.read_text(encoding="utf-8")
+        return {"schema": [n for n in raw_schema if n in t], "banned": re.findall(r"\b(coverage|manifest|verbatim|internal)\b", t, re.I)[:5]}
+    hs = jobs_html_clean(bdir / "sample" / "jobs" / "remote-rn" / "index.html")
+    check("build_checks", "sample_jobs_html_no_raw_schema_or_banned_terms", not hs["schema"] and not hs["banned"], hs)
+    # The embedded sample payload uses presentation-level residence keys; the old schema keys must be gone.
+    sample_jobs_text = (bdir / "sample" / "jobs" / "remote-rn" / "index.html").read_text(encoding="utf-8")
+    check("build_checks", "sample_jobs_payload_uses_presentation_residence_keys",
+          '"residence_allowed_codes"' in sample_jobs_text and "allowed_residence_state_codes" not in sample_jobs_text and "excluded_residence_state_codes" not in sample_jobs_text)
+
     # production channel + live must fail at build.py mode gate (defense in depth, returncode 4)
     p_live_prod = run_build(bdir / "live-prod-blocked", COMPACT_JOBS_MODE="live", **release_env)
     builds["live_prod_blocked"] = {"rc": p_live_prod.returncode, "stderr": p_live_prod.stderr[-500:]}
@@ -745,6 +758,8 @@ def main() -> int:
                             "jobs_page": (bdir / "live-local" / "jobs" / "remote-rn" / "index.html").is_file(), "stderr": p_live.stderr[-400:]}
     check("build_checks", "local_live_build_still_available", p_live.returncode == 0 and builds["live_local"]["html"] == 376 and builds["live_local"]["jobs_page"], builds["live_local"])
     check("build_checks", "local_live_mode_contract_pass", check_release_mode(bdir / "live-local", "live") == [] and check_release_dist(bdir / "live-local")["ok"])
+    hl = jobs_html_clean(bdir / "live-local" / "jobs" / "remote-rn" / "index.html")
+    check("build_checks", "local_live_jobs_html_no_raw_schema_or_banned_terms", not hl["schema"] and not hl["banned"], hl)
     results["builds"] = builds
 
     # ---------------- C2. package consistency ----------------

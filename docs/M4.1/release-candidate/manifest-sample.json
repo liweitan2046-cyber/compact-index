@@ -1,8 +1,8 @@
 {
  "mode": "sample",
- "source_commit": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+ "source_commit": "95ef0ea90e2b4779e1ebb71b2b01da6cf5705180",
  "branch": "feature/v2-release-candidate",
- "built_at_utc": "2026-12-18T17:11:11Z",
+ "built_at_utc": "2026-12-19T02:52:25Z",
  "build_command": "COMPACT_JOBS_MODE=sample COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 376,
  "sitemap_urls": 374,
@@ -35,8 +35,8 @@
   "assets/jobs-validity.js": "26c65e8b5f8201e4a46dbb6c2b0cd763ced737a572057824c6b0cfc2618a7e0f",
   "assets/nav.js": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
   "assets/og-default.png": "fe974af5fe7059c42bd1cbc9978188f015a3c60f35842cf9e9a08b72bd455fd9",
-  "assets/remote-rn.js": "c0391b3fdb67116d3bda47dbe8c3e92597663cd19018f118bf8d95a4fad51e8b",
-  "assets/site.css": "6b88674c32a4a3ab1228fa11f3a966df41c7b05d5948a920056fe44556f30d74",
+  "assets/remote-rn.js": "7816f3d9f61da8ffa5182ca6e5cb407b91159b56063e8c9013f2e9c2710feb54",
+  "assets/site.css": "9cf5ef0f0be0d47f3598e04496db19556b11c744d7077545d64046ad0551089a",
   "brandpack/index.html": "9b6c358891b5f1c2bc00b2e38c9fdee89097c24be51c690d18fbc6ab9ec0c078",
   "changes/feed.xml": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
   "changes/index.html": "210e6ed105b98f96e895dbf92e0bbc0dec40934b1401d85b314680ec17cd6f1b",
@@ -356,7 +356,7 @@
   "dataset/index.html": "c760b996db9111e8d7afe5f4c52f41925ed79fab07bfddadf983783ba8534c67",
   "guides/california-rn-endorsement/index.html": "3d1cb9ab0d9fb9c80d3609b6b885347081bf0c0874ca16dd3730d7100208a13b",
   "index.html": "db80f9847751f376a1b37a14be9e84702a4822b16352a73e2126b72b7539d8fa",
-  "jobs/remote-rn/index.html": "49f759f2e344b49cd4a71241ba7304726b417ad9c4fc1003bf54ba68a3d3b9fe",
+  "jobs/remote-rn/index.html": "7b9852f8031ab0217d8629b87469076f8e296db279ddd5aecce8bae78d0f3d21",
   "llms.txt": "7d77a14cfe45415f1a3ef82a4b6f79c31c25212c2a3804ef12601d3d660dd346",
   "method/index.html": "a8e4d41871fa73a4d35303f2409b84a068ec525657821a5f37dc1c10f9ad4139",
   "pricing/index.html": "49c8cec5586bfae9002a5e028045288d9de1852949fc37d4190a032bf2ba34d7",
@@ -417,5 +417,5 @@
   "terms/index.html": "9c55453c3fd0e790e0e7c40d83bbdf832e5f998598d18f54f2404b931a913aa8",
   "tools/checker/index.html": "3d93c5c4a5fe6626966766b9af3ddda87ba311232230245ce4fb6b64fc0c0d11"
  },
- "file_list_sha256": "a8a004ae9ec20a622975d8837ade601b0d0ce4fde9c17209b93a587765f5f40e"
+ "file_list_sha256": "d25794ac1dca032c6a9ffd44238d91ccef023bafc10b1bbb5bce46086c71dc29"
 }

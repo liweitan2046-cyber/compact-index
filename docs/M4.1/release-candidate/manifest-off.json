@@ -1,8 +1,8 @@
 {
  "mode": "off",
- "source_commit": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+ "source_commit": "95ef0ea90e2b4779e1ebb71b2b01da6cf5705180",
  "branch": "feature/v2-release-candidate",
- "built_at_utc": "2026-12-18T17:11:11Z",
+ "built_at_utc": "2026-12-19T02:52:25Z",
  "build_command": "COMPACT_JOBS_MODE=off COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 375,
  "sitemap_urls": 374,
@@ -35,8 +35,8 @@
   "assets/jobs-validity.js": "26c65e8b5f8201e4a46dbb6c2b0cd763ced737a572057824c6b0cfc2618a7e0f",
   "assets/nav.js": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
   "assets/og-default.png": "fe974af5fe7059c42bd1cbc9978188f015a3c60f35842cf9e9a08b72bd455fd9",
-  "assets/remote-rn.js": "c0391b3fdb67116d3bda47dbe8c3e92597663cd19018f118bf8d95a4fad51e8b",
-  "assets/site.css": "6b88674c32a4a3ab1228fa11f3a966df41c7b05d5948a920056fe44556f30d74",
+  "assets/remote-rn.js": "7816f3d9f61da8ffa5182ca6e5cb407b91159b56063e8c9013f2e9c2710feb54",
+  "assets/site.css": "9cf5ef0f0be0d47f3598e04496db19556b11c744d7077545d64046ad0551089a",
   "brandpack/index.html": "515e773a60207342d3248d28d062503dc2e2767442fc90cc347ecf65188258f7",
   "changes/feed.xml": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
   "changes/index.html": "92a817b88e0d91b4c83806dbf9dde5f0f10bb95c38066f0024965ea5f5ebd188",
@@ -416,5 +416,5 @@
   "terms/index.html": "2b08e935ff796ea07c9ecbc4c41e83df84b1eeb36d8f2956e00427f7b0e20e1b",
   "tools/checker/index.html": "100b376ef28b4c24fbaa58391529d8a7ad5ac008b080366e5a9cb0b25df49fd3"
  },
- "file_list_sha256": "f95d670b38ed236d3fdc8a54bfbf3febb14f0ace4f6d9bb81f2e2596ab420587"
+ "file_list_sha256": "f07b5c90e5f85c890b451b528d517f173caa8768e3f8a1a48d314d7af175bff3"
 }
