@@ -257,7 +257,8 @@ class SupplyFreshness(DailySyncBase):
             {"last_valid_supply_at": iso_after(T0, hours=-48)}, self.now, cfg)
         self.assertEqual(s_crit["level"], "critical")
         self.assertTrue(s_crit["downgrade_recommendation"])
-        self.assertIn("Runbook §6", s_crit["message"])
+        self.assertIn("M5.2-Production-Runbook.md §5-§6", s_crit["message"])
+        self.assertNotIn("Runbook §6", s_crit["message"])
         self.assertIn("sample/off", s_crit["message"])
         self.assertIn("never changes GitHub repo variables", s_crit["message"])
         s_none = daily_sync_job.assess_supply_freshness({}, self.now, cfg)
@@ -394,7 +395,9 @@ class DryRunAndSync(DailySyncBase):
         kv = cloudflare_sync.MemoryKV()
 
         def boom(payload, client):
-            raise RuntimeError("kv_put_failed_http_500 Bearer super secret")
+            raise RuntimeError(
+                "kv_put_failed_http_500 Bearer super-secret-token "
+                "CLOUDFLARE_API_TOKEN=env-leak-value refresh_token=\"refresh-leak-value\"")
         code, summary = self.run_job(kv=kv, sync_fn=boom)
         self.assertEqual(code, 1)
         self.assertEqual(summary["status"], "error")
@@ -402,7 +405,9 @@ class DryRunAndSync(DailySyncBase):
         self.assertFalse(os.path.exists(self.state_path))
         with open(summary["summary_path"], encoding="utf-8") as fh:
             raw = fh.read()
-        self.assertNotIn("super secret", raw)
+        for secret_marker in ("super-secret-token", "env-leak-value", "refresh-leak-value",
+                              "CLOUDFLARE_API_TOKEN=env"):
+            self.assertNotIn(secret_marker, raw)
         self.assertIn("[REDACTED]", raw)
 
 

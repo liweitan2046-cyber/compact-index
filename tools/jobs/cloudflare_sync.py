@@ -25,10 +25,13 @@ Usage:
 """
 import argparse
 import copy
+import datetime
 import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -42,6 +45,31 @@ ACTIVE_KEY = "remote-rn.active"
 PREVIOUS_KEY = "remote-rn.previous"
 MANIFEST_KEY = "remote-rn.manifest"
 API_BASE = "https://api.cloudflare.com/client/v4"
+
+OAUTH_REFRESH_SKEW_SECONDS = 120
+AUTH_SOURCE_EXPLICIT = "explicit"
+AUTH_SOURCE_ENV = "env"
+AUTH_SOURCE_WRANGLER = "wrangler"
+
+_SECRET_REDACTIONS = (
+    (re.compile(r"(Bearer\s+)[A-Za-z0-9._\-~+/=]+"), r"\1[REDACTED]"),
+    (re.compile(r'(oauth_token\s*=\s*"?)[^\s"]+'), r"\1[REDACTED]"),
+    (re.compile(r'(refresh_token\s*=\s*"?)[^\s"]+'), r"\1[REDACTED]"),
+    (re.compile(r"(CLOUDFLARE_API_TOKEN\s*[=:]\s*)[^\s\"']+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(authorization\s*[:=]\s*)[^\s\"']+"), r"\1[REDACTED]"),
+)
+
+
+def scrub_secrets(text, secrets=()):
+    """Remove token / Bearer / oauth values from arbitrary text (errors, logs)."""
+    out = str(text or "")
+    for value in secrets or ():
+        value = str(value or "")
+        if len(value) >= 4:
+            out = out.replace(value, "[REDACTED]")
+    for pat, repl in _SECRET_REDACTIONS:
+        out = pat.sub(repl, out)
+    return out
 
 
 def now_iso():
@@ -218,37 +246,193 @@ def _wrangler_config_paths():
     ]
 
 
-def _read_wrangler_oauth():
-    for p in _wrangler_config_paths():
-        if not os.path.exists(p):
+def _parse_expiration_time(raw):
+    """Parse wrangler's ISO-8601 expiration_time into a POSIX timestamp."""
+    if raw is None:
+        return None
+    s = str(raw).strip().strip('"').strip("'")
+    if not s:
+        return None
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.timestamp()
+
+
+def _read_wrangler_oauth_config(path=None):
+    """Return (oauth_token, expiration_epoch_or_None) from default.toml."""
+    paths = [path] if path else _wrangler_config_paths()
+    for p in paths:
+        if not p or not os.path.exists(p):
             continue
-        text = open(p, encoding="utf-8").read()
+        with open(p, encoding="utf-8") as fh:
+            text = fh.read()
         m = re.search(r'oauth_token\s*=\s*"([^"]+)"', text)
-        if m:
-            return m.group(1)
+        if not m:
+            continue
+        token = m.group(1)
+        em = re.search(r'expiration_time\s*=\s*"([^"]+)"', text)
+        exp = _parse_expiration_time(em.group(1)) if em else None
+        return token, exp
     raise RuntimeError("wrangler_oauth_token_not_found")
 
 
-class CloudflareKV:
-    """Cloudflare KV REST backend (uses the local wrangler OAuth token)."""
+def _read_wrangler_oauth():
+    token, _ = _read_wrangler_oauth_config()
+    return token
 
-    def __init__(self, namespace_id, account_id=None, token=None, timeout=30):
+
+def _oauth_token_needs_refresh(exp_epoch, now_epoch=None):
+    """True when expiration_time is known and expired / within the skew window."""
+    if exp_epoch is None:
+        return False
+    now_epoch = time.time() if now_epoch is None else now_epoch
+    return (float(exp_epoch) - float(now_epoch)) < OAUTH_REFRESH_SKEW_SECONDS
+
+
+def _wrangler_command(env=None):
+    """Build a shell-free argv for `wrangler whoami` (safe on Windows .cmd)."""
+    env = env if env is not None else os.environ
+    path_env = env.get("PATH")
+    exe = shutil.which("wrangler", path=path_env)
+    if exe:
+        low = exe.lower()
+        if low.endswith((".cmd", ".bat")):
+            comspec = env.get("ComSpec") or "cmd.exe"
+            return [comspec, "/d", "/s", "/c", exe, "whoami"]
+        if not low.endswith(".ps1"):
+            return [exe, "whoami"]
+    npx = shutil.which("npx", path=path_env)
+    if npx:
+        low = npx.lower()
+        if low.endswith((".cmd", ".bat")):
+            comspec = env.get("ComSpec") or "cmd.exe"
+            return [comspec, "/d", "/s", "/c", npx, "--no-install", "wrangler", "whoami"]
+        return [npx, "--no-install", "wrangler", "whoami"]
+    return None
+
+
+def _refresh_wrangler_oauth(timeout=60, env=None, runner=None):
+    """Controlled `wrangler whoami` refresh (argv list, no shell string, scrubbed output)."""
+    env = env if env is not None else os.environ
+    cmd = _wrangler_command(env)
+    if not cmd:
+        raise RuntimeError("wrangler_cli_not_found")
+    runner = runner or subprocess.run
+    try:
+        proc = runner(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                      timeout=timeout, check=False, shell=False)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("wrangler_oauth_refresh_timeout") from None
+    except OSError as e:
+        raise RuntimeError("wrangler_oauth_refresh_spawn_failed:" + type(e).__name__) from None
+    rc = getattr(proc, "returncode", 1)
+    if rc != 0:
+        raw_err = getattr(proc, "stderr", b"") or b""
+        if isinstance(raw_err, (bytes, bytearray)):
+            err = raw_err.decode("utf-8", "replace")
+        else:
+            err = str(raw_err)
+        raise RuntimeError(f"wrangler_oauth_refresh_failed_rc_{rc}:{scrub_secrets(err).strip()[:160]}")
+    return True
+
+
+class CloudflareKV:
+    """Cloudflare KV REST backend.
+
+    Auth priority: explicit token argument > CLOUDFLARE_API_TOKEN env var
+    (recommended for unattended scheduling; least-privilege Workers KV token)
+    > local wrangler OAuth (default.toml). When wrangler OAuth is used, an
+    expired / near-expiry (<120s) expiration_time triggers one controlled
+    `wrangler whoami` refresh before the request, and HTTP 401/403 triggers at
+    most one refresh+retry for that request. API tokens never trigger OAuth
+    refresh, and every raised message is scrubbed of credential values.
+    """
+
+    def __init__(self, namespace_id, account_id=None, token=None, timeout=30,
+                 env=None, wrangler_config=None, oauth_refresher=None, now_fn=None):
         self.namespace_id = namespace_id
-        self.account_id = account_id or os.environ.get("CLOUDFLARE_ACCOUNT_ID")
-        self.token = token
         self.timeout = timeout
-        if not self.token:
-            self.token = _read_wrangler_oauth()
+        self._env = os.environ if env is None else env
+        self._wrangler_config = wrangler_config
+        self._oauth_refresher = oauth_refresher or _refresh_wrangler_oauth
+        self._now_fn = now_fn or time.time
+        self._secrets = set()
+        self._auth_source = None
+        self._oauth_expiration_time = None
+        self.token = ""
+        self.account_id = account_id or self._env.get("CLOUDFLARE_ACCOUNT_ID") or None
+        self._init_auth(explicit_token=token)
         if not self.account_id:
             self.account_id = self._fetch_account_id()
+
+    def _set_token(self, token, source):
+        self.token = token
+        self._auth_source = source
+        if token:
+            self._secrets.add(token)
+
+    def _init_auth(self, explicit_token=None):
+        if explicit_token:
+            self._set_token(explicit_token, AUTH_SOURCE_EXPLICIT)
+            return
+        env_token = (self._env.get("CLOUDFLARE_API_TOKEN") or "").strip()
+        if env_token:
+            self._set_token(env_token, AUTH_SOURCE_ENV)
+            return
+        self._load_wrangler_oauth(allow_refresh=True)
+
+    def _load_wrangler_oauth(self, allow_refresh=True):
+        token, exp = _read_wrangler_oauth_config(self._wrangler_config)
+        if allow_refresh and _oauth_token_needs_refresh(exp, self._now_fn()):
+            self._refresh_oauth_once()
+            token, exp = _read_wrangler_oauth_config(self._wrangler_config)
+        self._set_token(token, AUTH_SOURCE_WRANGLER)
+        self._oauth_expiration_time = exp
+
+    def _refresh_oauth_once(self):
+        try:
+            self._oauth_refresher()
+        except Exception as e:  # noqa: BLE001
+            msg = scrub_secrets(f"{type(e).__name__}: {e}", self._secrets)
+            raise RuntimeError("oauth_refresh_failed:" + msg) from None
 
     def _headers(self):
         return {"Authorization": "Bearer " + self.token}
 
+    def _urlopen(self, request_factory):
+        """urlopen with at-most-one OAuth refresh+retry on 401/403 (wrangler OAuth only)."""
+        refreshed = False
+        while True:
+            req = request_factory()
+            try:
+                return urllib.request.urlopen(req, timeout=self.timeout)
+            except urllib.error.HTTPError as e:
+                if (not refreshed and e.code in (401, 403)
+                        and self._auth_source == AUTH_SOURCE_WRANGLER):
+                    refreshed = True
+                    self._refresh_oauth_once()
+                    self._load_wrangler_oauth(allow_refresh=False)
+                    continue
+                raise
+
     def _fetch_account_id(self):
-        req = urllib.request.Request(API_BASE + "/accounts", headers=self._headers())
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            data = json.loads(r.read().decode("utf-8"))
+        def factory():
+            return urllib.request.Request(API_BASE + "/accounts", headers=self._headers())
+        try:
+            with self._urlopen(factory) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"cloudflare_account_fetch_failed_http_{e.code}") from None
+        except RuntimeError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError("cloudflare_account_fetch_failed:" + type(e).__name__) from None
         accounts = data.get("result") or []
         if not accounts:
             raise RuntimeError("cloudflare_account_not_found")
@@ -259,25 +443,38 @@ class CloudflareKV:
                 + self.namespace_id + "/values/" + urllib.parse.quote(key, safe=""))
 
     def get(self, key):
-        req = urllib.request.Request(self._value_url(key), headers=self._headers())
+        def factory():
+            return urllib.request.Request(self._value_url(key), headers=self._headers())
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with self._urlopen(factory) as r:
                 return r.read().decode("utf-8")
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
-            raise RuntimeError(f"kv_get_failed_http_{e.code}")
+            raise RuntimeError(f"kv_get_failed_http_{e.code}") from None
+        except RuntimeError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError("kv_get_failed:" + scrub_secrets(
+                f"{type(e).__name__}: {e}", self._secrets)) from None
 
     def put(self, key, value):
         data = value.encode("utf-8")
-        req = urllib.request.Request(self._value_url(key), data=data, method="PUT",
-                                     headers=dict(self._headers(),
-                                                  **{"Content-Type": "text/plain; charset=utf-8"}))
+
+        def factory():
+            return urllib.request.Request(self._value_url(key), data=data, method="PUT",
+                                          headers=dict(self._headers(),
+                                                       **{"Content-Type": "text/plain; charset=utf-8"}))
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with self._urlopen(factory) as r:
                 body = r.read().decode("utf-8")
         except urllib.error.HTTPError as e:
-            raise RuntimeError(f"kv_put_failed_http_{e.code}")
+            raise RuntimeError(f"kv_put_failed_http_{e.code}") from None
+        except RuntimeError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError("kv_put_failed:" + scrub_secrets(
+                f"{type(e).__name__}: {e}", self._secrets)) from None
         try:
             parsed = json.loads(body)
             if parsed.get("success") is False:
@@ -446,7 +643,8 @@ def main(argv=None):
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 0 if res.get("ok") else 1
     except Exception as e:  # noqa: BLE001
-        print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"}, ensure_ascii=False))
+        print(json.dumps({"ok": False, "error": scrub_secrets(f"{type(e).__name__}: {e}")},
+                         ensure_ascii=False))
         return 1
 
 

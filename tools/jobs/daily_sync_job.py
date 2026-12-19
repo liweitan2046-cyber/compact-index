@@ -15,8 +15,9 @@ Safety boundaries:
     >60% blocks the overwrite, configurable via data/jobs/config.json
     `daily_sync.block_on_employer_concentration` (never silently released).
   * Tracks consecutive time without valid supply in a local state file:
-    >24h WARNING, >=48h CRITICAL with a downgrade recommendation (Runbook §6);
-    this script never modifies GitHub repository variables automatically.
+    >24h WARNING, >=48h CRITICAL with a downgrade recommendation (see
+    M5.2-Production-Runbook.md §5-§6); this script never modifies GitHub
+    repository variables automatically.
   * Target isolation: production refuses the preview KV id and preview refuses
     the production KV id (strictly requires each env's own namespace id).
   * --dry-run runs validation and payload build with zero cloud writes and no
@@ -35,7 +36,6 @@ import argparse
 import collections
 import json
 import os
-import re
 import sys
 import time
 
@@ -55,9 +55,9 @@ def _now_iso():
 
 def _scrub(text):
     text = str(text or "")
-    text = re.sub(r"(Bearer\s+)[A-Za-z0-9._\-]+", r"\1[REDACTED]", text)
-    text = re.sub(r"(oauth_token\s*=\s*\"?)[^\s\"]+", r"\1[REDACTED]", text)
-    return text[:500]
+    env_token = os.environ.get("CLOUDFLARE_API_TOKEN") or ""
+    secrets = [env_token] if env_token else []
+    return cloudflare_sync.scrub_secrets(text, secrets)[:500]
 
 
 def resolve_namespace(target_env, provided=None):
@@ -127,7 +127,8 @@ def assess_supply_freshness(state, now_dt, cfg=None):
         out["downgrade_recommendation"] = True
         out["message"] = (
             f"no valid supply for {stale_h:.2f}h (>= {crit_h:g}h CRITICAL): evaluate manual "
-            "downgrade to sample/off per Runbook §6; script never changes GitHub repo variables"
+            "downgrade to sample/off per M5.2-Production-Runbook.md §5-§6; "
+            "script never changes GitHub repo variables"
         )
     elif stale_h > warn_h:
         out["level"] = "warning"

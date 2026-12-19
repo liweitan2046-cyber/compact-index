@@ -1,13 +1,286 @@
 # -*- coding: utf-8 -*-
 """M5.2 safe public snapshot sync tests (KV boundary, whitelist, rollback)."""
 import copy
+import datetime
 import json
 import os
 import tempfile
 import unittest
+import urllib.error
+from unittest import mock
 
 from tools.jobs import cloudflare_sync as sync_mod, config, models, publish
 from tools.jobs.tests.helpers import T0, make_record, make_store
+
+
+def _write_default_toml(path, token, expiration_iso=None):
+    lines = ['oauth_token = "%s"' % token]
+    if expiration_iso:
+        lines.append('expiration_time = "%s"' % expiration_iso)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+class _FakeResp:
+    def __init__(self, body):
+        self._body = body
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _http_error(code):
+    return urllib.error.HTTPError("https://api.cloudflare.com/client/v4/x", code, "err", {}, None)
+
+
+class CloudflareAuth(unittest.TestCase):
+    """Offline tests for KV auth priority and wrangler OAuth refresh (no network)."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        self.toml = os.path.join(self._td.name, "default.toml")
+        _write_default_toml(self.toml, "oauth-token-from-toml", "2099-01-01T00:00:00.000Z")
+
+    def _kv(self, **kw):
+        kw.setdefault("env", {})
+        kw.setdefault("wrangler_config", self.toml)
+        kw.setdefault("oauth_refresher", lambda: self.fail("unexpected oauth refresh"))
+        return sync_mod.CloudflareKV("ns-test", **kw)
+
+    def test_env_token_takes_priority_over_wrangler_toml(self):
+        env = {"CLOUDFLARE_API_TOKEN": "cf-env-token-value", "CLOUDFLARE_ACCOUNT_ID": "acc-1"}
+        kv = sync_mod.CloudflareKV("ns-test", env=env, wrangler_config=self.toml,
+                                   oauth_refresher=lambda: self.fail("must not refresh"))
+        self.assertEqual(kv.token, "cf-env-token-value")
+        self.assertEqual(kv._auth_source, sync_mod.AUTH_SOURCE_ENV)
+        self.assertEqual(kv.account_id, "acc-1")
+        self.assertEqual(kv._headers(), {"Authorization": "Bearer cf-env-token-value"})
+
+    def test_explicit_token_takes_priority_over_env_and_toml(self):
+        env = {"CLOUDFLARE_API_TOKEN": "cf-env-token-value", "CLOUDFLARE_ACCOUNT_ID": "acc-1"}
+        kv = sync_mod.CloudflareKV("ns-test", token="explicit-token-value", env=env,
+                                   wrangler_config=self.toml,
+                                   oauth_refresher=lambda: self.fail("must not refresh"))
+        self.assertEqual(kv.token, "explicit-token-value")
+        self.assertEqual(kv._auth_source, sync_mod.AUTH_SOURCE_EXPLICIT)
+
+    def test_expired_oauth_expiration_triggers_one_refresh_and_reread(self):
+        _write_default_toml(self.toml, "stale-oauth-token", "2020-01-01T00:00:00.000Z")
+        calls = []
+
+        def refresh():
+            calls.append(1)
+            _write_default_toml(self.toml, "fresh-oauth-token", "2099-01-01T00:00:00.000Z")
+
+        kv = self._kv(account_id="acc-1", oauth_refresher=refresh)
+        self.assertEqual(calls, [1])
+        self.assertEqual(kv.token, "fresh-oauth-token")
+        self.assertEqual(kv._auth_source, sync_mod.AUTH_SOURCE_WRANGLER)
+
+    def test_oauth_expiring_within_120s_triggers_refresh(self):
+        exp = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=30)
+        iso = exp.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        _write_default_toml(self.toml, "near-expiry-token", iso)
+        calls = []
+
+        def refresh():
+            calls.append(1)
+            _write_default_toml(self.toml, "renewed-token", "2099-01-01T00:00:00.000Z")
+
+        kv = self._kv(account_id="acc-1", oauth_refresher=refresh)
+        self.assertEqual(calls, [1])
+        self.assertEqual(kv.token, "renewed-token")
+
+    def test_valid_oauth_expiration_does_not_refresh(self):
+        kv = self._kv(account_id="acc-1")
+        self.assertEqual(kv.token, "oauth-token-from-toml")
+        self.assertEqual(kv._auth_source, sync_mod.AUTH_SOURCE_WRANGLER)
+
+    def test_missing_expiration_time_does_not_proactively_refresh(self):
+        _write_default_toml(self.toml, "token-without-expiry")
+        kv = self._kv(account_id="acc-1")
+        self.assertEqual(kv.token, "token-without-expiry")
+        self.assertIsNone(kv._oauth_expiration_time)
+
+    def test_wrangler_403_triggers_one_refresh_and_retry_succeeds(self):
+        calls = []
+
+        def refresh():
+            calls.append(1)
+            _write_default_toml(self.toml, "refreshed-token-2", "2099-01-01T00:00:00.000Z")
+
+        kv = self._kv(account_id="acc-1", oauth_refresher=refresh)
+        auth_headers = []
+
+        def fake_urlopen(req, timeout=30):
+            auth_headers.append(req.get_header("Authorization"))
+            if len(auth_headers) == 1:
+                raise _http_error(403)
+            return _FakeResp(b'{"value":"ok"}')
+
+        with mock.patch.object(sync_mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            raw = kv.get("remote-rn.active")
+        self.assertEqual(raw, '{"value":"ok"}')
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(auth_headers,
+                         ["Bearer oauth-token-from-toml", "Bearer refreshed-token-2"])
+
+    def test_wrangler_401_on_put_refreshes_and_retries_once(self):
+        calls = []
+
+        def refresh():
+            calls.append(1)
+            _write_default_toml(self.toml, "refreshed-token-put", "2099-01-01T00:00:00.000Z")
+
+        kv = self._kv(account_id="acc-1", oauth_refresher=refresh)
+        auth_headers = []
+
+        def fake_urlopen(req, timeout=30):
+            auth_headers.append(req.get_header("Authorization"))
+            if len(auth_headers) == 1:
+                raise _http_error(401)
+            return _FakeResp(b'{"success":true}')
+
+        with mock.patch.object(sync_mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            kv.put("remote-rn.active", '{"a":1}')
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(auth_headers,
+                         ["Bearer oauth-token-from-toml", "Bearer refreshed-token-put"])
+
+    def test_wrangler_401_on_fetch_account_refreshes_and_retries_once(self):
+        calls = []
+
+        def refresh():
+            calls.append(1)
+            _write_default_toml(self.toml, "refreshed-account-token", "2099-01-01T00:00:00.000Z")
+
+        attempts = []
+
+        def fake_urlopen(req, timeout=30):
+            attempts.append(req.get_header("Authorization"))
+            if len(attempts) == 1:
+                raise _http_error(401)
+            return _FakeResp(json.dumps({"result": [{"id": "acc-from-api"}]}).encode("utf-8"))
+
+        with mock.patch.object(sync_mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            kv = self._kv(oauth_refresher=refresh)
+        self.assertEqual(kv.account_id, "acc-from-api")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(attempts[1], "Bearer refreshed-account-token")
+
+    def test_wrangler_403_retries_at_most_once_per_request(self):
+        calls = []
+
+        def refresh():
+            calls.append(1)
+            _write_default_toml(self.toml, "refreshed-token-2", "2099-01-01T00:00:00.000Z")
+
+        kv = self._kv(account_id="acc-1", oauth_refresher=refresh)
+        attempts = []
+
+        def fake_urlopen(req, timeout=30):
+            attempts.append(req.get_header("Authorization"))
+            raise _http_error(403)
+
+        with mock.patch.object(sync_mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            with self.assertRaises(RuntimeError) as ctx:
+                kv.get("k")
+        self.assertIn("kv_get_failed_http_403", str(ctx.exception))
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(len(calls), 1)
+
+    def test_env_token_403_does_not_trigger_wrangler_refresh(self):
+        env = {"CLOUDFLARE_API_TOKEN": "cf-env-token-value", "CLOUDFLARE_ACCOUNT_ID": "acc-1"}
+        kv = sync_mod.CloudflareKV("ns-test", env=env, wrangler_config=self.toml,
+                                   oauth_refresher=lambda: self.fail("must not refresh on API token"))
+        attempts = []
+
+        def fake_urlopen(req, timeout=30):
+            attempts.append(req.get_header("Authorization"))
+            raise _http_error(403)
+
+        with mock.patch.object(sync_mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            with self.assertRaises(RuntimeError) as ctx:
+                kv.put("k", "v")
+        self.assertIn("kv_put_failed_http_403", str(ctx.exception))
+        self.assertEqual(attempts, ["Bearer cf-env-token-value"])
+
+    def test_refresh_failure_error_is_scrubbed_no_token_plaintext(self):
+        _write_default_toml(self.toml, "stale-secret-token", "2020-01-01T00:00:00.000Z")
+
+        def refresh():
+            raise RuntimeError(
+                'wrangler failed: oauth_token = "stale-secret-token" '
+                'Bearer super-secret-bearer refresh_token = "refresh-secret-value" '
+                'CLOUDFLARE_API_TOKEN=cf-plain-token')
+
+        with self.assertRaises(RuntimeError) as ctx:
+            sync_mod.CloudflareKV("ns-test", account_id="acc-1", env={},
+                                  wrangler_config=self.toml, oauth_refresher=refresh)
+        msg = str(ctx.exception)
+        self.assertIn("oauth_refresh_failed", msg)
+        self.assertIn("[REDACTED]", msg)
+        for secret in ("stale-secret-token", "super-secret-bearer",
+                       "refresh-secret-value", "cf-plain-token"):
+            self.assertNotIn(secret, msg)
+
+    def test_scrub_secrets_redacts_env_bearer_and_oauth_values(self):
+        raw = ('Authorization: Bearer abc.def-123 CLOUDFLARE_API_TOKEN=env-secret '
+               'oauth_token = "oauth-secret" refresh_token = "refresh-secret"')
+        out = sync_mod.scrub_secrets(raw, ["env-secret"])
+        for secret in ("abc.def-123", "env-secret", "oauth-secret", "refresh-secret"):
+            self.assertNotIn(secret, out)
+        self.assertIn("[REDACTED]", out)
+
+    def test_refresh_subprocess_is_shell_free_and_scrubbed(self):
+        seen = {}
+
+        class _Proc:
+            returncode = 0
+            stdout = b"ok"
+            stderr = b""
+
+        def runner(cmd, **kw):
+            seen["cmd"] = cmd
+            seen["kw"] = kw
+            return _Proc()
+
+        def fake_which(name, path=None):
+            return r"C:\tools\wrangler.cmd" if name == "wrangler" else None
+
+        with mock.patch.object(sync_mod.shutil, "which", side_effect=fake_which):
+            ok = sync_mod._refresh_wrangler_oauth(env={"ComSpec": "cmd.exe"}, runner=runner)
+        self.assertTrue(ok)
+        self.assertEqual(seen["cmd"], ["cmd.exe", "/d", "/s", "/c", r"C:\tools\wrangler.cmd", "whoami"])
+        self.assertIs(seen["kw"].get("shell"), False)
+        self.assertEqual(seen["kw"].get("timeout"), 60)
+
+        class _FailProc:
+            returncode = 1
+            stdout = b""
+            stderr = b'failed Bearer secret-in-stderr oauth_token = "secret-in-file"'
+
+        with mock.patch.object(sync_mod.shutil, "which", side_effect=fake_which):
+            with self.assertRaises(RuntimeError) as ctx:
+                sync_mod._refresh_wrangler_oauth(env={"ComSpec": "cmd.exe"},
+                                                 runner=lambda cmd, **kw: _FailProc())
+        msg = str(ctx.exception)
+        for secret in ("secret-in-stderr", "secret-in-file"):
+            self.assertNotIn(secret, msg)
+        self.assertIn("wrangler_oauth_refresh_failed_rc_1", msg)
+
+        with mock.patch.object(sync_mod.shutil, "which", return_value=None):
+            with self.assertRaises(RuntimeError) as ctx2:
+                sync_mod._refresh_wrangler_oauth(env={}, runner=runner)
+        self.assertIn("wrangler_cli_not_found", str(ctx2.exception))
 
 
 class SyncPayload(unittest.TestCase):
