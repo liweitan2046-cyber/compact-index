@@ -26,11 +26,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: "Validate production release jobs mode (phase one: off or sample only)"
+      - name: "Validate production release jobs mode (M5.2: off, sample or live)"
         id: jobs_mode
         env:
-          # Unset -> off. Explicit "sample" is allowed. "live" or any other
-          # value fails this step before install/build/deploy (no repo-variable bypass).
+          # Unset -> off. Explicit "sample" or "live" is allowed (M5.2).
+          # "examples" (local alias) or any other value fails this step before
+          # install/build/deploy (no repo-variable bypass).
           COMPACT_JOBS_MODE: ${{ vars.COMPACT_JOBS_MODE }}
         run: |
           MODE="$(python tools/production_commerce_gate.py --production-mode)"
@@ -43,7 +44,7 @@ jobs:
           COMPACT_RELEASE_BUILD: "1"
           COMPACT_PRODUCTION_RELEASE: "1"
           # Uses the validated mode from the guard step (never the raw variable),
-          # so an invalid/live value cannot reach the build.
+          # so an invalid/examples value cannot reach the build.
           COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}
         run: python site/build.py
       - name: Enforce production release commerce and jobs-mode gate on build output

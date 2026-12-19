@@ -11,8 +11,13 @@ import subprocess
 import sys
 import time
 import unittest
+from pathlib import Path
 
-from tools.jobs import config
+_ROOT = Path(__file__).resolve().parents[3]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from tools.jobs import config  # noqa: E402
 
 MODULES = [
     "tools.jobs.tests.test_rules",

@@ -644,7 +644,7 @@ def main() -> int:
         (None, "off", None), ("", "off", None), ("   ", "off", None),
         ("off", "off", None), ("OFF", "off", None), (" off ", "off", None),
         ("sample", "sample", None), ("Sample", "sample", None),
-        ("live", None, "blocked"), ("LIVE", None, "blocked"),
+        ("live", "live", None), ("LIVE", "live", None),
         ("examples", None, "alias"), ("bogus", None, "unapproved"), ("true", None, "unapproved"),
     ]
     for raw, exp_mode, exp_err in unit_cases:
@@ -653,14 +653,14 @@ def main() -> int:
         check("production_guard", f"resolver_{raw!r}", ok, {"mode": mode, "err": err})
 
     for raw, exp_rc, exp_out in ((None, 0, "off"), ("", 0, "off"), ("off", 0, "off"), ("sample", 0, "sample"),
-                                 ("live", 1, None), ("examples", 1, None), ("bogus", 1, None)):
+                                 ("live", 0, "live"), ("examples", 1, None), ("bogus", 1, None)):
         proc = run_gate_cli(["--production-mode"], COMPACT_JOBS_MODE=raw)
         ok = proc.returncode == exp_rc and (proc.stdout.strip() == exp_out if exp_out else "FAILED" in (proc.stderr + proc.stdout))
         check("production_guard", f"cli_mode_{raw!r}", ok, {"rc": proc.returncode, "out": proc.stdout.strip(), "err": proc.stderr.strip()[:160]})
-    proc_live = run_gate_cli(["--production-mode"], COMPACT_JOBS_MODE="live")
-    check("production_guard", "cli_live_reason_mentions_off_sample_and_M5.2",
-          "live" in proc_live.stderr and "off" in proc_live.stderr and "sample" in proc_live.stderr and "M5.2" in proc_live.stderr,
-          proc_live.stderr.strip())
+    proc_ex = run_gate_cli(["--production-mode"], COMPACT_JOBS_MODE="examples")
+    check("production_guard", "cli_examples_rejected_with_alias_reason",
+          proc_ex.returncode == 1 and "alias" in proc_ex.stderr.lower() and "off" in proc_ex.stderr and "sample" in proc_ex.stderr and "live" in proc_ex.stderr,
+          proc_ex.stderr.strip())
 
     # workflow structure
     wf_path = ROOT / ".github" / "workflows" / "deploy.yml"
@@ -703,9 +703,9 @@ def main() -> int:
     for raw in (None, "off", "sample", "live", "examples", "bogus"):
         proc = run_gate_cli(["--production-mode"], COMPACT_JOBS_MODE=raw)
         sim[str(raw)] = {"exit": proc.returncode, "resolved": proc.stdout.strip() if proc.returncode == 0 else None}
-    check("production_guard", "simulated_workflow_gate_blocks_live_and_invalid",
+    check("production_guard", "simulated_workflow_gate_allows_approved_modes_and_blocks_invalid",
           sim["None"] == {"exit": 0, "resolved": "off"} and sim["off"] == {"exit": 0, "resolved": "off"}
-          and sim["sample"] == {"exit": 0, "resolved": "sample"} and sim["live"]["exit"] == 1
+          and sim["sample"] == {"exit": 0, "resolved": "sample"} and sim["live"] == {"exit": 0, "resolved": "live"}
           and sim["examples"]["exit"] == 1 and sim["bogus"]["exit"] == 1, sim)
 
     # ---------------- C. builds ----------------
@@ -742,15 +742,23 @@ def main() -> int:
     check("build_checks", "sample_jobs_payload_uses_presentation_residence_keys",
           '"residence_allowed_codes"' in sample_jobs_text and "allowed_residence_state_codes" not in sample_jobs_text and "excluded_residence_state_codes" not in sample_jobs_text)
 
-    # production channel + live must fail at build.py mode gate (defense in depth, returncode 4)
-    p_live_prod = run_build(bdir / "live-prod-blocked", COMPACT_JOBS_MODE="live", **release_env)
-    builds["live_prod_blocked"] = {"rc": p_live_prod.returncode, "stderr": p_live_prod.stderr[-500:]}
-    check("build_checks", "production_release_live_build_blocked", p_live_prod.returncode == 4 and "blocked" in p_live_prod.stderr.lower(), builds["live_prod_blocked"])
-    check("build_checks", "production_live_dist_gate_rejected",
-          "blocked" in " ".join(check_release_mode(bdir / "off", "live", env={"COMPACT_PRODUCTION_RELEASE": "1"})))
-    # workflow dist CLI with live mode must fail too
-    proc_live_dist = run_gate_cli([str(bdir / "off")], COMPACT_JOBS_MODE="live", COMPACT_PRODUCTION_RELEASE="1")
-    check("build_checks", "dist_cli_blocks_live_production", proc_live_dist.returncode == 1 and "blocked" in proc_live_dist.stdout.lower(), proc_live_dist.stdout[:200])
+    # M5.2: production channel + live is approved and must produce the exact route contract
+    p_live_prod = run_build(bdir / "live-prod", COMPACT_JOBS_MODE="live", **release_env)
+    builds["live_prod"] = {"rc": p_live_prod.returncode, "html": len(list((bdir / "live-prod").rglob("*.html"))) if (bdir / "live-prod").exists() else 0,
+                           "jobs_page": (bdir / "live-prod" / "jobs" / "remote-rn" / "index.html").is_file(), "stderr": p_live_prod.stderr[-500:]}
+    check("build_checks", "production_release_live_build_ok", p_live_prod.returncode == 0 and builds["live_prod"]["html"] == 376 and builds["live_prod"]["jobs_page"], builds["live_prod"])
+    live_routes = json.loads((bdir / "live-prod" / "_routes.json").read_text(encoding="utf-8"))
+    check("build_checks", "production_live_routes_exact", live_routes == {"version": 1, "include": ["/api/jobs/remote-rn"], "exclude": []}, live_routes)
+    check("build_checks", "production_live_dist_gate_rechecks",
+          check_release_mode(bdir / "live-prod", "live", env={"COMPACT_PRODUCTION_RELEASE": "1"}) == [])
+    # workflow dist CLI with live mode must pass too
+    proc_live_dist = run_gate_cli([str(bdir / "live-prod")], COMPACT_JOBS_MODE="live", COMPACT_PRODUCTION_RELEASE="1")
+    check("build_checks", "dist_cli_allows_live_production", proc_live_dist.returncode == 0 and "jobs.mode=live" in proc_live_dist.stdout, proc_live_dist.stdout[:200])
+    # off/sample _routes.json must never route the API to a Function
+    for m in ("off", "sample"):
+        rts = json.loads((bdir / m / "_routes.json").read_text(encoding="utf-8"))
+        check("build_checks", f"{m}_routes_no_function_intercept",
+              rts.get("version") == 1 and "/api/jobs/remote-rn" not in rts.get("include", []) and not rts.get("exclude"), rts)
 
     # local live build remains available (no production-release flag) + passes mode contract
     p_live = run_build(bdir / "live-local", COMPACT_RELEASE_BUILD="1", COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL, COMPACT_JOBS_MODE="live")

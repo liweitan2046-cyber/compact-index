@@ -106,8 +106,8 @@ def main(argv=None) -> int:
         f.write_text(text, encoding="utf-8", newline="\n")
         patched += 1
 
-    # 3b. restrict Functions invocation to the single exact API route (no catch-all
-    # and no global middleware); all other paths are served as static assets.
+    # 3b. the build itself now writes _routes.json from the shared contract
+    # (tools/production_commerce_gate.routes_config); verify, never rewrite.
     functions_dir = ROOT / "functions"
     middleware = [p for p in functions_dir.rglob("_middleware.*")] if functions_dir.is_dir() else []
     if middleware:
@@ -115,9 +115,14 @@ def main(argv=None) -> int:
     api_function = functions_dir / "api" / "jobs" / "remote-rn.js"
     if not api_function.is_file():
         raise SystemExit("functions/api/jobs/remote-rn.js missing")
-    routes = {"version": 1, "include": ["/api/jobs/remote-rn"], "exclude": []}
-    (out / "_routes.json").write_text(json.dumps(routes, ensure_ascii=False, indent=1) + "\n",
-                                      encoding="utf-8", newline="\n")
+    sys.path.insert(0, str(ROOT / "tools"))
+    from production_commerce_gate import routes_config  # noqa: E402
+    routes_path = out / "_routes.json"
+    if not routes_path.is_file():
+        raise SystemExit("build output missing _routes.json")
+    routes = json.loads(routes_path.read_text(encoding="utf-8"))
+    if routes != routes_config("live"):
+        raise SystemExit(f"live _routes.json diverged from shared contract: {routes!r}")
 
     # 3. preview robots.txt
     (out / "robots.txt").write_text(

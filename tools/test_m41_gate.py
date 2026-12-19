@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
-from production_commerce_gate import APPROVED_PLAYBOOK_URL, check_release_config, check_release_dist, check_release_mode  # noqa: E402
+from production_commerce_gate import APPROVED_PLAYBOOK_URL, check_release_config, check_release_dist, check_release_mode, resolve_production_jobs_mode, routes_config  # noqa: E402
 
 SITE_CFG = json.loads((ROOT / "data" / "site.json").read_text(encoding="utf-8"))
 WORK = ROOT / ".tmp" / "m41-tests"
@@ -122,6 +123,94 @@ def main() -> int:
     check("release_mode_live_pass", check_release_mode(rel_live, "live") == [], check_release_mode(rel_live, "live"))
     live_html = (rel_live / "jobs" / "remote-rn" / "index.html").read_text(encoding="utf-8")
     check("release_live_no_embedded_jobs", "data-jobs-data" not in live_html and 'data-jobs-api="/api/jobs/remote-rn"' in live_html)
+
+    # 5d. M5.2: production channel (COMPACT_PRODUCTION_RELEASE=1) accepts live
+    # with the exact _routes.json contract, and rejects tampered/over-broad output.
+    live_routes = json.loads((rel_live / "_routes.json").read_text(encoding="utf-8"))
+    check("release_live_routes_exact", live_routes == {"version": 1, "include": ["/api/jobs/remote-rn"], "exclude": []}, live_routes)
+    off_routes = json.loads((rel / "_routes.json").read_text(encoding="utf-8"))
+    sample_routes = json.loads((rel_sample / "_routes.json").read_text(encoding="utf-8"))
+    check("release_off_routes_disabled", off_routes == routes_config("off") and "/api/jobs/remote-rn" not in off_routes["include"], off_routes)
+    check("release_sample_routes_disabled", sample_routes == routes_config("sample") and "/api/jobs/remote-rn" not in sample_routes["include"], sample_routes)
+    check("release_live_function_present", (ROOT / "functions" / "api" / "jobs" / "remote-rn.js").is_file())
+    check("release_live_prod_flag_allowed",
+          resolve_production_jobs_mode("live") == ("live", None)
+          and resolve_production_jobs_mode("examples")[0] is None and "alias" in resolve_production_jobs_mode("examples")[1].lower()
+          and resolve_production_jobs_mode("bogus")[0] is None
+          and resolve_production_jobs_mode(None) == ("off", None),
+          [resolve_production_jobs_mode(v) for v in ("live", "examples", "bogus", None)])
+
+    rel_live_prod = WORK / "release-live-prod"
+    proc = run_build(rel_live_prod, COMPACT_RELEASE_BUILD="1", COMPACT_PRODUCTION_RELEASE="1",
+                     COMPACT_JOBS_MODE="live", COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL)
+    check("release_live_prod_build_ok", proc.returncode == 0, (proc.returncode, proc.stderr[-400:]))
+    prod_env = {"COMPACT_PRODUCTION_RELEASE": "1"}
+    check("release_live_prod_mode_pass", check_release_mode(rel_live_prod, "live", prod_env) == [], check_release_mode(rel_live_prod, "live", prod_env))
+    check("release_live_prod_dist_gate_pass", check_release_dist(rel_live_prod)["ok"], check_release_dist(rel_live_prod)["errors"])
+
+    # negative: _routes.json tampering must be rejected per mode
+    def tamper_copy(name: str, src: Path) -> Path:
+        dst = WORK / name
+        if dst.exists():
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst)
+        return dst
+
+    neg = tamper_copy("neg-live-no-routes", rel_live_prod)
+    (neg / "_routes.json").unlink()
+    errs = check_release_mode(neg, "live", prod_env)
+    check("release_live_missing_routes_rejected", any("missing _routes.json" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-live-broad-api", rel_live_prod)
+    (neg / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/api/*"], "exclude": []}), encoding="utf-8")
+    errs = check_release_mode(neg, "live", prod_env)
+    check("release_live_broad_api_routes_rejected", any("_routes.json must be exactly" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-live-broad-all", rel_live_prod)
+    (neg / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/*"], "exclude": []}), encoding="utf-8")
+    errs = check_release_mode(neg, "live", prod_env)
+    check("release_live_catchall_routes_rejected", any("_routes.json must be exactly" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-live-extra-route", rel_live_prod)
+    (neg / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/api/jobs/remote-rn", "/api/other"], "exclude": []}), encoding="utf-8")
+    errs = check_release_mode(neg, "live", prod_env)
+    check("release_live_extra_route_rejected", any("_routes.json must be exactly" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-live-sitemap", rel_live_prod)
+    sm = neg / "sitemap.xml"
+    text = sm.read_text(encoding="utf-8")
+    text = re.sub(r"<loc>[^<]+</loc>", "<loc>https://compactindex.com/jobs/remote-rn/</loc>", text, count=1)
+    sm.write_text(text, encoding="utf-8")
+    errs = check_release_mode(neg, "live", prod_env)
+    check("release_live_jobs_in_sitemap_rejected", any("sitemap must not include /jobs/" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-live-preview-headers", rel_live_prod)
+    hp = neg / "_headers"
+    hp.write_text(hp.read_text(encoding="utf-8").replace("/*\n", "/*\n  X-Preview-Environment: m52-preview\n", 1), encoding="utf-8")
+    errs = check_release_mode(neg, "live", prod_env)
+    check("release_live_preview_headers_rejected", any("preview isolation headers" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-sample-live-routes", rel_sample)
+    (neg / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/api/jobs/remote-rn"], "exclude": []}), encoding="utf-8")
+    errs = check_release_mode(neg, "sample", prod_env)
+    check("release_sample_function_intercept_rejected", any("must not route /api/jobs/remote-rn" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-off-live-routes", rel)
+    (neg / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/api/jobs/remote-rn"], "exclude": []}), encoding="utf-8")
+    errs = check_release_mode(neg, "off", prod_env)
+    check("release_off_function_intercept_rejected", any("must not route /api/jobs/remote-rn" in e for e in errs), errs)
+
+    neg = tamper_copy("neg-live-dollar19", rel_live)
+    pr = neg / "pricing" / "index.html"
+    pr.write_text(pr.read_text(encoding="utf-8").replace("</body>", "<p>$19 legacy offer</p></body>", 1), encoding="utf-8")
+    res19 = check_release_dist(neg)
+    check("release_live_dollar19_injected_rejected", not res19["ok"] and any("$19" in e for e in res19["errors"]), res19["errors"][:3])
+
+    neg = tamper_copy("neg-live-no-playbook", rel_live)
+    pr = neg / "pricing" / "index.html"
+    pr.write_text(pr.read_text(encoding="utf-8").replace(APPROVED_PLAYBOOK_URL, "/pricing/"), encoding="utf-8")
+    res_np = check_release_dist(neg)
+    check("release_live_missing_approved_link_rejected", not res_np["ok"], res_np["errors"][:3])
 
     # 6. ordinary dev build without config still degrades safely (non-release)
     dev = WORK / "dev-fallback"

@@ -7,3 +7,13 @@ pages_build_output_dir = "site/dist"
 [[env.preview.kv_namespaces]]
 binding = "JOBS_SNAPSHOT"
 id = "be2c0ab71dbf46cb92e1511ea313c95b"
+
+# M5.2 production KV binding — TEMPLATE ONLY, NOT ACTIVE.
+# Do NOT uncomment or copy the preview id above: production must use its own
+# dedicated namespace created only after station-owner authorization A
+# (see docs/M5.2/M5.2-Production-Runbook.md). Leaving this commented keeps
+# production without any JOBS_SNAPSHOT binding, so /api/jobs/remote-rn stays
+# unrouted (static 404) in production until authorization.
+# [[kv_namespaces]]
+# binding = "JOBS_SNAPSHOT"
+# id = "<PRODUCTION_KV_NAMESPACE_ID>"

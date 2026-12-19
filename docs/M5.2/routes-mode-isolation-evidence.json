@@ -1,0 +1,338 @@
+{
+ "evidence": "M5.2 _routes.json mode isolation (off/sample/live) with functions/ present",
+ "tested_at_utc": "2026-12-19T05:28:05Z",
+ "method": "local wrangler pages dev (wrangler 4.176.0) serving fresh site/build.py outputs per jobs mode from the repo root, so functions/api/jobs/remote-rn.js is compiled and present; preview cloud KV not touched for this check",
+ "contract": {
+  "off": {
+   "version": 1,
+   "include": [
+    "/__jobs-api-disabled__"
+   ],
+   "exclude": []
+  },
+  "sample": {
+   "version": 1,
+   "include": [
+    "/__jobs-api-disabled__"
+   ],
+   "exclude": []
+  },
+  "live": {
+   "version": 1,
+   "include": [
+    "/api/jobs/remote-rn"
+   ],
+   "exclude": []
+  }
+ },
+ "intercepts_api": {
+  "off": false,
+  "sample": false,
+  "live": true
+ },
+ "build_output_routes": {
+  "off": {
+   "version": 1,
+   "include": [
+    "/__jobs-api-disabled__"
+   ],
+   "exclude": []
+  },
+  "sample": {
+   "version": 1,
+   "include": [
+    "/__jobs-api-disabled__"
+   ],
+   "exclude": []
+  },
+  "live": {
+   "version": 1,
+   "include": [
+    "/api/jobs/remote-rn"
+   ],
+   "exclude": []
+  }
+ },
+ "runs": {
+  "off": {
+   "port": 8801,
+   "dist": ".tmp\\m52-s2\\off",
+   "routes": {
+    "version": 1,
+    "include": [
+     "/__jobs-api-disabled__"
+    ],
+    "exclude": []
+   },
+   "probes": [
+    {
+     "path": "/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 39666,
+     "body_sha256": "b49d7dbb148357deec5cbdbede035ccc005e52e12924baa3818bd85e5681af1b",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/jobs/remote-rn/",
+     "http_status": 404,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex, follow",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 8085,
+     "body_sha256": "9150f081acb0c0a4a3558e19d7cc15916c209e0e0431c0e3a7b067de1cd35735",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": true
+    },
+    {
+     "path": "/pricing/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 33853,
+     "body_sha256": "16b5f7e0aaad2a687aa8282bbadbf4904060abca5411fda6f3d2276f21ab3e5b",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/tools/checker/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 31777,
+     "body_sha256": "100b376ef28b4c24fbaa58391529d8a7ad5ac008b080366e5a9cb0b25df49fd3",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/api/jobs/remote-rn",
+     "http_status": 404,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 8085,
+     "body_sha256": "9150f081acb0c0a4a3558e19d7cc15916c209e0e0431c0e3a7b067de1cd35735",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": true
+    }
+   ]
+  },
+  "sample": {
+   "port": 8802,
+   "dist": ".tmp\\m52-s2\\sample",
+   "routes": {
+    "version": 1,
+    "include": [
+     "/__jobs-api-disabled__"
+    ],
+    "exclude": []
+   },
+   "probes": [
+    {
+     "path": "/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 45433,
+     "body_sha256": "db80f9847751f376a1b37a14be9e84702a4822b16352a73e2126b72b7539d8fa",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/jobs/remote-rn/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-robots-tag": "noindex, follow",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 22283,
+     "body_sha256": "7b9852f8031ab0217d8629b87469076f8e296db279ddd5aecce8bae78d0f3d21",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/pricing/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 33955,
+     "body_sha256": "49c8cec5586bfae9002a5e028045288d9de1852949fc37d4190a032bf2ba34d7",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/tools/checker/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 32070,
+     "body_sha256": "3d93c5c4a5fe6626966766b9af3ddda87ba311232230245ce4fb6b64fc0c0d11",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/api/jobs/remote-rn",
+     "http_status": 404,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 8187,
+     "body_sha256": "be927edc1cdfcfa752b994045d285ee0a26a559819ec347b87e38c64ffe7fa2b",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": true
+    }
+   ]
+  },
+  "live": {
+   "port": 8803,
+   "dist": ".tmp\\m52-s2\\live",
+   "routes": {
+    "version": 1,
+    "include": [
+     "/api/jobs/remote-rn"
+    ],
+    "exclude": []
+   },
+   "probes": [
+    {
+     "path": "/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 43120,
+     "body_sha256": "0314838f5d2702f30f306e73b1467cbb3c4f24a474718753b0d96eec31b90c40",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/jobs/remote-rn/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-robots-tag": "noindex, follow",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 16459,
+     "body_sha256": "b57baca8e3f22d1c25b4849948b3e837cb89ae56f0a597c631b36daefb53c5ef",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/pricing/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 33953,
+     "body_sha256": "701398c1bb9a885263bcb8193b813b7b51bc51bec48cf2762af0cfb7a362a62c",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/tools/checker/",
+     "http_status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 32138,
+     "body_sha256": "73607854902b537119cf838c95e128423139404f84f0a2c3bafbb1b882ed81ac",
+     "curl_err": "",
+     "body_kind": "html",
+     "contains_page_not_found_title": false
+    },
+    {
+     "path": "/api/jobs/remote-rn",
+     "http_status": 503,
+     "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex, nofollow",
+      "x-content-type-options": "nosniff"
+     },
+     "bytes": 98,
+     "body_sha256": "4dc284e4c5b9ba5898f0359a349570096569c0bb561c3066cf65c5a1da04f5fd",
+     "curl_err": "",
+     "body_kind": "json",
+     "contains_page_not_found_title": false,
+     "json_summary": {
+      "status": "unavailable",
+      "total": 0,
+      "generated_at": "",
+      "valid_until": ""
+     }
+    }
+   ]
+  }
+ },
+ "checks": {
+  "off_api_real_404_not_503": true,
+  "off_api_static_404_html": true,
+  "off_home_200": true,
+  "off_pricing_200": true,
+  "off_checker_200": true,
+  "sample_api_real_404_not_503": true,
+  "sample_api_static_404_html": true,
+  "sample_home_200": true,
+  "sample_pricing_200": true,
+  "sample_checker_200": true,
+  "sample_jobs_page_200": true,
+  "off_jobs_page_404": true,
+  "live_api_reaches_function_503_without_kv": true,
+  "live_api_function_headers": true,
+  "live_jobs_page_200": true,
+  "live_home_200": true,
+  "routes_contract_off_sample_no_intercept": true,
+  "routes_contract_live_exact": true
+ },
+ "result": "PASS"
+}

@@ -1,0 +1,180 @@
+{
+ "drill": "M5.2 preview cloud real-clock expiry validation",
+ "environment": "cloudflare-pages-preview",
+ "preview_branch": "v2-m52-live-preview",
+ "deployment_id": "91a7d922-77a0-4946-947f-13ae096670d2",
+ "base_url": "https://v2-m52-live-preview.compact-index.pages.dev",
+ "namespace": "compact-index-jobs-m52-preview (preview only; production untouched)",
+ "started_at_utc": "2026-12-19T05:27:02Z",
+ "steps": {
+  "sync_test_snapshot": {
+   "ok": true,
+   "action": "sync"
+  },
+  "before_expiry": {
+   "http_status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=10, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff"
+   },
+   "bytes": 2045,
+   "elapsed_ms": 479,
+   "body_sha256": "65d2a10e302c2ae488b03e1b4a0b927c899f1ae218576372df7f65f53ec2fd44",
+   "curl_err": "",
+   "json_summary": {
+    "generated_at": "2026-12-19T05:27:02Z",
+    "valid_until": "2026-12-19T05:27:22Z",
+    "status": "ok",
+    "total": 1,
+    "employer_count": 1
+   },
+   "job_count": 1,
+   "job_summary": {
+    "employer_id": "highmark",
+    "source_job_id": "J289852",
+    "title": "Case Manager RN (Remote)",
+    "last_verified_at": "2026-12-19T05:27:02Z",
+    "valid_until": "2026-12-19T05:27:22Z"
+   },
+   "forbidden_fields_leaked": []
+  },
+  "before_expiry_second_probe": {
+   "http_status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=7, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff"
+   },
+   "bytes": 2045,
+   "elapsed_ms": 519,
+   "body_sha256": "65d2a10e302c2ae488b03e1b4a0b927c899f1ae218576372df7f65f53ec2fd44",
+   "curl_err": "",
+   "json_summary": {
+    "generated_at": "2026-12-19T05:27:02Z",
+    "valid_until": "2026-12-19T05:27:22Z",
+    "status": "ok",
+    "total": 1,
+    "employer_count": 1
+   },
+   "job_count": 1,
+   "job_summary": {
+    "employer_id": "highmark",
+    "source_job_id": "J289852",
+    "title": "Case Manager RN (Remote)",
+    "last_verified_at": "2026-12-19T05:27:02Z",
+    "valid_until": "2026-12-19T05:27:22Z"
+   },
+   "forbidden_fields_leaked": []
+  },
+  "after_expiry": {
+   "http_status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff"
+   },
+   "bytes": 112,
+   "elapsed_ms": 699,
+   "body_sha256": "3e3687219611aab0322a101db202504c92b5cc973544e29758e0302850470e3f",
+   "curl_err": "",
+   "json_summary": {
+    "generated_at": "2026-12-19T05:27:02Z",
+    "valid_until": "",
+    "status": "empty",
+    "total": 0,
+    "employer_count": 0
+   },
+   "job_count": 0,
+   "forbidden_fields_leaked": []
+  },
+  "restore_normal_snapshot": {
+   "ok": true,
+   "action": "sync"
+  },
+  "after_restore": {
+   "http_status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=30, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff"
+   },
+   "bytes": 53003,
+   "elapsed_ms": 835,
+   "body_sha256": "a4627c4cf08e0c8b35e2b5624d27d6f7b6fba5dc6d12ecc72319d773249d64a4",
+   "curl_err": "",
+   "json_summary": {
+    "generated_at": "2026-12-19T04:28:28Z",
+    "valid_until": "2026-12-21T00:00:00Z",
+    "status": "ok",
+    "total": 28,
+    "employer_count": 8
+   },
+   "job_count": 28,
+   "job_summary": {
+    "employer_id": "highmark",
+    "source_job_id": "J289852",
+    "title": "Case Manager RN (Remote)",
+    "last_verified_at": "2026-12-19T04:03:42Z",
+    "valid_until": "2026-12-21T04:03:42Z"
+   },
+   "forbidden_fields_leaked": []
+  }
+ },
+ "result": "PASS",
+ "test_snapshot": {
+  "schema": "compactindex.jobs.public_sync.v1",
+  "status": "ok",
+  "jobs": 1,
+  "job_key": "highmark:J289852",
+  "last_verified_at": "2026-12-19T05:27:02Z",
+  "valid_until": "2026-12-19T05:27:22Z",
+  "window_seconds": 20
+ },
+ "observed_after_valid_until_utc": "2026-12-19T05:27:24Z",
+ "restored_at_utc": "2026-12-19T05:27:29Z",
+ "kv_status_after_restore": {
+  "ok": true,
+  "manifest": {
+   "bytes": 53514,
+   "generated_at": "2026-12-19T04:28:28Z",
+   "previous_saved": true,
+   "previous_sha256": "c2faa587ae3662dd2a67363a986e789efbfcb523b081e476bfb39c3ba49d9dd6",
+   "revoked_count": 17,
+   "schema": "compactindex.jobs.public_sync.v1",
+   "sha256": "9605bdacccaacd1b7cc085efdc65f0158ea4fec86746e80e4fdb43411f34882b",
+   "status": "ok",
+   "synced_at": "2026-12-19T05:27:24Z",
+   "total": 28,
+   "version": "sync-2026-12-19T05:27:01Z-178c5c5002b2"
+  }
+ },
+ "checks": {
+  "baseline_28_ok": true,
+  "before_http_200": true,
+  "before_total_1": true,
+  "before_status_ok": true,
+  "before_no_leak": true,
+  "before_cache_tightened": true,
+  "second_probe_cache_not_increased": true,
+  "after_http_200": true,
+  "after_total_0": true,
+  "after_status_empty": true,
+  "after_cache_zero": true,
+  "after_valid_until_empty": true,
+  "restore_status_ok_total_28": true,
+  "restore_employers_8": true,
+  "restore_http_200": true,
+  "restore_headers_ok": true
+ },
+ "details": {
+  "before_max_age": 10,
+  "second_max_age": 7,
+  "after_max_age": 0,
+  "restore_max_age": 30
+ }
+}

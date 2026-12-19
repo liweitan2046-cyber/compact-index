@@ -35,10 +35,42 @@ APPROVED_PLAYBOOK_PRODUCT_ID = "prod_5NCAGEFewuqcDvPIQoaggp"
 EXPECTED_PRICE_USD = 39
 EXPECTED_BILLING = "one-time"
 
-# Phase-one production release (M4.1.1): the public production workflow may only
-# ship jobs mode "off" or "sample". "live" stays available for local builds and
-# existing tests until M5.2 is separately approved.
-PHASE1_RELEASE_MODES = ("off", "sample")
+# M5.2: approved production release jobs modes are off, sample and live.
+# "examples" is a local-only alias and any other value stays rejected.
+RELEASE_MODES = ("off", "sample", "live")
+
+# Cloudflare Pages Functions route contract (_routes.json), single source of
+# truth shared by site/build.py, tools/build_m52_preview.py and this gate.
+# Only the exact same-origin jobs API path may invoke a Function, and only in
+# live mode. In off/sample the file must still be schema-valid (Pages requires
+# at least one include rule), so it includes a reserved placeholder path that
+# never matches the API: requests to /api/jobs/remote-rn fall through to static
+# assets and return the real 404 instead of invoking the Function (503).
+ROUTES_LIVE_INCLUDE = ["/api/jobs/remote-rn"]
+ROUTES_DISABLED_INCLUDE = ["/__jobs-api-disabled__"]
+ROUTES_API_PATH = "/api/jobs/remote-rn"
+
+
+def routes_config(mode: str) -> dict:
+    """Return the canonical _routes.json document for a jobs mode."""
+    include = list(ROUTES_LIVE_INCLUDE) if str(mode) == "live" else list(ROUTES_DISABLED_INCLUDE)
+    return {"version": 1, "include": include, "exclude": []}
+
+
+def route_intercepts_api(routes: object) -> bool:
+    """True when a _routes.json document could route the jobs API to a Function."""
+    if not isinstance(routes, dict):
+        return True
+    include = routes.get("include")
+    exclude = routes.get("exclude") if isinstance(routes.get("exclude"), list) else []
+    if not isinstance(include, list):
+        return True
+    for rule in include:
+        if not isinstance(rule, str):
+            return True
+        if rule in ("/*", ROUTES_API_PATH) or rule.startswith("/api/") or rule.startswith("/api/jobs"):
+            return False if rule in exclude else True
+    return False
 
 DISABLED_MARKERS = (
     "Purchase temporarily unavailable",
@@ -205,23 +237,19 @@ def check_release_dist(dist: Path, approved_url: str = APPROVED_PLAYBOOK_URL) ->
 
 
 def resolve_production_jobs_mode(raw: object) -> tuple[str | None, str | None]:
-    """Resolve COMPACT_JOBS_MODE for a phase-one production release.
+    """Resolve COMPACT_JOBS_MODE for a production release (M5.2).
 
-    Unset/empty -> off. Only "off" / "sample" are approved. "live" and any
-    other value fail with an explicit reason; the workflow must not build or
-    deploy in those cases. This guard is deliberately stricter than the dev
-    resolver in build.py (which falls back to off and accepts local aliases).
+    Unset/empty -> off. "off", "sample" and "live" are the approved release
+    modes. "examples" (local-only alias) and any other value fail with an
+    explicit reason; the workflow must not build or deploy in those cases.
+    This guard is deliberately stricter than the dev resolver in build.py
+    (which falls back to off and accepts local aliases).
     """
     if raw is None or not str(raw).strip():
         return "off", None
     value = str(raw).strip().lower()
-    if value in PHASE1_RELEASE_MODES:
+    if value in RELEASE_MODES:
         return value, None
-    if value == "live":
-        return None, (
-            "jobs mode 'live' is blocked for phase-one production releases; only 'off' or 'sample' are allowed. "
-            "Opening live in production requires the separate M5.2 decision, removal of this guard, and an updated runbook."
-        )
     if value == "examples":
         return None, (
             "jobs mode 'examples' is a local-only alias and is not approved for production releases; "
@@ -229,7 +257,7 @@ def resolve_production_jobs_mode(raw: object) -> tuple[str | None, str | None]:
         )
     return None, (
         f"unapproved jobs mode {str(raw).strip()!r} for production release; "
-        "phase-one production allows only 'off' or 'sample' (unset = off)."
+        "production allows only 'off', 'sample' or 'live' (unset = off)."
     )
 
 
@@ -238,23 +266,24 @@ def _truthy(value: object) -> bool:
 
 
 def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[str]:
-    """Validate that a production release build matches its jobs mode contract."""
+    """Validate that a production release build matches its jobs mode contract.
+
+    M5.2: all three modes (off / sample / live) are approved for production
+    releases under COMPACT_PRODUCTION_RELEASE=1. Each mode must carry the
+    matching Cloudflare Pages _routes.json so Functions can only ever be
+    reached by /api/jobs/remote-rn in live mode.
+    """
     errors: list[str] = []
     env = os.environ if env is None else env
     dist = Path(dist)
     mode = str(mode or "off")
-    if mode not in ("off", "sample", "live"):
+    if mode not in RELEASE_MODES:
         return [f"unknown jobs mode for release build: {mode!r}"]
-    if _truthy(env.get("COMPACT_PRODUCTION_RELEASE")) and mode == "live":
-        errors.append(
-            "jobs mode 'live' is blocked in a production release build (COMPACT_PRODUCTION_RELEASE=1); "
-            "phase one allows only off/sample"
-        )
-        return errors
     sitemap_path = dist / "sitemap.xml"
     home_path = dist / "index.html"
     jobs_path = dist / "jobs" / "remote-rn" / "index.html"
     headers_path = dist / "_headers"
+    routes_path = dist / "_routes.json"
     if not sitemap_path.is_file() or not home_path.is_file():
         return ["build output missing sitemap.xml or index.html"]
     sitemap = sitemap_path.read_text(encoding="utf-8")
@@ -267,9 +296,38 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
     if re.search(r'<meta name="robots" content="[^"]*noindex', home):
         errors.append("index.html must not be noindex in a production release build")
     if headers_path.is_file():
-        first_block = headers_path.read_text(encoding="utf-8").split("\n\n")[0]
+        headers_text = headers_path.read_text(encoding="utf-8")
+        first_block = headers_text.split("\n\n")[0]
         if re.search(r"X-Robots-Tag:\s*noindex", first_block, flags=re.I):
             errors.append("_headers global /* rule must not inject sitewide noindex in production")
+        if re.search(r"X-Preview-Environment|X-Preview-Isolation", headers_text, flags=re.I):
+            errors.append("_headers must not contain preview isolation headers in a production release build")
+    else:
+        errors.append("build output missing _headers")
+    # --- M5.2 Cloudflare Pages Functions route contract (_routes.json) ---
+    expected_routes = routes_config(mode)
+    routes = None
+    if not routes_path.is_file():
+        errors.append(f"jobs.mode={mode} release build is missing _routes.json")
+    else:
+        try:
+            routes = json.loads(routes_path.read_text(encoding="utf-8"))
+        except (ValueError, OSError) as exc:
+            errors.append(f"_routes.json is not valid JSON: {exc}")
+    if routes is not None:
+        if not isinstance(routes, dict) or routes.get("version") != 1:
+            errors.append(f"_routes.json must be a version 1 object, got {routes!r}")
+        elif routes != expected_routes:
+            if mode == "live":
+                errors.append(
+                    f"live _routes.json must be exactly {expected_routes!r} (only /api/jobs/remote-rn may invoke a Function), got {routes!r}"
+                )
+            elif route_intercepts_api(routes):
+                errors.append(
+                    f"jobs.mode={mode} _routes.json must not route /api/jobs/remote-rn to a Function (API must return static 404), got {routes!r}"
+                )
+            else:
+                errors.append(f"_routes.json does not match the {mode} mode contract: expected {expected_routes!r}, got {routes!r}")
     has_jobs = jobs_path.is_file()
     home_link = 'href="/jobs/remote-rn/"' in home
     if mode == "off":
@@ -301,6 +359,14 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
             errors.append("live jobs page must not embed job data in static HTML")
         if 'data-jobs-api="/api/jobs/remote-rn"' not in jobs:
             errors.append("live jobs page missing live API container")
+        # The live Function itself must exist in the repo and no global
+        # middleware / catch-all may exist alongside it.
+        fn = ROOT / "functions" / "api" / "jobs" / "remote-rn.js"
+        if not fn.is_file():
+            errors.append("live release requires functions/api/jobs/remote-rn.js")
+        fn_dir = ROOT / "functions"
+        if fn_dir.is_dir() and any(fn_dir.rglob("_middleware.*")):
+            errors.append("functions/_middleware.* is forbidden: no global middleware may intercept all routes")
     return errors
 
 

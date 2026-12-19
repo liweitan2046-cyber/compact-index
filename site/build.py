@@ -33,6 +33,7 @@ sys.path.insert(0, str(SITE_DIR))
 sys.path.insert(0, str(ROOT))
 import us_map  # noqa: E402
 from tools.jobs.residence import describe_residence, enrich_job_residence  # noqa: E402
+from tools.production_commerce_gate import routes_config as job_routes_config  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Load data (read-only)
@@ -5227,6 +5228,19 @@ def build_headers() -> str:
 """
 
 
+def build_routes() -> dict:
+    """Cloudflare Pages Functions route config for the active jobs mode.
+
+    Single source of truth lives in tools/production_commerce_gate.routes_config
+    (shared with the production gate and tools/build_m52_preview.py):
+    - live: only the exact /api/jobs/remote-rn path may invoke a Function.
+    - off/sample: a schema-valid config whose include rule never matches the
+      API path, so Functions are never invoked and /api/jobs/remote-rn returns
+      the genuine static 404 (instead of the Function's 503).
+    """
+    return job_routes_config(jobs_mode())
+
+
 def build_sitemap() -> bytes:
     import xml.etree.ElementTree as ET
 
@@ -5508,6 +5522,8 @@ def build() -> dict:
     (DIST / "sitemap.xml").write_bytes(build_sitemap())
     (DIST / "robots.txt").write_text(build_robots(), encoding="utf-8", newline="\n")
     (DIST / "_headers").write_text(build_headers(), encoding="utf-8", newline="\n")
+    (DIST / "_routes.json").write_text(json.dumps(build_routes(), ensure_ascii=False, indent=1) + "\n",
+                                      encoding="utf-8", newline="\n")
     (DIST / "llms.txt").write_text(build_llms(), encoding="utf-8", newline="\n")
 
     stats = {
@@ -5516,6 +5532,7 @@ def build() -> dict:
         "feed_entries": len(CHANGES),
         "exports": export_stats,
         "assets": sorted(p.name for p in (DIST / "assets").iterdir() if p.is_file()),
+        "routes": build_routes(),
     }
     return stats
 
