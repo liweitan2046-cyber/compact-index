@@ -139,20 +139,20 @@
    "bytes": 4948
   },
   "docs/M4.1/M4.1-Commerce-Gate.md": {
-   "sha256": "1eff581160fa162b508992634a139c6ec258731115bc7a17c084147e5918c855",
-   "bytes": 6617
+   "sha256": "4856db9e8fc861298fc793d6c6308a7bcbd526020c2ca329dceb6294ece724f4",
+   "bytes": 7904
   },
   "docs/M4.1/M4.1-Final-QA.md": {
-   "sha256": "1dfc9ef7ca2777e8918be59483b59db54d7da5bcf65f891d53bd44594c182f20",
-   "bytes": 9861
+   "sha256": "e434c6eabb193dea367d2878007a6182e48735fa946164954fc9313a07458272",
+   "bytes": 11098
   },
   "docs/M4.1/M4.1-Preview-Report.md": {
    "sha256": "3d66c7da2062854045bf827bd4a488b59f7f4785120e9c6de74c304b18a9ef79",
    "bytes": 6789
   },
   "docs/M4.1/M4.1-Production-Runbook.md": {
-   "sha256": "ea027de09f961e30b95e1e00cdf547b1b466a8ddc30f243335de5f83aa3dc2fe",
-   "bytes": 8335
+   "sha256": "1be333dd076b4833f459c3350bacb6515139476c50726303c21b2f5f4b149199",
+   "bytes": 12573
   },
   "docs/M4.1/M4.1-Rollback.md": {
    "sha256": "65a51b81451b7f51781cf42a9da754c5341e865aed5184a34a469f14a7cf93cf",
@@ -399,12 +399,23 @@
    "bytes": 84198
   },
   "docs/M4.1/User-Test.html": {
-   "sha256": "228024de72326dcc077116d1a6a4a14851c4443fb744e4483850dc3fe2c18c55",
-   "bytes": 25599
+   "sha256": "b26ad19c3a1a55b6fb53363ab8d265218cfdde31e10fbd6deee910f7380c8999",
+   "bytes": 53937
   },
   "docs/M4.1/visual-review.html": {
    "sha256": "03f464382e66bdd4918099a94d86a6e61756296f494b0c385ebc9892daa8bf1a",
    "bytes": 21787
   }
+ },
+ "m411_rectification": {
+  "date": "2026-12-19",
+  "code_commit": "abbceb3e2083878a20153e148e82f1da96ccba01",
+  "scope": "A21 User-Test.html verdict logic + phase-one production jobs-mode guard (off/sample only)",
+  "qa": "docs/M4.1.1/M4.1.1-QA.md",
+  "test_results": "docs/M4.1.1/M4.1.1-Test-Results.json",
+  "candidate_zips_unchanged": true,
+  "preview_redeployed": false,
+  "production_changed": false,
+  "note": "Updated hashes above for M4.1 files modified by M4.1.1 (User-Test.html, Final-QA, Commerce-Gate, Production-Runbook); all other M4.1 deliverable hashes unchanged."
  }
 }

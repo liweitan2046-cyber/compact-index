@@ -1,0 +1,1439 @@
+{
+ "started_at": "2026-12-19T01:58:10Z",
+ "a21": [
+  {
+   "name": "fixture_banner_visible_and_key_isolated",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "blank_page_has_no_fake_records",
+   "pass": true,
+   "detail": {
+    "taskRecords": 15,
+    "misReviews": 5,
+    "total": 20,
+    "items": [
+     "P1:t1 未测试（无明确记录）",
+     "P1:t2 未测试（无明确记录）",
+     "P1:t3 未测试（无明确记录）",
+     "P1: 误解检查尚未完成",
+     "P2:t1 未测试（无明确记录）",
+     "P2:t2 未测试（无明确记录）",
+     "P2:t3 未测试（无明确记录）",
+     "P2: 误解检查尚未完成",
+     "P3:t1 未测试（无明确记录）",
+     "P3:t2 未测试（无明确记录）",
+     "P3:t3 未测试（无明确记录）",
+     "P3: 误解检查尚未完成",
+     "P4:t1 未测试（无明确记录）",
+     "P4:t2 未测试（无明确记录）",
+     "P4:t3 未测试（无明确记录）",
+     "P4: 误解检查尚未完成",
+     "P5:t1 未测试（无明确记录）",
+     "P5:t2 未测试（无明确记录）",
+     "P5:t3 未测试（无明确记录）",
+     "P5: 误解检查尚未完成"
+    ]
+   }
+  },
+  {
+   "name": "blank_dom_consistent",
+   "pass": true,
+   "detail": {
+    "verdict": "状态：PENDING — 尚未满足完整测试要求：仅 0 / 5 人完成完整测试记录；缺失/待补充必测记录 20 项（任务 15，误解检查 5）。A21 保持待确认，不得视为通过或豁免。",
+    "verdictClass": "verdict pending",
+    "sCompleted": "0 / 5",
+    "sFullPass": "0 / 5",
+    "sT1": "0 / 5",
+    "sT2": "0 / 5",
+    "sT3": "0 / 5",
+    "sMis": "0",
+    "misSummary": "误解检查：已检查无误解 0 人 · 存在误解 0 人 · 尚未检查 5 人 · 已确认严重误解 0 项 · 缺失必测记录 20 项（任务 15，误解检查 5）",
+    "criteria": "5 人全部完成完整记录：0/5≥4 人完整通过：0/5已确认严重误解 0 项：0无缺失必测记录：20",
+    "fixtureBannerHidden": false
+   }
+  },
+  {
+   "name": "five_all_pass_PASS",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PASS",
+     "completed": 5,
+     "fullPass": 5,
+     "perTaskPass": {
+      "t1": 5,
+      "t2": 5,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 5,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 0,
+      "total": 0,
+      "items": []
+     },
+     "criteria": {
+      "allFiveComplete": true,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": true
+     },
+     "failReasons": []
+    },
+    "dom": {
+     "verdict": "状态：PASS — 5/5 名参与者均有完整记录；完整通过 5/5（需 ≥4）；各任务通过 5/5/5；已确认严重误解 0 项；缺失必测记录 0 项。仍需站长/独立验收复核原始留档后确认 A21。",
+     "verdictClass": "verdict pass",
+     "sCompleted": "5 / 5",
+     "sFullPass": "5 / 5",
+     "sT1": "5 / 5",
+     "sT2": "5 / 5",
+     "sT3": "5 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 5 人 · 存在误解 0 人 · 尚未检查 0 人 · 已确认严重误解 0 项 · 缺失必测记录 0 项（任务 0，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：5/5≥4 人完整通过：5/5已确认严重误解 0 项：0无缺失必测记录：0",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "four_full_pass_one_explicit_fail_PASS",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PASS",
+     "completed": 5,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 4,
+      "t2": 5,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 5,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 0,
+      "total": 0,
+      "items": []
+     },
+     "criteria": {
+      "allFiveComplete": true,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": true
+     },
+     "failReasons": []
+    },
+    "dom": {
+     "verdict": "状态：PASS — 5/5 名参与者均有完整记录；完整通过 4/5（需 ≥4）；各任务通过 4/5/5；已确认严重误解 0 项；缺失必测记录 0 项。仍需站长/独立验收复核原始留档后确认 A21。",
+     "verdictClass": "verdict pass",
+     "sCompleted": "5 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "4 / 5",
+     "sT2": "5 / 5",
+     "sT3": "5 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 5 人 · 存在误解 0 人 · 尚未检查 0 人 · 已确认严重误解 0 项 · 缺失必测记录 0 项（任务 0，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：5/5≥4 人完整通过：4/5已确认严重误解 0 项：0无缺失必测记录：0",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "per_task_4_but_full_pass_only_2_FAIL",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "FAIL",
+     "completed": 5,
+     "fullPass": 2,
+     "perTaskPass": {
+      "t1": 4,
+      "t2": 4,
+      "t3": 4
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 5,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 0,
+      "total": 0,
+      "items": []
+     },
+     "criteria": {
+      "allFiveComplete": true,
+      "fullPassAtLeast4": false,
+      "noMisconceptions": true,
+      "noMissingRecords": true
+     },
+     "failReasons": [
+      "仅 2 人完整通过（需 ≥4）"
+     ]
+    },
+    "dom": {
+     "verdict": "状态：FAIL — 仅 2 人完整通过（需 ≥4）。需按 P0 整改文案/入口后重新招募测试，不得视为通过。",
+     "verdictClass": "verdict fail",
+     "sCompleted": "5 / 5",
+     "sFullPass": "2 / 5",
+     "sT1": "4 / 5",
+     "sT2": "4 / 5",
+     "sT3": "4 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 5 人 · 存在误解 0 人 · 尚未检查 0 人 · 已确认严重误解 0 项 · 缺失必测记录 0 项（任务 0，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：5/5≥4 人完整通过：2/5已确认严重误解 0 项：0无缺失必测记录：0",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "four_complete_fifth_notes_only_PENDING",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PENDING",
+     "completed": 4,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 4,
+      "t2": 4,
+      "t3": 4
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 4,
+      "unchecked": 1,
+      "reviewedParticipants": 4
+     },
+     "missing": {
+      "taskRecords": 3,
+      "misReviews": 1,
+      "total": 4,
+      "items": [
+       "P5:t1 未测试（无明确记录）",
+       "P5:t2 未测试（无明确记录）",
+       "P5:t3 未测试（无明确记录）",
+       "P5: 误解检查尚未完成"
+      ]
+     },
+     "criteria": {
+      "allFiveComplete": false,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": false
+     },
+     "failReasons": [
+      "仅 4 / 5 人完成完整测试记录",
+      "缺失/待补充必测记录 4 项（任务 3，误解检查 1）"
+     ]
+    },
+    "dom": {
+     "verdict": "状态：PENDING — 尚未满足完整测试要求：仅 4 / 5 人完成完整测试记录；缺失/待补充必测记录 4 项（任务 3，误解检查 1）。A21 保持待确认，不得视为通过或豁免。",
+     "verdictClass": "verdict pending",
+     "sCompleted": "4 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "4 / 5",
+     "sT2": "4 / 5",
+     "sT3": "4 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 4 人 · 存在误解 0 人 · 尚未检查 1 人 · 已确认严重误解 0 项 · 缺失必测记录 4 项（任务 3，误解检查 1）",
+     "criteria": "5 人全部完成完整记录：4/5≥4 人完整通过：4/5已确认严重误解 0 项：0无缺失必测记录：4",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "notes_only_participant_flagged",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "missing_task_result_PENDING",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PENDING",
+     "completed": 4,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 5,
+      "t2": 4,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 5,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 1,
+      "misReviews": 0,
+      "total": 1,
+      "items": [
+       "P5:t2 未测试（无明确记录）"
+      ]
+     },
+     "criteria": {
+      "allFiveComplete": false,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": false
+     },
+     "failReasons": [
+      "仅 4 / 5 人完成完整测试记录",
+      "缺失/待补充必测记录 1 项（任务 1，误解检查 0）"
+     ]
+    },
+    "dom": {
+     "verdict": "状态：PENDING — 尚未满足完整测试要求：仅 4 / 5 人完成完整测试记录；缺失/待补充必测记录 1 项（任务 1，误解检查 0）。A21 保持待确认，不得视为通过或豁免。",
+     "verdictClass": "verdict pending",
+     "sCompleted": "4 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "5 / 5",
+     "sT2": "4 / 5",
+     "sT3": "5 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 5 人 · 存在误解 0 人 · 尚未检查 0 人 · 已确认严重误解 0 项 · 缺失必测记录 1 项（任务 1，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：4/5≥4 人完整通过：4/5已确认严重误解 0 项：0无缺失必测记录：1",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "missing_misconception_check_PENDING",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PENDING",
+     "completed": 4,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 5,
+      "t2": 5,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 4,
+      "unchecked": 1,
+      "reviewedParticipants": 4
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 1,
+      "total": 1,
+      "items": [
+       "P5: 误解检查尚未完成"
+      ]
+     },
+     "criteria": {
+      "allFiveComplete": false,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": false
+     },
+     "failReasons": [
+      "仅 4 / 5 人完成完整测试记录",
+      "缺失/待补充必测记录 1 项（任务 0，误解检查 1）"
+     ]
+    },
+    "dom": {
+     "verdict": "状态：PENDING — 尚未满足完整测试要求：仅 4 / 5 人完成完整测试记录；缺失/待补充必测记录 1 项（任务 0，误解检查 1）。A21 保持待确认，不得视为通过或豁免。",
+     "verdictClass": "verdict pending",
+     "sCompleted": "4 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "5 / 5",
+     "sT2": "5 / 5",
+     "sT3": "5 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 4 人 · 存在误解 0 人 · 尚未检查 1 人 · 已确认严重误解 0 项 · 缺失必测记录 1 项（任务 0，误解检查 1）",
+     "criteria": "5 人全部完成完整记录：4/5≥4 人完整通过：4/5已确认严重误解 0 项：0无缺失必测记录：1",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "missing_mis_state_unchecked",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "boundary_exact_5s_10s_PASS",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PASS",
+     "completed": 5,
+     "fullPass": 5,
+     "perTaskPass": {
+      "t1": 5,
+      "t2": 5,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 5,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 0,
+      "total": 0,
+      "items": []
+     },
+     "criteria": {
+      "allFiveComplete": true,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": true
+     },
+     "failReasons": []
+    },
+    "dom": {
+     "verdict": "状态：PASS — 5/5 名参与者均有完整记录；完整通过 5/5（需 ≥4）；各任务通过 5/5/5；已确认严重误解 0 项；缺失必测记录 0 项。仍需站长/独立验收复核原始留档后确认 A21。",
+     "verdictClass": "verdict pass",
+     "sCompleted": "5 / 5",
+     "sFullPass": "5 / 5",
+     "sT1": "5 / 5",
+     "sT2": "5 / 5",
+     "sT3": "5 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 5 人 · 存在误解 0 人 · 尚未检查 0 人 · 已确认严重误解 0 项 · 缺失必测记录 0 项（任务 0，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：5/5≥4 人完整通过：5/5已确认严重误解 0 项：0无缺失必测记录：0",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "boundary_over_limit_marked_pass_is_inconsistent",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PENDING",
+     "completed": 4,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 4,
+      "t2": 4,
+      "t3": 4
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 5,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 3,
+      "misReviews": 0,
+      "total": 3,
+      "items": [
+       "P5:t1 记录不一致：耗时 5.1s 超过 5s 限制，不能记为通过",
+       "P5:t2 记录不一致：耗时 10.1s 超过 10s 限制，不能记为通过",
+       "P5:t3 记录不一致：耗时 10.1s 超过 10s 限制，不能记为通过"
+      ]
+     },
+     "criteria": {
+      "allFiveComplete": false,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": false
+     },
+     "failReasons": [
+      "仅 4 / 5 人完成完整测试记录",
+      "缺失/待补充必测记录 3 项（任务 3，误解检查 0）"
+     ]
+    },
+    "dom": {
+     "verdict": "状态：PENDING — 尚未满足完整测试要求：仅 4 / 5 人完成完整测试记录；缺失/待补充必测记录 3 项（任务 3，误解检查 0）。A21 保持待确认，不得视为通过或豁免。",
+     "verdictClass": "verdict pending",
+     "sCompleted": "4 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "4 / 5",
+     "sT2": "4 / 5",
+     "sT3": "4 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 5 人 · 存在误解 0 人 · 尚未检查 0 人 · 已确认严重误解 0 项 · 缺失必测记录 3 项（任务 3，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：4/5≥4 人完整通过：4/5已确认严重误解 0 项：0无缺失必测记录：3",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "over_limit_not_pass",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "boundary_5_0_and_5_00_pass",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "boundary_5_1_pass_invalid",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "boundary_10_0_pass_10_1_invalid",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "t1_requires_both_purposes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "timeout_valid_only_when_over_limit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "fail_empty_seconds_valid",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "invalid_times_rejected",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "untested_not_recorded",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "explicit_timeout_is_complete_but_not_pass",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "PASS",
+     "completed": 5,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 4,
+      "t2": 5,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 0,
+      "participantsWithMisconception": 0,
+      "checkedClear": 5,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 0,
+      "total": 0,
+      "items": []
+     },
+     "criteria": {
+      "allFiveComplete": true,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": true,
+      "noMissingRecords": true
+     },
+     "failReasons": []
+    },
+    "dom": {
+     "verdict": "状态：PASS — 5/5 名参与者均有完整记录；完整通过 4/5（需 ≥4）；各任务通过 4/5/5；已确认严重误解 0 项；缺失必测记录 0 项。仍需站长/独立验收复核原始留档后确认 A21。",
+     "verdictClass": "verdict pass",
+     "sCompleted": "5 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "4 / 5",
+     "sT2": "5 / 5",
+     "sT3": "5 / 5",
+     "sMis": "0",
+     "misSummary": "误解检查：已检查无误解 5 人 · 存在误解 0 人 · 尚未检查 0 人 · 已确认严重误解 0 项 · 缺失必测记录 0 项（任务 0，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：5/5≥4 人完整通过：4/5已确认严重误解 0 项：0无缺失必测记录：0",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "confirmed_key_misconception_FAIL",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "FAIL",
+     "completed": 5,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 5,
+      "t2": 5,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 1,
+      "participantsWithMisconception": 1,
+      "checkedClear": 4,
+      "unchecked": 0,
+      "reviewedParticipants": 5
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 0,
+      "total": 0,
+      "items": []
+     },
+     "criteria": {
+      "allFiveComplete": true,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": false,
+      "noMissingRecords": true
+     },
+     "failReasons": [
+      "存在 1 项已确认严重误解"
+     ]
+    },
+    "dom": {
+     "verdict": "状态：FAIL — 存在 1 项已确认严重误解。需按 P0 整改文案/入口后重新招募测试，不得视为通过。",
+     "verdictClass": "verdict fail",
+     "sCompleted": "5 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "5 / 5",
+     "sT2": "5 / 5",
+     "sT3": "5 / 5",
+     "sMis": "1",
+     "misSummary": "误解检查：已检查无误解 4 人 · 存在误解 1 人 · 尚未检查 0 人 · 已确认严重误解 1 项 · 缺失必测记录 0 项（任务 0，误解检查 0）",
+     "criteria": "5 人全部完成完整记录：5/5≥4 人完整通过：4/5已确认严重误解 0 项：1无缺失必测记录：0",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "misconception_stats",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "misconception_without_review_still_FAIL",
+   "pass": true,
+   "detail": {
+    "summary": {
+     "status": "FAIL",
+     "completed": 4,
+     "fullPass": 4,
+     "perTaskPass": {
+      "t1": 5,
+      "t2": 5,
+      "t3": 5
+     },
+     "misconceptions": {
+      "confirmedItems": 1,
+      "participantsWithMisconception": 1,
+      "checkedClear": 4,
+      "unchecked": 0,
+      "reviewedParticipants": 4
+     },
+     "missing": {
+      "taskRecords": 0,
+      "misReviews": 1,
+      "total": 1,
+      "items": [
+       "P3: 误解检查尚未完成"
+      ]
+     },
+     "criteria": {
+      "allFiveComplete": false,
+      "fullPassAtLeast4": true,
+      "noMisconceptions": false,
+      "noMissingRecords": false
+     },
+     "failReasons": [
+      "存在 1 项已确认严重误解"
+     ]
+    },
+    "dom": {
+     "verdict": "状态：FAIL — 存在 1 项已确认严重误解。需按 P0 整改文案/入口后重新招募测试，不得视为通过。",
+     "verdictClass": "verdict fail",
+     "sCompleted": "4 / 5",
+     "sFullPass": "4 / 5",
+     "sT1": "5 / 5",
+     "sT2": "5 / 5",
+     "sT3": "5 / 5",
+     "sMis": "1",
+     "misSummary": "误解检查：已检查无误解 4 人 · 存在误解 1 人 · 尚未检查 0 人 · 已确认严重误解 1 项 · 缺失必测记录 1 项（任务 0，误解检查 1）",
+     "criteria": "5 人全部完成完整记录：4/5≥4 人完整通过：4/5已确认严重误解 0 项：1无缺失必测记录：1",
+     "fixtureBannerHidden": false
+    }
+   }
+  },
+  {
+   "name": "mis_state_distinct_unchecked",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "fixture_mode_never_writes_real_keys",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "fixture_mode_never_writes_real_keys",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "production_guard": [
+  {
+   "name": "resolver_None",
+   "pass": true,
+   "detail": {
+    "mode": "off",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_''",
+   "pass": true,
+   "detail": {
+    "mode": "off",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_'   '",
+   "pass": true,
+   "detail": {
+    "mode": "off",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_'off'",
+   "pass": true,
+   "detail": {
+    "mode": "off",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_'OFF'",
+   "pass": true,
+   "detail": {
+    "mode": "off",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_' off '",
+   "pass": true,
+   "detail": {
+    "mode": "off",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_'sample'",
+   "pass": true,
+   "detail": {
+    "mode": "sample",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_'Sample'",
+   "pass": true,
+   "detail": {
+    "mode": "sample",
+    "err": null
+   }
+  },
+  {
+   "name": "resolver_'live'",
+   "pass": true,
+   "detail": {
+    "mode": null,
+    "err": "jobs mode 'live' is blocked for phase-one production releases; only 'off' or 'sample' are allowed. Opening live in production requires the separate M5.2 decision, removal of this guard, and an updated runbook."
+   }
+  },
+  {
+   "name": "resolver_'LIVE'",
+   "pass": true,
+   "detail": {
+    "mode": null,
+    "err": "jobs mode 'live' is blocked for phase-one production releases; only 'off' or 'sample' are allowed. Opening live in production requires the separate M5.2 decision, removal of this guard, and an updated runbook."
+   }
+  },
+  {
+   "name": "resolver_'examples'",
+   "pass": true,
+   "detail": {
+    "mode": null,
+    "err": "jobs mode 'examples' is a local-only alias and is not approved for production releases; set COMPACT_JOBS_MODE=sample explicitly (or leave it unset for off)."
+   }
+  },
+  {
+   "name": "resolver_'bogus'",
+   "pass": true,
+   "detail": {
+    "mode": null,
+    "err": "unapproved jobs mode 'bogus' for production release; phase-one production allows only 'off' or 'sample' (unset = off)."
+   }
+  },
+  {
+   "name": "resolver_'true'",
+   "pass": true,
+   "detail": {
+    "mode": null,
+    "err": "unapproved jobs mode 'true' for production release; phase-one production allows only 'off' or 'sample' (unset = off)."
+   }
+  },
+  {
+   "name": "cli_mode_None",
+   "pass": true,
+   "detail": {
+    "rc": 0,
+    "out": "off",
+    "err": ""
+   }
+  },
+  {
+   "name": "cli_mode_''",
+   "pass": true,
+   "detail": {
+    "rc": 0,
+    "out": "off",
+    "err": ""
+   }
+  },
+  {
+   "name": "cli_mode_'off'",
+   "pass": true,
+   "detail": {
+    "rc": 0,
+    "out": "off",
+    "err": ""
+   }
+  },
+  {
+   "name": "cli_mode_'sample'",
+   "pass": true,
+   "detail": {
+    "rc": 0,
+    "out": "sample",
+    "err": ""
+   }
+  },
+  {
+   "name": "cli_mode_'live'",
+   "pass": true,
+   "detail": {
+    "rc": 1,
+    "out": "",
+    "err": "PRODUCTION RELEASE MODE GATE FAILED: jobs mode 'live' is blocked for phase-one production releases; only 'off' or 'sample' are allowed. Opening live in producti"
+   }
+  },
+  {
+   "name": "cli_mode_'examples'",
+   "pass": true,
+   "detail": {
+    "rc": 1,
+    "out": "",
+    "err": "PRODUCTION RELEASE MODE GATE FAILED: jobs mode 'examples' is a local-only alias and is not approved for production releases; set COMPACT_JOBS_MODE=sample explic"
+   }
+  },
+  {
+   "name": "cli_mode_'bogus'",
+   "pass": true,
+   "detail": {
+    "rc": 1,
+    "out": "",
+    "err": "PRODUCTION RELEASE MODE GATE FAILED: unapproved jobs mode 'bogus' for production release; phase-one production allows only 'off' or 'sample' (unset = off)."
+   }
+  },
+  {
+   "name": "cli_live_reason_mentions_off_sample_and_M5.2",
+   "pass": true,
+   "detail": "PRODUCTION RELEASE MODE GATE FAILED: jobs mode 'live' is blocked for phase-one production releases; only 'off' or 'sample' are allowed. Opening live in production requires the separate M5.2 decision, removal of this guard, and an updated runbook."
+  },
+  {
+   "name": "workflow_guard_exists_before_build_and_deploy",
+   "pass": true,
+   "detail": [
+    2,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "workflow_guard_only_reads_repo_variable",
+   "pass": true,
+   "detail": {
+    "name": "Validate production release jobs mode (phase one: off or sample only)",
+    "id": "jobs_mode",
+    "env": {
+     "COMPACT_JOBS_MODE": "${{ vars.COMPACT_JOBS_MODE }}"
+    },
+    "run": "MODE=\"$(python tools/production_commerce_gate.py --production-mode)\"\necho \"mode=$MODE\" >> \"$GITHUB_OUTPUT\"\necho \"Production release jobs mode: $MODE\"\n"
+   }
+  },
+  {
+   "name": "workflow_build_uses_validated_output_only",
+   "pass": true,
+   "detail": {
+    "COMPACT_RELEASE_BUILD": "1",
+    "COMPACT_PRODUCTION_RELEASE": "1",
+    "COMPACT_JOBS_MODE": "${{ steps.jobs_mode.outputs.mode }}"
+   }
+  },
+  {
+   "name": "workflow_dist_gate_rechecks_mode_with_production_flag",
+   "pass": true,
+   "detail": {
+    "COMPACT_PRODUCTION_RELEASE": "1",
+    "COMPACT_JOBS_MODE": "${{ steps.jobs_mode.outputs.mode }}"
+   }
+  },
+  {
+   "name": "deploy_job_depends_on_build_job",
+   "pass": true,
+   "detail": "build-and-verify"
+  },
+  {
+   "name": "workflow_no_raw_jobs_mode_env_bypass",
+   "pass": true,
+   "detail": {
+    "vars_count": 1,
+    "step_output_count": 2
+   }
+  },
+  {
+   "name": "simulated_workflow_gate_blocks_live_and_invalid",
+   "pass": true,
+   "detail": {
+    "None": {
+     "exit": 0,
+     "resolved": "off"
+    },
+    "off": {
+     "exit": 0,
+     "resolved": "off"
+    },
+    "sample": {
+     "exit": 0,
+     "resolved": "sample"
+    },
+    "live": {
+     "exit": 1,
+     "resolved": null
+    },
+    "examples": {
+     "exit": 1,
+     "resolved": null
+    },
+    "bogus": {
+     "exit": 1,
+     "resolved": null
+    }
+   }
+  }
+ ],
+ "builds": {
+  "off": {
+   "rc": 0,
+   "html": 375,
+   "jobs_page": false,
+   "stderr": ""
+  },
+  "sample": {
+   "rc": 0,
+   "html": 376,
+   "jobs_page": true,
+   "stderr": ""
+  },
+  "live_prod_blocked": {
+   "rc": 4,
+   "stderr": "RELEASE MODE GATE FAILED (post-build); refusing to release this build:\n - jobs mode 'live' is blocked in a production release build (COMPACT_PRODUCTION_RELEASE=1); phase one allows only off/sample\n"
+  },
+  "live_local": {
+   "rc": 0,
+   "html": 376,
+   "jobs_page": true,
+   "stderr": ""
+  }
+ },
+ "build_checks": [
+  {
+   "name": "off_release_build_ok",
+   "pass": true,
+   "detail": {
+    "rc": 0,
+    "html": 375,
+    "jobs_page": false,
+    "stderr": ""
+   }
+  },
+  {
+   "name": "sample_release_build_ok",
+   "pass": true,
+   "detail": {
+    "rc": 0,
+    "html": 376,
+    "jobs_page": true,
+    "stderr": ""
+   }
+  },
+  {
+   "name": "sample_release_mode_gate_pass",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "production_release_live_build_blocked",
+   "pass": true,
+   "detail": {
+    "rc": 4,
+    "stderr": "RELEASE MODE GATE FAILED (post-build); refusing to release this build:\n - jobs mode 'live' is blocked in a production release build (COMPACT_PRODUCTION_RELEASE=1); phase one allows only off/sample\n"
+   }
+  },
+  {
+   "name": "production_live_dist_gate_rejected",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "dist_cli_blocks_live_production",
+   "pass": true,
+   "detail": "RELEASE COMMERCE/MODE DIST GATE FAILED:\n - jobs mode 'live' is blocked in a production release build (COMPACT_PRODUCTION_RELEASE=1); phase one allows only off/sample\n"
+  },
+  {
+   "name": "local_live_build_still_available",
+   "pass": true,
+   "detail": {
+    "rc": 0,
+    "html": 376,
+    "jobs_page": true,
+    "stderr": ""
+   }
+  },
+  {
+   "name": "local_live_mode_contract_pass",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "packages": {
+  "off": {
+   "zip": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
+   "zip_sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
+   "zip_sha_unchanged": true,
+   "entries": 395,
+   "dist_files": 395,
+   "identical_to_fresh_build": true,
+   "only_in_zip": [],
+   "only_in_dist": [],
+   "differing": [],
+   "root_ok": true,
+   "matches_m41_prebuilt": true
+  },
+  "sample": {
+   "zip": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
+   "zip_sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
+   "zip_sha_unchanged": true,
+   "entries": 396,
+   "dist_files": 396,
+   "identical_to_fresh_build": true,
+   "only_in_zip": [],
+   "only_in_dist": [],
+   "differing": [],
+   "root_ok": true,
+   "matches_m41_prebuilt": true
+  }
+ },
+ "package_checks": [
+  {
+   "name": "off_zip_sha256_unchanged",
+   "pass": true,
+   "detail": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804"
+  },
+  {
+   "name": "off_fresh_build_matches_candidate_zip",
+   "pass": true,
+   "detail": {
+    "zip": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
+    "zip_sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
+    "zip_sha_unchanged": true,
+    "entries": 395,
+    "dist_files": 395,
+    "identical_to_fresh_build": true,
+    "only_in_zip": [],
+    "only_in_dist": [],
+    "differing": [],
+    "root_ok": true,
+    "matches_m41_prebuilt": true
+   }
+  },
+  {
+   "name": "off_zip_root_and_entries",
+   "pass": true,
+   "detail": {
+    "root_ok": true,
+    "entries": 395
+   }
+  },
+  {
+   "name": "sample_zip_sha256_unchanged",
+   "pass": true,
+   "detail": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280"
+  },
+  {
+   "name": "sample_fresh_build_matches_candidate_zip",
+   "pass": true,
+   "detail": {
+    "zip": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
+    "zip_sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
+    "zip_sha_unchanged": true,
+    "entries": 396,
+    "dist_files": 396,
+    "identical_to_fresh_build": true,
+    "only_in_zip": [],
+    "only_in_dist": [],
+    "differing": [],
+    "root_ok": true,
+    "matches_m41_prebuilt": true
+   }
+  },
+  {
+   "name": "sample_zip_root_and_entries",
+   "pass": true,
+   "detail": {
+    "root_ok": true,
+    "entries": 396
+   }
+  },
+  {
+   "name": "off_build_matches_m41_prebuilt",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "sample_build_matches_m41_prebuilt",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "ui": [
+  {
+   "name": "timer_click_records_seconds",
+   "pass": true,
+   "detail": "0.4"
+  },
+  {
+   "name": "t1_first_purpose_not_enough",
+   "pass": true,
+   "detail": "记录不一致"
+  },
+  {
+   "name": "t1_two_purposes_then_pass",
+   "pass": true,
+   "detail": "通过"
+  },
+  {
+   "name": "misreview_required_before_complete",
+   "pass": true,
+   "detail": "记录不完整 · 待补充"
+  },
+  {
+   "name": "p1_ui_complete_full_pass",
+   "pass": true,
+   "detail": [
+    "已完成 · 完整通过",
+    "已检查 · 无误解"
+   ]
+  },
+  {
+   "name": "ui_summary_1_of_5",
+   "pass": true,
+   "detail": {
+    "t1": 1,
+    "t2": 1,
+    "t3": 1
+   }
+  },
+  {
+   "name": "form_values_restored_after_reload",
+   "pass": true,
+   "detail": {
+    "sec1": "4.5",
+    "st1": "pass",
+    "p1l": true,
+    "p1j": true,
+    "cor2": true,
+    "misrev": true,
+    "notes": "used nav menu; note only text",
+    "obs": "yes",
+    "badge": "已完成 · 完整通过",
+    "verdict": "状态：PENDING — 尚未满足完整测试要求：仅 1 / 5 人完成完整测试记录；缺失/待补充必测记录 16 项（任务 12，误解检查 4）。A21 保持待确认，不得视为通过或豁免。"
+   }
+  },
+  {
+   "name": "completed_state_reloads_as_PASS",
+   "pass": true,
+   "detail": {
+    "status": "PASS",
+    "completed": 5,
+    "fullPass": 5,
+    "perTaskPass": {
+     "t1": 5,
+     "t2": 5,
+     "t3": 5
+    },
+    "misconceptions": {
+     "confirmedItems": 0,
+     "participantsWithMisconception": 0,
+     "checkedClear": 5,
+     "unchecked": 0,
+     "reviewedParticipants": 5
+    },
+    "missing": {
+     "taskRecords": 0,
+     "misReviews": 0,
+     "total": 0,
+     "items": []
+    },
+    "criteria": {
+     "allFiveComplete": true,
+     "fullPassAtLeast4": true,
+     "noMisconceptions": true,
+     "noMissingRecords": true
+    },
+    "failReasons": [],
+    "pass": true,
+    "fail": false,
+    "pending": false
+   }
+  }
+ ],
+ "exports": [
+  {
+   "name": "export_pass_json_matches_page_and_status",
+   "pass": true,
+   "detail": {
+    "status": "PASS",
+    "page": "PASS",
+    "file": "fixture-compact-index-a21-user-test.json"
+   }
+  },
+  {
+   "name": "export_pass_json_stable_roundtrip",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "export_pass_csv_matches_json",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "export_fail_json_matches_page_and_status",
+   "pass": true,
+   "detail": {
+    "status": "FAIL",
+    "page": "FAIL",
+    "file": "fixture-compact-index-a21-user-test.json"
+   }
+  },
+  {
+   "name": "export_fail_json_stable_roundtrip",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "export_fail_csv_matches_json",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "export_pending_json_matches_page_and_status",
+   "pass": true,
+   "detail": {
+    "status": "PENDING",
+    "page": "PENDING",
+    "file": "fixture-compact-index-a21-user-test.json"
+   }
+  },
+  {
+   "name": "export_pending_json_stable_roundtrip",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "export_pending_csv_matches_json",
+   "pass": true,
+   "detail": "ok"
+  }
+ ],
+ "legacy": [
+  {
+   "name": "real_mode_key_and_schema",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "legacy_records_preserved",
+   "pass": true,
+   "detail": {
+    "tasks": {
+     "t1": {
+      "status": "untested",
+      "seconds": "3.0",
+      "correct": false,
+      "purposes": {
+       "license": false,
+       "jobs": false
+      }
+     },
+     "t2": {
+      "status": "untested",
+      "seconds": "6.0",
+      "correct": true
+     },
+     "t3": {
+      "status": "untested",
+      "seconds": "7.0",
+      "correct": true
+     }
+    },
+    "mis": {
+     "gov": false,
+     "license": false,
+     "hiring": false,
+     "product": false
+    },
+    "misReviewed": false,
+    "notes": "legacy note P1",
+    "mobileObs": {
+     "knowsJobs": "",
+     "neededScroll": "",
+     "foundViaMenu": "",
+     "foundWithin10s": ""
+    },
+    "legacy": true,
+    "legacyNote": "旧版（M4.1）记录已保留：任务状态、T1 双用途与误解检查待补充；未自动计入完成或通过。",
+    "legacyRaw": {
+     "tasks": {
+      "t1": {
+       "seconds": "3.0",
+       "correct": true
+      },
+      "t2": {
+       "seconds": "6.0",
+       "correct": true
+      },
+      "t3": {
+       "seconds": "7.0",
+       "correct": true
+      }
+     },
+     "mis": {
+      "gov": false,
+      "license": false,
+      "hiring": false,
+      "product": false
+     },
+     "notes": "legacy note P1"
+    }
+   }
+  },
+  {
+   "name": "legacy_fields_marked_pending_not_auto_passed",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "legacy_key_untouched_new_key_persisted",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "legacy_dom_pending_and_consistent",
+   "pass": true,
+   "detail": "状态：PENDING — 尚未满足完整测试要求：仅 0 / 5 人完成完整测试记录；缺失/待补充必测记录 20 项（任务 15，误解检查 5）。A21 保持待确认，不得视为通过或豁免。"
+  }
+ ],
+ "commerce": [
+  {
+   "name": "release_config_valid_approved",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "release_config_missing_rejected",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "release_config_19_rejected",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "cli_release_config_pass",
+   "pass": true,
+   "detail": "RELEASE COMMERCE CONFIG GATE PASS: approved $39 Playbook checkout configured"
+  },
+  {
+   "name": "cli_dist_gate_sample_pass",
+   "pass": true,
+   "detail": "RELEASE COMMERCE DIST GATE PASS: {'dist': 'D:\\\\codex\\\\compact-index\\\\.tmp\\\\m411\\\\builds\\\\sample', 'html_files': 376, 'playbook_links': 26, 'checked_files': 376}\nRELEASE MODE DIST GATE PASS: jobs.mode=sample"
+  }
+ ],
+ "summary": {
+  "total_checks": 100,
+  "failures": [],
+  "ok": true
+ },
+ "export_summary": [
+  {
+   "case": "export_pass",
+   "status": "PASS",
+   "json_file": "fixture-compact-index-a21-user-test.json",
+   "csv_file": "fixture-compact-index-a21-user-test.csv",
+   "csv_rows": 16
+  },
+  {
+   "case": "export_fail",
+   "status": "FAIL",
+   "json_file": "fixture-compact-index-a21-user-test.json",
+   "csv_file": "fixture-compact-index-a21-user-test.csv",
+   "csv_rows": 16
+  },
+  {
+   "case": "export_pending",
+   "status": "PENDING",
+   "json_file": "fixture-compact-index-a21-user-test.json",
+   "csv_file": "fixture-compact-index-a21-user-test.csv",
+   "csv_rows": 16
+  }
+ ],
+ "finished_at": "2026-12-19T02:00:44Z"
+}

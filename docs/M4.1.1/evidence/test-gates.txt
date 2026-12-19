@@ -1,0 +1,38 @@
+test_01_route_matrix_and_required_files (__main__.SiteGateTests.test_01_route_matrix_and_required_files) ... ok
+test_02_html_contract_titles_jsonld_and_svg_safety (__main__.SiteGateTests.test_02_html_contract_titles_jsonld_and_svg_safety) ... ok
+test_03_maps_tables_and_key_page_content (__main__.SiteGateTests.test_03_maps_tables_and_key_page_content) ... ok
+test_04_social_work_and_nonmember_content_discipline (__main__.SiteGateTests.test_04_social_work_and_nonmember_content_discipline) ... ok
+test_05_robots_headers_sitemap_and_feed (__main__.SiteGateTests.test_05_robots_headers_sitemap_and_feed) ... ok
+test_06_zero_cjk_jargon_or_impostor_domains (__main__.SiteGateTests.test_06_zero_cjk_jargon_or_impostor_domains) ... ok
+test_07_public_data_exports (__main__.SiteGateTests.test_07_public_data_exports) ... ok
+test_08_reverse_svg_anchor_is_rejected_in_temp_copy (__main__.SiteGateTests.test_08_reverse_svg_anchor_is_rejected_in_temp_copy) ... ok
+test_09_reverse_robots_missing_cdn_cgi_is_rejected_in_temp_copy (__main__.SiteGateTests.test_09_reverse_robots_missing_cdn_cgi_is_rejected_in_temp_copy) ... ok
+test_10_reverse_jargon_or_cjk_injection_is_rejected_in_temp_copy (__main__.SiteGateTests.test_10_reverse_jargon_or_cjk_injection_is_rejected_in_temp_copy) ... ok
+test_11_no_wrong_indefinite_article_before_nlc_imlc (__main__.SiteGateTests.test_11_no_wrong_indefinite_article_before_nlc_imlc) ... ok
+test_12_imlc_non_spl_states_guidance (__main__.SiteGateTests.test_12_imlc_non_spl_states_guidance) ... ok
+test_13_status_color_classes_css_parity (__main__.SiteGateTests.test_13_status_color_classes_css_parity) ... ok
+test_14_endorsement_rendering_state_tables_and_pricing_sample (__main__.SiteGateTests.test_14_endorsement_rendering_state_tables_and_pricing_sample) ... ok
+test_15_configurable_checkout_links (__main__.SiteGateTests.test_15_configurable_checkout_links) ... ok
+test_16_wrangler_and_cloudflare_pages_workflow (__main__.SiteGateTests.test_16_wrangler_and_cloudflare_pages_workflow) ... ok
+test_17_no_schema_field_leaks_pricing_footnotes_and_cell_note_css (__main__.SiteGateTests.test_17_no_schema_field_leaks_pricing_footnotes_and_cell_note_css) ... ok
+test_18_configurable_same_as_and_doi_schema (__main__.SiteGateTests.test_18_configurable_same_as_and_doi_schema) ... ok
+test_19_configured_links_pass_link_gates_and_unlisted_fail (__main__.SiteGateTests.test_19_configured_links_pass_link_gates_and_unlisted_fail) ... ok
+test_20_terms_page_footer_support_and_no_personal_email (__main__.SiteGateTests.test_20_terms_page_footer_support_and_no_personal_email) ... ok
+test_21_checker_same_state_partial_prefill_and_15606_matrix (__main__.SiteGateTests.test_21_checker_same_state_partial_prefill_and_15606_matrix) ... ok
+test_22_changes_future_dates_and_atom_updates (__main__.SiteGateTests.test_22_changes_future_dates_and_atom_updates) ... ok
+test_23_headers_single_cache_control_per_asset (__main__.SiteGateTests.test_23_headers_single_cache_control_per_asset) ... ok
+test_24_fee_labels_pt_fee_breakdown_and_dynamic_dates (__main__.SiteGateTests.test_24_fee_labels_pt_fee_breakdown_and_dynamic_dates) ... ok
+test_25_cc_by_third_party_boundary_corrections_and_no_wave1 (__main__.SiteGateTests.test_25_cc_by_third_party_boundary_corrections_and_no_wave1) ... ok
+test_26_pricing_funnel_free_checklist_sample_and_preset_mix (__main__.SiteGateTests.test_26_pricing_funnel_free_checklist_sample_and_preset_mix) ... ok
+test_27_geo_entity_closed_loop_checker_evidence_and_detail_tables (__main__.SiteGateTests.test_27_geo_entity_closed_loop_checker_evidence_and_detail_tables) ... ok
+test_28_no_archived_99_copy_live_checkout_copy_and_home_upcoming_badge (__main__.SiteGateTests.test_28_no_archived_99_copy_live_checkout_copy_and_home_upcoming_badge) ... ok
+test_29_california_rn_guide_and_sitemap_lastmod (__main__.SiteGateTests.test_29_california_rn_guide_and_sitemap_lastmod) ... ok
+test_30_route_type_misrendering_is_rejected (__main__.SiteGateTests.test_30_route_type_misrendering_is_rejected) ... ok
+test_31_production_checker_js_regression (__main__.SiteGateTests.test_31_production_checker_js_regression) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 92.136s
+
+OK
+Compact Index site gates — dist: D:\codex\compact-index\site\dist
+CHECKER_MATRIX total=15606 same_state=306 cross=15300 types={'no': 4504, 'not-yet': 4274, 'same_state': 306, 'yes': 6522}

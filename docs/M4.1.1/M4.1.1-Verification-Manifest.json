@@ -1,0 +1,100 @@
+{
+ "artifact": "compact-index-m4.1.1-verification-manifest",
+ "generated_at_utc": "2026-12-19T02:02:59Z",
+ "project": "compact-index",
+ "branch": "feature/v2-release-candidate",
+ "base_commit": "7d759f9e83bfefab4baf6fc2d6e5d3321f842d5f",
+ "code_commit": "abbceb3e2083878a20153e148e82f1da96ccba01",
+ "origin_main": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+ "deliverables": {
+  "docs/M4.1.1/M4.1.1-QA.md": {
+   "sha256": "6f5da2304aa0852609ad7452d2f5db0f2b049d70ccc00608e1d3c4a480f4e907",
+   "bytes": 16520
+  },
+  "docs/M4.1.1/M4.1.1-Test-Results.json": {
+   "sha256": "56537ac6440cbd455bf5014bda5f739a6beebfc19cd25bd8f74b29fb77e9e54c",
+   "bytes": 49219
+  },
+  "docs/M4.1.1/evidence/test-m411.json": {
+   "sha256": "37cdf683367386656ed5aba2e1625e20b6d65220d94b87d32d3ee2c4d82a317f",
+   "bytes": 39060
+  },
+  "docs/M4.1.1/evidence/m41-gate-tests.txt": {
+   "sha256": "6e7c8e3da145e3fa8bc7a473921d79375288f19e33c40dbf6eef52b6217d4016",
+   "bytes": 1342
+  },
+  "docs/M4.1.1/evidence/test-gates.txt": {
+   "sha256": "60a87060834ebc767256a56bdac0a866a9a78a4a2bc5c58f207079529e0d504c",
+   "bytes": 4468
+  },
+  "docs/M4.1.1/evidence/test-m3.txt": {
+   "sha256": "bc2d21c7fc512521302f1a792a3b984851d1a8a15678d5f320661cda0ac7cf67",
+   "bytes": 2357
+  },
+  "docs/M4.1.1/evidence/check-links.txt": {
+   "sha256": "27914ef4e3fef6b3aa831b20ec82da22da1b711bfe1eb935545a517ea566020e",
+   "bytes": 1904
+  },
+  "docs/M4.1.1/evidence/production-preview-check.json": {
+   "sha256": "12895e6c636c81ca8d68e64ed7b30a7fbbf543265ecc5b7d56f85baebc76e8b0",
+   "bytes": 2221
+  }
+ },
+ "changed_files": {
+  ".github/workflows/deploy.yml": {
+   "sha256": "9f073e216ef4a926901ba44372597ac52b02b33cdd1ef7df9941aeed1915f535",
+   "bytes": 5410
+  },
+  "tools/production_commerce_gate.py": {
+   "sha256": "7a656f5a1e48939679b3a77e549b4b5f2faf7b12cd6494989092f8acc50837b8",
+   "bytes": 16697
+  },
+  "tools/test_m41_gate.py": {
+   "sha256": "e4cc90498993107f9d41e43bbe097252b987ab64ff7e3f6d5aa97b85ccc696df",
+   "bytes": 11072
+  },
+  "tools/test_m411.py": {
+   "sha256": "6d8f1258e80a6817f3a51538c38e402901c54fae2edf2aa8daa02573cb4336f0",
+   "bytes": 51073
+  },
+  "docs/M4.1/User-Test.html": {
+   "sha256": "b26ad19c3a1a55b6fb53363ab8d265218cfdde31e10fbd6deee910f7380c8999",
+   "bytes": 53937
+  },
+  "docs/M4.1/M4.1-Final-QA.md": {
+   "sha256": "e434c6eabb193dea367d2878007a6182e48735fa946164954fc9313a07458272",
+   "bytes": 11098
+  },
+  "docs/M4.1/M4.1-Commerce-Gate.md": {
+   "sha256": "4856db9e8fc861298fc793d6c6308a7bcbd526020c2ca329dceb6294ece724f4",
+   "bytes": 7904
+  },
+  "docs/M4.1/M4.1-Production-Runbook.md": {
+   "sha256": "1be333dd076b4833f459c3350bacb6515139476c50726303c21b2f5f4b149199",
+   "bytes": 12573
+  },
+  "docs/CompactIndex-V2-Tracker.md": {
+   "sha256": "9436b15896c7b4f93b45e2cc4a09d0bcebc507e93010f11a430abe4ccfff0bc4",
+   "bytes": 52377
+  }
+ },
+ "candidate_zips": {
+  "docs/M4.1/release-candidate/compact-index-v2-off.zip": {
+   "sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
+   "bytes": 2110032
+  },
+  "docs/M4.1/release-candidate/compact-index-v2-sample.zip": {
+   "sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
+   "bytes": 2154271
+  }
+ },
+ "counts": {
+  "m411_checks_pass": 100,
+  "m411_checks_fail": 0,
+  "m41_gate_pass": 39,
+  "m41_gate_fail": 0,
+  "site_gates": 31,
+  "m3_tests": 15,
+  "check_links": "PASS"
+ }
+}

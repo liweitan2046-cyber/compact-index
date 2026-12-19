@@ -1,0 +1,77 @@
+{
+ "checked_at_utc": "2026-12-19T02:01:54Z",
+ "method": "curl with browser UA; production protected by Cloudflare (python urllib receives 403)",
+ "production": {
+  "deployment_id": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
+  "commit": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+  "pages": {
+   "/": {
+    "file_sha256_16": "19f07b918a427a4f",
+    "bytes": 30140,
+    "matches_m41_baseline": true
+   },
+   "/pricing/": {
+    "file_sha256_16": "2c070c342f1eb9e4",
+    "bytes": 33091,
+    "matches_m41_baseline": true
+   },
+   "/sitemap.xml": {
+    "file_sha256_16": "ff9de0f26798a942",
+    "bytes": 67789,
+    "matches_m41_baseline": true
+   },
+   "/robots.txt": {
+    "file_sha256_16": "3754373bd55aa08c",
+    "bytes": 3911,
+    "matches_m41_baseline": true
+   },
+   "/jobs/remote-rn/": {
+    "file_sha256_16": "833ef6a9c26bc502",
+    "bytes": 7511,
+    "matches_m41_baseline": null
+   }
+  },
+  "unchanged_vs_m41_baseline": true,
+  "jobs_route_http": 404
+ },
+ "preview": {
+  "deployment_id": "b8fb17af-674e-443e-8392-620e98969884",
+  "branch": "v2-sample-preview",
+  "commit": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+  "alias": "https://v2-sample-preview.compact-index.pages.dev",
+  "pages": {
+   "/": {
+    "file_sha256_16": "db80f9847751f376",
+    "bytes": 45433,
+    "matches_fresh_sample_build": true
+   },
+   "/pricing/": {
+    "file_sha256_16": "49c8cec5586bfae9",
+    "bytes": 33955,
+    "matches_fresh_sample_build": true
+   },
+   "/sitemap.xml": {
+    "file_sha256_16": "620817891bcf4f7a",
+    "bytes": 67789,
+    "matches_fresh_sample_build": true
+   },
+   "/jobs/remote-rn/": {
+    "file_sha256_16": "49f759f2e344b49c",
+    "bytes": 22325,
+    "matches_fresh_sample_build": true
+   }
+  },
+  "headers": [
+   "x-preview-environment: m41-v2-sample-preview",
+   "x-robots-tag: noindex, nofollow"
+  ],
+  "robots_txt_disallow_all": true,
+  "content_matches_fresh_sample_build": true,
+  "redeployed_in_m411": false
+ },
+ "candidates": {
+  "off_zip_sha256": "447fa5847fb01dd8a5c330ff344c25ceabc5bfd182a44b9019dceaa32ebbe804",
+  "sample_zip_sha256": "8c5d8cd53bed056fa31533a741581f7b3396fee2fbf9f2dfb221053712432280",
+  "unchanged": true
+ }
+}
