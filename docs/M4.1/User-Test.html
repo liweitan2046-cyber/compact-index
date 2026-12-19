@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A21 用户理解测试表 — Compact Index M4.1</title>
+<title>A21 用户理解测试表 — Compact Index M4.1.1</title>
 <style>
   :root { --bg:#f5f2ea; --card:#fffdf8; --ink:#16241f; --muted:#5d6b64; --line:#d9d4c6; --brand:#0e5a4f; --brand-soft:#e3f1ed; --warn:#8a4b00; --bad:#8f1d1d; --bad-soft:#fbe9e7; --ok:#0e5a4f; --ok-soft:#e3f1ed; --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(22,36,31,.06); }
   * { box-sizing: border-box; }
@@ -21,7 +21,7 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
   @media (max-width:800px){ .grid2,.grid3{ grid-template-columns:1fr; } }
-  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
   .pill.ok { background:var(--ok-soft); color:var(--ok); }
   .pill.warn { background:#fff3d9; color:var(--warn); }
   .pill.bad { background:var(--bad-soft); color:var(--bad); }
@@ -34,8 +34,9 @@
   button.timer.running { background:#fff3d9; border-color:#e0b04a; color:#6b3a00; font-weight:600; }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .spread { justify-content:space-between; }
-  input[type=text], input[type=date], input[type=number] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); }
+  input[type=text], input[type=date], input[type=number], select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); }
   input[type=number] { width:84px; }
+  select { padding:4px 6px; font-size:12.5px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
@@ -43,38 +44,56 @@
   .judgement { background:#fbf8f0; border-left:3px solid #c8b98a; padding:8px 12px; margin:8px 0 0; font-size:13px; }
   .p-card { border:1px solid var(--line); border-radius:10px; padding:14px; background:#fff; }
   .p-card.done { border-color:#8ab8ab; background:#f6fbf9; }
-  .p-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .p-card.complete { border-color:#5c9d8b; }
+  .p-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
   .p-head h3 { margin:0; }
   .task { border-top:1px dashed var(--line); padding:9px 0; }
   .task:first-of-type { border-top:0; }
-  .task-title { font-weight:600; font-size:13px; }
-  .task.en .task-title { font-weight:500; color:#32413a; }
+  .task-title { font-weight:600; font-size:13px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .task-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:5px; }
-  .task-result { font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; }
+  .task-controls label { font-size:12.5px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; }
+  .task-reason { font-size:11.5px; color:var(--warn); min-height:15px; margin-top:3px; }
+  .task-reason.ok { color:var(--ok); }
+  .task-result { font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; white-space:nowrap; }
   .task-result.pass { background:var(--ok-soft); color:var(--ok); }
   .task-result.fail { background:var(--bad-soft); color:var(--bad); }
+  .task-result.timeout { background:#fff3d9; color:var(--warn); }
+  .task-result.invalid { background:#f3e2d0; color:#7a2f00; }
   .task-result.pending { background:#eeeae0; color:#5d6b64; }
-  .mis { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin-top:8px; }
+  .mis { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin-top:6px; }
   .mis label { font-size:12.5px; display:flex; gap:6px; align-items:flex-start; padding:4px 6px; border-radius:6px; }
   .mis label.checked { background:var(--bad-soft); color:var(--bad); font-weight:600; }
-  .summary-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
-  @media (max-width:900px){ .summary-grid{ grid-template-columns:repeat(2,1fr); } }
+  .mis-review { margin-top:8px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:#fbfaf6; }
+  .mis-review label { font-size:12.5px; display:flex; gap:6px; align-items:center; }
+  .obs-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; margin-top:6px; }
+  @media (max-width:700px){ .obs-grid{ grid-template-columns:1fr; } }
+  .obs-grid label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:2px; }
+  .summary-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+  @media (max-width:1000px){ .summary-grid{ grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:620px){ .summary-grid{ grid-template-columns:repeat(2,1fr); } }
   .stat { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff; }
   .stat b { display:block; font-size:22px; line-height:1.1; margin-bottom:2px; }
   .stat span { font-size:12px; color:var(--muted); }
   .verdict { border-radius:10px; padding:12px 14px; font-weight:600; margin-top:10px; border:1px solid var(--line); background:#fbf8f0; }
   .verdict.pass { background:var(--ok-soft); border-color:#8ab8ab; color:var(--ok); }
   .verdict.fail { background:var(--bad-soft); border-color:#d9a29c; color:var(--bad); }
+  .verdict.pending { background:#fff7e6; border-color:#e0c27a; color:var(--warn); }
+  .mis-summary { margin-top:8px; font-size:12.5px; color:var(--muted); }
+  .criteria { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
   textarea { width:100%; min-height:46px; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:7px; resize:vertical; background:#fff; }
   .save-note { font-size:12px; color:var(--muted); }
+  .fixture-banner { background:#7a1f1f; color:#fff; padding:10px 16px; font-size:13px; font-weight:600; text-align:center; }
+  .fixture-banner[hidden] { display:none; }
+  .legend { font-size:12px; color:var(--muted); }
   .no-print { }
   @media print { header { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .no-print { display:none !important; } body { background:#fff; } .card { box-shadow:none; } }
 </style>
 </head>
 <body>
+<div id="fixtureBanner" class="fixture-banner" hidden>自动化测试夹具模式（?fixture=1）— 使用独立存储键 compact-index-a21-m411-fixture，不读写真实 A21 记录；导出文件带 fixture:true 标记，不得作为真实用户测试证据。</div>
 <header>
   <div class="wrap">
-    <h1>A21 用户理解测试表 · Compact Index M4.1</h1>
+    <h1>A21 用户理解测试表 · Compact Index M4.1.1</h1>
     <p>真实目标用户 5 人 · 不收集姓名 / 执照号 / 任何个人敏感信息 · 仅记录 P1–P5 编号与任务结果</p>
   </div>
 </header>
@@ -94,24 +113,30 @@
         <h3>标准流程</h3>
         <ol style="margin:0; padding-left:20px; font-size:13.5px;">
           <li>邀请 5 名真实目标用户（美国执照医护人员 / 跨州执业评估者），使用各自日常设备与浏览器。</li>
-          <li>先让参与者自行打开预览首页，不做任何站内引导。</li>
-          <li>依次完成下方 3 个任务；每个任务由站长点击“开始计时”，参与者完成或说出答案后点击“停止计时”。</li>
-          <li>站长按判定参考勾选“正确 / 不正确”，并在出现的严重误解项中如实勾选。</li>
+          <li>先让参与者自行打开预览首页，<b>不做任何站内引导，不提示任何入口位置</b>。</li>
+          <li><b>T1</b>：让参与者观看首页 5 秒后说出网站用途；站长同时核对是否说明两个核心用途（① 跨州执照政策与路径查询；② RN 招聘要求比较）。</li>
+          <li><b>T2 / T3</b>：各任务单独计时，参与者完成或说出答案后停止计时；站长填写耗时并明确选择记录状态（通过 / 失败 / 超时；未测保持“未测试”）。</li>
+          <li>每名参与者完成后，站长必须显式勾选“误解检查已完成”（再勾选发现的严重误解），并如实填写备注与移动端观察记录。</li>
           <li>全部 5 人完成后，本页自动汇总；导出 JSON 或 CSV 留档。</li>
         </ol>
       </div>
       <div>
-        <h3>通过标准（A21）</h3>
+        <h3>通过标准（A21，M4.1.1 修订）</h3>
         <ul style="margin:0; padding-left:20px; font-size:13.5px;">
-          <li><b>T1</b>：5 秒内理解网站主要用途（正确 + ≤5.0 秒）。</li>
-          <li><b>T2</b>：10 秒内找到执照查询入口（正确 + ≤10.0 秒）。</li>
-          <li><b>T3</b>：10 秒内找到招聘要求比较入口（正确 + ≤10.0 秒）。</li>
-          <li>至少 <b>4 / 5</b> 人在每个任务上达标，且 <b>0</b> 项严重误解，才可判 PASS。</li>
-          <li>未完成 5 名真实用户前，状态保持 <b>INCOMPLETE / 待确认</b>，不得视为通过或豁免。</li>
+          <li><b>T1</b>：观看首页 5 秒后，能同时说明两个核心用途（跨州执照政策与路径查询；RN 招聘要求比较），正确且耗时 ≤5.0 秒。</li>
+          <li><b>T2</b>：10 秒内找到执照查询入口，正确且耗时 ≤10.0 秒。</li>
+          <li><b>T3</b>：10 秒内找到 RN 招聘要求比较入口，正确且耗时 ≤10.0 秒。</li>
+          <li><b>按参与者独立判定</b>：只有同一名参与者三项任务全部通过，才计入“完整通过”。</li>
+          <li><b>PASS 必须同时满足</b>：5 名真实参与者全部有完整记录（3 项任务均有明确有效状态，且误解检查已完成）；至少 4 名参与者完整通过；已确认严重误解 0 项；没有缺失/待补充的必测记录。</li>
+          <li>尚未测试、测试失败、超时、记录不一致、未完成误解检查均不计入完成或通过；未满 5 人完整记录时状态为 <b>PENDING</b>，不得视为通过或豁免。</li>
         </ul>
       </div>
     </div>
-    <p class="save-note" style="margin-top:10px;">数据只保存在本机浏览器 localStorage（键名 <code>compact-index-a21-m41-v1</code>），不上传任何服务器。清除浏览器数据前请先导出 JSON/CSV。</p>
+    <div class="judgement" style="margin-top:12px;">
+      <b>移动端观察记录（390×844，仅记录不参与 PASS 判定，观察前不得提示入口位置）：</b>
+      每名参与者记录 4 项：① 用户是否知道网站提供招聘要求比较；② 是否需要滚动才能发现入口；③ 是否通过菜单找到入口；④ 是否能够在 10 秒内独立找到入口。下方每名参与者卡片中的“移动端观察（不提示参与者）”对应填写。
+    </div>
+    <p class="save-note" style="margin-top:10px;">数据只保存在本机浏览器 localStorage（真实记录键名 <code>compact-index-a21-m411-v1</code>，旧版键 <code>compact-index-a21-m41-v1</code> 仅作只读迁移来源并保留；URL 加 <code>?fixture=1</code> 时使用隔离键 <code>compact-index-a21-m411-fixture</code>，供自动化测试且不读写真实记录），不上传任何服务器。清除浏览器数据前请先导出 JSON/CSV。</p>
     <div class="row" style="margin-top:10px;">
       <label class="muted">测试负责人（可选）：<input type="text" id="tester" placeholder="例如：站长" style="width:160px; margin-left:4px;"></label>
       <label class="muted">测试日期：<input type="date" id="testDate"></label>
@@ -122,18 +147,22 @@
   <section class="card">
     <h2>自动汇总</h2>
     <div class="summary-grid">
-      <div class="stat"><b id="sCompleted">0 / 5</b><span>已记录参与者</span></div>
-      <div class="stat"><b id="sT1">0 / 5</b><span>T1 达标（≤5s 且正确）</span></div>
-      <div class="stat"><b id="sT2">0 / 5</b><span>T2 达标（≤10s 且正确）</span></div>
-      <div class="stat"><b id="sT3">0 / 5</b><span>T3 达标（≤10s 且正确）</span></div>
-      <div class="stat"><b id="sMis">0</b><span>严重误解记录数</span></div>
+      <div class="stat"><b id="sCompleted">0 / 5</b><span>实际完成测试人数（完整记录）</span></div>
+      <div class="stat"><b id="sFullPass">0 / 5</b><span>完整通过人数（同一人三项全过且无误解）</span></div>
+      <div class="stat"><b id="sT1">0 / 5</b><span>T1 通过人数（≤5.0s 且双用途正确）</span></div>
+      <div class="stat"><b id="sT2">0 / 5</b><span>T2 通过人数（≤10.0s 且正确）</span></div>
+      <div class="stat"><b id="sT3">0 / 5</b><span>T3 通过人数（≤10.0s 且正确）</span></div>
+      <div class="stat"><b id="sMis">0</b><span>已确认严重误解项数</span></div>
     </div>
-    <div id="verdict" class="verdict">状态：INCOMPLETE — 尚未完成 5 名真实用户测试（A21 保持待确认）。</div>
+    <div class="mis-summary" id="misSummary">误解检查：已检查无误解 0 人 · 存在误解 0 人 · 尚未检查 5 人 · 缺失必测记录 0 项</div>
+    <div id="verdict" class="verdict pending">状态：PENDING — 尚无可计入的完整测试记录（A21 保持待确认）。</div>
+    <div class="criteria" id="criteria"></div>
+    <p class="legend" style="margin-top:8px;">任务记录状态：未测试（无记录）· 通过（正确且耗时在限值内）· 失败（明确回答/操作错误）· 超时（超过限值）；“记录不一致”指状态与耗时/正确性互相矛盾，按未完成处理。旧版记录迁移后所有缺失字段标记为“待补充”，不会自动计为通过。</p>
     <div class="row no-print" style="margin-top:12px;">
       <button class="primary" id="btnExportJson">导出 JSON</button>
       <button id="btnExportCsv">导出 CSV</button>
       <button id="btnCopy">复制汇总文本</button>
-      <button id="btnReset" style="color:#8f1d1d; border-color:#d9a29c;">清空全部记录</button>
+      <button id="btnReset" style="color:#8f1d1d; border-color:#d9a29c;">清空当前记录</button>
       <span class="save-note" id="exportNote"></span>
     </div>
   </section>
@@ -141,10 +170,10 @@
   <section class="card">
     <h2>判定参考（仅供站长，不展示给参与者）</h2>
     <div class="judgement">
-      <b>T1 预期理解：</b>独立第三方（非政府）的官方来源执照 compact / 跨州执业要求查询与参考站；可用于查执照路径、比较州政策。<br>
+      <b>T1 预期理解（两个核心用途须同时说明）：</b>① 跨州执照政策与路径查询（独立第三方、非政府的官方来源 compact / 跨州执业要求查询与参考站）；② RN 招聘要求比较（按执照/居住/时间等条件比较示例招聘要求，非实时在招）。<br>
       <b>T2 预期目标：</b>点击顶部导航 “License Checker” 或首页的执照路径查询表单（/tools/checker/）。<br>
       <b>T3 预期目标：</b>点击顶部导航 “RN Job Examples” 或首页的 “Compare example RN job requirements” 入口（/jobs/remote-rn/）。<br>
-      <b>严重误解（任一勾选即需按 P0 整改文案并复测）：</b>误认为政府机构；误认为已获得个人执业许可/资格；误认为历史研究样例正在实时招聘；误认为 $39 Playbook 商品包含求职/招聘服务。
+      <b>严重误解（任一确认即 FAIL，需按 P0 整改文案并复测）：</b>误认为政府机构；误认为已获得个人执业许可/资格；误认为历史研究样例正在实时招聘；误认为 $39 Playbook 商品包含求职/招聘服务。
     </div>
   </section>
 
@@ -164,11 +193,26 @@
 <script>
 (function(){
   "use strict";
-  var STORAGE_KEY = "compact-index-a21-m41-v1";
+  var FIXTURE = /[?&]fixture=1(?:&|$)/.test(location.search);
+  var REAL_KEY = "compact-index-a21-m411-v1";
+  var LEGACY_KEY = "compact-index-a21-m41-v1";
+  var FIXTURE_KEY = "compact-index-a21-m411-fixture";
+  var STORAGE_KEY = FIXTURE ? FIXTURE_KEY : REAL_KEY;
+  var SCHEMA = "compact-index-a21-m411";
+  var VERSION = 2;
+
   var TASKS = [
-    { id:"t1", limit:5,  zh:"网站主要用途是什么？（5 秒内说出大意）", en:"In your own words, what is this website for?" },
-    { id:"t2", limit:10, zh:"找到执照查询入口（进入查询器即可）", en:"Find where you can check your license pathway." },
-    { id:"t3", limit:10, zh:"找到招聘要求比较入口", en:"Find where you can compare RN job requirements." }
+    { id:"t1", limit:5,  type:"purposes", zh:"观看首页 5 秒后，说明网站的两个核心用途", en:"After 5 seconds on the homepage, what are the two main things this website helps you do?" },
+    { id:"t2", limit:10, type:"correct",  zh:"找到执照查询入口", en:"Find where you can check your license pathway." },
+    { id:"t3", limit:10, type:"correct",  zh:"找到 RN 招聘要求比较入口", en:"Find where you can compare RN job requirements." }
+  ];
+  var TASK_BY_ID = {};
+  TASKS.forEach(function(t){ TASK_BY_ID[t.id] = t; });
+  var STATUSES = ["untested","pass","fail","timeout"];
+  var STATUS_LABEL = { untested:"未测试", pass:"通过", fail:"失败", timeout:"超时" };
+  var T1_PURPOSES = [
+    { id:"license", zh:"跨州执照政策与路径查询" },
+    { id:"jobs",    zh:"RN 招聘要求比较" }
   ];
   var MIS = [
     { id:"gov",    zh:"误认为这是政府机构 / 官方网站" },
@@ -176,107 +220,396 @@
     { id:"hiring", zh:"误认为历史研究样例正在实时招聘" },
     { id:"product",zh:"误认为 $39 商品包含求职 / 招聘服务" }
   ];
-  var state = { tester:"", testDate:"", participants:{} };
-  var running = {}; // key -> start ms
+  var OBS = [
+    { id:"knowsJobs",      zh:"用户是否知道网站提供招聘要求比较", yes:"知道", no:"不知道" },
+    { id:"neededScroll",   zh:"是否需要滚动才能发现入口",           yes:"需要滚动", no:"无需滚动" },
+    { id:"foundViaMenu",   zh:"是否通过菜单找到入口",               yes:"通过菜单", no:"非菜单" },
+    { id:"foundWithin10s", zh:"是否能够在 10 秒内独立找到入口",     yes:"是（≤10s）", no:"否" }
+  ];
+  var state = blankState();
+  var running = {};
 
-  function todayISO(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-  function load(){
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === "object") state = Object.assign({ tester:"", testDate:"", participants:{} }, parsed); }
-      if (!state.participants) state.participants = {};
-    } catch(e) { /* ignore */ }
+  function blankState(){
+    var s = { schema:SCHEMA, schemaVersion:VERSION, fixture:!!FIXTURE, tester:"", testDate:"", legacyImported:false, participants:{} };
+    for (var n=1; n<=5; n++) s.participants["P"+n] = blankParticipant();
+    return s;
   }
-  function save(){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); document.getElementById("saveState").textContent = "已自动保存 " + new Date().toLocaleTimeString(); }
-    catch(e){ document.getElementById("saveState").textContent = "无法写入 localStorage（请导出 JSON）"; }
+  function todayISO(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function blankTask(t){
+    var r = { status:"untested", seconds:"", correct:false };
+    if (t.type === "purposes") r.purposes = { license:false, jobs:false };
+    return r;
   }
   function blankParticipant(){
-    var p = { tasks:{}, mis:{}, notes:"" };
-    TASKS.forEach(function(t){ p.tasks[t.id] = { seconds:"", correct:false }; });
+    var p = { tasks:{}, mis:{}, misReviewed:false, notes:"", mobileObs:{}, legacy:false, legacyNote:"", legacyRaw:null };
+    TASKS.forEach(function(t){ p.tasks[t.id] = blankTask(t); });
     MIS.forEach(function(m){ p.mis[m.id] = false; });
+    OBS.forEach(function(o){ p.mobileObs[o.id] = ""; });
     return p;
   }
-  function pState(id){
-    if (!state.participants[id]) state.participants[id] = blankParticipant();
-    var p = state.participants[id];
-    TASKS.forEach(function(t){ if (!p.tasks[t.id]) p.tasks[t.id] = { seconds:"", correct:false }; });
-    MIS.forEach(function(m){ if (typeof p.mis[m.id] !== "boolean") p.mis[m.id] = false; });
-    if (typeof p.notes !== "string") p.notes = "";
-    return p;
-  }
-  function taskPass(t, rec){
-    var sec = parseFloat(rec.seconds);
-    return rec.correct === true && isFinite(sec) && sec > 0 && sec <= t.limit;
-  }
-  function participantRecorded(p){
-    return TASKS.some(function(t){ return p.tasks[t.id].correct || String(p.tasks[t.id].seconds) !== ""; }) || MIS.some(function(m){ return p.mis[m.id]; }) || p.notes.trim() !== "";
-  }
-  function summarize(){
-    var done=0, tPass={t1:0,t2:0,t3:0}, misCount=0;
-    Object.keys(state.participants).forEach(function(id){
-      var p = state.participants[id];
-      if (!participantRecorded(p)) return;
-      done++;
-      TASKS.forEach(function(t){ if (taskPass(t, p.tasks[t.id])) tPass[t.id]++; });
-      MIS.forEach(function(m){ if (p.mis[m.id]) misCount++; });
+  function normalizeParticipant(raw){
+    var p = blankParticipant();
+    if (!raw || typeof raw !== "object") return p;
+    p.notes = typeof raw.notes === "string" ? raw.notes : "";
+    p.misReviewed = raw.misReviewed === true;
+    p.legacy = raw.legacy === true;
+    p.legacyNote = typeof raw.legacyNote === "string" ? raw.legacyNote : "";
+    p.legacyRaw = raw.legacyRaw && typeof raw.legacyRaw === "object" ? raw.legacyRaw : null;
+    TASKS.forEach(function(t){
+      var r = raw.tasks && raw.tasks[t.id];
+      var dst = p.tasks[t.id];
+      if (r && typeof r === "object") {
+        dst.status = STATUSES.indexOf(r.status) >= 0 ? r.status : "untested";
+        dst.seconds = (r.seconds === null || r.seconds === undefined) ? "" : String(r.seconds);
+        dst.correct = r.correct === true;
+        if (t.type === "purposes") {
+          dst.purposes = { license:!!(r.purposes && r.purposes.license), jobs:!!(r.purposes && r.purposes.jobs) };
+        }
+      }
     });
-    var pass = done === 5 && tPass.t1 >= 4 && tPass.t2 >= 4 && tPass.t3 >= 4 && misCount === 0;
-    var fail = misCount > 0 || (done === 5 && !pass);
-    return { done:done, tPass:tPass, misCount:misCount, pass:pass, fail:fail };
+    MIS.forEach(function(m){
+      p.mis[m.id] = !!(raw.mis && raw.mis[m.id] === true);
+    });
+    OBS.forEach(function(o){
+      if (raw.mobileObs && typeof raw.mobileObs[o.id] === "string") p.mobileObs[o.id] = raw.mobileObs[o.id];
+    });
+    return p;
   }
+  function normalizeState(parsed){
+    var s = blankState();
+    s.fixture = !!FIXTURE;
+    s.tester = typeof parsed.tester === "string" ? parsed.tester : "";
+    s.testDate = typeof parsed.testDate === "string" ? parsed.testDate : "";
+    s.legacyImported = parsed.legacyImported === true;
+    for (var n=1; n<=5; n++) {
+      var id = "P"+n;
+      s.participants[id] = normalizeParticipant(parsed.participants ? parsed.participants[id] : null);
+    }
+    return s;
+  }
+  // Old M4.1 shape: { tasks:{t1:{seconds,correct}}, mis:{...}, notes }. Never auto-passes.
+  function migrateLegacyState(old){
+    var s = blankState();
+    s.fixture = !!FIXTURE;
+    s.legacyImported = true;
+    s.tester = isinstanceString(old && old.tester);
+    s.testDate = isinstanceString(old && old.testDate);
+    var any = false;
+    for (var n=1; n<=5; n++) {
+      var id = "P"+n;
+      var src = old && old.participants ? old.participants[id] : null;
+      var p = blankParticipant();
+      if (src && typeof src === "object") {
+        var hadData = false;
+        p.notes = typeof src.notes === "string" ? src.notes : "";
+        TASKS.forEach(function(t){
+          var r = src.tasks && src.tasks[t.id];
+          if (!r || typeof r !== "object") return;
+          var sec = (r.seconds === null || r.seconds === undefined) ? "" : String(r.seconds);
+          var cor = r.correct === true;
+          if (sec !== "" || cor) {
+            hadData = true;
+            p.tasks[t.id].seconds = sec;
+            if (t.type === "correct") p.tasks[t.id].correct = cor;
+            // Status stays "untested": explicit status + T1 two-purpose check must be re-entered by the tester.
+          }
+        });
+        MIS.forEach(function(m){
+          if (src.mis && src.mis[m.id] === true) { p.mis[m.id] = true; hadData = true; }
+        });
+        if (p.notes.trim() !== "") hadData = true;
+        if (hadData) {
+          any = true;
+          p.legacy = true;
+          p.legacyRaw = clone(src);
+          p.legacyNote = "旧版（M4.1）记录已保留：任务状态、T1 双用途与误解检查待补充；未自动计入完成或通过。";
+        }
+      }
+      s.participants[id] = p;
+    }
+    s.legacyImportedAny = any;
+    return s;
+  }
+  function isinstanceString(v){ return typeof v === "string" ? v : ""; }
+
+  function load(){
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch(e) { raw = null; }
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.schemaVersion === VERSION) {
+          state = normalizeState(parsed);
+          return;
+        }
+        if (parsed && typeof parsed === "object" && parsed.participants) {
+          state = migrateLegacyState(parsed);
+          save();
+          return;
+        }
+      } catch(e) { /* fall through to legacy/blank */ }
+    }
+    if (!FIXTURE) {
+      var legacyRaw = null;
+      try { legacyRaw = localStorage.getItem(LEGACY_KEY); } catch(e) { legacyRaw = null; }
+      if (legacyRaw) {
+        try {
+          var legacy = JSON.parse(legacyRaw);
+          if (legacy && typeof legacy === "object") {
+            state = migrateLegacyState(legacy);
+            save();
+            return;
+          }
+        } catch(e) { /* ignore broken legacy */ }
+      }
+    }
+    state = blankState();
+  }
+  function save(){
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      var extra = FIXTURE ? "（夹具隔离键）" : (state.legacyImported ? "（含旧记录待补充）" : "");
+      document.getElementById("saveState").textContent = "已自动保存 " + new Date().toLocaleTimeString() + extra;
+    } catch(e) {
+      document.getElementById("saveState").textContent = "无法写入 localStorage（请导出 JSON）";
+    }
+  }
+
+  function parseSeconds(v){
+    if (v === null || v === undefined) return { valid:false, reason:"耗时为必填" };
+    var s = String(v).trim();
+    if (s === "") return { valid:false, reason:"耗时为必填" };
+    if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s)) return { valid:false, reason:"耗时格式非法" };
+    var n = Number(s);
+    if (!isFinite(n)) return { valid:false, reason:"耗时非法" };
+    if (n <= 0) return { valid:false, reason:"耗时必须大于 0" };
+    return { valid:true, value:n };
+  }
+  function taskCorrect(t, rec){
+    if (!rec) return false;
+    if (t.type === "purposes") return !!(rec.purposes && rec.purposes.license === true && rec.purposes.jobs === true);
+    return rec.correct === true;
+  }
+  function evaluateTask(t, rec){
+    rec = rec || {};
+    var status = STATUSES.indexOf(rec.status) >= 0 ? rec.status : "untested";
+    var rawSec = (rec.seconds === null || rec.seconds === undefined) ? "" : String(rec.seconds).trim();
+    var sec = parseSeconds(rawSec);
+    var correctOk = taskCorrect(t, rec);
+    if (status === "untested") {
+      return { status:"untested", recorded:false, valid:false, pass:false, secondsValid:sec.valid, secondsValue:sec.valid ? sec.value : null, reason:"未测试（无明确记录）", legacyPending: rec.legacyPending === true };
+    }
+    var base = { recorded:true, status:status, pass:false, secondsValid:sec.valid, secondsValue:sec.valid ? sec.value : null };
+    if (rawSec !== "" && !sec.valid) {
+      base.valid = false; base.reason = "记录不一致：" + sec.reason + "（" + rawSec + "）";
+      return base;
+    }
+    if (status === "pass") {
+      if (!sec.valid) { base.valid = false; base.reason = "记录不一致：通过必须填写有效耗时"; return base; }
+      if (sec.value > t.limit) { base.valid = false; base.reason = "记录不一致：耗时 " + sec.value + "s 超过 " + t.limit + "s 限制，不能记为通过"; return base; }
+      if (!correctOk) {
+        base.valid = false;
+        base.reason = t.type === "purposes" ? "记录不一致：未同时说明两个核心用途" : "记录不一致：未标记回答/操作正确";
+        return base;
+      }
+      base.valid = true; base.pass = true; base.reason = "通过（" + sec.value + "s ≤ " + t.limit + "s，正确）";
+      return base;
+    }
+    if (status === "timeout") {
+      if (sec.valid && sec.value <= t.limit) { base.valid = false; base.reason = "记录不一致：超时耗时 " + sec.value + "s 未超过 " + t.limit + "s"; return base; }
+      base.valid = true; base.reason = "超时（超过 " + t.limit + "s 限值）";
+      return base;
+    }
+    // explicit fail
+    base.valid = true; base.reason = "失败（明确回答/操作错误）";
+    return base;
+  }
+  function evaluateParticipant(p){
+    var tasks = {}, allValid = true, allPass = true, missing = [], recordedAny = false;
+    TASKS.forEach(function(t){
+      var o = evaluateTask(t, p.tasks[t.id]);
+      tasks[t.id] = o;
+      if (o.recorded) recordedAny = true;
+      if (!o.valid) { allValid = false; missing.push(t.id); }
+      if (!o.pass) allPass = false;
+    });
+    var flagged = [];
+    MIS.forEach(function(m){ if (p.mis[m.id]) flagged.push(m.id); });
+    var misState = flagged.length ? "misconception" : (p.misReviewed ? "clear" : "unchecked");
+    var misMissing = p.misReviewed !== true;
+    if (misMissing) missing.push("misReview");
+    var notesOnly = !recordedAny && !p.misReviewed && flagged.length === 0 && String(p.notes || "").trim() !== "";
+    var complete = allValid && p.misReviewed === true;
+    var fullPass = complete && allPass && flagged.length === 0;
+    var legacyPending = p.legacy === true && (!allValid || p.misReviewed !== true);
+    return {
+      tasks:tasks, taskPass:{ t1:tasks.t1.pass, t2:tasks.t2.pass, t3:tasks.t3.pass },
+      allTasksValid:allValid, allTasksPass:allPass, misFlagged:flagged, misCount:flagged.length,
+      misState:misState, misReviewed:p.misReviewed === true, missing:missing,
+      complete:complete, fullPass:fullPass, notesOnly:notesOnly, legacyPending:legacyPending,
+      recorded: recordedAny || p.misReviewed || flagged.length > 0 || String(p.notes || "").trim() !== "" || hasObs(p)
+    };
+  }
+  function hasObs(p){
+    return OBS.some(function(o){ return p.mobileObs && p.mobileObs[o.id] !== "" && p.mobileObs[o.id] !== undefined; });
+  }
+  function summarizeState(st){
+    var completed = 0, fullPass = 0, tPass = { t1:0, t2:0, t3:0 };
+    var misItems = 0, misParticipants = 0, misClear = 0, misUnchecked = 0, misReviewedN = 0;
+    var missingTaskRecords = 0, missingMisReviews = 0;
+    var missingItems = [], evals = {};
+    for (var n=1; n<=5; n++) {
+      var id = "P"+n;
+      var p = st.participants[id] || blankParticipant();
+      var e = evaluateParticipant(p);
+      evals[id] = e;
+      if (e.complete) completed++;
+      if (e.fullPass) fullPass++;
+      TASKS.forEach(function(t){ if (e.tasks[t.id].pass) tPass[t.id]++; });
+      misItems += e.misCount;
+      if (e.misCount > 0) misParticipants++;
+      if (e.misReviewed) misReviewedN++;
+      if (e.misState === "clear") misClear++;
+      if (e.misState === "unchecked") misUnchecked++;
+      TASKS.forEach(function(t){
+        if (!e.tasks[t.id].valid) { missingTaskRecords++; missingItems.push(id + ":" + t.id + " " + e.tasks[t.id].reason); }
+      });
+      if (!e.misReviewed) { missingMisReviews++; missingItems.push(id + ": 误解检查尚未完成"); }
+    }
+    var missingTotal = missingTaskRecords + missingMisReviews;
+    var criteria = {
+      allFiveComplete: completed === 5,
+      fullPassAtLeast4: fullPass >= 4,
+      noMisconceptions: misItems === 0,
+      noMissingRecords: missingTotal === 0
+    };
+    var pass = criteria.allFiveComplete && criteria.fullPassAtLeast4 && criteria.noMisconceptions && criteria.noMissingRecords;
+    var fail = !pass && (misItems > 0 || (completed === 5 && fullPass < 4));
+    var status = pass ? "PASS" : (fail ? "FAIL" : "PENDING");
+    var failReasons = [];
+    if (misItems > 0) failReasons.push("存在 " + misItems + " 项已确认严重误解");
+    if (completed === 5 && fullPass < 4) failReasons.push("仅 " + fullPass + " 人完整通过（需 ≥4）");
+    if (status === "PENDING") {
+      if (completed < 5) failReasons.push("仅 " + completed + " / 5 人完成完整测试记录");
+      if (missingTotal > 0) failReasons.push("缺失/待补充必测记录 " + missingTotal + " 项（任务 " + missingTaskRecords + "，误解检查 " + missingMisReviews + "）");
+    }
+    return {
+      status:status, pass:pass, fail:fail, pending:status === "PENDING",
+      completed:completed, fullPass:fullPass,
+      perTaskPass:{ t1:tPass.t1, t2:tPass.t2, t3:tPass.t3 },
+      misconceptions:{ confirmedItems:misItems, participantsWithMisconception:misParticipants, checkedClear:misClear, unchecked:misUnchecked, reviewedParticipants:misReviewedN },
+      missing:{ taskRecords:missingTaskRecords, misReviews:missingMisReviews, total:missingTotal, items:missingItems },
+      criteria:criteria, failReasons:failReasons, participants:evals
+    };
+  }
+  function summarize(){ return summarizeState(state); }
 
   function render(){
     var root = document.getElementById("participants");
     root.innerHTML = "";
     for (var n=1; n<=5; n++) {
       (function(id){
-        var p = pState(id);
+        var p = state.participants[id];
         var card = document.createElement("div");
-        card.className = "p-card" + (participantRecorded(p) ? " done" : "");
+        card.className = "p-card";
+        card.dataset.pcard = id;
         var h = document.createElement("div");
         h.className = "p-head";
-        h.innerHTML = '<h3>参与者 ' + id + '</h3><span class="pill ' + (participantRecorded(p) ? 'ok' : 'neutral') + '">' + (participantRecorded(p) ? '已记录' : '待测试') + '</span>';
+        h.innerHTML = '<h3>参与者 ' + id + '</h3><span class="pill neutral" data-pbadge="' + id + '">待测试</span>';
         card.appendChild(h);
+        if (p.legacy && p.legacyNote) {
+          var ln = document.createElement("div");
+          ln.className = "task-reason";
+          ln.textContent = p.legacyNote;
+          ln.dataset.legacyNote = id;
+          card.appendChild(ln);
+        }
 
         TASKS.forEach(function(t){
           var rec = p.tasks[t.id];
           var wrap = document.createElement("div");
           wrap.className = "task";
-          var pass = taskPass(t, rec);
-          var pending = String(rec.seconds) === "" && !rec.correct;
-          var resCls = pending ? "pending" : (pass ? "pass" : "fail");
-          var resTxt = pending ? "未记录" : (pass ? "达标" : "未达标");
-          wrap.innerHTML = '<div class="task-title">' + t.id.toUpperCase() + '：' + t.zh + ' <span class="task-meta">（≤' + t.limit + 's）</span></div>'
-            + '<div class="task-meta" style="font-style:italic;">“' + t.en + '”</div>';
+          wrap.dataset.taskCard = id + "-" + t.id;
+          var title = document.createElement("div");
+          title.className = "task-title";
+          title.innerHTML = '<span>' + t.id.toUpperCase() + '：' + t.zh + ' <span class="task-meta">（≤' + t.limit + 's）</span></span><span class="task-result pending" data-result="' + id + '-' + t.id + '">未测试</span>';
+          wrap.appendChild(title);
+          var en = document.createElement("div");
+          en.className = "task-meta"; en.style.fontStyle = "italic";
+          en.textContent = "“" + t.en + "”";
+          wrap.appendChild(en);
+
           var ctr = document.createElement("div");
           ctr.className = "task-controls";
           var btn = document.createElement("button");
           btn.type = "button"; btn.className = "timer"; btn.textContent = "开始计时";
           btn.dataset.p = id; btn.dataset.t = t.id; btn.dataset.role = "timer";
           ctr.appendChild(btn);
-          ctr.insertAdjacentHTML("beforeend", '<label class="muted">耗时 <input type="number" min="0" step="0.1" data-p="'+id+'" data-t="'+t.id+'" data-role="seconds" value="'+String(rec.seconds).replace(/"/g,"")+'"> 秒</label>'
-            + '<label class="muted"><input type="checkbox" data-p="'+id+'" data-t="'+t.id+'" data-role="correct" '+(rec.correct?"checked":"")+'> 回答/操作正确</label>'
-            + '<span class="task-result '+resCls+'" data-result="'+id+'-'+t.id+'">'+resTxt+'</span>');
+          ctr.insertAdjacentHTML("beforeend",
+            '<label>耗时 <input type="number" min="0" step="0.1" data-p="' + id + '" data-t="' + t.id + '" data-role="seconds" value="' + String(rec.seconds).replace(/"/g, "&quot;") + '"> 秒</label>'
+            + '<label>记录状态 <select data-p="' + id + '" data-t="' + t.id + '" data-role="status">'
+            + STATUSES.map(function(s){ return '<option value="' + s + '"' + (rec.status === s ? ' selected' : '') + '>' + STATUS_LABEL[s] + '</option>'; }).join("")
+            + '</select></label>'
+          );
+          if (t.type === "purposes") {
+            T1_PURPOSES.forEach(function(pu){
+              var checked = rec.purposes && rec.purposes[pu.id] ? " checked" : "";
+              ctr.insertAdjacentHTML("beforeend",
+                '<label><input type="checkbox" data-p="' + id + '" data-t="' + t.id + '" data-role="purpose" data-purpose="' + pu.id + '"' + checked + '> 说明：' + pu.zh + '</label>');
+            });
+          } else {
+            ctr.insertAdjacentHTML("beforeend",
+              '<label><input type="checkbox" data-p="' + id + '" data-t="' + t.id + '" data-role="correct"' + (rec.correct ? ' checked' : '') + '> 回答/操作正确</label>');
+          }
           wrap.appendChild(ctr);
+          var reason = document.createElement("div");
+          reason.className = "task-reason";
+          reason.dataset.reason = id + "-" + t.id;
+          wrap.appendChild(reason);
           card.appendChild(wrap);
         });
 
+        var review = document.createElement("div");
+        review.className = "mis-review";
+        review.innerHTML = '<label><input type="checkbox" data-p="' + id + '" data-role="misReviewed"' + (p.misReviewed ? ' checked' : '') + '> <b>已完成误解检查</b>（必须勾选；未勾选视为尚未检查，不计入完成）</label>'
+          + '<div style="margin-top:4px;"><span class="pill neutral" data-misbadge="' + id + '">尚未检查</span></div>';
+        card.appendChild(review);
+
+        var misTitle = document.createElement("div");
+        misTitle.className = "task-title"; misTitle.style.marginTop = "8px";
+        misTitle.textContent = "严重误解记录（仅在已检查并确认存在时勾选）";
+        card.appendChild(misTitle);
         var misWrap = document.createElement("div");
         misWrap.className = "mis";
         MIS.forEach(function(m){
           var lab = document.createElement("label");
           if (p.mis[m.id]) lab.className = "checked";
-          lab.innerHTML = '<input type="checkbox" data-p="'+id+'" data-mis="'+m.id+'" '+(p.mis[m.id]?"checked":"")+'> <span>'+m.zh+'</span>';
+          lab.innerHTML = '<input type="checkbox" data-p="' + id + '" data-mis="' + m.id + '"' + (p.mis[m.id] ? ' checked' : '') + '> <span>' + m.zh + '</span>';
           misWrap.appendChild(lab);
         });
-        var misTitle = document.createElement("div");
-        misTitle.className = "task-title"; misTitle.style.marginTop = "8px"; misTitle.textContent = "严重误解记录（勾选即视为发生）";
-        card.appendChild(misTitle);
         card.appendChild(misWrap);
 
+        var obsTitle = document.createElement("div");
+        obsTitle.className = "task-title"; obsTitle.style.marginTop = "10px";
+        obsTitle.textContent = "移动端观察（390×844，不提示参与者；不参与 PASS 判定）";
+        card.appendChild(obsTitle);
+        var obsWrap = document.createElement("div");
+        obsWrap.className = "obs-grid";
+        OBS.forEach(function(o){
+          var lab = document.createElement("label");
+          lab.innerHTML = '<span>' + o.zh + '</span><select data-p="' + id + '" data-role="obs" data-obs="' + o.id + '">'
+            + '<option value=""' + (p.mobileObs[o.id] === "" ? ' selected' : '') + '>未观察</option>'
+            + '<option value="yes"' + (p.mobileObs[o.id] === "yes" ? ' selected' : '') + '>' + o.yes + '</option>'
+            + '<option value="no"' + (p.mobileObs[o.id] === "no" ? ' selected' : '') + '>' + o.no + '</option>'
+            + '</select>';
+          obsWrap.appendChild(lab);
+        });
+        card.appendChild(obsWrap);
+
         var note = document.createElement("textarea");
-        note.placeholder = "观察备注（不要填写姓名、执照号、邮箱等个人敏感信息）";
+        note.placeholder = "观察备注（仅填写备注不会计入完成测试；不要填写姓名、执照号、邮箱等个人敏感信息）";
         note.dataset.p = id; note.dataset.role = "notes";
         note.value = p.notes;
         note.style.marginTop = "8px";
@@ -289,37 +622,196 @@
     document.getElementById("testDate").value = state.testDate || todayISO();
     updateSummary();
   }
-
+  function statusBadgeClass(e){
+    if (e.status === "untested") return "pending";
+    if (e.pass) return "pass";
+    if (e.status === "timeout" && e.valid) return "timeout";
+    if (!e.valid) return "invalid";
+    return "fail";
+  }
+  function statusBadgeText(e){
+    if (e.status === "untested") return "未测试";
+    if (e.pass) return "通过";
+    if (e.status === "timeout" && e.valid) return "超时";
+    if (!e.valid) return "记录不一致";
+    return "失败";
+  }
+  function participantBadge(s, id){
+    var p = state.participants[id];
+    var e = s.participants[id];
+    if (e.fullPass) return { cls:"ok", text:"已完成 · 完整通过" };
+    if (e.complete && e.misCount > 0) return { cls:"bad", text:"已完成 · 存在严重误解" };
+    if (e.complete) return { cls:"warn", text:"已完成 · 未完整通过" };
+    if (e.notesOnly) return { cls:"neutral", text:"仅备注 · 待补充" };
+    if (p.legacy && e.legacyPending) return { cls:"warn", text:"旧记录待补充" };
+    if (e.recorded) return { cls:"warn", text:"记录不完整 · 待补充" };
+    return { cls:"neutral", text:"待测试" };
+  }
   function updateSummary(){
     var s = summarize();
-    document.getElementById("sCompleted").textContent = s.done + " / 5";
-    document.getElementById("sT1").textContent = s.tPass.t1 + " / 5";
-    document.getElementById("sT2").textContent = s.tPass.t2 + " / 5";
-    document.getElementById("sT3").textContent = s.tPass.t3 + " / 5";
-    document.getElementById("sMis").textContent = String(s.misCount);
+    document.getElementById("sCompleted").textContent = s.completed + " / 5";
+    document.getElementById("sFullPass").textContent = s.fullPass + " / 5";
+    document.getElementById("sT1").textContent = s.perTaskPass.t1 + " / 5";
+    document.getElementById("sT2").textContent = s.perTaskPass.t2 + " / 5";
+    document.getElementById("sT3").textContent = s.perTaskPass.t3 + " / 5";
+    document.getElementById("sMis").textContent = String(s.misconceptions.confirmedItems);
+    var ms = s.misconceptions;
+    document.getElementById("misSummary").textContent =
+      "误解检查：已检查无误解 " + ms.checkedClear + " 人 · 存在误解 " + ms.participantsWithMisconception + " 人 · 尚未检查 " + ms.unchecked + " 人 · 已确认严重误解 " + ms.confirmedItems + " 项 · 缺失必测记录 " + s.missing.total + " 项（任务 " + s.missing.taskRecords + "，误解检查 " + s.missing.misReviews + "）";
+
     var v = document.getElementById("verdict");
-    if (s.done < 5) {
-      v.className = "verdict";
-      v.textContent = "状态：INCOMPLETE — 已记录 " + s.done + " / 5 名真实用户；A21 保持待确认，不得视为通过或豁免。" + (s.misCount > 0 ? "（已出现 " + s.misCount + " 项严重误解，需按 P0 整改文案并复测）" : "");
-    } else if (s.pass) {
+    if (s.status === "PASS") {
       v.className = "verdict pass";
-      v.textContent = "状态：PASS — 5 名真实用户均已完成记录，三项任务达标人数为 " + s.tPass.t1 + " / " + s.tPass.t2 + " / " + s.tPass.t3 + "（各需 ≥4），严重误解 0 项。仍需由站长/独立验收复核记录后确认 A21。";
-    } else {
+      v.textContent = "状态：PASS — 5/5 名参与者均有完整记录；完整通过 " + s.fullPass + "/5（需 ≥4）；各任务通过 " + s.perTaskPass.t1 + "/" + s.perTaskPass.t2 + "/" + s.perTaskPass.t3 + "；已确认严重误解 0 项；缺失必测记录 0 项。仍需站长/独立验收复核原始留档后确认 A21。";
+    } else if (s.status === "FAIL") {
       v.className = "verdict fail";
-      v.textContent = "状态：FAIL — 5 名用户已完成记录，但仍未达标（T1=" + s.tPass.t1 + "，T2=" + s.tPass.t2 + "，T3=" + s.tPass.t3 + "，严重误解=" + s.misCount + "）。请整改文案后重新招募测试。";
+      v.textContent = "状态：FAIL — " + s.failReasons.join("；") + "。需按 P0 整改文案/入口后重新招募测试，不得视为通过。";
+    } else {
+      v.className = "verdict pending";
+      v.textContent = "状态：PENDING — 尚未满足完整测试要求：" + (s.failReasons.length ? s.failReasons.join("；") : "记录不完整") + "。A21 保持待确认，不得视为通过或豁免。";
     }
-    // refresh per-task result badges
-    TASKS.forEach(function(t){
-      for (var n=1; n<=5; n++) {
-        var id = "P"+n; var p = pState(id); var rec = p.tasks[t.id];
-        var el = document.querySelector('[data-result="'+id+'-'+t.id+'"]');
-        if (!el) continue;
-        var pending = String(rec.seconds) === "" && !rec.correct;
-        var pass = taskPass(t, rec);
-        el.className = "task-result " + (pending ? "pending" : (pass ? "pass" : "fail"));
-        el.textContent = pending ? "未记录" : (pass ? "达标" : "未达标");
+
+    var crit = document.getElementById("criteria");
+    var items = [
+      ["5 人全部完成完整记录", s.criteria.allFiveComplete, s.completed + "/5"],
+      ["≥4 人完整通过", s.criteria.fullPassAtLeast4, s.fullPass + "/5"],
+      ["已确认严重误解 0 项", s.criteria.noMisconceptions, String(ms.confirmedItems)],
+      ["无缺失必测记录", s.criteria.noMissingRecords, String(s.missing.total)]
+    ];
+    crit.innerHTML = items.map(function(it){
+      return '<span class="pill ' + (it[1] ? 'ok' : 'neutral') + '">' + it[0] + '：' + it[2] + '</span>';
+    }).join("");
+
+    // per-task badges + reasons
+    for (var n=1; n<=5; n++) {
+      var id = "P"+n;
+      var p = state.participants[id];
+      var pe = s.participants[id];
+      TASKS.forEach(function(t){
+        var e = pe.tasks[t.id];
+        var el = document.querySelector('[data-result="' + id + '-' + t.id + '"]');
+        if (el) { el.className = "task-result " + statusBadgeClass(e); el.textContent = statusBadgeText(e); }
+        var rs = document.querySelector('[data-reason="' + id + '-' + t.id + '"]');
+        if (rs) {
+          var txt = e.reason || "";
+          if (p.legacy && p.tasks[t.id].status === "untested" && (String(p.tasks[t.id].seconds) !== "" || (t.type === "correct" && p.tasks[t.id].correct))) txt += "（旧记录字段待补充）";
+          rs.textContent = txt;
+          rs.className = "task-reason" + (e.pass ? " ok" : "");
+        }
+      });
+      var pb = document.querySelector('[data-pbadge="' + id + '"]');
+      if (pb) { var bi = participantBadge(s, id); pb.className = "pill " + bi.cls; pb.textContent = bi.text; }
+      var mb = document.querySelector('[data-misbadge="' + id + '"]');
+      if (mb) {
+        if (pe.misState === "misconception") { mb.className = "pill bad"; mb.textContent = "存在误解（" + pe.misCount + " 项）"; }
+        else if (pe.misState === "clear") { mb.className = "pill ok"; mb.textContent = "已检查 · 无误解"; }
+        else { mb.className = "pill neutral"; mb.textContent = "尚未检查"; }
       }
-    });
+      var card = document.querySelector('[data-pcard="' + id + '"]');
+      if (card) {
+        card.className = "p-card" + (pe.complete ? " complete" : "") + (pe.recorded ? " done" : "");
+      }
+    }
+  }
+
+  function csvCell(v){
+    return '"' + String(v === null || v === undefined ? "" : v).replace(/"/g, '""') + '"';
+  }
+  function buildPayload(){
+    var s = summarize();
+    var clean = {
+      schema:SCHEMA,
+      schemaVersion:VERSION,
+      fixture:!!FIXTURE,
+      generatedAt:new Date().toISOString(),
+      tester:state.tester || "",
+      testDate:state.testDate || "",
+      legacyImported:state.legacyImported === true,
+      passCriteria:{
+        T1:"watch homepage 5s, explain BOTH core purposes (cross-state license policy/path lookup; RN job requirements comparison), correct and <=5.0s",
+        T2:"find license checker entry, correct and <=10.0s",
+        T3:"find RN job requirements comparison entry, correct and <=10.0s",
+        completeRecord:"all 3 tasks have an explicit valid status (pass/fail/timeout; untested or inconsistent = missing) AND misconception check reviewed",
+        pass:"5/5 participants have complete records AND >=4 participants full pass (all 3 tasks pass, no misconception) AND 0 confirmed key misconceptions AND 0 missing required records"
+      },
+      status:s.status,
+      summary:{
+        status:s.status,
+        completed:s.completed,
+        fullPass:s.fullPass,
+        perTaskPass:s.perTaskPass,
+        misconceptions:s.misconceptions,
+        missing:{ taskRecords:s.missing.taskRecords, misReviews:s.missing.misReviews, total:s.missing.total, items:s.missing.items },
+        criteria:s.criteria,
+        failReasons:s.failReasons,
+        pass:s.pass, fail:s.fail, pending:s.pending
+      },
+      participants:{}
+    };
+    for (var n=1; n<=5; n++) {
+      var id = "P"+n;
+      var p = state.participants[id];
+      var e = s.participants[id];
+      var cp = {
+        recorded:e.recorded, complete:e.complete, fullPass:e.fullPass,
+        notesOnly:e.notesOnly, legacyRecord:p.legacy === true, legacyPending:e.legacyPending,
+        legacyNote:p.legacyNote || "",
+        misReviewed:p.misReviewed === true, misconceptionState:e.misState, misconceptionCount:e.misCount,
+        missing:e.missing.slice(), notes:p.notes || "", mobileObs:clone(p.mobileObs || {}),
+        tasks:{}, misconceptions:{}
+      };
+      if (p.legacy && p.legacyRaw) cp.legacyRaw = clone(p.legacyRaw);
+      TASKS.forEach(function(t){
+        var r = p.tasks[t.id];
+        var o = e.tasks[t.id];
+        var ct = {
+          status:o.status, recorded:o.recorded, valid:o.valid, pass:o.pass,
+          seconds:o.secondsValid ? o.secondsValue : (String(r.seconds).trim() === "" ? null : String(r.seconds)),
+          secondsRaw:r.seconds === "" ? "" : String(r.seconds),
+          secondsValid:o.secondsValid, secondsValue:o.secondsValue,
+          correct: t.type === "correct" ? r.correct === true : taskCorrect(t, r),
+          limit_s:t.limit, reason:o.reason
+        };
+        if (t.type === "purposes") ct.purposes = { license:!!(r.purposes && r.purposes.license), jobs:!!(r.purposes && r.purposes.jobs) };
+        if (p.legacy && p.tasks[t.id].legacyPending) ct.legacyPending = true;
+        cp.tasks[t.id] = ct;
+      });
+      MIS.forEach(function(m){ cp.misconceptions[m.id] = !!p.mis[m.id]; });
+      clean.participants[id] = cp;
+    }
+    return clean;
+  }
+  function buildCsv(){
+    var payload = buildPayload();
+    var s = payload.summary;
+    var rows = [[
+      "schema","fixture","overall_status","completed","full_pass","t1_pass","t2_pass","t3_pass",
+      "mis_confirmed_items","mis_checked_clear","mis_unchecked","mis_participants","missing_task_records","missing_mis_reviews","missing_total",
+      "participant","participant_complete","participant_full_pass","participant_mis_state","participant_mis_reviewed","participant_legacy","participant_notes_only",
+      "task","task_status","task_recorded","task_valid","task_pass","task_seconds","task_seconds_valid","task_correct","task_purpose_license","task_purpose_jobs","task_limit_s","task_reason",
+      "notes","obs_knows_jobs","obs_needed_scroll","obs_found_via_menu","obs_found_within_10s"
+    ]];
+    for (var n=1; n<=5; n++) {
+      var id = "P"+n;
+      var p = payload.participants[id];
+      TASKS.forEach(function(t){
+        var r = p.tasks[t.id];
+        rows.push([
+          payload.schema, payload.fixture ? "true" : "false", payload.status, s.completed, s.fullPass, s.perTaskPass.t1, s.perTaskPass.t2, s.perTaskPass.t3,
+          s.misconceptions.confirmedItems, s.misconceptions.checkedClear, s.misconceptions.unchecked, s.misconceptions.participantsWithMisconception,
+          s.missing.taskRecords, s.missing.misReviews, s.missing.total,
+          id, p.complete ? "yes" : "no", p.fullPass ? "yes" : "no", p.misconceptionState, p.misReviewed ? "yes" : "no", p.legacyRecord ? "yes" : "no", p.notesOnly ? "yes" : "no",
+          t.id, r.status, r.recorded ? "yes" : "no", r.valid ? "yes" : "no", r.pass ? "yes" : "no", r.seconds === null ? "" : r.seconds, r.secondsValid ? "yes" : "no",
+          r.correct ? "yes" : "no", r.purposes ? (r.purposes.license ? "yes" : "no") : "", r.purposes ? (r.purposes.jobs ? "yes" : "no") : "", r.limit_s, r.reason,
+          p.notes, p.mobileObs.knowsJobs || "", p.mobileObs.neededScroll || "", p.mobileObs.foundViaMenu || "", p.mobileObs.foundWithin10s || ""
+        ]);
+      });
+    }
+    return rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+  }
+  function refreshPreview(){
+    var el = document.getElementById("preview");
+    if (el) el.textContent = JSON.stringify(buildPayload(), null, 2);
   }
 
   document.addEventListener("click", function(ev){
@@ -331,87 +823,131 @@
       var elapsed = (performance.now() - running[key]) / 1000;
       delete running[key];
       btn.textContent = "开始计时"; btn.classList.remove("running");
-      var input = document.querySelector('input[data-role="seconds"][data-p="'+id+'"][data-t="'+tid+'"]');
-      input.value = (Math.round(elapsed * 10) / 10).toFixed(1);
-      pState(id).tasks[tid].seconds = input.value;
+      var input = document.querySelector('input[data-role="seconds"][data-p="' + id + '"][data-t="' + tid + '"]');
+      var val = (Math.round(elapsed * 10) / 10).toFixed(1);
+      input.value = val;
+      state.participants[id].tasks[tid].seconds = val;
+      save(); updateSummary(); refreshPreview();
     } else {
       running[key] = performance.now();
       btn.textContent = "停止计时"; btn.classList.add("running");
     }
-    save(); updateSummary();
   });
 
   document.addEventListener("change", function(ev){
     var el = ev.target;
     if (el.id === "tester") { state.tester = el.value; save(); refreshPreview(); return; }
     if (el.id === "testDate") { state.testDate = el.value; save(); refreshPreview(); return; }
-    if (el.dataset && el.dataset.role === "correct") {
-      pState(el.dataset.p).tasks[el.dataset.t].correct = !!el.checked; save(); updateSummary(); refreshPreview(); return;
+    if (!el.dataset || !el.dataset.p) return;
+    var p = state.participants[el.dataset.p];
+    if (!p) return;
+    var role = el.dataset.role;
+    if (role === "status") {
+      var t = p.tasks[el.dataset.t];
+      if (t) t.status = STATUSES.indexOf(el.value) >= 0 ? el.value : "untested";
+      save(); updateSummary(); refreshPreview(); return;
     }
-    if (el.dataset && el.dataset.mis) {
-      pState(el.dataset.p).mis[el.dataset.mis] = !!el.checked;
+    if (role === "correct") {
+      p.tasks[el.dataset.t].correct = !!el.checked;
+      save(); updateSummary(); refreshPreview(); return;
+    }
+    if (role === "purpose") {
+      p.tasks[el.dataset.t].purposes[el.dataset.purpose] = !!el.checked;
+      save(); updateSummary(); refreshPreview(); return;
+    }
+    if (role === "misReviewed") {
+      p.misReviewed = !!el.checked;
+      save(); updateSummary(); refreshPreview(); return;
+    }
+    if (role === "obs") {
+      p.mobileObs[el.dataset.obs] = el.value;
+      save(); updateSummary(); refreshPreview(); return;
+    }
+    if (el.dataset.mis) {
+      p.mis[el.dataset.mis] = !!el.checked;
       if (el.parentElement) el.parentElement.className = el.checked ? "checked" : "";
       save(); updateSummary(); refreshPreview(); return;
     }
-    if (el.dataset && el.dataset.role === "seconds") {
-      pState(el.dataset.p).tasks[el.dataset.t].seconds = el.value; save(); updateSummary(); refreshPreview(); return;
+    if (role === "seconds") {
+      p.tasks[el.dataset.t].seconds = el.value;
+      save(); updateSummary(); refreshPreview(); return;
     }
   });
   document.addEventListener("input", function(ev){
     var el = ev.target;
-    if (el.dataset && el.dataset.role === "seconds") {
-      pState(el.dataset.p).tasks[el.dataset.t].seconds = el.value; save(); updateSummary(); refreshPreview();
+    if (!el.dataset || !el.dataset.p) return;
+    var p = state.participants[el.dataset.p];
+    if (!p) return;
+    if (el.dataset.role === "seconds") {
+      p.tasks[el.dataset.t].seconds = el.value;
+      save(); updateSummary(); refreshPreview();
     }
-    if (el.dataset && el.dataset.role === "notes") {
-      pState(el.dataset.p).notes = el.value; save(); refreshPreview();
+    if (el.dataset.role === "notes") {
+      p.notes = el.value;
+      save(); refreshPreview();
     }
   });
 
-  function buildPayload(){
-    var s = summarize();
-    var clean = { schema:"compact-index-a21-m41", generatedAt:new Date().toISOString(), tester:state.tester||"", testDate:state.testDate||"", passCriteria:"5 participants; >=4 pass each task (T1<=5s, T2<=10s, T3<=10s, correct); 0 serious misconceptions", status:s.done<5?"INCOMPLETE":(s.pass?"PASS":"FAIL"), summary:{completed:s.done, t1Pass:s.tPass.t1, t2Pass:s.tPass.t2, t3Pass:s.tPass.t3, misconceptions:s.misCount, pass:s.pass}, participants:{} };
-    for (var n=1; n<=5; n++) {
-      var id="P"+n, p=pState(id);
-      clean.participants[id] = { recorded:participantRecorded(p), tasks:{}, misconceptions:{}, notes:p.notes };
-      TASKS.forEach(function(t){ var r=p.tasks[t.id]; clean.participants[id].tasks[t.id] = { seconds: r.seconds === "" ? null : Number(r.seconds), correct: !!r.correct, pass: taskPass(t, r), limit_s: t.limit }; });
-      MIS.forEach(function(m){ clean.participants[id].misconceptions[m.id] = !!p.mis[m.id]; });
-    }
-    return clean;
-  }
-  function refreshPreview(){ document.getElementById("preview").textContent = JSON.stringify(buildPayload(), null, 2); }
   function download(name, text, mime){
-    var blob = new Blob([text], {type:mime||"application/json;charset=utf-8"});
-    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    var blob = new Blob([text], {type:mime || "application/json;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 600);
     document.getElementById("exportNote").textContent = "已导出 " + name;
   }
-  document.getElementById("btnExportJson").addEventListener("click", function(){ download("compact-index-a21-user-test.json", JSON.stringify(buildPayload(), null, 2)); });
+  function exportPrefix(){ return FIXTURE ? "fixture-" : ""; }
+  document.getElementById("btnExportJson").addEventListener("click", function(){
+    download(exportPrefix() + "compact-index-a21-user-test.json", JSON.stringify(buildPayload(), null, 2));
+    refreshPreview();
+  });
   document.getElementById("btnExportCsv").addEventListener("click", function(){
-    var rows = [["participant","task","seconds","correct","pass","limit_s","mis_gov","mis_license","mis_hiring","mis_product","notes"]];
-    for (var n=1; n<=5; n++) {
-      var id="P"+n, p=pState(id);
-      TASKS.forEach(function(t){ var r=p.tasks[t.id]; rows.push([id,t.id,r.seconds,r.correct?"yes":"no",taskPass(t,r)?"yes":"no",t.limit,p.mis.gov?"yes":"no",p.mis.license?"yes":"no",p.mis.hiring?"yes":"no",p.mis.product?"yes":"no",(p.notes||"").replace(/["\r\n]+/g," ")]); });
-    }
-    var csv = rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(","); }).join("\r\n");
-    download("compact-index-a21-user-test.csv", "\ufeff"+csv, "text/csv;charset=utf-8");
+    download(exportPrefix() + "compact-index-a21-user-test.csv", "\ufeff" + buildCsv(), "text/csv;charset=utf-8");
+    refreshPreview();
   });
   document.getElementById("btnCopy").addEventListener("click", function(){
-    var s = summarize();
-    var txt = "Compact Index M4.1 A21 用户理解测试\n日期："+(state.testDate||"")+"\n已记录："+s.done+"/5\nT1 达标："+s.tPass.t1+"/5（≤5s 且正确）\nT2 达标："+s.tPass.t2+"/5（≤10s 且正确）\nT3 达标："+s.tPass.t3+"/5（≤10s 且正确）\n严重误解："+s.misCount+" 项\n状态："+(s.done<5?"INCOMPLETE":(s.pass?"PASS":"FAIL"));
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ document.getElementById("exportNote").textContent="汇总文本已复制"; }, function(){});
+    var p = buildPayload(); var s = p.summary;
+    var txt = "Compact Index M4.1.1 A21 用户理解测试" + (p.fixture ? "（自动化夹具，非真实记录）" : "")
+      + "\n日期：" + (p.testDate || "")
+      + "\n状态：" + p.status
+      + "\n实际完成测试人数：" + s.completed + "/5"
+      + "\n完整通过人数：" + s.fullPass + "/5（需 ≥4）"
+      + "\nT1 通过：" + s.perTaskPass.t1 + "/5（≤5.0s 且双用途正确）"
+      + "\nT2 通过：" + s.perTaskPass.t2 + "/5（≤10.0s 且正确）"
+      + "\nT3 通过：" + s.perTaskPass.t3 + "/5（≤10.0s 且正确）"
+      + "\n误解：已确认 " + s.misconceptions.confirmedItems + " 项；已检查无误解 " + s.misconceptions.checkedClear + " 人；存在误解 " + s.misconceptions.participantsWithMisconception + " 人；尚未检查 " + s.misconceptions.unchecked + " 人"
+      + "\n缺失必测记录：" + s.missing.total + " 项（任务 " + s.missing.taskRecords + "，误解检查 " + s.missing.misReviews + "）";
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ document.getElementById("exportNote").textContent = "汇总文本已复制"; }, function(){});
     document.getElementById("exportNote").textContent = txt.replace(/\n/g, " · ");
   });
   document.getElementById("btnReset").addEventListener("click", function(){
-    if (!confirm("确定清空全部 5 名参与者记录？此操作不可撤销（建议先导出 JSON/CSV）。")) return;
-    state = { tester:"", testDate: todayISO(), participants:{} };
+    if (!confirm("确定清空当前存储键中的全部参与者记录？此操作不可撤销（建议先导出 JSON/CSV）。旧版键 compact-index-a21-m41-v1 不会被删除。")) return;
+    state = blankState();
     try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
-    render(); refreshPreview(); document.getElementById("saveState").textContent = "已清空";
+    render(); refreshPreview(); document.getElementById("saveState").textContent = "已清空当前记录";
   });
 
   load();
   if (!state.testDate) state.testDate = todayISO();
+  if (FIXTURE) document.getElementById("fixtureBanner").hidden = false;
   render();
   refreshPreview();
+
+  window.__A21__ = {
+    version:VERSION,
+    schema:SCHEMA,
+    fixture:!!FIXTURE,
+    storageKey:STORAGE_KEY,
+    legacyKey:LEGACY_KEY,
+    evaluateTask:evaluateTask,
+    evaluateParticipant:evaluateParticipant,
+    parseSeconds:parseSeconds,
+    summarize:function(){ return summarizeState(state); },
+    getState:function(){ return clone(state); },
+    buildPayload:buildPayload,
+    buildCsv:buildCsv
+  };
+  window.__A21_READY__ = true;
 })();
 </script>
 </body>

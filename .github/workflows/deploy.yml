@@ -26,16 +26,30 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: "Validate production release jobs mode (phase one: off or sample only)"
+        id: jobs_mode
+        env:
+          # Unset -> off. Explicit "sample" is allowed. "live" or any other
+          # value fails this step before install/build/deploy (no repo-variable bypass).
+          COMPACT_JOBS_MODE: ${{ vars.COMPACT_JOBS_MODE }}
+        run: |
+          MODE="$(python tools/production_commerce_gate.py --production-mode)"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "Production release jobs mode: $MODE"
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip curl_cffi beautifulsoup4 lxml pypdf
       - name: Build static site (production release, strict commerce gate)
         env:
           COMPACT_RELEASE_BUILD: "1"
-          # Stage-one sample release requires the repository variable COMPACT_JOBS_MODE=sample;
-          # unset/invalid falls back to off (safe default, no jobs page).
-          COMPACT_JOBS_MODE: ${{ vars.COMPACT_JOBS_MODE || 'off' }}
+          COMPACT_PRODUCTION_RELEASE: "1"
+          # Uses the validated mode from the guard step (never the raw variable),
+          # so an invalid/live value cannot reach the build.
+          COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}
         run: python site/build.py
-      - name: Enforce production release commerce gate on build output
+      - name: Enforce production release commerce and jobs-mode gate on build output
+        env:
+          COMPACT_PRODUCTION_RELEASE: "1"
+          COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}
         run: python tools/production_commerce_gate.py site/dist
       - name: Build CC BY 4.0 release bundle
         run: python tools/build_release_bundle.py

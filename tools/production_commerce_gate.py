@@ -35,6 +35,11 @@ APPROVED_PLAYBOOK_PRODUCT_ID = "prod_5NCAGEFewuqcDvPIQoaggp"
 EXPECTED_PRICE_USD = 39
 EXPECTED_BILLING = "one-time"
 
+# Phase-one production release (M4.1.1): the public production workflow may only
+# ship jobs mode "off" or "sample". "live" stays available for local builds and
+# existing tests until M5.2 is separately approved.
+PHASE1_RELEASE_MODES = ("off", "sample")
+
 DISABLED_MARKERS = (
     "Purchase temporarily unavailable",
     "Purchase link temporarily unavailable in this build",
@@ -199,13 +204,53 @@ def check_release_dist(dist: Path, approved_url: str = APPROVED_PLAYBOOK_URL) ->
     return {"ok": not errors, "errors": errors, "stats": stats}
 
 
-def check_release_mode(dist: Path, mode: str) -> list[str]:
+def resolve_production_jobs_mode(raw: object) -> tuple[str | None, str | None]:
+    """Resolve COMPACT_JOBS_MODE for a phase-one production release.
+
+    Unset/empty -> off. Only "off" / "sample" are approved. "live" and any
+    other value fail with an explicit reason; the workflow must not build or
+    deploy in those cases. This guard is deliberately stricter than the dev
+    resolver in build.py (which falls back to off and accepts local aliases).
+    """
+    if raw is None or not str(raw).strip():
+        return "off", None
+    value = str(raw).strip().lower()
+    if value in PHASE1_RELEASE_MODES:
+        return value, None
+    if value == "live":
+        return None, (
+            "jobs mode 'live' is blocked for phase-one production releases; only 'off' or 'sample' are allowed. "
+            "Opening live in production requires the separate M5.2 decision, removal of this guard, and an updated runbook."
+        )
+    if value == "examples":
+        return None, (
+            "jobs mode 'examples' is a local-only alias and is not approved for production releases; "
+            "set COMPACT_JOBS_MODE=sample explicitly (or leave it unset for off)."
+        )
+    return None, (
+        f"unapproved jobs mode {str(raw).strip()!r} for production release; "
+        "phase-one production allows only 'off' or 'sample' (unset = off)."
+    )
+
+
+def _truthy(value: object) -> bool:
+    return str(value or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[str]:
     """Validate that a production release build matches its jobs mode contract."""
     errors: list[str] = []
+    env = os.environ if env is None else env
     dist = Path(dist)
     mode = str(mode or "off")
     if mode not in ("off", "sample", "live"):
         return [f"unknown jobs mode for release build: {mode!r}"]
+    if _truthy(env.get("COMPACT_PRODUCTION_RELEASE")) and mode == "live":
+        errors.append(
+            "jobs mode 'live' is blocked in a production release build (COMPACT_PRODUCTION_RELEASE=1); "
+            "phase one allows only off/sample"
+        )
+        return errors
     sitemap_path = dist / "sitemap.xml"
     home_path = dist / "index.html"
     jobs_path = dist / "jobs" / "remote-rn" / "index.html"
@@ -260,10 +305,18 @@ def check_release_mode(dist: Path, mode: str) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Production release commerce gate")
+    ap = argparse.ArgumentParser(description="Production release commerce and jobs-mode gate")
     ap.add_argument("dist", nargs="?", help="Built dist directory to verify")
-    ap.add_argument("--release-config", action="store_true", help="Only validate config (site.json + env)")
+    ap.add_argument("--release-config", action="store_true", help="Only validate commerce config (site.json + env)")
+    ap.add_argument("--production-mode", action="store_true", help="Validate COMPACT_JOBS_MODE for phase-one production release; prints resolved mode")
     args = ap.parse_args(argv)
+    if args.production_mode:
+        mode, error = resolve_production_jobs_mode(os.environ.get("COMPACT_JOBS_MODE"))
+        if error:
+            print("PRODUCTION RELEASE MODE GATE FAILED: " + error, file=sys.stderr)
+            return 1
+        print(mode)
+        return 0
     if args.release_config:
         cfg = json.loads(SITE_CFG.read_text(encoding="utf-8"))
         errors = check_release_config(cfg, os.environ)
@@ -277,13 +330,24 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dist:
         ap.print_usage(sys.stderr)
         return 2
-    result = check_release_dist(Path(args.dist))
-    if not result["ok"]:
-        print("RELEASE COMMERCE DIST GATE FAILED:")
-        for e in result["errors"]:
+    dist = Path(args.dist)
+    result = check_release_dist(dist)
+    errors = list(result["errors"])
+    mode_env = os.environ.get("COMPACT_JOBS_MODE")
+    if mode_env is not None and str(mode_env).strip() != "":
+        raw_mode = str(mode_env).strip().lower()
+        if _truthy(os.environ.get("COMPACT_PRODUCTION_RELEASE")) and raw_mode not in ("off", "sample", "live"):
+            errors.append(f"unapproved jobs mode for production release: {mode_env!r}")
+        else:
+            errors.extend(check_release_mode(dist, raw_mode, os.environ))
+    if errors:
+        print("RELEASE COMMERCE/MODE DIST GATE FAILED:")
+        for e in errors:
             print(" - " + e)
         return 1
     print(f"RELEASE COMMERCE DIST GATE PASS: {result['stats']}")
+    if mode_env is not None and str(mode_env).strip() != "":
+        print(f"RELEASE MODE DIST GATE PASS: jobs.mode={str(mode_env).strip().lower()}")
     return 0
 
 

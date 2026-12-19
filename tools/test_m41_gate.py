@@ -141,7 +141,12 @@ def main() -> int:
     # 8. workflow wiring
     wf = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
     check("workflow_release_flag", 'COMPACT_RELEASE_BUILD: "1"' in wf and "python site/build.py" in wf)
-    check("workflow_jobs_mode_wired", "COMPACT_JOBS_MODE: ${{ vars.COMPACT_JOBS_MODE || 'off' }}" in wf)
+    check("workflow_mode_guard_wired",
+          "COMPACT_JOBS_MODE: ${{ vars.COMPACT_JOBS_MODE }}" in wf
+          and "python tools/production_commerce_gate.py --production-mode" in wf)
+    check("workflow_jobs_mode_wired",
+          "COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}" in wf
+          and "COMPACT_PRODUCTION_RELEASE: \"1\"" in wf)
     check("workflow_dist_gate_step", "python tools/production_commerce_gate.py site/dist" in wf)
     try:
         import yaml  # type: ignore
@@ -149,6 +154,22 @@ def main() -> int:
         steps = data["jobs"]["build-and-verify"]["steps"]
         gate_steps = [s for s in steps if isinstance(s, dict) and s.get("env", {}).get("COMPACT_RELEASE_BUILD") == "1"]
         check("workflow_yaml_valid_and_scoped", len(gate_steps) == 1, len(gate_steps))
+        names = [s.get("name", "") for s in steps if isinstance(s, dict)]
+        guard_idx = next((i for i, s in enumerate(steps) if isinstance(s, dict) and s.get("id") == "jobs_mode"), -1)
+        build_idx = next((i for i, s in enumerate(steps) if isinstance(s, dict) and s.get("run") == "python site/build.py"), -1)
+        dist_idx = next((i for i, s in enumerate(steps) if isinstance(s, dict) and s.get("run") == "python tools/production_commerce_gate.py site/dist"), -1)
+        check("workflow_guard_before_build_before_dist", 0 <= guard_idx < build_idx < dist_idx, (guard_idx, build_idx, dist_idx))
+        guard = steps[guard_idx] if guard_idx >= 0 else {}
+        check("workflow_guard_reads_repo_var",
+              isinstance(guard, dict) and guard.get("env", {}).get("COMPACT_JOBS_MODE") == "${{ vars.COMPACT_JOBS_MODE }}",
+              guard.get("env") if isinstance(guard, dict) else guard)
+        build = steps[build_idx] if build_idx >= 0 else {}
+        check("workflow_build_uses_validated_mode",
+              isinstance(build, dict)
+              and build.get("env", {}).get("COMPACT_JOBS_MODE") == "${{ steps.jobs_mode.outputs.mode }}"
+              and build.get("env", {}).get("COMPACT_RELEASE_BUILD") == "1"
+              and build.get("env", {}).get("COMPACT_PRODUCTION_RELEASE") == "1",
+              build.get("env") if isinstance(build, dict) else build)
     except ImportError:
         check("workflow_yaml_valid_and_scoped", True, "PyYAML unavailable; text check only")
 
