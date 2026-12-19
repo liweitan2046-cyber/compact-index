@@ -1,0 +1,126 @@
+{
+ "tested_at_utc": "2026-12-19T04:41:45Z",
+ "before": {
+  "ok": true,
+  "sha256": "be685f8c0f42ce0a064872c7177dfdbea6a30322504f51598eff874db8284e73",
+  "bytes": 53514,
+  "version": "sync-2026-12-19T04:28:35Z-178c5c5002b2",
+  "generated_at": "2026-12-19T04:28:28Z",
+  "status": "ok",
+  "total": 28,
+  "revoked_count": 17,
+  "manifest": {
+   "bytes": 53514,
+   "generated_at": "2026-12-19T04:28:28Z",
+   "previous_saved": true,
+   "previous_sha256": "97981a78f58d26b99eb06501908f13a46b49d320d1c61efdf6b511a5e6deff2d",
+   "revoked_count": 17,
+   "schema": "compactindex.jobs.public_sync.v1",
+   "sha256": "be685f8c0f42ce0a064872c7177dfdbea6a30322504f51598eff874db8284e73",
+   "status": "ok",
+   "synced_at": "2026-12-19T04:28:35Z",
+   "total": 28,
+   "version": "sync-2026-12-19T04:28:35Z-178c5c5002b2"
+  }
+ },
+ "api_before": {
+  "status": "ok",
+  "total": 28,
+  "employer_count": 8,
+  "valid_until": "2026-12-21T00:00:00Z"
+ },
+ "rollback": {
+  "ok": true,
+  "action": "rollback",
+  "manifest": {
+   "schema": "compactindex.jobs.public_sync.v1",
+   "version": "sync-2026-12-19T04:13:20Z-178c5c5002b2",
+   "sha256": "97981a78f58d26b99eb06501908f13a46b49d320d1c61efdf6b511a5e6deff2d",
+   "bytes": 53520,
+   "generated_at": "2026-12-19T04:07:28Z",
+   "synced_at": "2026-12-19T04:41:49Z",
+   "status": "degraded",
+   "total": 28,
+   "revoked_count": 17,
+   "rolled_back": true,
+   "replaced_sha256": "be685f8c0f42ce0a064872c7177dfdbea6a30322504f51598eff874db8284e73",
+   "replaced_valid": true
+  }
+ },
+ "status_after_rollback": {
+  "ok": true,
+  "sha256": "97981a78f58d26b99eb06501908f13a46b49d320d1c61efdf6b511a5e6deff2d",
+  "bytes": 53520,
+  "version": "sync-2026-12-19T04:13:20Z-178c5c5002b2",
+  "generated_at": "2026-12-19T04:07:28Z",
+  "status": "degraded",
+  "total": 28,
+  "revoked_count": 17,
+  "manifest": {
+   "bytes": 53520,
+   "generated_at": "2026-12-19T04:07:28Z",
+   "replaced_sha256": "be685f8c0f42ce0a064872c7177dfdbea6a30322504f51598eff874db8284e73",
+   "replaced_valid": true,
+   "revoked_count": 17,
+   "rolled_back": true,
+   "schema": "compactindex.jobs.public_sync.v1",
+   "sha256": "97981a78f58d26b99eb06501908f13a46b49d320d1c61efdf6b511a5e6deff2d",
+   "status": "degraded",
+   "synced_at": "2026-12-19T04:41:49Z",
+   "total": 28,
+   "version": "sync-2026-12-19T04:13:20Z-178c5c5002b2"
+  }
+ },
+ "api_after_rollback": {
+  "status": "degraded",
+  "total": 28,
+  "employer_count": 8,
+  "valid_until": "2026-12-21T00:00:00Z"
+ },
+ "resync": {
+  "ok": true,
+  "action": "sync",
+  "manifest": {
+   "schema": "compactindex.jobs.public_sync.v1",
+   "version": "sync-2026-12-19T04:41:51Z-178c5c5002b2",
+   "sha256": "9c5cecd313e728d64e8a0237d2a7688616debaeb4149476dd18ef7be97178804",
+   "bytes": 53514,
+   "generated_at": "2026-12-19T04:28:28Z",
+   "synced_at": "2026-12-19T04:41:51Z",
+   "status": "ok",
+   "total": 28,
+   "revoked_count": 17,
+   "previous_sha256": "97981a78f58d26b99eb06501908f13a46b49d320d1c61efdf6b511a5e6deff2d",
+   "previous_saved": true
+  }
+ },
+ "status_after_resync": {
+  "ok": true,
+  "sha256": "9c5cecd313e728d64e8a0237d2a7688616debaeb4149476dd18ef7be97178804",
+  "bytes": 53514,
+  "version": "sync-2026-12-19T04:41:51Z-178c5c5002b2",
+  "generated_at": "2026-12-19T04:28:28Z",
+  "status": "ok",
+  "total": 28,
+  "revoked_count": 17,
+  "manifest": {
+   "bytes": 53514,
+   "generated_at": "2026-12-19T04:28:28Z",
+   "previous_saved": true,
+   "previous_sha256": "97981a78f58d26b99eb06501908f13a46b49d320d1c61efdf6b511a5e6deff2d",
+   "revoked_count": 17,
+   "schema": "compactindex.jobs.public_sync.v1",
+   "sha256": "9c5cecd313e728d64e8a0237d2a7688616debaeb4149476dd18ef7be97178804",
+   "status": "ok",
+   "synced_at": "2026-12-19T04:41:51Z",
+   "total": 28,
+   "version": "sync-2026-12-19T04:41:51Z-178c5c5002b2"
+  }
+ },
+ "api_after_resync": {
+  "status": "ok",
+  "total": 28,
+  "employer_count": 8,
+  "valid_until": "2026-12-21T00:00:00Z"
+ }
+}

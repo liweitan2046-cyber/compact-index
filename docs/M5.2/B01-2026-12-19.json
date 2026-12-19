@@ -1,0 +1,332 @@
+{
+ "date_utc": "2026-12-19",
+ "verdict": "PASS",
+ "employers_configured_surveyed": 34,
+ "employers_by_status": {
+  "manual_only": 2,
+  "discovery_only": 20,
+  "active": 12
+ },
+ "employers_live_checked_today": 14,
+ "employers_active": 12,
+ "employers_manual_only_skipped": [
+  "acentra",
+  "newport"
+ ],
+ "verified_jobs": 28,
+ "verified_employers": 8,
+ "employer_distribution": {
+  "centene": 16,
+  "elevance": 4,
+  "cvs": 2,
+  "uhg": 2,
+  "highmark": 1,
+  "pointc": 1,
+  "imagine360": 1,
+  "includedhealth": 1
+ },
+ "max_employer_share": 0.5714,
+ "duplicate_job_keys": 0,
+ "duplicate_canonical_urls": 0,
+ "https_urls_100pct": true,
+ "all_verified_today": true,
+ "verifier_checks_all_true_for_verified": true,
+ "fully_remote_100pct": true,
+ "official_traceable_100pct": true,
+ "apply_entry_100pct": true,
+ "schema_conformance_100pct": true,
+ "workday_hosted_verified": 23,
+ "other_verified": 5,
+ "manual_review_estimate_minutes": 33.4,
+ "manual_review_formula": "workday_hosted*1.0 + other*0.4 + verified*0.3 (QA-01.1 baseline)",
+ "machine_cycle_elapsed_seconds": 1280.64,
+ "machine_cycle_elapsed_minutes": 21.34,
+ "machine_steps": [
+  {
+   "name": "load",
+   "status": "ok",
+   "seconds": 0.02
+  },
+  {
+   "name": "discover",
+   "status": "ok",
+   "seconds": 199.79
+  },
+  {
+   "name": "reverify",
+   "status": "ok",
+   "seconds": 1077.85
+  },
+  {
+   "name": "persist",
+   "status": "ok",
+   "seconds": 1.03
+  },
+  {
+   "name": "revocations",
+   "status": "ok",
+   "seconds": 0.03
+  },
+  {
+   "name": "quality",
+   "status": "ok",
+   "seconds": 0.71
+  },
+  {
+   "name": "publish",
+   "status": "ok",
+   "seconds": 1.16
+  }
+ ],
+ "requests": {
+  "requests": 158,
+  "http_429": 0,
+  "http_403": 19,
+  "network_errors": 3
+ },
+ "cycle_status": "ok",
+ "published_status": "ok",
+ "published_generated_at": "2026-12-19T04:28:28Z",
+ "published_valid_until": "2026-12-21T00:00:00Z",
+ "revocations_version": 2,
+ "quality_issues": [
+  {
+   "type": "source_manual_only",
+   "employer_id": "acentra"
+  },
+  {
+   "type": "source_manual_only",
+   "employer_id": "newport"
+  }
+ ],
+ "verification_outcomes": {
+  "checked": 47,
+  "verified": 28,
+  "pending": 6,
+  "expired": 2,
+  "closed": 11
+ },
+ "discovery": {
+  "sources": 8,
+  "fetched": 466,
+  "new": 50,
+  "new_pending": 24,
+  "new_rejected": 26,
+  "existing": 416,
+  "errors": 0
+ },
+ "store_statuses": {
+  "closed": 11,
+  "verified": 28,
+  "pending": 108,
+  "expired": 2,
+  "rejected": 393
+ },
+ "source_rows": [
+  {
+   "employer_id": "acentra",
+   "employer_name": "Acentra Health",
+   "status": "manual_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "aledade",
+   "employer_name": "Aledade",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "alma",
+   "employer_name": "Alma",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "bayada",
+   "employer_name": "Bayada Home Health Care",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "centene",
+   "employer_name": "Centene Corporation",
+   "status": "active",
+   "verified_jobs": 16
+  },
+  {
+   "employer_id": "circlemedical",
+   "employer_name": "Circle Medical",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "cloverhealth",
+   "employer_name": "Clover Health",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "corvel",
+   "employer_name": "CorVel",
+   "status": "active",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "cvs",
+   "employer_name": "CVS Health",
+   "status": "active",
+   "verified_jobs": 2
+  },
+  {
+   "employer_id": "elevance",
+   "employer_name": "Elevance Health",
+   "status": "active",
+   "verified_jobs": 4
+  },
+  {
+   "employer_id": "flatironhealth",
+   "employer_name": "Flatiron Health",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "headway",
+   "employer_name": "Headway",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "highmark",
+   "employer_name": "Highmark Health",
+   "status": "active",
+   "verified_jobs": 1
+  },
+  {
+   "employer_id": "imagine360",
+   "employer_name": "Imagine360",
+   "status": "active",
+   "verified_jobs": 1
+  },
+  {
+   "employer_id": "includedhealth",
+   "employer_name": "Included Health",
+   "status": "active",
+   "verified_jobs": 1
+  },
+  {
+   "employer_id": "magellan",
+   "employer_name": "Magellan Health",
+   "status": "active",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "mavenclinic",
+   "employer_name": "Maven Clinic",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "medely",
+   "employer_name": "Medely",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "newport",
+   "employer_name": "Newport Healthcare",
+   "status": "manual_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "newyorklife",
+   "employer_name": "New York Life",
+   "status": "active",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "omadahealth",
+   "employer_name": "Omada Health",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "oscar",
+   "employer_name": "Oscar Health",
+   "status": "active",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "pointc",
+   "employer_name": "Point C",
+   "status": "active",
+   "verified_jobs": 1
+  },
+  {
+   "employer_id": "rula",
+   "employer_name": "Rula Health",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "shiftkey",
+   "employer_name": "ShiftKey",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "swordhealth",
+   "employer_name": "Sword Health",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "talkiatry",
+   "employer_name": "Talkiatry",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "teladoc",
+   "employer_name": "Teladoc Health",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "tia",
+   "employer_name": "Tia",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "twochairs",
+   "employer_name": "Two Chairs",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "uhg",
+   "employer_name": "UnitedHealth Group",
+   "status": "active",
+   "verified_jobs": 2
+  },
+  {
+   "employer_id": "vesta",
+   "employer_name": "Vesta Healthcare",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "wellthy",
+   "employer_name": "Wellthy",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  },
+  {
+   "employer_id": "zocdoc",
+   "employer_name": "Zocdoc",
+   "status": "discovery_only",
+   "verified_jobs": 0
+  }
+ ],
+ "publish_correction": "Initial cycle publish status was degraded because 3 closed oscar postings (official HTTP 404) were misclassified as source failures. Fixed collect.record_source_outcome (404/410 = closed posting, source healthy), republished as status=ok and re-synced KV; 28 verified jobs unchanged."
+}

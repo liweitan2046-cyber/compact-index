@@ -1,0 +1,291 @@
+{
+ "tested_at_utc": "2026-12-19T04:42:04Z",
+ "base_url": "https://v2-m52-live-preview.compact-index.pages.dev",
+ "deployment_id": "91a7d922-77a0-4946-947f-13ae096670d2",
+ "deployment_url": "https://91a7d922.compact-index.pages.dev",
+ "branch": "v2-m52-live-preview",
+ "results": {
+  "api_get": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=30, must-revalidate",
+    "x-content-type-options": "nosniff",
+    "x-robots-tag": "noindex, nofollow"
+   },
+   "bytes": 53003,
+   "elapsed_ms": 697,
+   "json_summary": {
+    "generated_at": "2026-12-19T04:28:28Z",
+    "valid_until": "2026-12-21T00:00:00Z",
+    "status": "ok",
+    "total": 28,
+    "employer_count": 8
+   },
+   "job_field_count": 36,
+   "job_fields": [
+    "allowed_residence_state_codes",
+    "allowed_residence_states",
+    "apply_url",
+    "canonical_url",
+    "compact_conflict",
+    "compact_preferred",
+    "compact_rule",
+    "employer_id",
+    "employer_name",
+    "excluded_residence_state_codes",
+    "last_verified_at",
+    "license_evidence_short",
+    "location_label",
+    "patient_states",
+    "posted_at",
+    "preferred_experience",
+    "remote_evidence_short",
+    "remote_type",
+    "required_experience",
+    "residence_evidence",
+    "residence_parse_status",
+    "residence_restrictions_text",
+    "residence_rule",
+    "residence_scope",
+    "rn_evidence_short",
+    "role_family",
+    "salary_text",
+    "shift_text",
+    "source_job_id",
+    "specialty",
+    "specified_licenses",
+    "title",
+    "travel",
+    "valid_until",
+    "weekend_rule",
+    "work_timezone"
+   ],
+   "forbidden_fields_leaked": [],
+   "sha256": "a4627c4cf08e0c8b35e2b5624d27d6f7b6fba5dc6d12ecc72319d773249d64a4",
+   "sample_job": {
+    "employer_id": "highmark",
+    "source_job_id": "J289852",
+    "title": "Case Manager RN (Remote)",
+    "role_family": "case_management",
+    "remote_type": "fully_remote",
+    "last_verified_at": "2026-12-19T04:03:42Z",
+    "valid_until": "2026-12-21T04:03:42Z",
+    "residence_rule": "not_stated",
+    "compact_rule": "accepted"
+   }
+  },
+  "api_head": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=30, must-revalidate",
+    "x-content-type-options": "nosniff",
+    "x-robots-tag": "noindex, nofollow"
+   },
+   "bytes": 0
+  },
+  "api_post": {
+   "status": 405,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "allow": "GET, HEAD",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "x-robots-tag": "noindex, nofollow"
+   },
+   "bytes": 105,
+   "body_preview": "{\"generated_at\":\"\",\"valid_until\":\"\",\"status\":\"method_not_allowed\",\"total\":0,\"employer_count\":0,\"jobs\":[]}"
+  },
+  "api_slash": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=30, must-revalidate",
+    "x-content-type-options": "nosniff",
+    "x-robots-tag": "noindex, nofollow"
+   },
+   "bytes": 53003
+  },
+  "home": {
+   "path": "/",
+   "status": 200,
+   "bytes": 42688,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "has_meta_robots_noindex_nofollow": true,
+   "has_meta_robots_noindex_follow": false,
+   "jobs_live_mode": true,
+   "approved_url": true,
+   "home_jobs_block": true
+  },
+  "jobs": {
+   "path": "/jobs/remote-rn/",
+   "status": 200,
+   "bytes": 16459,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, follow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "has_meta_robots_noindex_nofollow": false,
+   "has_meta_robots_noindex_follow": true,
+   "has_api_container": true,
+   "embeds_static_jobs_data": false
+  },
+  "checker": {
+   "path": "/tools/checker/",
+   "status": 200,
+   "bytes": 31903,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "has_meta_robots_noindex_nofollow": true,
+   "has_meta_robots_noindex_follow": false
+  },
+  "nlc": {
+   "path": "/compacts/nlc/",
+   "status": 200,
+   "bytes": 120295,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "has_meta_robots_noindex_nofollow": true,
+   "has_meta_robots_noindex_follow": false
+  },
+  "pricing": {
+   "path": "/pricing/",
+   "status": 200,
+   "bytes": 33688,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "has_meta_robots_noindex_nofollow": true,
+   "has_meta_robots_noindex_follow": false,
+   "approved_url": true
+  },
+  "sitemap": {
+   "path": "/sitemap.xml",
+   "status": 200,
+   "bytes": 67789,
+   "headers": {
+    "content-type": "application/xml",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "loc_count": 374,
+   "contains_jobs": false
+  },
+  "feed": {
+   "path": "/changes/feed.xml",
+   "status": 200,
+   "bytes": 14374,
+   "headers": {
+    "content-type": "application/xml",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "entry_count": 14
+  },
+  "robots": {
+   "path": "/robots.txt",
+   "status": 200,
+   "bytes": 168,
+   "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "body": "# M5.2 isolated preview environment (v2-m52-live-preview). Not production.\n# Preview must not be indexed. Production robots.txt is unchanged.\nUser-agent: *\nDisallow: /\n"
+  },
+  "jobs_404": {
+   "path": "/jobs/",
+   "status": 404,
+   "bytes": 8060,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "has_meta_robots_noindex_nofollow": true,
+   "has_meta_robots_noindex_follow": false
+  },
+  "random_404": {
+   "path": "/random-m52-404-check",
+   "status": 404,
+   "bytes": 8060,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   },
+   "has_meta_robots_noindex_nofollow": true,
+   "has_meta_robots_noindex_follow": false
+  },
+  "asset_js": {
+   "path": "/assets/remote-rn.js",
+   "status": 200,
+   "bytes": 75895,
+   "headers": {
+    "content-type": "application/javascript",
+    "cache-control": "public, max-age=3600",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   }
+  },
+  "asset_data": {
+   "path": "/assets/data/checker.json",
+   "status": 200,
+   "bytes": 200184,
+   "headers": {
+    "content-type": "application/json",
+    "cache-control": "public, max-age=300",
+    "x-robots-tag": "noindex, nofollow",
+    "x-preview-environment": "m52-v2-m52-live-preview",
+    "x-preview-isolation": "noindex,nofollow,preview-only",
+    "x-content-type-options": "nosniff"
+   }
+  }
+ }
+}

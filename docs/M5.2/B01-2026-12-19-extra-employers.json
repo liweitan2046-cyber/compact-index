@@ -1,0 +1,250 @@
+{
+ "date_utc": "2026-12-19",
+ "purpose": "read-only official ATS probe of discovery_only employers for B01 employer survey coverage (no store writes)",
+ "employers_probed": 20,
+ "elapsed_seconds": 20.35,
+ "ok": 19,
+ "errors": 0,
+ "in_scope_matches": 5,
+ "rows": [
+  {
+   "employer_id": "aledade",
+   "employer_name": "Aledade",
+   "ats": "lever",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 69,
+   "in_scope_title_matches": 1,
+   "in_scope_titles": [
+    {
+     "title": "Care Manager, Remote in Maryland",
+     "location": "Bethesda, MD"
+    }
+   ],
+   "elapsed_ms": 2034
+  },
+  {
+   "employer_id": "alma",
+   "employer_name": "Alma",
+   "ats": "ashby",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 30,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 766
+  },
+  {
+   "employer_id": "bayada",
+   "employer_name": "Bayada Home Health Care",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 0,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 1771
+  },
+  {
+   "employer_id": "circlemedical",
+   "employer_name": "Circle Medical",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 0,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 609
+  },
+  {
+   "employer_id": "cloverhealth",
+   "employer_name": "Clover Health",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 52,
+   "in_scope_title_matches": 3,
+   "in_scope_titles": [
+    {
+     "title": "Lead Medical Director, Utilization Management",
+     "location": "Remote - USA"
+    },
+    {
+     "title": "Medical Director, Utilization Management (Inpatient)",
+     "location": "Remote - USA"
+    },
+    {
+     "title": "Medical Director, Utilization Management (Outpatient)",
+     "location": "Remote - USA"
+    }
+   ],
+   "elapsed_ms": 1322
+  },
+  {
+   "employer_id": "flatironhealth",
+   "employer_name": "Flatiron Health",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 34,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 1810
+  },
+  {
+   "employer_id": "headway",
+   "employer_name": "Headway",
+   "ats": "ashby",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 74,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 1320
+  },
+  {
+   "employer_id": "mavenclinic",
+   "employer_name": "Maven Clinic",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 33,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 825
+  },
+  {
+   "employer_id": "medely",
+   "employer_name": "Medely",
+   "ats": "ashby",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 3,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 1346
+  },
+  {
+   "employer_id": "omadahealth",
+   "employer_name": "Omada Health",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 29,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 733
+  },
+  {
+   "employer_id": "rula",
+   "employer_name": "Rula Health",
+   "ats": "ashby",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 29,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 755
+  },
+  {
+   "employer_id": "shiftkey",
+   "employer_name": "ShiftKey",
+   "ats": "ashby",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 4,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 1809
+  },
+  {
+   "employer_id": "swordhealth",
+   "employer_name": "Sword Health",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 19,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 649
+  },
+  {
+   "employer_id": "talkiatry",
+   "employer_name": "Talkiatry",
+   "ats": "ashby",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 0,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 920
+  },
+  {
+   "employer_id": "teladoc",
+   "employer_name": "Teladoc Health",
+   "ats": "manual_only",
+   "status": "skipped_mode",
+   "mode": "manual_only"
+  },
+  {
+   "employer_id": "tia",
+   "employer_name": "Tia",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 21,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 737
+  },
+  {
+   "employer_id": "twochairs",
+   "employer_name": "Two Chairs",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 41,
+   "in_scope_title_matches": 1,
+   "in_scope_titles": [
+    {
+     "title": "Psychiatric Nurse Manager, Clinical Care",
+     "location": "Remote, United States"
+    }
+   ],
+   "elapsed_ms": 761
+  },
+  {
+   "employer_id": "vesta",
+   "employer_name": "Vesta Healthcare",
+   "ats": "ashby",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 8,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 673
+  },
+  {
+   "employer_id": "wellthy",
+   "employer_name": "Wellthy",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 14,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 832
+  },
+  {
+   "employer_id": "zocdoc",
+   "employer_name": "Zocdoc",
+   "ats": "greenhouse",
+   "status": "ok",
+   "http_status": 200,
+   "listed": 59,
+   "in_scope_title_matches": 0,
+   "in_scope_titles": [],
+   "elapsed_ms": 670
+  }
+ ]
+}

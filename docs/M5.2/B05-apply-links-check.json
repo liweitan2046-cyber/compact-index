@@ -1,0 +1,528 @@
+{
+ "checked_at_utc": "2026-12-19T04:41:10Z",
+ "note": "HTTP GET (follow redirects) with browser UA; all links shown on preview; no forms filled/submitted.",
+ "summary": {
+  "apply": {
+   "total": 28,
+   "reachable_2xx_3xx": 28,
+   "statuses": [
+    "200"
+   ],
+   "errors": 0
+  },
+  "canonical": {
+   "total": 28,
+   "reachable_2xx_3xx": 28,
+   "statuses": [
+    "200"
+   ],
+   "errors": 0
+  }
+ },
+ "rows": [
+  {
+   "kind": "apply",
+   "employer_id": "highmark",
+   "source_job_id": "J289852",
+   "url": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark/job/PA-Working-at-Home---Pennsylvania/Case-Manager-RN--Remote-_J289852/apply",
+   "http_status": "200",
+   "final_url": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark/job/PA-Working-at-Home---Pennsylvania/Case-Manager-RN--Remote-_J289852/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "highmark",
+   "source_job_id": "J289852",
+   "url": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark/job/PA-Working-at-Home---Pennsylvania/Case-Manager-RN--Remote-_J289852",
+   "http_status": "200",
+   "final_url": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark/job/PA-Working-at-Home---Pennsylvania/Case-Manager-RN--Remote-_J289852",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "elevance",
+   "source_job_id": "JR213546",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/CA-WOODLAND-HILLS-21215-BURBANK-BLVD/Med-Mgmt-Nurse--US-_JR213546-1/apply",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/CA-WOODLAND-HILLS-21215-BURBANK-BLVD/Med-Mgmt-Nurse--US-_JR213546-1/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "elevance",
+   "source_job_id": "JR213546",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/CA-WOODLAND-HILLS-21215-BURBANK-BLVD/Med-Mgmt-Nurse--US-_JR213546-1",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/CA-WOODLAND-HILLS-21215-BURBANK-BLVD/Med-Mgmt-Nurse--US-_JR213546-1",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1679681",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Utilization-Review-Clinician---Behavioral-Health_1679681/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Utilization-Review-Clinician---Behavioral-Health_1679681/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1679681",
+   "url": "https://jobs.centene.com/us/en/jobs/1679681/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1679681/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1679594",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Utilization-Review-Clinician---Behavioral-Health_1679594/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Utilization-Review-Clinician---Behavioral-Health_1679594/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1679594",
+   "url": "https://jobs.centene.com/us/en/jobs/1679594/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1679594/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "pointc",
+   "source_job_id": "5508120008",
+   "url": "https://job-boards.greenhouse.io/pointc/jobs/5508120008",
+   "http_status": "200",
+   "final_url": "https://job-boards.greenhouse.io/pointc/jobs/5508120008",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "pointc",
+   "source_job_id": "5508120008",
+   "url": "https://job-boards.greenhouse.io/pointc/jobs/5508120008",
+   "http_status": "200",
+   "final_url": "https://job-boards.greenhouse.io/pointc/jobs/5508120008",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1665344",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WI/Care-Manager-Transition-of-Care_1665344/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WI/Care-Manager-Transition-of-Care_1665344/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1665344",
+   "url": "https://jobs.centene.com/us/en/jobs/1665344/care-manager-transition-of-care/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1665344/care-manager-transition-of-care/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1679899",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-GA/Utilization-Review-Clinician---Behavioral-Health_1679899/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-GA/Utilization-Review-Clinician---Behavioral-Health_1679899/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1679899",
+   "url": "https://jobs.centene.com/us/en/jobs/1679899/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1679899/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1679895",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Care-Manager--RN-_1679895/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Care-Manager--RN-_1679895/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1679895",
+   "url": "https://jobs.centene.com/us/en/jobs/1679895/care-manager-rn/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1679895/care-manager-rn/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1679190",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Utilization-Review-Clinician---Behavioral-Health_1679190-1/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Utilization-Review-Clinician---Behavioral-Health_1679190-1/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1679190",
+   "url": "https://jobs.centene.com/us/en/jobs/1679190/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1679190/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "cvs",
+   "source_job_id": "R1086695",
+   "url": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/AZ---Work-from-home/Utilization-Management-Nurse-Consultant---Behavioral-Health--Remote-_R1086695/apply",
+   "http_status": "200",
+   "final_url": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/AZ---Work-from-home/Utilization-Management-Nurse-Consultant---Behavioral-Health--Remote-_R1086695/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "cvs",
+   "source_job_id": "R1086695",
+   "url": "https://jobs.cvshealth.com/us/en/job/R1086695/Utilization-Management-Nurse-Consultant-Behavioral-Health-Remote",
+   "http_status": "200",
+   "final_url": "https://jobs.cvshealth.com/us/en/job/R1086695/Utilization-Management-Nurse-Consultant-Behavioral-Health-Remote",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "cvs",
+   "source_job_id": "R1121198",
+   "url": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/TX---San-Antonio/Case-Manager-Registered-Nurse---Work-At-Home---San-Antonio-Texas_R1121198/apply",
+   "http_status": "200",
+   "final_url": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/TX---San-Antonio/Case-Manager-Registered-Nurse---Work-At-Home---San-Antonio-Texas_R1121198/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "cvs",
+   "source_job_id": "R1121198",
+   "url": "https://jobs.cvshealth.com/us/en/job/R1121198/Case-Manager-Registered-Nurse-Work-At-Home-San-Antonio-Texas",
+   "http_status": "200",
+   "final_url": "https://jobs.cvshealth.com/us/en/job/R1121198/Case-Manager-Registered-Nurse-Work-At-Home-San-Antonio-Texas",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "elevance",
+   "source_job_id": "JR214567",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR214567/apply",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR214567/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "elevance",
+   "source_job_id": "JR214567",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR214567",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR214567",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "elevance",
+   "source_job_id": "JR210266",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR210266-1/apply",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR210266-1/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "elevance",
+   "source_job_id": "JR210266",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR210266-1",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/GA-ATLANTA-740-W-PEACHTREE-ST-NW/Telephonic-Nurse-Case-Manager-II_JR210266-1",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1679573",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Utilization-Review-Clinician---Behavioral-Health_1679573-1/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Utilization-Review-Clinician---Behavioral-Health_1679573-1/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1679573",
+   "url": "https://jobs.centene.com/us/en/jobs/1679573/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1679573/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1679249",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-TX/Utilization-Review-Clinician---Behavioral-Health_1679249/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-TX/Utilization-Review-Clinician---Behavioral-Health_1679249/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1679249",
+   "url": "https://jobs.centene.com/us/en/jobs/1679249/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1679249/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "uhg",
+   "source_job_id": "104401357520",
+   "url": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2404064",
+   "http_status": "200",
+   "final_url": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2404064",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "uhg",
+   "source_job_id": "104401357520",
+   "url": "https://careers.unitedhealthgroup.com/job/phoenix/rn-case-manager-remote-in-arizona/34088/104401357520",
+   "http_status": "200",
+   "final_url": "https://careers.unitedhealthgroup.com/job/phoenix/rn-case-manager-remote-in-arizona/34088/104401357520",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "imagine360",
+   "source_job_id": "imagine360-1919284",
+   "url": "https://imagine360.isolvedhire.com/jobs/1919284.html",
+   "http_status": "200",
+   "final_url": "https://imagine360.isolvedhire.com/jobs/1919284.html",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "imagine360",
+   "source_job_id": "imagine360-1919284",
+   "url": "https://imagine360.isolvedhire.com/jobs/1919284.html",
+   "http_status": "200",
+   "final_url": "https://imagine360.isolvedhire.com/jobs/1919284.html",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1678998",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1678998/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1678998/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1678998",
+   "url": "https://jobs.centene.com/us/en/jobs/1678998/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1678998/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1678997",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1678997/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1678997/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1678997",
+   "url": "https://jobs.centene.com/us/en/jobs/1678997/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1678997/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "elevance",
+   "source_job_id": "JR212506",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/WA-SEATTLE-705-5TH-AVE-S-STE-300/Transitions-of-Care-RN--Carebridge-100--Virtual--Bilingual-Preferred_JR212506/apply",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/WA-SEATTLE-705-5TH-AVE-S-STE-300/Transitions-of-Care-RN--Carebridge-100--Virtual--Bilingual-Preferred_JR212506/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "elevance",
+   "source_job_id": "JR212506",
+   "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/WA-SEATTLE-705-5TH-AVE-S-STE-300/Transitions-of-Care-RN--Carebridge-100--Virtual--Bilingual-Preferred_JR212506",
+   "http_status": "200",
+   "final_url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/WA-SEATTLE-705-5TH-AVE-S-STE-300/Transitions-of-Care-RN--Carebridge-100--Virtual--Bilingual-Preferred_JR212506",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1678427",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Clinical-Review-Nurse---Concurrent-Review--RN-_1678427/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Clinical-Review-Nurse---Concurrent-Review--RN-_1678427/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1678427",
+   "url": "https://jobs.centene.com/us/en/jobs/1678427/clinical-review-nurse-concurrent-review-rn/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1678427/clinical-review-nurse-concurrent-review-rn/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1678375",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WA-State/Care-Manager--RN-_1678375/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WA-State/Care-Manager--RN-_1678375/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1678375",
+   "url": "https://jobs.centene.com/us/en/jobs/1678375/care-manager-rn/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1678375/care-manager-rn/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1678429",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Clinical-Review-Nurse---Concurrent-Review--RN-_1678429-1/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-MO/Clinical-Review-Nurse---Concurrent-Review--RN-_1678429-1/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1678429",
+   "url": "https://jobs.centene.com/us/en/jobs/1678429/clinical-review-nurse-concurrent-review-rn/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1678429/clinical-review-nurse-concurrent-review-rn/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1677934",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WA-State/Utilization-Review-Clinician---Behavioral-Health_1677934/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-WA-State/Utilization-Review-Clinician---Behavioral-Health_1677934/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1677934",
+   "url": "https://jobs.centene.com/us/en/jobs/1677934/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1677934/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1678060",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-OK/Utilization-Review-Clinician---Behavioral-Health_1678060/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-OK/Utilization-Review-Clinician---Behavioral-Health_1678060/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1678060",
+   "url": "https://jobs.centene.com/us/en/jobs/1678060/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1678060/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "uhg",
+   "source_job_id": "102812992288",
+   "url": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2396596",
+   "http_status": "200",
+   "final_url": "https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2396596",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "uhg",
+   "source_job_id": "102812992288",
+   "url": "https://careers.unitedhealthgroup.com/job/draper/rn-case-manager-snf-remote-in-utah/34088/102812992288",
+   "http_status": "200",
+   "final_url": "https://careers.unitedhealthgroup.com/job/draper/rn-case-manager-snf-remote-in-utah/34088/102812992288",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "centene",
+   "source_job_id": "1659874",
+   "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1659874/apply",
+   "http_status": "200",
+   "final_url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-LA/Utilization-Review-Clinician---Behavioral-Health_1659874/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "centene",
+   "source_job_id": "1659874",
+   "url": "https://jobs.centene.com/us/en/jobs/1659874/utilization-review-clinician-behavioral-health/",
+   "http_status": "200",
+   "final_url": "https://jobs.centene.com/us/en/jobs/1659874/utilization-review-clinician-behavioral-health/",
+   "err": ""
+  },
+  {
+   "kind": "apply",
+   "employer_id": "includedhealth",
+   "source_job_id": "bdcd833a-ef6d-42ac-8d89-d874cfdeda5b",
+   "url": "https://jobs.lever.co/includedhealth/bdcd833a-ef6d-42ac-8d89-d874cfdeda5b/apply",
+   "http_status": "200",
+   "final_url": "https://jobs.lever.co/includedhealth/bdcd833a-ef6d-42ac-8d89-d874cfdeda5b/apply",
+   "err": ""
+  },
+  {
+   "kind": "canonical",
+   "employer_id": "includedhealth",
+   "source_job_id": "bdcd833a-ef6d-42ac-8d89-d874cfdeda5b",
+   "url": "https://jobs.lever.co/includedhealth/bdcd833a-ef6d-42ac-8d89-d874cfdeda5b",
+   "http_status": "200",
+   "final_url": "https://jobs.lever.co/includedhealth/bdcd833a-ef6d-42ac-8d89-d874cfdeda5b",
+   "err": ""
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 {
  "mode": "live",
- "source_commit": "95ef0ea90e2b4779e1ebb71b2b01da6cf5705180",
- "branch": "feature/v2-release-candidate",
- "built_at_utc": "2026-12-19T02:52:25Z",
+ "source_commit": "cb4a50c23c8decfafdf6a4e118b86015561b4907",
+ "branch": "feature/v2-m52-live-jobs",
+ "built_at_utc": "2026-12-19T04:37:11Z",
  "build_command": "COMPACT_JOBS_MODE=live COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 376,
  "sitemap_urls": 374,
@@ -35,7 +35,7 @@
   "assets/jobs-validity.js": "26c65e8b5f8201e4a46dbb6c2b0cd763ced737a572057824c6b0cfc2618a7e0f",
   "assets/nav.js": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
   "assets/og-default.png": "fe974af5fe7059c42bd1cbc9978188f015a3c60f35842cf9e9a08b72bd455fd9",
-  "assets/remote-rn.js": "7816f3d9f61da8ffa5182ca6e5cb407b91159b56063e8c9013f2e9c2710feb54",
+  "assets/remote-rn.js": "515c35baf96576f97a43c80d100a1efb3211a952757c1126d4dadd5ac29940c8",
   "assets/site.css": "9cf5ef0f0be0d47f3598e04496db19556b11c744d7077545d64046ad0551089a",
   "brandpack/index.html": "861253efd417bfac667b5ec76b139fc6ca69d193f3f62b9500987f4842c969c9",
   "changes/feed.xml": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
@@ -417,5 +417,5 @@
   "terms/index.html": "cc5e2d311d9f3892d4749c4961c35c082c315e122beaff38d295b332285dafd3",
   "tools/checker/index.html": "73607854902b537119cf838c95e128423139404f84f0a2c3bafbb1b882ed81ac"
  },
- "file_list_sha256": "e0ed66f64efabf2ded7b57a3a91370f9aa05b84b410e36f452a94566818d3a47"
+ "file_list_sha256": "279d2c16ceec818ba51bc224e2b9b4470c5958c83886e7575828a4278516c714"
 }
