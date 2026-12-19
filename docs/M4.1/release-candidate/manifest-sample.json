@@ -1,8 +1,8 @@
 {
  "mode": "sample",
- "source_commit": "74b71dcd0b33d940c1858502ee94804b368beac2",
+ "source_commit": "7d4a189e2fc9a5c25e05179c5538c3a0fe5eb43b",
  "branch": "feature/v2-m52-live-jobs",
- "built_at_utc": "2026-12-19T06:40:00Z",
+ "built_at_utc": "2026-12-19T07:00:16Z",
  "build_command": "COMPACT_JOBS_MODE=sample COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 376,
  "sitemap_urls": 374,
@@ -18,9 +18,13 @@
   "disabled_fallback_present": false,
   "legacy_19_offer_present": false
  },
- "files_count": 398,
+ "files_count": 402,
  "files_sha256": {
   "404.html": "87a475c6cbd33347d4606bb9e395be8f21e2b66641e4504ffbb316d6acff1321",
+  "__funnel/checker_result": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+  "__funnel/creem_checkout_click": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+  "__funnel/pricing_click": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+  "__funnel/pricing_view": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
   "_headers": "2ee0fadc0f0ce507f65b2742c35da923e2f9f5b8ca18d5470394bfb5a3d6f25c",
   "_routes.json": "8b7a37a1fe340d1e4720705cd020581c6ecea6a918aaea4627814fc860175ee4",
   "assets/checker.js": "ab1fb61db46bd00cab1a9dede66c263c5281ca8b3d66e77820747e3a9a5bdb1e",
@@ -32,12 +36,12 @@
   "assets/data/endorsements.csv": "7274ad898a8f4c08f196d4819d72bfe4f592098ced7239697ed3f74c970d98b4",
   "assets/data/endorsements.json": "b8101b84205dd616e32b033b4fce5bf2ebf4106bb88dccd4eccfe30c70b043b1",
   "assets/favicon.svg": "d871193b79a978cca50182142399880cb4dfaf2babd08c263b32393408531d27",
-  "assets/funnel.js": "0e7462ecac18f23d071529850cd6740a135a6b1ea007677c97f72c81ca42f53d",
+  "assets/funnel.js": "aa3b4eb16818d9815d9eaac452dd024fe04671a7909d2a4c78cf226569cd4921",
   "assets/home-jobs.js": "61de09368a3f0b188985342572a2ad1be89a97c2f86d89972aac3ae7f68d82b4",
   "assets/jobs-validity.js": "26c65e8b5f8201e4a46dbb6c2b0cd763ced737a572057824c6b0cfc2618a7e0f",
   "assets/nav.js": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
   "assets/og-default.png": "fe974af5fe7059c42bd1cbc9978188f015a3c60f35842cf9e9a08b72bd455fd9",
-  "assets/remote-rn.js": "515c35baf96576f97a43c80d100a1efb3211a952757c1126d4dadd5ac29940c8",
+  "assets/remote-rn.js": "a0dc444f49d16d3205bdcae7babea3a5bd82a132d49cb780865148e2e575d423",
   "assets/site.css": "9cf5ef0f0be0d47f3598e04496db19556b11c744d7077545d64046ad0551089a",
   "brandpack/index.html": "3b477e051d8b1a3cc8debce6b0558bf11d7942413e1c6babf91109688af776b6",
   "changes/feed.xml": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
@@ -419,5 +423,5 @@
   "terms/index.html": "b1f59b1191115dda43e9d9bc3e6c4020b62da2779cee3a9ef2d8d551ac236e9a",
   "tools/checker/index.html": "ff092fe3463502b80c382ee73dd29387ef5251e8773ba93910e3777cfdb25d42"
  },
- "file_list_sha256": "f0b32a1b0c78314b8c473777f7587fd248423b194cd6bb3386d4a9166331d941"
+ "file_list_sha256": "ca087efecdb48a66d1f0c80de5b6f3cd88c154b54e088735135fc5495ae2ea55"
 }
