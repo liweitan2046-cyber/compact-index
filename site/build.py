@@ -2153,11 +2153,10 @@ def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Offi
 </div>"""
 
 
-# Video embeds (user-confirmed mapping 2026-12-19; seo-pipeline 02_video_embed.py)
+# Video embeds: user-confirmed mapping (seo-pipeline 02_video_embed.py); data in data/videos.json
 VIDEO_EMBEDS = {
-    "/compacts/nlc/california/": ("Zop-ibpI8lo", "Texas RN Moving to California? Your Compact License Stops at the Border", "2026-12-17"),
-    "/compacts/psypact/": ("tXa9jOyahsk", "PSYPACT States: 43 Live \u2014 Is Yours One? Check Any State Pair", "2026-12-18"),
-    "/compacts/nlc/": ("sKVbhMKq40g", "The 5 Highest-Paying States for Nurses \u2014 Your License Only Works in 1", "2026-12-18"),
+    e["page"]: (e["video_id"], e["title"], e["upload_date"])
+    for e in json.loads((DATA_DIR / "videos.json").read_text(encoding="utf-8"))["embeds"]
 }
 
 
