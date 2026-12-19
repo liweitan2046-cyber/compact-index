@@ -265,3 +265,7 @@ M0 通过依据为 §08 可复现、差异可追溯、缺口如实标识。未�
 - 候选包重新从合并后干净提交重建并同步 `OFF_ZIP_SHA` / `SAMPLE_ZIP_SHA`；全量硬门禁通过后才 fast-forward 至 main 推送。A21 保持 **WAIVED / NOT TESTED (owner decision 2026-12-19)**。
 
 - **候选包二次重建（2026-12-19，源提交 `9675f7f13feebbf54255c74c7cfcf2f084b033bb`）**：`build_m41_release.py` 重建 `compact-index-v2-off.zip`（SHA256 `2fc7ac5daedc8ddfc1099703f94ecc71e9917a29ab967cb67b368905a6c44156`，401 条目）、`compact-index-v2-sample.zip`（SHA256 `30174b48422ea5638a230f6123ac19beefba417c05c2196ec3b9b802e7d70567`，402 条目）、`manifest-off.json`、`manifest-sample.json`、`release-manifest.json`（`source_commit=9675f7f1…`、`working_tree_dirty_at_build=false`）、`SHA256SUMS.txt` 与 `docs/M4.1/live-local-manifest.json`，刷新 `.tmp/m41-release/{off,sample}`；`tools/test_m411.py` 仅更新 `OFF_ZIP_SHA` / `SAMPLE_ZIP_SHA` 两处常量。
+
+## Policy Freshness 半月巡检（2026-12-19，feature/v2-policy-freshness）
+- 新增只读巡检：`tools/policy_page_diff.py`、`tools/policy_freshness_audit.py`、`.github/workflows/policy-freshness.yml`（每月 1/16 日 02:00 UTC）、`tools/test_policy_freshness.py`；不写 `data/` 与 `.tmp/raw/`，不自动部署/提交。
+- A21 保持 **WAIVED / NOT TESTED**。

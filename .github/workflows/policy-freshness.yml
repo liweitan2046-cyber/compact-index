@@ -1,0 +1,92 @@
+name: Policy Freshness Audit
+on:
+  schedule:
+    - cron: '0 2 1,16 * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [full, offline]
+        default: full
+      dry_run:
+        type: boolean
+        default: false
+concurrency:
+  group: policy-freshness-audit
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install full-mode dependencies
+        if: ${{ github.event_name == 'schedule' || inputs.mode == 'full' }}
+        run: pip install curl_cffi beautifulsoup4 lxml pypdf
+      - name: Restore page fingerprints
+        if: ${{ github.event_name == 'schedule' || inputs.mode == 'full' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .policy-freshness-cache
+          key: policy-freshness-fp-${{ github.run_id }}
+          restore-keys: policy-freshness-fp-
+      - name: Run audit
+        env:
+          MODE: ${{ github.event_name == 'schedule' && 'full' || inputs.mode }}
+        run: |
+          if [ "$MODE" = "full" ]; then
+            python -B -X utf8 tools/policy_freshness_audit.py --mode "$MODE" --json-out policy-freshness-report.json --md-out policy-freshness-report.md --page-fp-file .policy-freshness-cache/page-fingerprints.json
+          else
+            python -B -X utf8 tools/policy_freshness_audit.py --mode "$MODE" --json-out policy-freshness-report.json --md-out policy-freshness-report.md
+          fi
+      - name: Save page fingerprints
+        if: ${{ (github.event_name == 'schedule' || inputs.mode == 'full') && inputs.dry_run != true && hashFiles('.policy-freshness-cache/page-fingerprints.json') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .policy-freshness-cache
+          key: policy-freshness-fp-${{ github.run_id }}
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-freshness-report
+          path: |
+            policy-freshness-report.json
+            policy-freshness-report.md
+          retention-days: 30
+      - name: Maintain alert issue
+        if: ${{ inputs.dry_run != true }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('policy-freshness-report.json', 'utf8'));
+            const body = fs.readFileSync('policy-freshness-report.md', 'utf8');
+            const label = 'policy-freshness-alert';
+            const title = '[Policy Freshness] CompactIndex 核心政策库半月自动巡检告警';
+            try { await github.rest.issues.getLabel({owner: context.repo.owner, repo: context.repo.repo, name: label}); }
+            catch { await github.rest.issues.createLabel({owner: context.repo.owner, repo: context.repo.repo, name: label, color: 'd73a4a'}); }
+            const open = await github.paginate(github.rest.issues.listForRepo, {owner: context.repo.owner, repo: context.repo.repo, labels: label, state: 'open'});
+            const issues = open.filter(i => !i.pull_request);
+            for (const extra of issues.slice(1)) {
+              await github.rest.issues.update({owner: context.repo.owner, repo: context.repo.repo, issue_number: extra.number, state: 'closed'});
+            }
+            const marker = `<!-- policy-freshness-fp:${report.alert_fingerprint} -->`;
+            if (report.has_actionable_alerts) {
+              if (!issues.length) {
+                await github.rest.issues.create({owner: context.repo.owner, repo: context.repo.repo, title, body: body + '\n' + marker, labels: [label]});
+              } else {
+                const issue = issues[0];
+                const changed = !(issue.body || '').includes(marker);
+                await github.rest.issues.update({owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, title, body: body + '\n' + marker});
+                if (changed) await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, body: '告警指纹已变化: ' + report.alert_fingerprint});
+              }
+            } else if (issues.length) {
+              await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: issues[0].number, body: '本轮巡检无可行动告警，自动关闭。'});
+              await github.rest.issues.update({owner: context.repo.owner, repo: context.repo.repo, issue_number: issues[0].number, state: 'closed'});
+            }
