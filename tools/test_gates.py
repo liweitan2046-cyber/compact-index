@@ -2910,10 +2910,11 @@ class SiteGateTests(unittest.TestCase):
                 f"compacts/nlc/{code_stem}: expected regional peer links",
             )
 
-        # 4b) Own-channel video embeds (merged origin/main 3c10e36) stay intact: lazy
-        # youtube-nocookie iframe + VideoObject JSON-LD on the three mapped compact pages.
+        # 4b) Own-channel video embeds (merged origin/main 3c10e36 + 680df52) stay
+        # intact: lazy youtube-nocookie iframe + VideoObject JSON-LD on all four
+        # mapped pages (three compact pages + California RN endorsement guide).
         for rel in ("compacts/nlc/index.html", "compacts/nlc/california/index.html",
-                    "compacts/psypact/index.html"):
+                    "compacts/psypact/index.html", "guides/california-rn-endorsement/index.html"):
             raw = (DIST / rel).read_text(encoding="utf-8")
             self.assertIn("https://www.youtube-nocookie.com/embed/", raw, f"{rel}: video iframe missing")
             self.assertIn('"@type":"VideoObject"', raw, f"{rel}: VideoObject JSON-LD missing")

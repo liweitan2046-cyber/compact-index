@@ -256,3 +256,10 @@ M0 通过依据为 §08 可复现、差异可追溯、缺口如实标识。未�
 - **门禁加固**：`test_gates.py::test_32` 新增断言——`/compacts/nlc/north-dakota/` 含 "Bordering states in NLC" 且不含 "Bordering states in North Dakota"；`/compacts/nlc/alaska/`、`/compacts/nlc/hawaii/` 含 "Regional peers in NLC" 且不含 "Bordering states in "；`/compacts/nlc/`、`/compacts/nlc/california/`、`/compacts/psypact/` 保留 `youtube-nocookie.com/embed/` 与 `VideoObject` JSON-LD，州页不含视频嵌入。未放宽或删除任何既有断言。
 - **A21**：维持 **WAIVED / NOT TESTED (owner decision 2026-12-19)**，未伪造为 PASS。
 - **候选包重建（2026-12-19，源提交 `cd845b8326db26a972883c320f525d4ced298c3e`）**：`build_m41_release.py` 重建 `docs/M4.1/release-candidate/compact-index-v2-off.zip`（SHA256 `52bf7cb2ad9d84cbf109e2750b98a8aae188a3b8aa00ca34102fa5575e2ccdd0`，401 条目）、`compact-index-v2-sample.zip`（SHA256 `d8438df78355d31464db89c2424f427a5c3ebe8c2e4251b18a1abc5b2c9c4c12`，402 条目）、`manifest-off.json`、`manifest-sample.json`、`release-manifest.json`（`source_commit=cd845b83…`、`working_tree_dirty_at_build=false`）、`SHA256SUMS.txt` 与 `docs/M4.1/live-local-manifest.json`，同步 `.tmp/m41-release/{off,sample}`；`tools/test_m411.py` 仅更新 `OFF_ZIP_SHA` / `SAMPLE_ZIP_SHA` 两处常量（未放宽任何断言）。off/sample 产物 375/376 HTML、sitemap 374、feed 14，commerce gate 全过。
+
+## P2 最终收口：并入 origin/main 680df52 视频嵌入（2026-12-19 21:07 HKT）
+
+- 站长 21:04 HKT 书面确认外部已暂停推送 `origin/main`，并授权将 `680df52af1c18707996d6db449d32ac53d4f6b1e`（`/guides/california-rn-endorsement/` 视频嵌入 `6mzR9p7BdvE`，California Pay）并入 `feature/v2-p2-seo-polish`。
+- 合并 `origin/main` 无冲突：`data/videos.json` 现含全部 4 条自有频道视频（`/compacts/nlc/`、`/compacts/nlc/california/`、`/compacts/psypact/`、`/guides/california-rn-endorsement/`），P2 全部改造与 `8fbf361f` 时钟热修完整保留。
+- `tools/test_gates.py::test_32` 视频断言由 3 页扩至 4 页（新增 `/guides/california-rn-endorsement/` 的 `youtube-nocookie.com/embed/` iframe 与 `VideoObject` JSON-LD），未删除或放宽任何既有断言。
+- 候选包重新从合并后干净提交重建并同步 `OFF_ZIP_SHA` / `SAMPLE_ZIP_SHA`；全量硬门禁通过后才 fast-forward 至 main 推送。A21 保持 **WAIVED / NOT TESTED (owner decision 2026-12-19)**。
