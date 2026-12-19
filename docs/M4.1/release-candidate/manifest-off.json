@@ -1,8 +1,8 @@
 {
  "mode": "off",
- "source_commit": "cd845b8326db26a972883c320f525d4ced298c3e",
+ "source_commit": "9675f7f13feebbf54255c74c7cfcf2f084b033bb",
  "branch": "feature/v2-p2-seo-polish",
- "built_at_utc": "2026-12-19T12:43:15Z",
+ "built_at_utc": "2026-12-19T13:08:09Z",
  "build_command": "COMPACT_JOBS_MODE=off COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 375,
  "sitemap_urls": 374,
@@ -42,7 +42,7 @@
   "assets/nav.js": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
   "assets/og-default.png": "fe974af5fe7059c42bd1cbc9978188f015a3c60f35842cf9e9a08b72bd455fd9",
   "assets/remote-rn.js": "a0dc444f49d16d3205bdcae7babea3a5bd82a132d49cb780865148e2e575d423",
-  "assets/site.css": "50ee6953485c4c933b1b68f13e633fc3f3eaa593dd10e7b3083226926ea1ee34",
+  "assets/site.css": "b89b9ccc3499dbeacbadaf2094a93b758b7846b4a855b690a0a7e52a33a94199",
   "brandpack/index.html": "cce079e1765e112de0f048374453f00925f203db928d9cd049b8625c43ce724d",
   "changes/feed.xml": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
   "changes/index.html": "f33a1073026b8befe589fa4488fe04dc088a51ab2440c6ddc9b82ead89815ed0",
@@ -360,7 +360,7 @@
   "compacts/social-work/wisconsin/index.html": "3279139489b777772a340bb92719ec4830a0f1dcdeb821aa1c0bfdc2028b5791",
   "compacts/social-work/wyoming/index.html": "1028458bb1d8d52f40c5fc585f11ef9ba6ac2a817232521c4a0864c50360a85f",
   "dataset/index.html": "c52e0b1c37cbcdc3f608675a99e5888a6e41d4377800b2f54eb2292c5bb610a0",
-  "guides/california-rn-endorsement/index.html": "835575a0de00cff573ce8396fbc2e9ac8e4b5adb8e0d0a461a7db1deaaea7a77",
+  "guides/california-rn-endorsement/index.html": "c020bcb6d1ddf81e4e0b26b6d3f10fcb36ca84a2c595c4b36aa702384457384b",
   "index.html": "76a078cb68ac2dc6c18a64f6e0e6a617c19e4493bd4199e3f6da8f6e30d6afc8",
   "llms.txt": "31c89f65adb1e832bd99577c5e2af18bbc0c6ebdbb619ae80ba33d304a86d450",
   "method/index.html": "08dbe835da9f79deaca845622da0737ade79fef992a26a3193f1959926c81cee",
@@ -422,5 +422,5 @@
   "terms/index.html": "2237c57e03d285c7f0c8bd9884b77f65b6455d62c6249cc987bea61b8183828a",
   "tools/checker/index.html": "fba1850bf6deee0f4d41abd23b219352380379e1ab2b379a4f1492385528c402"
  },
- "file_list_sha256": "11083814d23e7af8327d9542aa2a64b49011633621df3a4a039632918e1c1b71"
+ "file_list_sha256": "68606dfdb12a274a43ee78463166bd175695b040b3939d3b9cf560064b73fffa"
 }

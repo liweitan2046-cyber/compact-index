@@ -1,8 +1,8 @@
 {
  "mode": "sample",
- "source_commit": "cd845b8326db26a972883c320f525d4ced298c3e",
+ "source_commit": "9675f7f13feebbf54255c74c7cfcf2f084b033bb",
  "branch": "feature/v2-p2-seo-polish",
- "built_at_utc": "2026-12-19T12:43:15Z",
+ "built_at_utc": "2026-12-19T13:08:09Z",
  "build_command": "COMPACT_JOBS_MODE=sample COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 376,
  "sitemap_urls": 374,
@@ -42,7 +42,7 @@
   "assets/nav.js": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
   "assets/og-default.png": "fe974af5fe7059c42bd1cbc9978188f015a3c60f35842cf9e9a08b72bd455fd9",
   "assets/remote-rn.js": "a0dc444f49d16d3205bdcae7babea3a5bd82a132d49cb780865148e2e575d423",
-  "assets/site.css": "50ee6953485c4c933b1b68f13e633fc3f3eaa593dd10e7b3083226926ea1ee34",
+  "assets/site.css": "b89b9ccc3499dbeacbadaf2094a93b758b7846b4a855b690a0a7e52a33a94199",
   "brandpack/index.html": "2d96a216ac57c0bbf7e760c3779d47248555574a50c1de77d35f22af731f8243",
   "changes/feed.xml": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
   "changes/index.html": "c10e6b1c1a169351530d7d3bcfb19531aa697c3c8e3b9d9fcfe63c71273c859b",
@@ -360,7 +360,7 @@
   "compacts/social-work/wisconsin/index.html": "1bb095a59507bdf92d767e3e93ad79542ad69b2b0523b3ebe3a8ac8fd31607de",
   "compacts/social-work/wyoming/index.html": "4cd986b3806eb640439e9a55725fbdca9fb6f160606c6ba191ce15448401543a",
   "dataset/index.html": "0e770bc95df40ad790c65360db52f34b23533ad9cd0cbe6ff978a4337b5f8c19",
-  "guides/california-rn-endorsement/index.html": "84a79ada8a96c843fbaf35719a1a468f43ddac6de589ac68012353cc8796ac48",
+  "guides/california-rn-endorsement/index.html": "13430dc3595aa1a597430ba92e540816b525659e6fac013c14c30840952bb541",
   "index.html": "7896603755a5bc0d01893ffcb67f7b84b827b8bd93200ace43107533ff7754bf",
   "jobs/remote-rn/index.html": "905991a08029a08c290a41a49611a62995642c1a26fc9eba9135217e4c6d9492",
   "llms.txt": "5074e49f259e758764459cd833d39b7e5ad9a9a1ab826752ed398dea7ca99648",
@@ -423,5 +423,5 @@
   "terms/index.html": "6376eee20d10ca8466ed17b7896c1f952466dcffef0ad20680a35ddefdfca5a4",
   "tools/checker/index.html": "b3d1d06641b0ae440dcc26fef77f03be650b84983990ec5147972b63cd7aff6e"
  },
- "file_list_sha256": "aa59d75d7dcdb57e72ebfe41a3975e0aed06c2049d2e06a8bbd67636419f5119"
+ "file_list_sha256": "89282879e8781303e82bd5457e2a2c23341f61797d75d47a5cfb73bc959ece83"
 }

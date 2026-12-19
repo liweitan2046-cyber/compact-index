@@ -1,8 +1,8 @@
 {
  "artifact": "compact-index-m4.1-release-candidates",
- "generated_at_utc": "2026-12-19T12:43:15Z",
+ "generated_at_utc": "2026-12-19T13:08:09Z",
  "branch": "feature/v2-p2-seo-polish",
- "source_commit": "cd845b8326db26a972883c320f525d4ced298c3e",
+ "source_commit": "9675f7f13feebbf54255c74c7cfcf2f084b033bb",
  "working_tree_dirty_at_build": false,
  "untracked_files_present_at_build": true,
  "approved_checkout_url": "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp",
@@ -15,8 +15,8 @@
   "off": {
    "zip": {
     "file": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
-    "bytes": 2231470,
-    "sha256": "52bf7cb2ad9d84cbf109e2750b98a8aae188a3b8aa00ca34102fa5575e2ccdd0",
+    "bytes": 2231887,
+    "sha256": "2fc7ac5daedc8ddfc1099703f94ecc71e9917a29ab967cb67b368905a6c44156",
     "entries": 401,
     "root_contains_index_html": true,
     "publish_root": ".",
@@ -54,8 +54,8 @@
   "sample": {
    "zip": {
     "file": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
-    "bytes": 2275773,
-    "sha256": "d8438df78355d31464db89c2424f427a5c3ebe8c2e4251b18a1abc5b2c9c4c12",
+    "bytes": 2276190,
+    "sha256": "30174b48422ea5638a230f6123ac19beefba417c05c2196ec3b9b802e7d70567",
     "entries": 402,
     "root_contains_index_html": true,
     "publish_root": ".",

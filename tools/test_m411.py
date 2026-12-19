@@ -53,8 +53,8 @@ SCHEMA = "compact-index-a21-m411"
 
 SAMPLE_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-sample.zip"
 OFF_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-off.zip"
-SAMPLE_ZIP_SHA = "d8438df78355d31464db89c2424f427a5c3ebe8c2e4251b18a1abc5b2c9c4c12"
-OFF_ZIP_SHA = "52bf7cb2ad9d84cbf109e2750b98a8aae188a3b8aa00ca34102fa5575e2ccdd0"
+SAMPLE_ZIP_SHA = "30174b48422ea5638a230f6123ac19beefba417c05c2196ec3b9b802e7d70567"
+OFF_ZIP_SHA = "2fc7ac5daedc8ddfc1099703f94ecc71e9917a29ab967cb67b368905a6c44156"
 
 results: dict = {
     "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

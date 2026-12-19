@@ -263,3 +263,5 @@ M0 通过依据为 §08 可复现、差异可追溯、缺口如实标识。未�
 - 合并 `origin/main` 无冲突：`data/videos.json` 现含全部 4 条自有频道视频（`/compacts/nlc/`、`/compacts/nlc/california/`、`/compacts/psypact/`、`/guides/california-rn-endorsement/`），P2 全部改造与 `8fbf361f` 时钟热修完整保留。
 - `tools/test_gates.py::test_32` 视频断言由 3 页扩至 4 页（新增 `/guides/california-rn-endorsement/` 的 `youtube-nocookie.com/embed/` iframe 与 `VideoObject` JSON-LD），未删除或放宽任何既有断言。
 - 候选包重新从合并后干净提交重建并同步 `OFF_ZIP_SHA` / `SAMPLE_ZIP_SHA`；全量硬门禁通过后才 fast-forward 至 main 推送。A21 保持 **WAIVED / NOT TESTED (owner decision 2026-12-19)**。
+
+- **候选包二次重建（2026-12-19，源提交 `9675f7f13feebbf54255c74c7cfcf2f084b033bb`）**：`build_m41_release.py` 重建 `compact-index-v2-off.zip`（SHA256 `2fc7ac5daedc8ddfc1099703f94ecc71e9917a29ab967cb67b368905a6c44156`，401 条目）、`compact-index-v2-sample.zip`（SHA256 `30174b48422ea5638a230f6123ac19beefba417c05c2196ec3b9b802e7d70567`，402 条目）、`manifest-off.json`、`manifest-sample.json`、`release-manifest.json`（`source_commit=9675f7f1…`、`working_tree_dirty_at_build=false`）、`SHA256SUMS.txt` 与 `docs/M4.1/live-local-manifest.json`，刷新 `.tmp/m41-release/{off,sample}`；`tools/test_m411.py` 仅更新 `OFF_ZIP_SHA` / `SAMPLE_ZIP_SHA` 两处常量。
