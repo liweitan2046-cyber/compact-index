@@ -1,0 +1,252 @@
+{
+ "captured_at_utc": "2026-12-19T02:33:39Z",
+ "git": {
+  "candidate_head": "973f6a6bda900adf53f4727eabc22142bd4c70ef",
+  "main_head": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+  "origin_main": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+  "main_is_ancestor_of_candidate": true
+ },
+ "cloudflare": [
+  {
+   "id": "b8fb17af-674e-443e-8392-620e98969884",
+   "short": "b8fb17af",
+   "env": "preview",
+   "branch": "v2-sample-preview",
+   "commit": "3966ca01ee3fcd9fe73233c295e30463637fbe7b",
+   "msg": "M4.1 sample preview (isolated, noindex) - release candidate 3966ca0",
+   "created": "2026-12-18T17:13:21.718889Z",
+   "url": "https://b8fb17af.compact-index.pages.dev",
+   "aliases": [
+    "https://v2-sample-preview.compact-index.pages.dev"
+   ]
+  },
+  {
+   "id": "665ec157-8973-4dd6-9f3c-f9e259b7cb30",
+   "short": "665ec157",
+   "env": "preview",
+   "branch": "v2-sample-preview",
+   "commit": "8e028ccfab977de9e05bfaa63fdcb5d7f42dd781",
+   "msg": "M4.1 sample preview (isolated, noindex) - final candidate",
+   "created": "2026-12-18T17:03:01.576465Z",
+   "url": "https://665ec157.compact-index.pages.dev",
+   "aliases": null
+  },
+  {
+   "id": "ddde66da-ae8d-4a0f-8ba3-82c485a5b200",
+   "short": "ddde66da",
+   "env": "preview",
+   "branch": "v2-sample-preview",
+   "commit": "f42ec77548e13500cdbc283d9d92b4e12f8d84e8",
+   "msg": "M4.1 sample preview (isolated, noindex)",
+   "created": "2026-12-18T16:38:35.825165Z",
+   "url": "https://ddde66da.compact-index.pages.dev",
+   "aliases": null
+  },
+  {
+   "id": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
+   "short": "b8c4c75b",
+   "env": "production",
+   "branch": "main",
+   "commit": "9ba97a30eb5e9882f27356875104b5aa57a534fc",
+   "msg": "Point Findly badge to listing page",
+   "created": "2026-12-17T07:38:02.161274Z",
+   "url": "https://b8c4c75b.compact-index.pages.dev",
+   "aliases": [
+    "https://compactindex.com"
+   ]
+  },
+  {
+   "id": "bbb64187-9a49-47c9-8c25-7140f18571fd",
+   "short": "bbb64187",
+   "env": "production",
+   "branch": "main",
+   "commit": "fd1581e5f53f65d298aec3a21a025854d4253707",
+   "msg": "Footer: replace Findly text link with badge embed",
+   "created": "2026-12-17T05:59:08.656039Z",
+   "url": "https://bbb64187.compact-index.pages.dev",
+   "aliases": null
+  },
+  {
+   "id": "9b922f61-9c13-4bc4-a2c2-03e007dc0642",
+   "short": "9b922f61",
+   "env": "production",
+   "branch": "main",
+   "commit": "a3388bc1f2907455d372ab97ce0f3487f071ab0c",
+   "msg": "Allow Twelve Tools and Findly hosts in link checker",
+   "created": "2026-12-17T05:49:39.934852Z",
+   "url": "https://9b922f61.compact-index.pages.dev",
+   "aliases": null
+  },
+  {
+   "id": "6cde583e-aa6e-4fa2-a8c2-248f035e4509",
+   "short": "6cde583e",
+   "env": "production",
+   "branch": "main",
+   "commit": "ddcfc3ae60b727e403323e298cfbb9d720efae3d",
+   "msg": "State Cloudflare Web Analytics is enabled on production in terms",
+   "created": "2026-12-17T04:13:12.129245Z",
+   "url": "https://6cde583e.compact-index.pages.dev",
+   "aliases": null
+  },
+  {
+   "id": "cb6ada6e-fe12-4b2b-a5c7-0814270c38ae",
+   "short": "cb6ada6e",
+   "env": "production",
+   "branch": "main",
+   "commit": "494ce7f9a6d9eb7380c42fdd7c614923381f85b3",
+   "msg": "Route California LPCC/LCSW applicants to BBS path comparison pages",
+   "created": "2026-12-17T03:55:25.573658Z",
+   "url": "https://cb6ada6e.compact-index.pages.dev",
+   "aliases": null
+  },
+  {
+   "id": "fed34d5c-9d8f-4587-b05f-250fce6d365d",
+   "short": "fed34d5c",
+   "env": "production",
+   "branch": "main",
+   "commit": "bb87c26c7b1367887b502787bf147e1adde0bca3",
+   "msg": "Link production domain in README",
+   "created": "2026-12-16T13:01:37.242506Z",
+   "url": "https://fed34d5c.compact-index.pages.dev",
+   "aliases": null
+  },
+  {
+   "id": "2bdde58d-29be-47f0-a6d2-a70ecbcc4891",
+   "short": "2bdde58d",
+   "env": "production",
+   "branch": "main",
+   "commit": "ca6852188c633f7e866d81777941f159204a6007",
+   "msg": "Add /brandpack canonical brand facts page\r\n\r\nBrand fact card, copy-rea",
+   "created": "2026-12-16T10:28:56.607757Z",
+   "url": "https://2bdde58d.compact-index.pages.dev",
+   "aliases": null
+  }
+ ],
+ "project": {
+  "name": "compact-index",
+  "subdomain": "compact-index.pages.dev",
+  "domains": [
+   "compact-index.pages.dev",
+   "compactindex.com"
+  ],
+  "production_branch": "main",
+  "canonical_deployment": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
+  "latest_deployment": "b8fb17af-674e-443e-8392-620e98969884"
+ },
+ "production_baseline": {
+  "/": {
+   "http": 200,
+   "bytes": 30140,
+   "sha256": "19f07b918a427a4fafd3321cff59455a3b6945f6c65d5185c827e339d27732d6",
+   "sha256_16": "19f07b918a427a4f",
+   "noindex_in_html": false
+  },
+  "/pricing/": {
+   "http": 200,
+   "bytes": 33091,
+   "sha256": "2c070c342f1eb9e4f0b2d522173614f4c4705ba72c19086fa6a3ba73e96a01c4",
+   "sha256_16": "2c070c342f1eb9e4"
+  },
+  "/sitemap.xml": {
+   "http": 200,
+   "bytes": 67789,
+   "sha256": "ff9de0f26798a942531e59e2089da4d1fc320eec4386e54486d75592ecd1c85f",
+   "sha256_16": "ff9de0f26798a942"
+  },
+  "/robots.txt": {
+   "http": 200,
+   "bytes": 3911,
+   "sha256": "3754373bd55aa08c53a5d016f82ddc1ea8439ec691aca63f78a9a38e80947791",
+   "sha256_16": "3754373bd55aa08c"
+  },
+  "/jobs/remote-rn/": {
+   "http": 404,
+   "bytes": 7511,
+   "sha256": "833ef6a9c26bc502dc645fe52a00c4a0a1d4e40769c00386f48d38b7f6bfb95c",
+   "sha256_16": "833ef6a9c26bc502",
+   "body_is_404_page": true
+  },
+  "/tools/checker/": {
+   "http": 200,
+   "bytes": 30438,
+   "sha256": "a08293eff5a0873bf0ea225a6958a5b106e5a889741d8c5d1c56db261bd37a9b",
+   "sha256_16": "a08293eff5a0873b"
+  },
+  "/compacts/": {
+   "http": 200,
+   "bytes": 18254,
+   "sha256": "904e29425195b16644d37463a84f216cc9975c4faf25ee2b3e048f765e392385",
+   "sha256_16": "904e29425195b166"
+  },
+  "/states/": {
+   "http": 200,
+   "bytes": 27859,
+   "sha256": "aca092c2fd723745bafbb5ebda6ca7947a5526ccff94479ffbd89d29156d471b",
+   "sha256_16": "aca092c2fd723745"
+  },
+  "/method/": {
+   "http": 200,
+   "bytes": 18229,
+   "sha256": "6e89c18209d7caa2d953e6a0abc91eb61dd4609e38267a05befeb618e6874e77",
+   "sha256_16": "6e89c18209d7caa2"
+  },
+  "/compacts/nlc/": {
+   "http": 200,
+   "bytes": 118901,
+   "sha256": "ef28f8111a1037cf42b1d7566eb00f3672638362d2263f228777ccf419f69481",
+   "sha256_16": "ef28f8111a1037cf"
+  },
+  "/terms/": {
+   "http": 200,
+   "bytes": 20142,
+   "sha256": "dda64136f7f4597581b830db48f2e9de1d9fc456e53a45d3c5150b826fff4b72",
+   "sha256_16": "dda64136f7f45975"
+  },
+  "/llms.txt": {
+   "http": 200,
+   "bytes": 7205,
+   "sha256": "fe53a42255e14311c41d9dd722ac5661c4c4936ff097295670c4b4abd0f085c2",
+   "sha256_16": "fe53a42255e14311"
+  },
+  "/changes/feed.xml": {
+   "http": 200,
+   "bytes": 14374,
+   "sha256": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
+   "sha256_16": "4de04f87a3b02b58"
+  },
+  "/changes/": {
+   "http": 200,
+   "bytes": 32815,
+   "sha256": "361ab88a17d089d8ac9596dc495e2cbaa2717677428a7b076c3e5534719964c0",
+   "sha256_16": "361ab88a17d089d8"
+  }
+ },
+ "sitemap_url_count": 374,
+ "feed_entry_count": 14,
+ "robots_contains_sitemap": true,
+ "pricing_approved_url_count": 2,
+ "pricing_creem_product_urls": [
+  "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+ ],
+ "robots_star_block_disallows_all": false,
+ "robots_star_block": [
+  "Allow: /",
+  "Disallow: /cdn-cgi/",
+  "Disallow: /*?utm_*",
+  "Disallow: /*?*&utm_*",
+  "Disallow: /*?fbclid=",
+  "Disallow: /*?*&fbclid=",
+  "Disallow: /*?gclid=",
+  "Disallow: /*?*&gclid=",
+  "Disallow: /*?mc_cid=",
+  "Disallow: /*?*&mc_cid=",
+  "Disallow: /*?mc_eid=",
+  "Disallow: /*?*&mc_eid="
+ ],
+ "robots_global_noindex_hazard": false,
+ "robots_blocked_bots": [
+  "Bytespider",
+  "Diffbot",
+  "Omgilibot"
+ ]
+}

@@ -1,0 +1,39 @@
+test_00_site_metadata_and_payload_shapes (__main__.CompactIndexDataGates.test_00_site_metadata_and_payload_shapes) ... ok
+test_01_states_51_jurisdiction_integrity (__main__.CompactIndexDataGates.test_01_states_51_jurisdiction_integrity) ... ok
+test_02_matrix_306_integrity (__main__.CompactIndexDataGates.test_02_matrix_306_integrity) ... ok
+test_03_official_domain_whitelist (__main__.CompactIndexDataGates.test_03_official_domain_whitelist) ... ok
+test_04_verbatim_quotes_and_raw_manifest (__main__.CompactIndexDataGates.test_04_verbatim_quotes_and_raw_manifest) ... ok
+test_05_logic_consistency_and_summary_table (__main__.CompactIndexDataGates.test_05_logic_consistency_and_summary_table) ... ok
+test_06_language_and_no_internal_jargon (__main__.CompactIndexDataGates.test_06_language_and_no_internal_jargon) ... ok
+test_07_reverse_illegal_status_is_rejected_in_memory (__main__.CompactIndexDataGates.test_07_reverse_illegal_status_is_rejected_in_memory) ... ok
+test_08_reverse_tampered_quote_exits_nonzero (__main__.CompactIndexDataGates.test_08_reverse_tampered_quote_exits_nonzero) ... ok
+test_09_endorsement_records_26_integrity (__main__.CompactIndexDataGates.test_09_endorsement_records_26_integrity) ... ok
+test_10_endorsement_domains_and_language (__main__.CompactIndexDataGates.test_10_endorsement_domains_and_language) ... ok
+test_11_reverse_third_party_endorsement_domain_rejected (__main__.CompactIndexDataGates.test_11_reverse_third_party_endorsement_domain_rejected) ... ok
+test_12_reader_facing_fields_have_no_raw_schema_names (__main__.CompactIndexDataGates.test_12_reader_facing_fields_have_no_raw_schema_names) ... ok
+test_13_reverse_route_metadata_rejected (__main__.CompactIndexDataGates.test_13_reverse_route_metadata_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 5.607s
+
+OK
+Compact Index hard data gates (CI mode)
+Data dir: D:\codex\compact-index\data
+Raw archive: D:\codex\compact-index\.tmp\raw
+Manifest: D:\codex\compact-index\.tmp\raw\manifest.json
+
+FOUR-STATUS SUMMARY (six compacts x 51 jurisdictions = 306 rows)
+compact       active implement  pending  not_mem  matrix  +terr  official  match
+--------------------------------------------------------------------------------
+nlc               40         1        2        8      51      2        43    YES
+  territory adjustment: GU=implementing, VI=implementing (outside the 51-jurisdiction matrix)
+psypact           43         3        1        4      51      1        47    YES
+  territory adjustment: MP=active (outside the 51-jurisdiction matrix)
+counseling        11        29        0       11      51      0        40    YES
+social-work        0        35        4       12      51      0        35    YES
+pt                38         3        2        8      51      0        41    YES
+imlc              42         3        1        5      51      1        46    YES
+  territory adjustment: GU=active (outside the 51-jurisdiction matrix)
+  Note: PT official total = 38 active Member States + 3 Enacted Legislation; PSYPACT total = 47 enacted; IMLC total = 44 Member States + 2 US Territories (46).
+  Social Work Licensure Compact operational status is implementing, so active = 0.
+

@@ -1,0 +1,20 @@
+test_06_nlc_compact_has_entry_after_policy_content_only (__main__.M3ContextualEntries.test_06_nlc_compact_has_entry_after_policy_content_only) ... ok
+test_07_all_51_nlc_detail_pages_have_status_aware_entry_after_next_steps (__main__.M3ContextualEntries.test_07_all_51_nlc_detail_pages_have_status_aware_entry_after_next_steps) ... ok
+test_08_states_index_and_all_51_state_profiles (__main__.M3ContextualEntries.test_08_states_index_and_all_51_state_profiles) ... ok
+test_09_california_rn_guide_keeps_original_path_and_adds_context (__main__.M3ContextualEntries.test_09_california_rn_guide_keeps_original_path_and_adds_context) ... ok
+test_10_remote_jobs_page_reverse_links_and_no_external_leak_in_sample (__main__.M3ContextualEntries.test_10_remote_jobs_page_reverse_links_and_no_external_leak_in_sample) ... ok
+test_01_off_mode_has_no_jobs_entry_or_config_anywhere (__main__.M3ModeAndSeo.test_01_off_mode_has_no_jobs_entry_or_config_anywhere) ... ok
+test_02_checker_config_is_single_mode_source (__main__.M3ModeAndSeo.test_02_checker_config_is_single_mode_source) ... ok
+test_03_sitemap_counts_noindex_feed_and_policy_artifacts_unchanged (__main__.M3ModeAndSeo.test_03_sitemap_counts_noindex_feed_and_policy_artifacts_unchanged) ... ok
+test_04_llms_and_machine_readable_keep_policy_and_jobs_separate (__main__.M3ModeAndSeo.test_04_llms_and_machine_readable_keep_policy_and_jobs_separate) ... ok
+test_05_copy_boundaries_and_machine_casing (__main__.M3ModeAndSeo.test_05_copy_boundaries_and_machine_casing) ... ok
+test_11_method_page_separates_employment_research_from_policy_data (__main__.M3ProvenanceAndCompliance.test_11_method_page_separates_employment_research_from_policy_data) ... ok
+test_12_dataset_and_terms_privacy_disclose_real_implementation (__main__.M3ProvenanceAndCompliance.test_12_dataset_and_terms_privacy_disclose_real_implementation) ... ok
+test_13_pricing_product_path_and_19_not_open (__main__.M3ProvenanceAndCompliance.test_13_pricing_product_path_and_19_not_open) ... ok
+test_14_internal_links_resolve_in_enabled_modes (__main__.M3ProvenanceAndCompliance.test_14_internal_links_resolve_in_enabled_modes) ... ok
+test_15_m3_js_harness_passes (__main__.M3ProvenanceAndCompliance.test_15_m3_js_harness_passes) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 46.915s
+
+OK

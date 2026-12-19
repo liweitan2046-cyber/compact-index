@@ -1,0 +1,13 @@
+test_01_all_five_files_exist_and_non_empty (__main__.PlaybookGateTests.test_01_all_five_files_exist_and_non_empty) ... ok
+test_02_zip_members_match_disk_and_crc_ok (__main__.PlaybookGateTests.test_02_zip_members_match_disk_and_crc_ok) ... ok
+test_03_html_data_coverage (__main__.PlaybookGateTests.test_03_html_data_coverage) ... ok
+test_04_csv_rows_and_clean_fields (__main__.PlaybookGateTests.test_04_csv_rows_and_clean_fields) ... ok
+test_05_public_hygiene_scan (__main__.PlaybookGateTests.test_05_public_hygiene_scan) ... ok
+test_06_reverse_hygiene_detects_injection_in_temp_copy (__main__.PlaybookGateTests.test_06_reverse_hygiene_detects_injection_in_temp_copy) ... ok
+test_07_reverse_route_classification_rejected (__main__.PlaybookGateTests.test_07_reverse_route_classification_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.170s
+
+OK
+Playbook deliverable gates — bundle: D:\codex\compact-index\.tmp\playbook-v0.1.0

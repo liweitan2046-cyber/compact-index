@@ -1,0 +1,39 @@
+Compact Index link and asset audit
+HTML pages scanned: 376
+Internal links checked: 18883 (unique targets: 1069)
+Static asset references checked: 1610
+Fragment anchors checked: 2404
+Sitemap URLs checked: 374
+External links checked: 2693 (unique URLs: 96)
+  external host bbs.ca.gov               links= 22 pages=  3 [CA BBS]
+  external host bhec.texas.gov           links=  7 pages=  2 [TX BHEC]
+  external host counselingcompact.gov    links=219 pages= 54 [Counseling Compact]
+  external host creativecommons.org      links=  1 pages=  1 [CC license]
+  external host creem.io                 links= 26 pages= 26 [Checkout]
+  external host doi.org                  links=  2 pages=  1 [DOI]
+  external host findly.tools             links=752 pages=376 [CC license]
+  external host floridasmentalhealthprofessions.gov links= 12 pages=  3 [FL Mental Health]
+  external host floridasphysicaltherapy.gov links=  6 pages=  2 [FL PT]
+  external host github.com               links=  1 pages=  1 [Archive]
+  external host huggingface.co           links=  1 pages=  1 [Entity]
+  external host idfpr.illinois.gov       links= 24 pages=  5 [IL IDFPR]
+  external host imlcc.com                links=218 pages= 55 [IMLC]
+  external host kaggle.com               links=  1 pages=  1 [Entity]
+  external host mass.gov                 links= 37 pages=  7 [MA Mass.gov]
+  external host mbc.ca.gov               links=  6 pages=  2 [CA MBC]
+  external host nursecompact.com         links=220 pages= 54 [NLC]
+  external host op.nysed.gov             links= 41 pages=  7 [NYSED]
+  external host psychology.ca.gov        links=  7 pages=  2 [CA Psychology]
+  external host psypact.gov              links=222 pages= 54 [PSYPACT]
+  external host ptbc.ca.gov              links=  6 pages=  2 [CA PTBC]
+  external host ptcompact.org            links=253 pages= 54 [PT Compact]
+  external host rn.ca.gov                links= 14 pages=  4 [CA BRN]
+  external host swcompact.org            links=219 pages= 55 [Social Work Compact]
+  external host twelve.tools             links=376 pages=376 [CC license]
+
+Dead internal links: 0
+Missing static assets: 0
+Invalid anchors: 0
+Disallowed or non-https external links: 0
+Sitemap errors: 0
+RESULT: PASS

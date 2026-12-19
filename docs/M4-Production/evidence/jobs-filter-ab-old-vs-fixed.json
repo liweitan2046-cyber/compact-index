@@ -1,0 +1,667 @@
+{
+ "equal": true,
+ "differences": [],
+ "states": 53,
+ "new": {
+  "(any)": {
+   "n": 3,
+   "titles": [
+    "Care Manager, BH - Remote (Louisiana license required)",
+    "Case Manager RN (Remote)",
+    "Clinical Review Nurse - Concurrent Review NICU"
+   ],
+   "count": "Showing 3 of 3 research examples"
+  },
+  "AL": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "AK": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "AZ": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "AR": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "CA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "CO": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "CT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "DE": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "DC": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "FL": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "GA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "HI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "ID": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "IL": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "IN": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "IA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "KS": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "KY": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "LA": {
+   "n": 1,
+   "titles": [
+    "Care Manager, BH - Remote (Louisiana license required)"
+   ],
+   "count": "Showing 1 of 3 research examples"
+  },
+  "ME": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MD": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MN": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MS": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MO": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NE": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NV": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NH": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NJ": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NM": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NY": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NC": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "ND": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "OH": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "OK": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "OR": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "PA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "RI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "SC": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "SD": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "TN": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "TX": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "UT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "VT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "VA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WV": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WY": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "__final__": {
+   "n": 3,
+   "titles": [
+    "Care Manager, BH - Remote (Louisiana license required)",
+    "Case Manager RN (Remote)",
+    "Clinical Review Nurse - Concurrent Review NICU"
+   ],
+   "count": "Showing 3 of 3 research examples"
+  },
+  "__options__": [
+   "",
+   "AL",
+   "AK",
+   "AZ",
+   "AR",
+   "CA",
+   "CO",
+   "CT",
+   "DE",
+   "DC",
+   "FL",
+   "GA",
+   "HI",
+   "ID",
+   "IL",
+   "IN",
+   "IA",
+   "KS",
+   "KY",
+   "LA",
+   "ME",
+   "MD",
+   "MA",
+   "MI",
+   "MN",
+   "MS",
+   "MO",
+   "MT",
+   "NE",
+   "NV",
+   "NH",
+   "NJ",
+   "NM",
+   "NY",
+   "NC",
+   "ND",
+   "OH",
+   "OK",
+   "OR",
+   "PA",
+   "RI",
+   "SC",
+   "SD",
+   "TN",
+   "TX",
+   "UT",
+   "VT",
+   "VA",
+   "WA",
+   "WV",
+   "WI",
+   "WY"
+  ]
+ },
+ "old": {
+  "(any)": {
+   "n": 3,
+   "titles": [
+    "Care Manager, BH - Remote (Louisiana license required)",
+    "Case Manager RN (Remote)",
+    "Clinical Review Nurse - Concurrent Review NICU"
+   ],
+   "count": "Showing 3 of 3 research examples"
+  },
+  "AL": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "AK": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "AZ": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "AR": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "CA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "CO": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "CT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "DE": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "DC": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "FL": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "GA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "HI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "ID": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "IL": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "IN": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "IA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "KS": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "KY": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "LA": {
+   "n": 1,
+   "titles": [
+    "Care Manager, BH - Remote (Louisiana license required)"
+   ],
+   "count": "Showing 1 of 3 research examples"
+  },
+  "ME": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MD": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MN": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MS": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MO": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "MT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NE": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NV": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NH": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NJ": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NM": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NY": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "NC": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "ND": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "OH": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "OK": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "OR": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "PA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "RI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "SC": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "SD": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "TN": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "TX": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "UT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "VT": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "VA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WA": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WV": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WI": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "WY": {
+   "n": 0,
+   "titles": [],
+   "count": "Showing 0 of 3 research examples"
+  },
+  "__final__": {
+   "n": 3,
+   "titles": [
+    "Care Manager, BH - Remote (Louisiana license required)",
+    "Case Manager RN (Remote)",
+    "Clinical Review Nurse - Concurrent Review NICU"
+   ],
+   "count": "Showing 3 of 3 research examples"
+  },
+  "__options__": [
+   "",
+   "AL",
+   "AK",
+   "AZ",
+   "AR",
+   "CA",
+   "CO",
+   "CT",
+   "DE",
+   "DC",
+   "FL",
+   "GA",
+   "HI",
+   "ID",
+   "IL",
+   "IN",
+   "IA",
+   "KS",
+   "KY",
+   "LA",
+   "ME",
+   "MD",
+   "MA",
+   "MI",
+   "MN",
+   "MS",
+   "MO",
+   "MT",
+   "NE",
+   "NV",
+   "NH",
+   "NJ",
+   "NM",
+   "NY",
+   "NC",
+   "ND",
+   "OH",
+   "OK",
+   "OR",
+   "PA",
+   "RI",
+   "SC",
+   "SD",
+   "TN",
+   "TX",
+   "UT",
+   "VT",
+   "VA",
+   "WA",
+   "WV",
+   "WI",
+   "WY"
+  ]
+ }
+}

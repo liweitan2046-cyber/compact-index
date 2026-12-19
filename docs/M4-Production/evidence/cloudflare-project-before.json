@@ -1,0 +1,11 @@
+{
+ "name": "compact-index",
+ "subdomain": "compact-index.pages.dev",
+ "domains": [
+  "compact-index.pages.dev",
+  "compactindex.com"
+ ],
+ "production_branch": "main",
+ "canonical_deployment": "b8c4c75b-41ab-48b8-9208-bfad6690a693",
+ "latest_deployment": "b8fb17af-674e-443e-8392-620e98969884"
+}

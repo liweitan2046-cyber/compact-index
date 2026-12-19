@@ -1,0 +1,1710 @@
+{
+ "base": "https://compactindex.com",
+ "pages": {
+  "home": {
+   "url": "https://compactindex.com/",
+   "title": "U.S. Licensure Compact Checker — Compare Six Health Profession Compacts | Compact Index",
+   "h1": [
+    "Check your path to practice in another state."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(255, 255, 255)",
+   "bodyColor": "rgb(16, 28, 27)",
+   "scripts": [
+    "/assets/nav.js",
+    "/assets/checker.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 8,
+   "sameOriginResources": 6,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 5979,
+   "htmlClass": "has-js"
+  },
+  "compacts": {
+   "url": "https://compactindex.com/compacts/",
+   "title": "All Six U.S. Health Licensure Compacts Compared | Compact Index",
+   "h1": [
+    "Six compacts. One verified standard."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 2381,
+   "htmlClass": "has-js"
+  },
+  "compacts-nlc": {
+   "url": "https://compactindex.com/compacts/nlc/",
+   "title": "Nurse Licensure Compact (NLC) States & Rules | Compact Index",
+   "h1": [
+    "Nurse Licensure Compact (NLC)"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "/assets/checker.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 7,
+   "sameOriginResources": 5,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 7706,
+   "htmlClass": "has-js"
+  },
+  "compacts-nlc-california": {
+   "url": "https://compactindex.com/compacts/nlc/california/",
+   "title": "Is California an NLC state? Not a member | Compact Index",
+   "h1": [
+    "Is California an NLC state?"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 3581,
+   "htmlClass": "has-js"
+  },
+  "compacts-counseling-california": {
+   "url": "https://compactindex.com/compacts/counseling/california/",
+   "title": "Is California a Counseling Compact state? Not a member | Compact Index",
+   "h1": [
+    "Is California a Counseling Compact state?"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 3883,
+   "htmlClass": "has-js"
+  },
+  "states": {
+   "url": "https://compactindex.com/states/",
+   "title": "All 51 U.S. Jurisdictions: Licensure Compact Membership | Compact Index",
+   "h1": [
+    "Every state, every compact, one table."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 4207,
+   "htmlClass": "has-js"
+  },
+  "states-california": {
+   "url": "https://compactindex.com/states/california/",
+   "title": "California Licensure Compacts: Full Membership Map | Compact Index",
+   "h1": [
+    "Which health licensure compacts has California joined?"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 3784,
+   "htmlClass": "has-js"
+  },
+  "states-texas": {
+   "url": "https://compactindex.com/states/texas/",
+   "title": "Texas Licensure Compacts: Full Membership Map | Compact Index",
+   "h1": [
+    "Which health licensure compacts has Texas joined?"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 2896,
+   "htmlClass": "has-js"
+  },
+  "checker": {
+   "url": "https://compactindex.com/tools/checker/",
+   "title": "Can I Practice in Another State? U.S. Licensure Compact Checker | Compact Index",
+   "h1": [
+    "Can I Practice in Another State? U.S. Licensure Compact Checker"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "/assets/checker.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 7,
+   "sameOriginResources": 5,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 4893,
+   "htmlClass": "has-js"
+  },
+  "jobs": {
+   "url": "https://compactindex.com/jobs/remote-rn/",
+   "title": "Remote RN Job Requirements: License, Shifts & Experience | Compact Index",
+   "h1": [
+    "Remote RN Job Requirements"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(255, 255, 255)",
+   "bodyColor": "rgb(16, 28, 27)",
+   "scripts": [
+    "/assets/nav.js",
+    "/assets/remote-rn.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 6,
+   "sameOriginResources": 4,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 1878,
+   "htmlClass": "has-js"
+  },
+  "pricing": {
+   "url": "https://compactindex.com/pricing/",
+   "title": "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index",
+   "h1": [
+    "One $39 playbook. Public facts stay free."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 6785,
+   "htmlClass": "has-js"
+  },
+  "method": {
+   "url": "https://compactindex.com/method/",
+   "title": "Method & Official Sources | Compact Index",
+   "h1": [
+    "Every status has a receipt."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 4463,
+   "htmlClass": "has-js"
+  },
+  "guide-ca-rn": {
+   "url": "https://compactindex.com/guides/california-rn-endorsement/",
+   "title": "California RN License by Endorsement Checklist | Compact Index",
+   "h1": [
+    "California RN License by Endorsement Checklist"
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 5534,
+   "htmlClass": "has-js"
+  },
+  "terms": {
+   "url": "https://compactindex.com/terms/",
+   "title": "Terms, Privacy & Refunds | Compact Index",
+   "h1": [
+    "Terms, Privacy & Refunds."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 4643,
+   "htmlClass": "has-js"
+  },
+  "dataset": {
+   "url": "https://compactindex.com/dataset/",
+   "title": "Open Dataset: U.S. Interstate Licensure Compacts (CC BY 4.0) | Compact Index",
+   "h1": [
+    "Open data for cleaner licensure decisions."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 5205,
+   "htmlClass": "has-js"
+  },
+  "changes": {
+   "url": "https://compactindex.com/changes/",
+   "title": "Verified U.S. Licensure Compact Changes & Milestones | Compact Index",
+   "h1": [
+    "What changed, when, and where it says so."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 5857,
+   "htmlClass": "has-js"
+  },
+  "brandpack": {
+   "url": "https://compactindex.com/brandpack/",
+   "title": "Brand Pack: Official Facts & Descriptions | Compact Index",
+   "h1": [
+    "Compact Index, in one page."
+   ],
+   "h1Count": 1,
+   "stylesheets": [
+    "/assets/site.css"
+   ],
+   "sheetsLoaded": 1,
+   "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "bodyBg": "rgb(245, 242, 234)",
+   "bodyColor": "rgb(16, 40, 42)",
+   "scripts": [
+    "/assets/nav.js",
+    "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "resources": 5,
+   "sameOriginResources": 3,
+   "failedResources": [],
+   "errors": [],
+   "overflow": false,
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "docHeight": 3712,
+   "htmlClass": "has-js"
+  },
+  "404": {
+   "info": {
+    "url": "https://compactindex.com/m42-browser-404-check/",
+    "title": "Page Not Found | Compact Index",
+    "h1": [
+     "That page is not in the index."
+    ],
+    "h1Count": 1,
+    "stylesheets": [
+     "/assets/site.css"
+    ],
+    "sheetsLoaded": 1,
+    "bodyFont": "\"Segoe UI\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+    "bodyBg": "rgb(245, 242, 234)",
+    "bodyColor": "rgb(16, 40, 42)",
+    "scripts": [
+     "/assets/nav.js",
+     "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "resources": 5,
+    "sameOriginResources": 3,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false,
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "docHeight": 1007,
+    "htmlClass": "has-js"
+   },
+   "text": "Skip to content Official-source licensure data / Licensure data verified December 15, 2026 Independent reference · Not affiliated with any commission CI CompactIndex License Checker Compacts States Updates RN Job Examples Guides Pricing 404 That page is not in the index. The link may be old, or the state-compact record may have moved. Start from the compact library or the checker. Back to home → B"
+  }
+ },
+ "interactions": {
+  "checker": {
+   "nurse_tx_fl": {
+    "type": "yes",
+    "hidden": false,
+    "verdict": "A compact pathway may be available from Texas to Florida.",
+    "jobsCount": 1,
+    "jobsText": "RN Job Examples Historical research examples from official employer postings, not live openings. These roles may have closed. Examples checked December 18, 2026. A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements. Compare example RN job requirements →",
+    "anchors": [
+     {
+      "href": "/jobs/remote-rn/",
+      "text": "Compare example RN job requirements →"
+     }
+    ],
+    "allText": "POSSIBLE COMPACT PATHWAY NLC · TX → FL A compact pathway may be available from Texas to Florida. A multistate license may be available through your primary residence state, Texas. NLC multistate licenses require primary residence in an active NLC state and an active multistate license; once issued, the multistate license is recognized in other active NLC states, including Florida. Confirm your multistate license status and primary residence with your home-state board of nursing. Texas ACTIVE Flo",
+    "search": ""
+   },
+   "ca_tx": {
+    "type": "no",
+    "hidden": false,
+    "verdict": "No — California is not a member of NLC",
+    "jobsCount": 1,
+    "jobsText": "RN Job Examples (separate from this result) This example view does not change the compact pathway result above. Historical research examples from official employer postings, not live openings. These roles may have closed. Examples checked December 18, 2026. Employers may still require a separate state license or add residency and schedule conditions. These dated examples are not an employment offe",
+    "anchors": [
+     {
+      "href": "/jobs/remote-rn/",
+      "text": "See how example employers state license requirements →"
+     }
+    ],
+    "allText": "NO COMPACT PATHWAY NLC · CA → TX No — California is not a member of NLC California is not a member of Nurse Licensure Compact. A California license cannot be used to obtain a compact multistate license for practice in Texas. You would need to meet the Texas board's own licensure requirements. California NOT A MEMBER Texas ACTIVE Enacted legislation and operational authority are different. Check the official state board or commission before relying on any compact pathway. Open Texas NLC record → ",
+    "search": ""
+   },
+   "non_nursing_psypact": {
+    "type": "no",
+    "hidden": false,
+    "verdict": "No — California is not a PSYPACT state",
+    "jobsCount": 0,
+    "jobsText": "",
+    "anchors": [
+     {
+      "href": "https://psychology.ca.gov/applicants/out_of_state_app.html",
+      "text": "Open California state license application →"
+     }
+    ],
+    "allText": "NO COMPACT PATHWAY PSYPACT · TX → CA No — California is not a PSYPACT state A PSYPACT PSYPACT authorization from Texas does not authorize practice in California. To practice in California, apply to the California licensing board under its state license application requirements. The board's verified application requirements page is linked below. Texas ACTIVE California NOT A MEMBER Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls stat",
+    "search": ""
+   },
+   "reset": {
+    "hidden": true,
+    "type": "idle",
+    "jobs": 0
+   }
+  },
+  "jobs_initial": {
+   "cards": 3,
+   "toggles": 3,
+   "count": "Showing 3 of 3 research examples",
+   "summary": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings; roles may have closed.",
+   "state": "ok",
+   "errors": []
+  },
+  "jobs_list_external_links": [],
+  "jobs_copy": {
+   "robotsMeta": "noindex,follow",
+   "summary": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings; roles may have closed.",
+   "firstCard": "Care Manager, BH - Remote (Louisiana license required)\n\nMagellan Health Job ID R00000071650\n\nResearch example · checked December 18, 2026\n\nLICENSE\nCompact wording unclear\nLouisiana license; RN or CEAP, LMSW, LCSW, LSW, LPC\nRESIDENCY\nMust live in: LA\nSCHEDULE\nTime zone not stated · Weekends not stated\nEXPERIENCE\n2–4 years\nView requirements"
+  },
+  "jobs_expand": {
+   "expanded": "true",
+   "label": "Hide requirements",
+   "detailVisible": true,
+   "detailLen": 3031,
+   "detailExternalLinks": []
+  },
+  "jobs_search": {
+   "cards": 1,
+   "count": "Showing 1 of 3 research examples",
+   "url": "?q=Centene"
+  },
+  "jobs_restore": {
+   "search": "Centene",
+   "cards": 1,
+   "expanded": "true",
+   "url": "?q=Centene",
+   "count": "Showing 1 of 3 research examples",
+   "js": {
+    "cards": 1,
+    "toggles": 1,
+    "count": "Showing 1 of 3 research examples",
+    "summary": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings; roles may have closed.",
+    "state": "ok",
+    "errors": []
+   }
+  },
+  "jobs_clear": {
+   "cards": 3,
+   "search": ""
+  },
+  "jobs_state_filter": {
+   "cards": 1,
+   "titles": [
+    "Care Manager, BH - Remote (Louisiana license required)\n\nMage"
+   ],
+   "count": "Showing 1 of 3 research examples",
+   "after": 3
+  },
+  "pricing": {
+   "links": [
+    {
+     "href": "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp",
+     "text": "Get the Playbook — $39 ↗",
+     "target": "_blank",
+     "rel": "noopener"
+    }
+   ],
+   "disabled": [],
+   "text": "Skip to content Official-source licensure data / Licensure data verified December 15, 2026 Independent reference · Not a",
+   "has19": false,
+   "has39": true
+  },
+  "state_official_links": {
+   "officialLinks": [
+    "https://www.rn.ca.gov/",
+    "https://www.rn.ca.gov/applicants/lic-end.shtml",
+    "https://www.rn.ca.gov/applicants/lic-end.shtml",
+    "https://psychology.ca.gov/",
+    "https://psychology.ca.gov/applicants/out_of_state_app.html",
+    "https://psychology.ca.gov/applicants/out_of_state_app.html",
+    "https://www.bbs.ca.gov/",
+    "https://www.bbs.ca.gov/applicants/lpcc",
+    "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf",
+    "https://www.bbs.ca.gov/",
+    "https://www.bbs.ca.gov/applicants/lcsw",
+    "https://www.bbs.ca.gov/pdf/forms/lcs/lcsapp_oos.pdf"
+   ],
+   "compactLinks": [
+    "/compacts/",
+    "/compacts/nlc/",
+    "/compacts/nlc/california/",
+    "/compacts/psypact/",
+    "/compacts/psypact/california/",
+    "/compacts/counseling/",
+    "/compacts/counseling/california/",
+    "/compacts/social-work/"
+   ]
+  },
+  "compact_bidirectional": {
+   "stateLinks": 2,
+   "detailLinks": 52,
+   "officialLinks": 61
+  },
+  "mobile_menu": {
+   "initial": {
+    "hidden": false,
+    "expanded": "false"
+   },
+   "opened": {
+    "expanded": "true",
+    "navOpen": true,
+    "visibleLinks": 7
+   },
+   "closed": {
+    "expanded": "false",
+    "navOpen": false,
+    "focusReturned": true
+   }
+  },
+  "mobile_jobs_filter": {
+   "expanded": "true",
+   "formOpen": true
+  }
+ },
+ "nojs": {
+  "home": {
+   "len": 2000,
+   "has_h1": 1,
+   "css_loaded": 1,
+   "ok": true
+  },
+  "checker": {
+   "len": 2000,
+   "has_h1": 1,
+   "css_loaded": 1,
+   "form_present": true,
+   "ok": true
+  },
+  "jobs": {
+   "len": 2000,
+   "has_h1": 1,
+   "css_loaded": 1,
+   "static_cards": 3,
+   "no_api": true,
+   "ok": true
+  },
+  "pricing": {
+   "len": 2000,
+   "has_h1": 1,
+   "css_loaded": 1,
+   "ok": true
+  }
+ },
+ "viewports": {
+  "desktop": {
+   "width": 1440,
+   "height": 900
+  },
+  "laptop": {
+   "width": 1280,
+   "height": 720
+  },
+  "mobile": {
+   "width": 390,
+   "height": 844
+  },
+  "mobile-small": {
+   "width": 360,
+   "height": 800
+  }
+ },
+ "assets": {
+  "/assets/site.css": {
+   "status": 200,
+   "content_type": "text/css; charset=utf-8",
+   "bytes": 111833,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/checker.js": {
+   "status": 200,
+   "content_type": "application/javascript",
+   "bytes": 45131,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/nav.js": {
+   "status": 200,
+   "content_type": "application/javascript",
+   "bytes": 1859,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/remote-rn.js": {
+   "status": 200,
+   "content_type": "application/javascript",
+   "bytes": 75493,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/jobs-validity.js": {
+   "status": 200,
+   "content_type": "application/javascript",
+   "bytes": 11700,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/home-jobs.js": {
+   "status": 200,
+   "content_type": "application/javascript",
+   "bytes": 15105,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/favicon.svg": {
+   "status": 200,
+   "content_type": "image/svg+xml",
+   "bytes": 558,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/og-default.png": {
+   "status": 200,
+   "content_type": "image/png",
+   "bytes": 123850,
+   "x_preview": "",
+   "x_robots": ""
+  },
+  "/assets/data/checker.json": {
+   "status": 200,
+   "content_type": "application/json",
+   "bytes": 200183,
+   "x_preview": "",
+   "x_robots": "noindex, nofollow"
+  },
+  "/assets/data/compacts.json": {
+   "status": 200,
+   "content_type": "application/json",
+   "bytes": 27034,
+   "x_preview": "",
+   "x_robots": "noindex, nofollow"
+  },
+  "/_headers": {
+   "status": 404,
+   "content_type": "text/html; charset=utf-8",
+   "bytes": 8345,
+   "x_preview": "",
+   "x_robots": ""
+  }
+ },
+ "checks": [
+  {
+   "id": "B_PAGE_home",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/",
+    "h1": [
+     "Check your path to practice in another state."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_compacts",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/compacts/",
+    "h1": [
+     "Six compacts. One verified standard."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_compacts-nlc",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/compacts/nlc/",
+    "h1": [
+     "Nurse Licensure Compact (NLC)"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_compacts-nlc-california",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/compacts/nlc/california/",
+    "h1": [
+     "Is California an NLC state?"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_compacts-counseling-california",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/compacts/counseling/california/",
+    "h1": [
+     "Is California a Counseling Compact state?"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_states",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/states/",
+    "h1": [
+     "Every state, every compact, one table."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_states-california",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/states/california/",
+    "h1": [
+     "Which health licensure compacts has California joined?"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_states-texas",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/states/texas/",
+    "h1": [
+     "Which health licensure compacts has Texas joined?"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_checker",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/tools/checker/",
+    "h1": [
+     "Can I Practice in Another State? U.S. Licensure Compact Checker"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_jobs",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/jobs/remote-rn/",
+    "h1": [
+     "Remote RN Job Requirements"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_pricing",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/pricing/",
+    "h1": [
+     "One $39 playbook. Public facts stay free."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_method",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/method/",
+    "h1": [
+     "Every status has a receipt."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_guide-ca-rn",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/guides/california-rn-endorsement/",
+    "h1": [
+     "California RN License by Endorsement Checklist"
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_terms",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/terms/",
+    "h1": [
+     "Terms, Privacy & Refunds."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_dataset",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/dataset/",
+    "h1": [
+     "Open data for cleaner licensure decisions."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_changes",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/changes/",
+    "h1": [
+     "What changed, when, and where it says so."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_brandpack",
+   "ok": true,
+   "detail": {
+    "url": "https://compactindex.com/brandpack/",
+    "h1": [
+     "Compact Index, in one page."
+    ],
+    "sheetsLoaded": 1,
+    "failedResources": [],
+    "errors": [],
+    "overflow": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_ASSETS_ALL_200",
+   "ok": true,
+   "detail": {
+    "/assets/site.css": {
+     "status": 200,
+     "content_type": "text/css; charset=utf-8",
+     "bytes": 111833,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/checker.js": {
+     "status": 200,
+     "content_type": "application/javascript",
+     "bytes": 45131,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/nav.js": {
+     "status": 200,
+     "content_type": "application/javascript",
+     "bytes": 1859,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/remote-rn.js": {
+     "status": 200,
+     "content_type": "application/javascript",
+     "bytes": 75493,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/jobs-validity.js": {
+     "status": 200,
+     "content_type": "application/javascript",
+     "bytes": 11700,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/home-jobs.js": {
+     "status": 200,
+     "content_type": "application/javascript",
+     "bytes": 15105,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/favicon.svg": {
+     "status": 200,
+     "content_type": "image/svg+xml",
+     "bytes": 558,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/og-default.png": {
+     "status": 200,
+     "content_type": "image/png",
+     "bytes": 123850,
+     "x_preview": "",
+     "x_robots": ""
+    },
+    "/assets/data/checker.json": {
+     "status": 200,
+     "content_type": "application/json",
+     "bytes": 200183,
+     "x_preview": "",
+     "x_robots": "noindex, nofollow"
+    },
+    "/assets/data/compacts.json": {
+     "status": 200,
+     "content_type": "application/json",
+     "bytes": 27034,
+     "x_preview": "",
+     "x_robots": "noindex, nofollow"
+    },
+    "/_headers": {
+     "status": 404,
+     "content_type": "text/html; charset=utf-8",
+     "bytes": 8345,
+     "x_preview": "",
+     "x_robots": ""
+    }
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PAGE_404",
+   "ok": true,
+   "detail": {
+    "text": "Skip to content Official-source licensure data / Licensure data verified December 15, 2026 Independent reference · Not affiliated with any commission CI Compact",
+    "errors": []
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_CHECKER_nurse_yes",
+   "ok": true,
+   "detail": {
+    "type": "yes",
+    "jobsCount": 1,
+    "jobsText": "RN Job Examples Historical research examples from official employer postings, not live openings. These roles may have closed. Examples checked December 18, 2026. A compact pathway is a license rule, not an employer hiring decision. Employers may add their own license, residency and schedule requirements. Compare example RN job requirements →",
+    "anchors": [
+     {
+      "href": "/jobs/remote-rn/",
+      "text": "Compare example RN job requirements →"
+     }
+    ],
+    "search": ""
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_CHECKER_ca_cross_state",
+   "ok": true,
+   "detail": {
+    "type": "no",
+    "verdict": "No — California is not a member of NLC",
+    "jobsCount": 1,
+    "jobsText": "RN Job Examples (separate from this result) This example view does not change the compact pathway result above. Historical research examples from official employer postings, not live openings. These roles may have closed. Examples checked December 18, 2026. Employers may still require a separate state license or add residency and schedule conditions. These dated examples are not an employment offe"
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_CHECKER_non_nursing",
+   "ok": true,
+   "detail": {
+    "type": "no",
+    "verdict": "No — California is not a PSYPACT state",
+    "allText": "NO COMPACT PATHWAY PSYPACT · TX → CA No — California is not a PSYPACT state A PSYPACT PSYPACT authorization from Texas does not authorize practice in California. To practice in California, apply to the California licensing board under its state license application requirements. The board's verified application requirements page is linked below. Texas ACTIVE California NOT A MEMBER Non-membership is not a ban on practice. It means the compact pathway does not apply; the target board controls stat"
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_CHECKER_reset",
+   "ok": true,
+   "detail": {
+    "hidden": true,
+    "type": "idle",
+    "jobs": 0
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_render",
+   "ok": true,
+   "detail": {
+    "cards": 3,
+    "toggles": 3,
+    "count": "Showing 3 of 3 research examples",
+    "summary": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings; roles may have closed.",
+    "state": "ok",
+    "errors": []
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_no_application_links",
+   "ok": true,
+   "detail": {
+    "external": [],
+    "apply_words": false
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_copy",
+   "ok": true,
+   "detail": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings; roles may have closed.",
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_expand",
+   "ok": true,
+   "detail": {
+    "expanded": "true",
+    "label": "Hide requirements",
+    "detailVisible": true,
+    "detailLen": 3031,
+    "detailExternalLinks": []
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_search",
+   "ok": true,
+   "detail": {
+    "cards": 1,
+    "count": "Showing 1 of 3 research examples",
+    "url": "?q=Centene"
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_return_restore",
+   "ok": true,
+   "detail": {
+    "search": "Centene",
+    "cards": 1,
+    "expanded": "true",
+    "url": "?q=Centene",
+    "count": "Showing 1 of 3 research examples",
+    "js": {
+     "cards": 1,
+     "toggles": 1,
+     "count": "Showing 1 of 3 research examples",
+     "summary": "3 research examples from 3 employers · Checked December 18, 2026. Historical research examples, not live openings; roles may have closed.",
+     "state": "ok",
+     "errors": []
+    }
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_clear",
+   "ok": true,
+   "detail": {
+    "cards": 3,
+    "search": ""
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_JOBS_state_filter_LA",
+   "ok": true,
+   "detail": {
+    "cards": 1,
+    "titles": [
+     "Care Manager, BH - Remote (Louisiana license required)\n\nMage"
+    ],
+    "count": "Showing 1 of 3 research examples",
+    "after": 3
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_PRICING_39",
+   "ok": true,
+   "detail": {
+    "links": [
+     {
+      "href": "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp",
+      "text": "Get the Playbook — $39 ↗",
+      "target": "_blank",
+      "rel": "noopener"
+     }
+    ],
+    "disabled": [],
+    "text": "Skip to content Official-source licensure data / Licensure data verified December 15, 2026 Independent reference · Not a",
+    "has19": false,
+    "has39": true
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_STATE_bidirectional",
+   "ok": true,
+   "detail": {
+    "officialLinks": [
+     "https://www.rn.ca.gov/",
+     "https://www.rn.ca.gov/applicants/lic-end.shtml",
+     "https://www.rn.ca.gov/applicants/lic-end.shtml",
+     "https://psychology.ca.gov/"
+    ],
+    "compactLinks": [
+     "/compacts/",
+     "/compacts/nlc/",
+     "/compacts/nlc/california/",
+     "/compacts/psypact/"
+    ]
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_COMPACT_bidirectional",
+   "ok": true,
+   "detail": {
+    "stateLinks": 2,
+    "detailLinks": 52,
+    "officialLinks": 61
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_MOBILE_MENU",
+   "ok": true,
+   "detail": {
+    "initial": {
+     "hidden": false,
+     "expanded": "false"
+    },
+    "opened": {
+     "expanded": "true",
+     "navOpen": true,
+     "visibleLinks": 7
+    },
+    "closed": {
+     "expanded": "false",
+     "navOpen": false,
+     "focusReturned": true
+    }
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_MOBILE_JOBS_FILTER",
+   "ok": true,
+   "detail": {
+    "expanded": "true",
+    "formOpen": true
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_NOJS_home",
+   "ok": true,
+   "detail": {
+    "len": 2000,
+    "has_h1": 1,
+    "css_loaded": 1,
+    "ok": true
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_NOJS_checker",
+   "ok": true,
+   "detail": {
+    "len": 2000,
+    "has_h1": 1,
+    "css_loaded": 1,
+    "form_present": true,
+    "ok": true
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_NOJS_jobs",
+   "ok": true,
+   "detail": {
+    "len": 2000,
+    "has_h1": 1,
+    "css_loaded": 1,
+    "static_cards": 3,
+    "no_api": true,
+    "ok": true
+   },
+   "severity": "P0"
+  },
+  {
+   "id": "B_NOJS_pricing",
+   "ok": true,
+   "detail": {
+    "len": 2000,
+    "has_h1": 1,
+    "css_loaded": 1,
+    "ok": true
+   },
+   "severity": "P0"
+  }
+ ],
+ "screenshots": [
+  {
+   "name": "01-home-desktop.jpg",
+   "bytes": 107945,
+   "full": false
+  },
+  {
+   "name": "02-home-full-desktop.jpg",
+   "bytes": 674348,
+   "full": true
+  },
+  {
+   "name": "03-compacts-desktop.jpg",
+   "bytes": 100868,
+   "full": false
+  },
+  {
+   "name": "04-checker-nlc-desktop.jpg",
+   "bytes": 128167,
+   "full": false
+  },
+  {
+   "name": "05-checker-ca-desktop.jpg",
+   "bytes": 129146,
+   "full": false
+  },
+  {
+   "name": "06-checker-non-nursing-desktop.jpg",
+   "bytes": 124265,
+   "full": false
+  },
+  {
+   "name": "07-nlc-state-detail-desktop.jpg",
+   "bytes": 111795,
+   "full": false
+  },
+  {
+   "name": "08-state-page-desktop.jpg",
+   "bytes": 100754,
+   "full": false
+  },
+  {
+   "name": "09-jobs-list-desktop.jpg",
+   "bytes": 116365,
+   "full": false
+  },
+  {
+   "name": "10-jobs-full-desktop.jpg",
+   "bytes": 231262,
+   "full": true
+  },
+  {
+   "name": "11-jobs-expanded-filter-desktop.jpg",
+   "bytes": 116234,
+   "full": false
+  },
+  {
+   "name": "12-pricing-desktop.jpg",
+   "bytes": 99428,
+   "full": false
+  },
+  {
+   "name": "13-method-desktop.jpg",
+   "bytes": 96629,
+   "full": false
+  },
+  {
+   "name": "01-home-laptop.jpg",
+   "bytes": 84143,
+   "full": false
+  },
+  {
+   "name": "03-compacts-laptop.jpg",
+   "bytes": 78904,
+   "full": false
+  },
+  {
+   "name": "04-checker-nlc-laptop.jpg",
+   "bytes": 115662,
+   "full": false
+  },
+  {
+   "name": "05-checker-ca-laptop.jpg",
+   "bytes": 119465,
+   "full": false
+  },
+  {
+   "name": "06-checker-non-nursing-laptop.jpg",
+   "bytes": 108523,
+   "full": false
+  },
+  {
+   "name": "07-nlc-state-detail-laptop.jpg",
+   "bytes": 85410,
+   "full": false
+  },
+  {
+   "name": "08-state-page-laptop.jpg",
+   "bytes": 77479,
+   "full": false
+  },
+  {
+   "name": "09-jobs-list-laptop.jpg",
+   "bytes": 94913,
+   "full": false
+  },
+  {
+   "name": "11-jobs-expanded-filter-laptop.jpg",
+   "bytes": 94695,
+   "full": false
+  },
+  {
+   "name": "12-pricing-laptop.jpg",
+   "bytes": 74738,
+   "full": false
+  },
+  {
+   "name": "13-method-laptop.jpg",
+   "bytes": 79999,
+   "full": false
+  },
+  {
+   "name": "01-home-mobile.jpg",
+   "bytes": 119071,
+   "full": false
+  },
+  {
+   "name": "02-home-full-mobile.jpg",
+   "bytes": 1397229,
+   "full": true
+  },
+  {
+   "name": "03-compacts-mobile.jpg",
+   "bytes": 118639,
+   "full": false
+  },
+  {
+   "name": "04-checker-nlc-mobile.jpg",
+   "bytes": 142030,
+   "full": false
+  },
+  {
+   "name": "05-checker-ca-mobile.jpg",
+   "bytes": 133258,
+   "full": false
+  },
+  {
+   "name": "06-checker-non-nursing-mobile.jpg",
+   "bytes": 122619,
+   "full": false
+  },
+  {
+   "name": "07-nlc-state-detail-mobile.jpg",
+   "bytes": 103171,
+   "full": false
+  },
+  {
+   "name": "08-state-page-mobile.jpg",
+   "bytes": 108064,
+   "full": false
+  },
+  {
+   "name": "09-jobs-list-mobile.jpg",
+   "bytes": 146447,
+   "full": false
+  },
+  {
+   "name": "10-jobs-full-mobile.jpg",
+   "bytes": 471410,
+   "full": true
+  },
+  {
+   "name": "11-jobs-expanded-filter-mobile.jpg",
+   "bytes": 140444,
+   "full": false
+  },
+  {
+   "name": "12-pricing-mobile.jpg",
+   "bytes": 104602,
+   "full": false
+  },
+  {
+   "name": "13-method-mobile.jpg",
+   "bytes": 112568,
+   "full": false
+  },
+  {
+   "name": "14-mobile-menu-mobile.jpg",
+   "bytes": 77062,
+   "full": false
+  },
+  {
+   "name": "01-home-mobile-small.jpg",
+   "bytes": 109641,
+   "full": false
+  },
+  {
+   "name": "03-compacts-mobile-small.jpg",
+   "bytes": 106768,
+   "full": false
+  },
+  {
+   "name": "04-checker-nlc-mobile-small.jpg",
+   "bytes": 131227,
+   "full": false
+  },
+  {
+   "name": "05-checker-ca-mobile-small.jpg",
+   "bytes": 127297,
+   "full": false
+  },
+  {
+   "name": "06-checker-non-nursing-mobile-small.jpg",
+   "bytes": 107440,
+   "full": false
+  },
+  {
+   "name": "07-nlc-state-detail-mobile-small.jpg",
+   "bytes": 93023,
+   "full": false
+  },
+  {
+   "name": "08-state-page-mobile-small.jpg",
+   "bytes": 95358,
+   "full": false
+  },
+  {
+   "name": "09-jobs-list-mobile-small.jpg",
+   "bytes": 135376,
+   "full": false
+  },
+  {
+   "name": "11-jobs-expanded-filter-mobile-small.jpg",
+   "bytes": 131336,
+   "full": false
+  },
+  {
+   "name": "12-pricing-mobile-small.jpg",
+   "bytes": 101763,
+   "full": false
+  },
+  {
+   "name": "13-method-mobile-small.jpg",
+   "bytes": 109186,
+   "full": false
+  },
+  {
+   "name": "14-mobile-menu-mobile-small.jpg",
+   "bytes": 70853,
+   "full": false
+  },
+  {
+   "name": "15-guide-ca-rn-desktop.jpg",
+   "bytes": 126603,
+   "full": false
+  },
+  {
+   "name": "16-terms-desktop.jpg",
+   "bytes": 95706,
+   "full": false
+  },
+  {
+   "name": "17-jobs-laptop.jpg",
+   "bytes": 116365,
+   "full": false
+  },
+  {
+   "name": "18-404-desktop.jpg",
+   "bytes": 84198,
+   "full": false
+  }
+ ],
+ "summary": {
+  "base": "https://compactindex.com",
+  "elapsed_s": 117.2,
+  "checks_total": 40,
+  "checks_passed": 40,
+  "checks_failed": [],
+  "screenshots": 54,
+  "screenshots_total_bytes": 8189891
+ }
+}

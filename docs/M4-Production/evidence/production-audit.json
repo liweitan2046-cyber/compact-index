@@ -1,0 +1,804 @@
+{
+ "started_at_utc": "2026-12-19T03:27:32Z",
+ "base": "https://compactindex.com",
+ "failures": [],
+ "home": {
+  "http": 200,
+  "bytes": 45201,
+  "sha256": "f8b1b24f6f438319ad35056c1b7e6f8d9735e2bd06e232625d00f32ee8302401",
+  "headers": {
+   "content-type": "text/html; charset=utf-8"
+  },
+  "meta_robots": "",
+  "creem_urls": [
+   "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+  ]
+ },
+ "checks": [
+  {
+   "name": "home_200",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "home_no_preview_noindex_header",
+   "pass": true,
+   "detail": {
+    "content-type": "text/html; charset=utf-8"
+   }
+  },
+  {
+   "name": "home_html_no_noindex",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "home_links_jobs_examples_nav",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "home_v2_checker_entry",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "home_v2_markers",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "sitemap_200",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "sitemap_374_locs",
+   "pass": true,
+   "detail": 374
+  },
+  {
+   "name": "sitemap_excludes_jobs",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "sitemap_no_preview_headers",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "robots_200",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "robots_no_global_disallow",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "robots_has_sitemap",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "robots_no_preview_disallow_all_comment",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "feed_200_14_entries",
+   "pass": true,
+   "detail": {
+    "http": 200,
+    "bytes": 14374,
+    "sha256": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
+    "entries": 14
+   }
+  },
+  {
+   "name": "jobs_200",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "jobs_x_robots_tag_noindex_follow",
+   "pass": true,
+   "detail": "noindex, follow"
+  },
+  {
+   "name": "jobs_meta_noindex_follow",
+   "pass": true,
+   "detail": "noindex,follow"
+  },
+  {
+   "name": "jobs_not_in_sitemap",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "jobs_sample_mode_attr",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "jobs_no_live_api_reference",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "jobs_no_raw_schema_terms",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "jobs_presentation_keys",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "jobs_historical_copy",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "jobs_checked_date_2026_12_18",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "jobs_no_real_apply_links",
+   "pass": true,
+   "detail": {
+    "external_hosts": [
+     "findly.tools",
+     "twelve.tools"
+    ],
+    "apply_like": []
+   }
+  },
+  {
+   "name": "pricing_200",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "pricing_only_approved_creem_url",
+   "pass": true,
+   "detail": [
+    "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+   ]
+  },
+  {
+   "name": "pricing_approved_url_present",
+   "pass": true,
+   "detail": 2
+  },
+  {
+   "name": "pricing_39_one_time",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "pricing_no_standalone_19",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "name": "pricing_no_disabled_fallback",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "home_creem_only_approved",
+   "pass": true,
+   "detail": [
+    "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+   ]
+  },
+  {
+   "name": "not_found_probes_404",
+   "pass": true,
+   "detail": {
+    "/jobs/": {
+     "http": 404,
+     "bytes": 8345
+    },
+    "/m42-nonexistent-probe-page/": {
+     "http": 404,
+     "bytes": 8345
+    },
+    "/api/jobs/remote-rn": {
+     "http": 404,
+     "bytes": 8345
+    }
+   }
+  },
+  {
+   "name": "exports_200",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "exports_match_rebuilt_candidate",
+   "pass": true,
+   "detail": {
+    "/assets/data/checker.json": {
+     "bytes_identical": false,
+     "identical_after_lf_normalize": true,
+     "prod_bytes": 200183,
+     "cand_bytes": 200184
+    },
+    "/assets/data/compact-states.csv": {
+     "bytes_identical": true,
+     "identical_after_lf_normalize": true,
+     "prod_bytes": 137907,
+     "cand_bytes": 137907
+    },
+    "/assets/data/compact-states.jsonl": {
+     "bytes_identical": true,
+     "identical_after_lf_normalize": true,
+     "prod_bytes": 219839,
+     "cand_bytes": 219839
+    },
+    "/assets/data/compacts.json": {
+     "bytes_identical": false,
+     "identical_after_lf_normalize": true,
+     "prod_bytes": 27034,
+     "cand_bytes": 27513
+    },
+    "/assets/data/datapackage.json": {
+     "bytes_identical": false,
+     "identical_after_lf_normalize": false,
+     "prod_bytes": 10640,
+     "cand_bytes": 10954,
+     "semantic_equal_ignoring_resource_bytes": true
+    },
+    "/assets/data/endorsements.csv": {
+     "bytes_identical": true,
+     "identical_after_lf_normalize": true,
+     "prod_bytes": 37012,
+     "cand_bytes": 37012
+    },
+    "/assets/data/endorsements.json": {
+     "bytes_identical": false,
+     "identical_after_lf_normalize": true,
+     "prod_bytes": 55170,
+     "cand_bytes": 55929
+    }
+   }
+  },
+  {
+   "name": "delta_prod_vs_candidate_all_identical_or_explained",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "all_urls_ok",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "sitemap_374_all_200_ok",
+   "pass": true,
+   "detail": 374
+  },
+  {
+   "name": "no_noindex_on_canonical_pages",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "no_preview_header_anywhere",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "production_pages_match_ci_artifact",
+   "pass": true,
+   "detail": {
+    "checked": 375,
+    "identical": 375,
+    "mismatched": []
+   }
+  }
+ ],
+ "sitemap": {
+  "http": 200,
+  "bytes": 67789,
+  "sha256": "620817891bcf4f7a2b7ddf9ca5594f6d156f9bd9d79180c26dca86bbdc5f33ff",
+  "loc_count": 374,
+  "has_jobs": false
+ },
+ "robots": {
+  "http": 200,
+  "bytes": 3911,
+  "sha256": "3754373bd55aa08c53a5d016f82ddc1ea8439ec691aca63f78a9a38e80947791",
+  "star_block": [
+   "Allow: /",
+   "Disallow: /cdn-cgi/",
+   "Disallow: /*?utm_*",
+   "Disallow: /*?*&utm_*",
+   "Disallow: /*?fbclid=",
+   "Disallow: /*?*&fbclid=",
+   "Disallow: /*?gclid=",
+   "Disallow: /*?*&gclid=",
+   "Disallow: /*?mc_cid=",
+   "Disallow: /*?*&mc_cid=",
+   "Disallow: /*?mc_eid=",
+   "Disallow: /*?*&mc_eid="
+  ]
+ },
+ "feed": {
+  "http": 200,
+  "bytes": 14374,
+  "sha256": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
+  "entries": 14
+ },
+ "jobs": {
+  "http": 200,
+  "bytes": 22357,
+  "sha256": "6553c97322ef266d135acb326beb9552a977dc505ff37349c236570cedf143e6",
+  "headers": {
+   "x-robots-tag": "noindex, follow",
+   "x-frame-options": "SAMEORIGIN",
+   "x-content-type-options": "nosniff"
+  },
+  "meta_robots": "noindex,follow",
+  "in_sitemap": false,
+  "external_links": [
+   "https://findly.tools/compactindex?utm_source=compactindex&utm_medium=badge",
+   "https://twelve.tools"
+  ],
+  "data_jobs_mode": "sample",
+  "has_embedded_sample_data": true,
+  "uses_presentation_keys": true,
+  "raw_schema_terms": [],
+  "has_live_api_ref": false,
+  "phrases": {
+   "Historical research examples, not live openings": true,
+   "does not guarantee": true,
+   "About these research examples": true,
+   "help you understand": true,
+   "may have closed": true,
+   "December 18, 2026": true,
+   "Apply now": false,
+   "/jobs/remote-rn/apply": false
+  },
+  "sample_cards": 3,
+  "external_hosts": [
+   "findly.tools",
+   "twelve.tools"
+  ],
+  "apply_like_links": []
+ },
+ "pricing": {
+  "http": 200,
+  "bytes": 33925,
+  "sha256": "a0a09ccd5dbf17f02e4355c0d3d6734ff9547d72944e26ad335c896314f13584",
+  "creem_urls": [
+   "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+  ],
+  "approved_url_count": 2,
+  "has_39": true,
+  "has_one_time": true,
+  "standalone_19": 0,
+  "btn_disabled": false,
+  "fallback_copy": false,
+  "apply_blocked": false
+ },
+ "not_found": {
+  "/jobs/": {
+   "http": 404,
+   "bytes": 8345
+  },
+  "/m42-nonexistent-probe-page/": {
+   "http": 404,
+   "bytes": 8345
+  },
+  "/api/jobs/remote-rn": {
+   "http": 404,
+   "bytes": 8345
+  }
+ },
+ "exports": {
+  "/assets/data/checker.json": {
+   "http": 200,
+   "bytes": 200183,
+   "sha256": "61f57a7ab7a1ccdd419ac6d9d88966841824e5547a1a3efef7a279c03180a01a"
+  },
+  "/assets/data/compact-states.csv": {
+   "http": 200,
+   "bytes": 137907,
+   "sha256": "550710782c2be8666a17c587c1d5f043679c498affe54886be1c2efb3693e178"
+  },
+  "/assets/data/compact-states.jsonl": {
+   "http": 200,
+   "bytes": 219839,
+   "sha256": "e9345b1add2d4a44e06cea7cd13bbe5baf2b901fdb41725d0acc036ff6300472"
+  },
+  "/assets/data/compacts.json": {
+   "http": 200,
+   "bytes": 27034,
+   "sha256": "b210a9c95c44d34e14ed04dc67504c05d1538450d71499b5528d574cb728a796"
+  },
+  "/assets/data/datapackage.json": {
+   "http": 200,
+   "bytes": 10640,
+   "sha256": "ce851555cebc716aff653a98020fbf6c5a097b6b2464fbcffc9a0aa87c523868"
+  },
+  "/assets/data/endorsements.csv": {
+   "http": 200,
+   "bytes": 37012,
+   "sha256": "7274ad898a8f4c08f196d4819d72bfe4f592098ced7239697ed3f74c970d98b4"
+  },
+  "/assets/data/endorsements.json": {
+   "http": 200,
+   "bytes": 55170,
+   "sha256": "430c61c608c096d3af22b1f863f614463ba659c9669ff77de2aaad43d0864ab0"
+  }
+ },
+ "exports_match_candidate": {
+  "/assets/data/checker.json": {
+   "bytes_identical": false,
+   "identical_after_lf_normalize": true,
+   "prod_bytes": 200183,
+   "cand_bytes": 200184
+  },
+  "/assets/data/compact-states.csv": {
+   "bytes_identical": true,
+   "identical_after_lf_normalize": true,
+   "prod_bytes": 137907,
+   "cand_bytes": 137907
+  },
+  "/assets/data/compact-states.jsonl": {
+   "bytes_identical": true,
+   "identical_after_lf_normalize": true,
+   "prod_bytes": 219839,
+   "cand_bytes": 219839
+  },
+  "/assets/data/compacts.json": {
+   "bytes_identical": false,
+   "identical_after_lf_normalize": true,
+   "prod_bytes": 27034,
+   "cand_bytes": 27513
+  },
+  "/assets/data/datapackage.json": {
+   "bytes_identical": false,
+   "identical_after_lf_normalize": false,
+   "prod_bytes": 10640,
+   "cand_bytes": 10954,
+   "semantic_equal_ignoring_resource_bytes": true
+  },
+  "/assets/data/endorsements.csv": {
+   "bytes_identical": true,
+   "identical_after_lf_normalize": true,
+   "prod_bytes": 37012,
+   "cand_bytes": 37012
+  },
+  "/assets/data/endorsements.json": {
+   "bytes_identical": false,
+   "identical_after_lf_normalize": true,
+   "prod_bytes": 55170,
+   "cand_bytes": 55929
+  }
+ },
+ "delta_vs_candidate": {
+  "/": {
+   "path": "/",
+   "http": 200,
+   "prod_sha256": "f8b1b24f6f438319ad35056c1b7e6f8d9735e2bd06e232625d00f32ee8302401",
+   "cand_sha256": "db80f9847751f376a1b37a14be9e84702a4822b16352a73e2126b72b7539d8fa",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 44899,
+   "prod_len": 45185,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/pricing/": {
+   "path": "/pricing/",
+   "http": 200,
+   "prod_sha256": "a0a09ccd5dbf17f02e4355c0d3d6734ff9547d72944e26ad335c896314f13584",
+   "cand_sha256": "49c8cec5586bfae9002a5e028045288d9de1852949fc37d4190a032bf2ba34d7",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 33609,
+   "prod_len": 33895,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/jobs/remote-rn/": {
+   "path": "/jobs/remote-rn/",
+   "http": 200,
+   "prod_sha256": "6553c97322ef266d135acb326beb9552a977dc505ff37349c236570cedf143e6",
+   "cand_sha256": "7b9852f8031ab0217d8629b87469076f8e296db279ddd5aecce8bae78d0f3d21",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 22065,
+   "prod_len": 22351,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/sitemap.xml": {
+   "path": "/sitemap.xml",
+   "http": 200,
+   "prod_sha256": "620817891bcf4f7a2b7ddf9ca5594f6d156f9bd9d79180c26dca86bbdc5f33ff",
+   "cand_sha256": "620817891bcf4f7a2b7ddf9ca5594f6d156f9bd9d79180c26dca86bbdc5f33ff",
+   "identical": true,
+   "identical_to_ci_artifact": true
+  },
+  "/robots.txt": {
+   "path": "/robots.txt",
+   "http": 200,
+   "prod_sha256": "3754373bd55aa08c53a5d016f82ddc1ea8439ec691aca63f78a9a38e80947791",
+   "cand_sha256": "3754373bd55aa08c53a5d016f82ddc1ea8439ec691aca63f78a9a38e80947791",
+   "identical": true,
+   "identical_to_ci_artifact": true
+  },
+  "/llms.txt": {
+   "path": "/llms.txt",
+   "http": 200,
+   "prod_sha256": "7d77a14cfe45415f1a3ef82a4b6f79c31c25212c2a3804ef12601d3d660dd346",
+   "cand_sha256": "7d77a14cfe45415f1a3ef82a4b6f79c31c25212c2a3804ef12601d3d660dd346",
+   "identical": true,
+   "identical_to_ci_artifact": true
+  },
+  "/changes/feed.xml": {
+   "path": "/changes/feed.xml",
+   "http": 200,
+   "prod_sha256": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
+   "cand_sha256": "4de04f87a3b02b58ad892097564673e6830eb0d2a4b1ee1427e85aed9781c6bd",
+   "identical": true,
+   "identical_to_ci_artifact": true
+  },
+  "/tools/checker/": {
+   "path": "/tools/checker/",
+   "http": 200,
+   "prod_sha256": "1fcd85f6bc910a47f9668ae1779ee295972b61cf6a47ce38b3d56329fc1a3f86",
+   "cand_sha256": "3d93c5c4a5fe6626966766b9af3ddda87ba311232230245ce4fb6b64fc0c0d11",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 31735,
+   "prod_len": 32021,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/compacts/": {
+   "path": "/compacts/",
+   "http": 200,
+   "prod_sha256": "31b926017712bd6a3ae38195b3253d40b8d46bf48d01baa2546427c749c3335d",
+   "cand_sha256": "babefe1fbe92beb80711e5342cb342947f0f63e4774cba97791cad18545a79f7",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 18792,
+   "prod_len": 19078,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/states/": {
+   "path": "/states/",
+   "http": 200,
+   "prod_sha256": "1026df7c85fbe1051980cf34119f9bd8785662e72f040aab3e55bfa119e1fe34",
+   "cand_sha256": "11819428de311253feb435e2d4d900603162405f8c08024ff6e8adaf2ca5ecba",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 28873,
+   "prod_len": 29159,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/compacts/nlc/": {
+   "path": "/compacts/nlc/",
+   "http": 200,
+   "prod_sha256": "245b6d45f37eae1318248fde94dfeca9d788bc15cbc5eb511d81e8bb8e310c49",
+   "cand_sha256": "6c4f1e0e74e6a837a37f28664c736ffa1a2891dfe079bf97ddf4184b10080003",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 120085,
+   "prod_len": 120371,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/terms/": {
+   "path": "/terms/",
+   "http": 200,
+   "prod_sha256": "82f4d90762a0b793ff6589a9b47ddc14a9c80e5785f09f50aa308af5ab254a6e",
+   "cand_sha256": "9c55453c3fd0e790e0e7c40d83bbdf832e5f998598d18f54f2404b931a913aa8",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 22434,
+   "prod_len": 22720,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/dataset/": {
+   "path": "/dataset/",
+   "http": 200,
+   "prod_sha256": "00013b814376d77ce7bc96c68096639cdaa6a65d427344a3d3eb203ce9763acd",
+   "cand_sha256": "c760b996db9111e8d7afe5f4c52f41925ed79fab07bfddadf983783ba8534c67",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    },
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    },
+    {
+     "cand": "9",
+     "prod": "4"
+    },
+    {
+     "cand": "4",
+     "prod": "3"
+    },
+    {
+     "cand": "6",
+     "prod": "9"
+    },
+    {
+     "cand": "7",
+     "prod": "4"
+    }
+   ],
+   "cand_len": 23734,
+   "prod_len": 25412,
+   "explained_by": "identical to the GitHub Actions build artifact (CI repository variables COMPACT_DATASET_DOI_URL / COMPACT_SAME_AS_URLS apply the DOI citation and sameAs JSON-LD; the local candidate build intentionally strips COMPACT_* env, and dataset byte-size labels reflect Windows CRLF vs Linux LF)",
+   "normalized_identical": true
+  },
+  "/method/": {
+   "path": "/method/",
+   "http": 200,
+   "prod_sha256": "a4c30d073e1bf04b0722110250bc82eac23a0f827ae3fdc93a12e2ecc34b671d",
+   "cand_sha256": "a8e4d41871fa73a4d35303f2409b84a068ec525657821a5f37dc1c10f9ad4139",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [
+    {
+     "cand": "",
+     "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"
+    }
+   ],
+   "cand_len": 21661,
+   "prod_len": 21947,
+   "explained_by": "CI repository variable COMPACT_SAME_AS_URLS injects sameAs JSON-LD into HTML; all other bytes identical",
+   "normalized_identical": true
+  },
+  "/assets/site.css": {
+   "path": "/assets/site.css",
+   "http": 200,
+   "prod_sha256": "9cf5ef0f0be0d47f3598e04496db19556b11c744d7077545d64046ad0551089a",
+   "cand_sha256": "9cf5ef0f0be0d47f3598e04496db19556b11c744d7077545d64046ad0551089a",
+   "identical": true,
+   "identical_to_ci_artifact": true
+  },
+  "/assets/checker.js": {
+   "path": "/assets/checker.js",
+   "http": 200,
+   "prod_sha256": "faf16f52564a7b090d31607f7a910ed83a5c7e2c9e3f8e0877ae8435fce5f3e8",
+   "cand_sha256": "ab1fb61db46bd00cab1a9dede66c263c5281ca8b3d66e77820747e3a9a5bdb1e",
+   "identical": false,
+   "identical_to_ci_artifact": true,
+   "diff_fragments": [],
+   "cand_len": 45089,
+   "prod_len": 45089,
+   "explained_by": "CRLF (Windows candidate build) vs LF (Linux CI build) line endings only; content identical after normalization; identical to CI artifact",
+   "normalized_identical": true
+  },
+  "/assets/remote-rn.js": {
+   "path": "/assets/remote-rn.js",
+   "http": 200,
+   "prod_sha256": "7816f3d9f61da8ffa5182ca6e5cb407b91159b56063e8c9013f2e9c2710feb54",
+   "cand_sha256": "7816f3d9f61da8ffa5182ca6e5cb407b91159b56063e8c9013f2e9c2710feb54",
+   "identical": true,
+   "identical_to_ci_artifact": true
+  },
+  "/assets/nav.js": {
+   "path": "/assets/nav.js",
+   "http": 200,
+   "prod_sha256": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
+   "cand_sha256": "6d4973ab6c36f9cabf5d5651824db6e6c1a9555a8978ef3cff5c99de0c2df106",
+   "identical": true,
+   "identical_to_ci_artifact": true
+  },
+  "/_headers": {
+   "path": "/_headers",
+   "http": 404,
+   "prod_sha256": "d08d50dfa0208b4116a6babfbf45b2e2c1a87352d36f531acbc7c519e142fac9",
+   "cand_sha256": "2ee0fadc0f0ce507f65b2742c35da923e2f9f5b8ca18d5470394bfb5a3d6f25c",
+   "identical": false,
+   "identical_to_ci_artifact": false,
+   "explained_by": "Cloudflare Pages does not serve /_headers (404); header rules are applied at the edge",
+   "normalized_identical": true
+  }
+ },
+ "delta_identical_count": 7,
+ "delta_different": [
+  "/",
+  "/_headers",
+  "/assets/checker.js",
+  "/compacts/",
+  "/compacts/nlc/",
+  "/dataset/",
+  "/jobs/remote-rn/",
+  "/method/",
+  "/pricing/",
+  "/states/",
+  "/terms/",
+  "/tools/checker/"
+ ],
+ "delta_unexplained": [],
+ "url_audit": {
+  "rows": 375,
+  "all_ok": true,
+  "failed": [],
+  "sitemap_rows": 374,
+  "sitemap_all_ok": true,
+  "sitemap_http_200": 374,
+  "jobs_rows": 1,
+  "jobs_ok": true,
+  "any_x_robots_noindex_on_canonical": [],
+  "any_preview_header": [],
+  "csv": "docs/M4-Production/M4.1-Production-URL-Audit.csv"
+ },
+ "production_vs_ci_artifact_pages": {
+  "checked": 375,
+  "identical": 375,
+  "mismatched": []
+ },
+ "ok": true,
+ "finished_at_utc": "2026-12-19T03:32:46Z"
+}

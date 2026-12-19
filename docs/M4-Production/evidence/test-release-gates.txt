@@ -1,0 +1,13 @@
+test_01_distribution_templates_and_metadata (__main__.ReleaseGateTests.test_01_distribution_templates_and_metadata) ... ok
+test_02_release_bundle_structure_and_checksums (__main__.ReleaseGateTests.test_02_release_bundle_structure_and_checksums) ... ok
+test_03_public_bundle_clean (__main__.ReleaseGateTests.test_03_public_bundle_clean) ... ok
+test_04_marketing_scripts_and_fact_consistency (__main__.ReleaseGateTests.test_04_marketing_scripts_and_fact_consistency) ... ok
+test_05_reverse_tampered_file_fails_checksum (__main__.ReleaseGateTests.test_05_reverse_tampered_file_fails_checksum) ... ok
+test_06_reverse_injected_internal_token_detected (__main__.ReleaseGateTests.test_06_reverse_injected_internal_token_detected) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.804s
+
+OK
+Compact Index release, metadata and marketing gates
+Bundle: D:\codex\compact-index\.tmp\release-v0.1.0

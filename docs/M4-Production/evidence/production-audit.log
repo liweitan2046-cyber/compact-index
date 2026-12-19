@@ -1,0 +1,16 @@
+CHECKS: 42 / 42 failures: []
+URL AUDIT: {'rows': 375, 'all_ok': True, 'sitemap_rows': 374, 'sitemap_all_ok': True, 'sitemap_http_200': 374, 'jobs_rows': 1, 'jobs_ok': True, 'any_x_robots_noindex_on_canonical': [], 'any_preview_header': [], 'csv': 'docs/M4-Production/M4.1-Production-URL-Audit.csv'}
+DELTA vs candidate: identical 7 / 19 different: ['/', '/_headers', '/assets/checker.js', '/compacts/', '/compacts/nlc/', '/dataset/', '/jobs/remote-rn/', '/method/', '/pricing/', '/states/', '/terms/', '/tools/checker/'] unexplained: []
+PROD vs CI ARTIFACT pages: {'checked': 375, 'identical': 375, 'mismatched': []}
+  DIFF / frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /_headers frags []
+  DIFF /assets/checker.js frags []
+  DIFF /compacts/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /compacts/nlc/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /dataset/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}, {"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}, {"cand": "9", "prod": "4"}]
+  DIFF /jobs/remote-rn/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /method/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /pricing/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /states/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /terms/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
+  DIFF /tools/checker/ frags [{"cand": "", "prod": ",\"sameAs\":[\"https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0\",\"https://doi.org/10.5281/zenodo.25232227\",\"https://www.kaggle.com/datasets/"}]
