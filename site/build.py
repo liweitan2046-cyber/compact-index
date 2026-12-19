@@ -1490,7 +1490,8 @@ def render_shell(
   <meta name="theme-color" content="#0c2527">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/assets/site.css">
-  <script src="/assets/nav.js" defer></script>{js}
+  <script src="/assets/nav.js" defer></script>
+  <script src="/assets/funnel.js" defer></script>{js}
   {ld}
 </head>
 <body{body_cls}>
@@ -5405,7 +5406,7 @@ def build_llms() -> str:
 def copy_static_assets() -> None:
     assets = DIST / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    for name in ("site.css", "checker.js", "nav.js", "home-jobs.js", "favicon.svg", "og-default.png"):
+    for name in ("site.css", "checker.js", "nav.js", "funnel.js", "home-jobs.js", "favicon.svg", "og-default.png"):
         shutil.copy2(STATIC_DIR / name, assets / name)
     shutil.copy2(STATIC_DIR / "jobs" / "jobs-validity.js", assets / "jobs-validity.js")
     shutil.copy2(STATIC_DIR / "jobs" / "remote-rn.js", assets / "remote-rn.js")
