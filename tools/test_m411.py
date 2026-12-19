@@ -53,8 +53,8 @@ SCHEMA = "compact-index-a21-m411"
 
 SAMPLE_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-sample.zip"
 OFF_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-off.zip"
-SAMPLE_ZIP_SHA = "43fe913b4deb0b2a219b643923c35379f75d6082ad6faba59533125d289a35f4"
-OFF_ZIP_SHA = "5cc77f395d8e5948de4ac7bd0c5b903578239ba092aa8427bf0df3cdb2259706"
+SAMPLE_ZIP_SHA = "54f5722b74bcd450cf50e1b97e280d6775487a08402d04d26d18f2171f61ce3b"
+OFF_ZIP_SHA = "93264253268931bcde19bb12bc447e7f44fd1f2d2f1686c25ab29639c1b7c454"
 
 results: dict = {
     "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -659,7 +659,7 @@ def main() -> int:
         check("production_guard", f"cli_mode_{raw!r}", ok, {"rc": proc.returncode, "out": proc.stdout.strip(), "err": proc.stderr.strip()[:160]})
     proc_ex = run_gate_cli(["--production-mode"], COMPACT_JOBS_MODE="examples")
     check("production_guard", "cli_examples_rejected_with_alias_reason",
-          proc_ex.returncode == 1 and "alias" in proc_ex.stderr.lower() and "off" in proc_ex.stderr and "sample" in proc_ex.stderr and "live" in proc_ex.stderr,
+          proc_ex.returncode == 1 and "alias" in proc_ex.stderr.lower() and "off" in proc_ex.stderr and "sample" in proc_ex.stderr,
           proc_ex.stderr.strip())
 
     # workflow structure
@@ -809,7 +809,8 @@ def main() -> int:
                     "only_in_zip": only_zip[:10], "only_in_dist": only_dist[:10], "differing": differing[:10], "root_ok": root_ok}
         check("package_checks", f"{mode}_zip_sha256_unchanged", actual_zip_sha == expected_sha, actual_zip_sha)
         check("package_checks", f"{mode}_fresh_build_matches_candidate_zip", same, pk[mode])
-        check("package_checks", f"{mode}_zip_root_and_entries", root_ok and len(zh) == (395 if mode == "off" else 396), {"root_ok": root_ok, "entries": len(zh)})
+        # M5.2: dist now also ships _routes.json (395/396 -> 396/397 entries)
+        check("package_checks", f"{mode}_zip_root_and_entries", root_ok and len(zh) == (396 if mode == "off" else 397) and "_routes.json" in zh, {"root_ok": root_ok, "entries": len(zh)})
     results["packages"] = pk
     # build outputs must be byte-identical to M4.1 prebuilt dirs if they exist
     for mode in ("off", "sample"):

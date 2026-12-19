@@ -1,8 +1,8 @@
 {
  "artifact": "compact-index-m4.1-release-candidates",
- "generated_at_utc": "2026-12-19T04:37:11Z",
+ "generated_at_utc": "2026-12-19T05:31:14Z",
  "branch": "feature/v2-m52-live-jobs",
- "source_commit": "cb4a50c23c8decfafdf6a4e118b86015561b4907",
+ "source_commit": "608f7011d948136a836bbbdf57db9c66f8bad21f",
  "working_tree_dirty_at_build": false,
  "untracked_files_present_at_build": true,
  "approved_checkout_url": "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp",
@@ -15,15 +15,16 @@
   "off": {
    "zip": {
     "file": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
-    "bytes": 2110115,
-    "sha256": "5cc77f395d8e5948de4ac7bd0c5b903578239ba092aa8427bf0df3cdb2259706",
-    "entries": 395,
+    "bytes": 2110284,
+    "sha256": "93264253268931bcde19bb12bc447e7f44fd1f2d2f1686c25ab29639c1b7c454",
+    "entries": 396,
     "root_contains_index_html": true,
     "publish_root": ".",
     "unexpected_prefix_entries": [],
     "root_entries": [
      "404.html",
      "_headers",
+     "_routes.json",
      "assets",
      "brandpack",
      "changes",
@@ -52,15 +53,16 @@
   "sample": {
    "zip": {
     "file": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
-    "bytes": 2154353,
-    "sha256": "43fe913b4deb0b2a219b643923c35379f75d6082ad6faba59533125d289a35f4",
-    "entries": 396,
+    "bytes": 2154522,
+    "sha256": "54f5722b74bcd450cf50e1b97e280d6775487a08402d04d26d18f2171f61ce3b",
+    "entries": 397,
     "root_contains_index_html": true,
     "publish_root": ".",
     "unexpected_prefix_entries": [],
     "root_entries": [
      "404.html",
      "_headers",
+     "_routes.json",
      "assets",
      "brandpack",
      "changes",

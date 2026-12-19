@@ -1,8 +1,8 @@
 {
  "mode": "live",
- "source_commit": "cb4a50c23c8decfafdf6a4e118b86015561b4907",
+ "source_commit": "608f7011d948136a836bbbdf57db9c66f8bad21f",
  "branch": "feature/v2-m52-live-jobs",
- "built_at_utc": "2026-12-19T04:37:11Z",
+ "built_at_utc": "2026-12-19T05:31:14Z",
  "build_command": "COMPACT_JOBS_MODE=live COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 376,
  "sitemap_urls": 374,
@@ -18,10 +18,11 @@
   "disabled_fallback_present": false,
   "legacy_19_offer_present": false
  },
- "files_count": 396,
+ "files_count": 397,
  "files_sha256": {
   "404.html": "b08efe17d3b55ec74207f045e2fb4a3ecb1c5f5135d0aa3c4b568e977dd034cf",
   "_headers": "2ee0fadc0f0ce507f65b2742c35da923e2f9f5b8ca18d5470394bfb5a3d6f25c",
+  "_routes.json": "b29b6a354d027e1305502e605641df165729b7b6370acb7e6558b8a2df101ac9",
   "assets/checker.js": "ab1fb61db46bd00cab1a9dede66c263c5281ca8b3d66e77820747e3a9a5bdb1e",
   "assets/data/checker.json": "20c360c2714c71b5168429ce8714264ec437852730e019f66a8d5a58c1bb45d9",
   "assets/data/compact-states.csv": "550710782c2be8666a17c587c1d5f043679c498affe54886be1c2efb3693e178",
@@ -417,5 +418,5 @@
   "terms/index.html": "cc5e2d311d9f3892d4749c4961c35c082c315e122beaff38d295b332285dafd3",
   "tools/checker/index.html": "73607854902b537119cf838c95e128423139404f84f0a2c3bafbb1b882ed81ac"
  },
- "file_list_sha256": "279d2c16ceec818ba51bc224e2b9b4470c5958c83886e7575828a4278516c714"
+ "file_list_sha256": "4796e36c5a38dad46e5f33de8d8778b4214106d1d7150f72916c35ecf8d2d7de"
 }
