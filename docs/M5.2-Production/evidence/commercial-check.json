@@ -1,0 +1,59 @@
+{
+ "tested_at_utc": "2026-12-19T07:10:42Z",
+ "approved_url": "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp",
+ "pages": {
+  "/": {
+   "status": 200,
+   "bytes": 42973,
+   "creem_links": [
+    "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+   ],
+   "creem_link_count": 1,
+   "unique_creem_links_is_approved": true,
+   "dollar39_count": 5,
+   "dollar39_text_count": 5,
+   "dollar19_count": 0,
+   "dollar19_text_count": 0,
+   "one_time_count": 4,
+   "disabled_fallback_present": false,
+   "has_approved_anchor": true,
+   "sample_mode_markers": false,
+   "preview_headers": {},
+   "text_excerpt": " U.S. Licensure Compact Checker — Compare Six Health Profession Compacts | Compact Index Skip to content Official-source licensure data / Licensure data verified December 15, 2026 Independent reference &middot; Not affiliated with any commission CI Compact Index Menu License Checker Compacts States Updates Remote RN Jobs Guides Pricing Check your path to practice in another state. Compare six heal"
+  },
+  "/pricing/": {
+   "status": 200,
+   "bytes": 33973,
+   "creem_links": [
+    "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
+   ],
+   "creem_link_count": 2,
+   "unique_creem_links_is_approved": true,
+   "dollar39_count": 25,
+   "dollar39_text_count": 15,
+   "dollar19_count": 0,
+   "dollar19_text_count": 0,
+   "one_time_count": 14,
+   "disabled_fallback_present": false,
+   "has_approved_anchor": true,
+   "sample_mode_markers": false,
+   "preview_headers": {},
+   "text_excerpt": " Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index Skip to content Official-source licensure data / Licensure data verified December 15, 2026 Independent reference &middot; Not affiliated with any commission CI Compact Index Menu License Checker Compacts States Updates Remote RN Jobs Guides Pricing Home / Pricing Available now &middot; secure external checkout opens in a new "
+  }
+ },
+ "checks": {
+  "/_200": true,
+  "/_creem_only_approved": true,
+  "/_dollar39_one_time": true,
+  "/_no_dollar19": true,
+  "/_no_disabled_placeholder": true,
+  "/_no_preview_headers": true,
+  "/pricing/_200": true,
+  "/pricing/_creem_only_approved": true,
+  "/pricing/_dollar39_one_time": true,
+  "/pricing/_no_dollar19": true,
+  "/pricing/_no_disabled_placeholder": true,
+  "/pricing/_no_preview_headers": true
+ },
+ "all_passed": true
+}

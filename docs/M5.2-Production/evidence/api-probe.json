@@ -1,0 +1,196 @@
+{
+ "tested_at_utc": "2026-12-19T07:10:37Z",
+ "base_url": "https://compactindex.com",
+ "checks": {
+  "api_get_status_200": true,
+  "api_get_headers": true,
+  "api_status_ok": true,
+  "api_total_ge_15": true,
+  "api_employers_ge_5": true,
+  "api_max_share_le_60pct": true,
+  "api_no_internal_leak_or_extra": true,
+  "api_no_duplicates": true,
+  "api_fully_remote_https": true,
+  "api_ttl_le_48h": true,
+  "api_jobs_28_employers_8": true,
+  "api_head_200_and_headers_match": true,
+  "api_post_405_allow_no_store": true,
+  "api_nonexistent_is_real_404": true,
+  "legacy_jobs_is_real_404": true,
+  "random_nonexistent_is_real_404": true,
+  "jobs_page_200": true,
+  "jobs_page_live_contract": true,
+  "jobs_page_noindex_follow": true
+ },
+ "results": {
+  "api_get": {
+   "status": 200,
+   "elapsed_ms": 847,
+   "bytes": 53003,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=30, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff"
+   },
+   "sha256": "a4627c4cf08e0c8b35e2b5624d27d6f7b6fba5dc6d12ecc72319d773249d64a4",
+   "summary": {
+    "generated_at": "2026-12-19T04:28:28Z",
+    "valid_until": "2026-12-21T00:00:00Z",
+    "status": "ok",
+    "total": 28,
+    "employer_count": 8
+   },
+   "job_field_count": 36,
+   "sample_job": {
+    "employer_id": "highmark",
+    "source_job_id": "J289852",
+    "title": "Case Manager RN (Remote)",
+    "role_family": "case_management",
+    "remote_type": "fully_remote",
+    "last_verified_at": "2026-12-19T04:03:42Z",
+    "valid_until": "2026-12-21T04:03:42Z"
+   },
+   "audit": {
+    "total": 28,
+    "employer_count": 8,
+    "max_employer_count": 16,
+    "max_employer_name": "Centene Corporation",
+    "max_share": 0.5714,
+    "duplicate_keys": [],
+    "forbidden_fields_leaked": [],
+    "non_whitelist_fields": [],
+    "non_fully_remote": [],
+    "non_https": [],
+    "valid_until_over_48h": [],
+    "employers": [
+     {
+      "employer_id": "centene",
+      "count": 16,
+      "share": 0.5714
+     },
+     {
+      "employer_id": "elevance",
+      "count": 4,
+      "share": 0.1429
+     },
+     {
+      "employer_id": "cvs",
+      "count": 2,
+      "share": 0.0714
+     },
+     {
+      "employer_id": "uhg",
+      "count": 2,
+      "share": 0.0714
+     },
+     {
+      "employer_id": "highmark",
+      "count": 1,
+      "share": 0.0357
+     },
+     {
+      "employer_id": "pointc",
+      "count": 1,
+      "share": 0.0357
+     },
+     {
+      "employer_id": "imagine360",
+      "count": 1,
+      "share": 0.0357
+     },
+     {
+      "employer_id": "includedhealth",
+      "count": 1,
+      "share": 0.0357
+     }
+    ]
+   }
+  },
+  "api_head": {
+   "status": 200,
+   "elapsed_ms": 396,
+   "bytes": 0,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=30, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff"
+   }
+  },
+  "api_post": {
+   "status": 405,
+   "elapsed_ms": 148,
+   "bytes": 105,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff",
+    "allow": "GET, HEAD"
+   },
+   "body_preview": "{\"generated_at\":\"\",\"valid_until\":\"\",\"status\":\"method_not_allowed\",\"total\":0,\"employer_count\":0,\"jobs\":[]}"
+  },
+  "api_trailing_slash": {
+   "status": 200,
+   "elapsed_ms": 150,
+   "bytes": 53003,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=30, must-revalidate",
+    "x-robots-tag": "noindex, nofollow",
+    "x-content-type-options": "nosniff"
+   },
+   "body_preview": "{\"generated_at\":\"2026-12-19T04:28:28Z\",\"valid_until\":\"2026-12-21T00:00:00Z\",\"status\":\"ok\",\"total\":28,\"employer_count\":8,"
+  },
+  "api_nonexistent": {
+   "path": "/api/nonexistent-probe",
+   "status": 404,
+   "elapsed_ms": 120,
+   "bytes": 8393,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+   },
+   "body_preview": "<!DOCTYPE html>\n<html lang=\"en-US\" class=\"no-js\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Page Not Found | Compact Index</title>\n  <meta name=\"description\" content=\"The requested Compact Index page was not found. Browse the six "
+  },
+  "legacy_jobs": {
+   "path": "/jobs/",
+   "status": 404,
+   "elapsed_ms": 135,
+   "bytes": 8393,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+   },
+   "body_preview": "<!DOCTYPE html>\n<html lang=\"en-US\" class=\"no-js\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Page Not Found | Compact Index</title>\n  <meta name=\"description\" content=\"The requested Compact Index page was not found. Browse the six "
+  },
+  "random_nonexistent": {
+   "path": "/m52-nonexistent-probe/",
+   "status": 404,
+   "elapsed_ms": 131,
+   "bytes": 8393,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+   },
+   "body_preview": "<!DOCTYPE html>\n<html lang=\"en-US\" class=\"no-js\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Page Not Found | Compact Index</title>\n  <meta name=\"description\" content=\"The requested Compact Index page was not found. Browse the six "
+  },
+  "jobs_page": {
+   "path": "/jobs/remote-rn/",
+   "status": 200,
+   "elapsed_ms": 161,
+   "bytes": 16626,
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, follow",
+    "x-content-type-options": "nosniff"
+   }
+  }
+ },
+ "all_passed": true
+}

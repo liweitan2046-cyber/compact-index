@@ -1,0 +1,43 @@
+{
+ "verified_at_utc": "2026-12-19T07:17:05Z",
+ "project": "compact-index",
+ "bindings": {
+  "production": {
+   "JOBS_SNAPSHOT": {
+    "namespace_id": "a48e5b4229e34eb3ac7fb21f2366e118",
+    "namespace_title": "compact-index-jobs-production"
+   }
+  },
+  "preview": {
+   "JOBS_SNAPSHOT": {
+    "namespace_id": "be2c0ab71dbf46cb92e1511ea313c95b",
+    "namespace_title": "preview (unchanged, never used for production)"
+   }
+  }
+ },
+ "binding_separation_confirmed": true,
+ "canonical_deployment": {
+  "id": "855ea5b3-890e-4d59-8ca9-67962dc66f80",
+  "created_on": "2026-12-19T07:09:39.427362Z",
+  "commit_hash": "1d7e64f451453014f9ca6b996ff46fc9c59e8c8b",
+  "branch": "main",
+  "aliases": [
+   "https://compactindex.com"
+  ],
+  "domains": [
+   "compact-index.pages.dev",
+   "compactindex.com"
+  ],
+  "environment": "production"
+ },
+ "previous_production_deployments_retained": [
+  "8599d846-6958-4209-ae64-ef4c3ab7f216",
+  "77deb5d2-ce39-4a64-8112-49ce7f2bc3ca",
+  "b8c4c75b-41ab-48b8-9208-bfad6690a693"
+ ],
+ "preview_deployments_untouched": [
+  "91a7d922-77a0-4946-947f-13ae096670d2",
+  "b8fb17af-674e-443e-8392-620e98969884"
+ ],
+ "note": "Sanitized record only. No credentials, tokens, cookies, or account identifiers are included; source was the Cloudflare Pages project configuration verified during release."
+}

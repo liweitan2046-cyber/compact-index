@@ -1,0 +1,132 @@
+{
+ "tested_at_utc": "2026-12-19T07:10:52Z",
+ "base_url": "https://compactindex.com",
+ "checks": {
+  "sitemap_200": true,
+  "sitemap_374": true,
+  "sitemap_excludes_jobs": true,
+  "all_374_sitemap_urls_ok": true,
+  "jobs_page_status_200": true,
+  "jobs_page_meta_noindex_follow": true,
+  "jobs_page_header_noindex_follow": true,
+  "jobs_page_mode_live": true,
+  "jobs_page_api_container": true,
+  "jobs_page_no_embedded_data": true,
+  "jobs_page_not_in_sitemap": true,
+  "feed_14_entries": true,
+  "robots_allow_root_no_sitewide_disallow": true,
+  "assets_data_7_ok": true
+ },
+ "meta": {
+  "sitemap_status": 200,
+  "sitemap_loc_count": 374,
+  "sitemap_has_jobs": false,
+  "sitemap_audited": 374,
+  "sitemap_ok": 374,
+  "jobs_page": {
+   "kind": "jobs_page",
+   "url": "https://compactindex.com/jobs/remote-rn/",
+   "status": 200,
+   "bytes": 16987,
+   "headers_whitelist": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "x-robots-tag": "noindex, follow",
+    "x-content-type-options": "nosniff"
+   },
+   "jobs_page_status_200": true,
+   "jobs_page_meta_noindex_follow": true,
+   "jobs_page_header_noindex_follow": true,
+   "jobs_page_mode_live": true,
+   "jobs_page_api_container": true,
+   "jobs_page_no_embedded_data": true,
+   "jobs_page_not_in_sitemap": true
+  },
+  "feed_status": 200,
+  "feed_entries": 14,
+  "robots_status": 200,
+  "robots_general_group_present": true,
+  "robots_allow_root": true,
+  "robots_general_disallow_all": false,
+  "robots_blocked_low_value_bots": [
+   "Bytespider",
+   "Diffbot",
+   "Omgilibot"
+  ],
+  "robots_preview_lines": [],
+  "assets_data": [
+   {
+    "kind": "asset_data",
+    "url": "https://compactindex.com/assets/data/checker.json",
+    "status": 200,
+    "bytes": 200183,
+    "x_robots_tag": "noindex, nofollow",
+    "preview_headers": {},
+    "error": null,
+    "ok": true
+   },
+   {
+    "kind": "asset_data",
+    "url": "https://compactindex.com/assets/data/compact-states.csv",
+    "status": 200,
+    "bytes": 137907,
+    "x_robots_tag": "noindex, nofollow",
+    "preview_headers": {},
+    "error": null,
+    "ok": true
+   },
+   {
+    "kind": "asset_data",
+    "url": "https://compactindex.com/assets/data/compact-states.jsonl",
+    "status": 200,
+    "bytes": 219839,
+    "x_robots_tag": "noindex, nofollow",
+    "preview_headers": {},
+    "error": null,
+    "ok": true
+   },
+   {
+    "kind": "asset_data",
+    "url": "https://compactindex.com/assets/data/compacts.json",
+    "status": 200,
+    "bytes": 27034,
+    "x_robots_tag": "noindex, nofollow",
+    "preview_headers": {},
+    "error": null,
+    "ok": true
+   },
+   {
+    "kind": "asset_data",
+    "url": "https://compactindex.com/assets/data/datapackage.json",
+    "status": 200,
+    "bytes": 10640,
+    "x_robots_tag": "noindex, nofollow",
+    "preview_headers": {},
+    "error": null,
+    "ok": true
+   },
+   {
+    "kind": "asset_data",
+    "url": "https://compactindex.com/assets/data/endorsements.csv",
+    "status": 200,
+    "bytes": 37012,
+    "x_robots_tag": "noindex, nofollow",
+    "preview_headers": {},
+    "error": null,
+    "ok": true
+   },
+   {
+    "kind": "asset_data",
+    "url": "https://compactindex.com/assets/data/endorsements.json",
+    "status": 200,
+    "bytes": 55170,
+    "x_robots_tag": "noindex, nofollow",
+    "preview_headers": {},
+    "error": null,
+    "ok": true
+   }
+  ]
+ },
+ "failures": [],
+ "all_passed": true
+}

@@ -1,0 +1,291 @@
+{
+ "tested_at_utc": "2026-12-19T07:15:35Z",
+ "base_url": "https://compactindex.com",
+ "viewport_desktop": "1440x900",
+ "viewport_mobile": "390x844",
+ "desktop": {
+  "home": {
+   "path": "/",
+   "title": "U.S. Licensure Compact Checker — Compare Six Health Profession Compacts | Compact Index",
+   "overflow": [],
+   "console_errors": [],
+   "net_failures": [],
+   "snapshot": {
+    "api": "/api/jobs/remote-rn",
+    "maxItems": "3",
+    "dataJobsMode": null,
+    "state": "ok",
+    "statusHidden": true,
+    "statusText": "",
+    "cardCount": 3,
+    "cards": [
+     {
+      "id": "104401357520",
+      "title": "RN Case Manager - Remote in Arizona",
+      "employer": "UnitedHealth Group Job ID 104401357520"
+     },
+     {
+      "id": "5508120008",
+      "title": "Case Manager",
+      "employer": "Point C Job ID 5508120008"
+     },
+     {
+      "id": "bdcd833a-ef6d-42ac-8d89-d874cfdeda5b",
+      "title": "Nurse Care Manager, Adult",
+      "employer": "Included Health Job ID bdcd833a-ef6d-42ac-8d89-d874cfdeda5b"
+     }
+    ]
+   },
+   "home_mode_live_marker": true,
+   "checker_jobs_context": "live",
+   "non_beacon_net_failures": []
+  },
+  "checker": {
+   "nlc_tx_fl_nursing": {
+    "preset": "tx-fl-nursing",
+    "compact": "nlc",
+    "home": "TX",
+    "target": "FL",
+    "hidden": false,
+    "type": "yes",
+    "jobsContext": "live",
+    "verdict": "A compact pathway may be available from Texas to Florida.",
+    "tag": "Possible compact pathway",
+    "links": [
+     {
+      "text": "NLC Florida record →",
+      "href": "/compacts/nlc/florida/"
+     },
+     {
+      "text": "NLC Texas record →",
+      "href": "/compacts/nlc/texas/"
+     },
+     {
+      "text": "All NLC states →",
+      "href": "/compacts/nlc/"
+     },
+     {
+      "text": "Compare remote RN job requirements →",
+      "href": "/jobs/remote-rn/"
+     }
+    ],
+    "jobsLink": {
+     "text": "Compare remote RN job requirements →",
+     "href": "/jobs/remote-rn/"
+    },
+    "text": "POSSIBLE COMPACT PATHWAY\nNLC · TX → FL\n\nA compact pathway may be available from Texas to Florida.\n\nA multistate license may be available through your primary residence state, Texas. NLC multistate licenses require primary residence in an active NLC state and an active multistate license; once issued, the multistate license is recognized in other active NLC states, including Florida. Confirm your multistate license status and primary residence with your home-state board of nursing.\n\nTexas\nACTIVE\n",
+    "preset_clicked": true
+   },
+   "non_nursing_psypact_ny_fl": {
+    "preset": "ny-fl-psypact",
+    "compact": "psypact",
+    "home": "NY",
+    "target": "FL",
+    "hidden": false,
+    "type": "not-yet",
+    "jobsContext": "",
+    "verdict": "Not yet — New York has enacted PSYPACT, but it is not yet effective",
+    "tag": "Not yet available",
+    "links": [
+     {
+      "text": "Open Florida PSYPACT record →",
+      "href": "/compacts/psypact/florida/"
+     },
+     {
+      "text": "PSYPACT New York record →",
+      "href": "/compacts/psypact/new-york/"
+     },
+     {
+      "text": "All PSYPACT states →",
+      "href": "/compacts/psypact/"
+     }
+    ],
+    "jobsLink": null,
+    "text": "NOT YET AVAILABLE\nPSYPACT · NY → FL\n\nNot yet — New York has enacted PSYPACT, but it is not yet effective\n\nNew York has enacted PSYPACT, but the law is not yet effective there. A New York license cannot currently support a PSYPACT authorization, so practice in Florida under PSYPACT is not yet available.\n\nNew York\nENACTED — NOT YET ISSUING\nFlorida\nACTIVE\n\nEnacted legislation and operational authority are different. Check the official state board or commission before relying on any compact pathway.",
+    "preset_clicked": true
+   }
+  },
+  "jobs": {
+   "path": "/jobs/remote-rn/",
+   "title": "Remote RN Job Requirements: License, Shifts & Experience | Compact Index",
+   "overflow": [],
+   "console_errors": [],
+   "net_failures": [],
+   "snapshot": {
+    "browserMode": "live",
+    "browserApi": "/api/jobs/remote-rn",
+    "state": "ok",
+    "stateHidden": true,
+    "stateText": "",
+    "count": "Showing 28 of 28 verified openings",
+    "summary": "28 verified openings from 8 employers · Most recently verified December 19, 2026",
+    "cardCount": 28,
+    "first": {
+     "id": "104401357520",
+     "title": "RN Case Manager - Remote in Arizona",
+     "employer": "UnitedHealth Group Job ID 104401357520"
+    },
+    "hasEmbeddedData": false
+   },
+   "non_beacon_net_failures": []
+  },
+  "pricing": {
+   "path": "/pricing/",
+   "title": "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index",
+   "overflow": [],
+   "console_errors": [],
+   "net_failures": [],
+   "non_beacon_net_failures": []
+  }
+ },
+ "mobile": {
+  "home": {
+   "path": "/",
+   "title": "U.S. Licensure Compact Checker — Compare Six Health Profession Compacts | Compact Index",
+   "overflow": [],
+   "console_errors": [],
+   "net_failures": [],
+   "snapshot": {
+    "state": "ok",
+    "cardCount": 3,
+    "api": "/api/jobs/remote-rn"
+   },
+   "non_beacon_net_failures": []
+  },
+  "jobs": {
+   "path": "/jobs/remote-rn/",
+   "title": "Remote RN Job Requirements: License, Shifts & Experience | Compact Index",
+   "overflow": [],
+   "console_errors": [],
+   "net_failures": [],
+   "snapshot": {
+    "state": "ok",
+    "cardCount": 28,
+    "browserClass": "jobs-browser"
+   },
+   "non_beacon_net_failures": []
+  },
+  "checker": {
+   "path": "/tools/checker/",
+   "title": "Can I Practice in Another State? U.S. Licensure Compact Checker | Compact Index",
+   "overflow": [],
+   "console_errors": [],
+   "net_failures": [],
+   "preset": {
+    "type": "yes",
+    "verdict": "A compact pathway may be available from Texas to Florida.",
+    "overflow": 0
+   },
+   "overflow_after_checker": [],
+   "console_errors_after_checker": [],
+   "non_beacon_net_failures": []
+  },
+  "pricing": {
+   "path": "/pricing/",
+   "title": "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index",
+   "overflow": [],
+   "console_errors": [],
+   "net_failures": [],
+   "non_beacon_net_failures": []
+  }
+ },
+ "interactions": {
+  "preset_clicks": {
+   "tx-fl-nursing": {
+    "clicked": true,
+    "result_wait_ok": true
+   },
+   "ny-fl-psypact": {
+    "clicked": true,
+    "result_wait_ok": true
+   }
+  },
+  "search_centene": {
+   "cards": 16,
+   "url": "/jobs/remote-rn/?q=Centene"
+  },
+  "filter_empty": {
+   "state": "no-results",
+   "hidden": false,
+   "text": "No openings match these filters.Try removing a filter or clearing all filters to see every verified opening.Clear filters",
+   "cards": 0,
+   "url": "/jobs/remote-rn/?q=zzzz-no-such-job-xyz"
+  },
+  "expand_first_job": {
+   "jobId": "1679899",
+   "detailHidden": false,
+   "ariaExpanded": "true",
+   "toggleText": "Hide requirements",
+   "detailText": "LICENSE REQUIREMENTS\nCompact requirement\nCompact license accepted\nCompact preferred\nNo\nSpecified licenses\nActive Georgia clinical license OR multistate Compact Nursing License\nConflicting wording\nNo\n\nEMPLOYER LICENSE WORDING (SHORT QUOTE)\n\nThis is a remote position; however, applicants must hold an ",
+   "sections": [
+    "License requirements",
+    "Location and residency",
+    "Schedule",
+    "Experience",
+    "Compensation",
+    "Source and verification",
+    "Next steps"
+   ]
+  },
+  "back_restore": {
+   "before": {
+    "url": "/jobs/remote-rn/?q=Centene",
+    "search": "Centene",
+    "cards": 16,
+    "openIds": [
+     "rn-detail-centene-1679899"
+    ]
+   },
+   "after": {
+    "url": "/jobs/remote-rn/?q=Centene",
+    "search": "Centene",
+    "cards": 16,
+    "openIds": [
+     "rn-detail-centene-1679899"
+    ]
+   }
+  }
+ },
+ "nojs": {
+  "text_excerpt": "Skip to content\nOfficial-source licensure data\n/\nLicensure data verified December 15, 2026\nIndependent reference · Not affiliated with any commission\nCI\nCompactIndex\nLicense Checker\nCompacts\nStates\nUpdates\nRemote RN Jobs\nGuides\nPricing\nHome\n/\nRemote RN Job Requirements\nRemote RN Job Requirements\n\nCompare license requirements, residency restrictions and schedules before you apply.\n\nVerified openings load in your browser. Each role is shown only after a current validity check.\n\nScope: fully remote RN roles in case management, utilization review and telephone triage that passed a fresh check against the employer's official posting. This is a curated comparison, not every remote nursing job in t",
+  "has_live_js_notice": true,
+  "has_research_or_static_examples": false
+ },
+ "checks": {
+  "checker_nlc_tx_fl_nursing_result": true,
+  "checker_nlc_tx_fl_context_live": true,
+  "checker_non_nursing_psypact_ny_fl_result": true,
+  "jobs_28_cards": true,
+  "filter_empty_no_results": true,
+  "job_detail_expands": true,
+  "back_restore_search_and_detail": true,
+  "nojs_fallback_notice": true,
+  "mobile_jobs_28_cards": true,
+  "desktop_home_no_overflow": true,
+  "desktop_home_no_console_errors": true,
+  "desktop_home_no_failed_assets": true,
+  "desktop_jobs_no_overflow": true,
+  "desktop_jobs_no_console_errors": true,
+  "desktop_jobs_no_failed_assets": true,
+  "desktop_pricing_no_overflow": true,
+  "desktop_pricing_no_console_errors": true,
+  "desktop_pricing_no_failed_assets": true,
+  "mobile_home_no_overflow": true,
+  "mobile_home_no_console_errors": true,
+  "mobile_home_no_failed_assets": true,
+  "mobile_jobs_no_overflow": true,
+  "mobile_jobs_no_console_errors": true,
+  "mobile_jobs_no_failed_assets": true,
+  "mobile_checker_no_overflow": true,
+  "mobile_checker_no_console_errors": true,
+  "mobile_checker_no_failed_assets": true,
+  "mobile_pricing_no_overflow": true,
+  "mobile_pricing_no_console_errors": true,
+  "mobile_pricing_no_failed_assets": true,
+  "home_live_3_items": true,
+  "home_live_state_ok": true,
+  "home_checker_jobs_visible": true,
+  "search_filter_reduces_results": true
+ },
+ "all_passed": true
+}

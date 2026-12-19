@@ -1,0 +1,23 @@
+{
+ "ok": true,
+ "sha256": "9f3f27bf4af22a4840760fe0d9d747767e4edbb57d1ca022c323e30a7be121e6",
+ "bytes": 53514,
+ "version": "sync-2026-12-19T06:23:28Z-178c5c5002b2",
+ "generated_at": "2026-12-19T04:28:28Z",
+ "status": "ok",
+ "total": 28,
+ "revoked_count": 17,
+ "manifest": {
+  "bytes": 53514,
+  "generated_at": "2026-12-19T04:28:28Z",
+  "previous_saved": false,
+  "previous_sha256": "",
+  "revoked_count": 17,
+  "schema": "compactindex.jobs.public_sync.v1",
+  "sha256": "9f3f27bf4af22a4840760fe0d9d747767e4edbb57d1ca022c323e30a7be121e6",
+  "status": "ok",
+  "synced_at": "2026-12-19T06:23:29Z",
+  "total": 28,
+  "version": "sync-2026-12-19T06:23:28Z-178c5c5002b2"
+ }
+}
