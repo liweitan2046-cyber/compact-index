@@ -2868,7 +2868,8 @@ class SiteGateTests(unittest.TestCase):
             "states/north-dakota: expected at least two neighboring state links",
         )
         nd_detail_main = main_html("compacts/nlc/north-dakota/index.html")
-        self.assertIn("Bordering states", nd_detail_main)
+        self.assertIn("Bordering states in NLC", nd_detail_main)
+        self.assertNotIn("Bordering states in North Dakota", nd_detail_main)
         self.assertGreaterEqual(
             sum(
                 1 for slug in nd_state_neighbors
@@ -2902,10 +2903,21 @@ class SiteGateTests(unittest.TestCase):
             )
             detail_main = main_html(f"compacts/nlc/{code_stem}/index.html")
             self.assertIn("non-contiguous", detail_main.lower())
+            self.assertIn("Regional peers in NLC", detail_main)
+            self.assertNotIn("Bordering states in ", detail_main)
             self.assertGreaterEqual(
                 sum(1 for slug in neighbors if f'href="/compacts/nlc/{slug}/"' in detail_main), 2,
                 f"compacts/nlc/{code_stem}: expected regional peer links",
             )
+
+        # 4b) Own-channel video embeds (merged origin/main 3c10e36) stay intact: lazy
+        # youtube-nocookie iframe + VideoObject JSON-LD on the three mapped compact pages.
+        for rel in ("compacts/nlc/index.html", "compacts/nlc/california/index.html",
+                    "compacts/psypact/index.html"):
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            self.assertIn("https://www.youtube-nocookie.com/embed/", raw, f"{rel}: video iframe missing")
+            self.assertIn('"@type":"VideoObject"', raw, f"{rel}: VideoObject JSON-LD missing")
+        self.assertNotIn("youtube-nocookie.com", (DIST / "states/north-dakota/index.html").read_text(encoding="utf-8"))
 
         # 5) Repeated <main> /terms/ links removed from data pages: <=15 sitemap pages
         # still link to /terms/ inside <main>, while every page keeps the footer link.

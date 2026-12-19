@@ -2559,16 +2559,16 @@ def detail_bordering_section(comp: dict, state: dict, slug: str) -> str:
   {status_badge(nrec['status'], short=True)}
 </a>""")
     if noncontig:
-        heading = f"Bordering states in {esc(state['name'])}"
+        heading = f"Regional peers in {esc(comp['short_name'])}"
         intro = (
             f"{esc(state['name'])} is a non-contiguous state: {NON_CONTIGUOUS_LABEL} are shown for context. "
             f"Each card links to that state's {esc(comp['short_name'])} record."
         )
     elif state["code"] == "DC":
-        heading = f"Bordering states in {esc(state['name'])}"
+        heading = f"Bordering states in {esc(comp['short_name'])}"
         intro = f"The District of Columbia borders two states. Each card shows that state's verified {esc(comp['short_name'])} status."
     else:
-        heading = f"Bordering states in {esc(state['name'])}"
+        heading = f"Bordering states in {esc(comp['short_name'])}"
         intro = (
             f"States that share a border with {esc(state['name'])}, each showing its verified {esc(comp['short_name'])} status "
             "from the same 51-jurisdiction matrix. Open a card for that state's compact record."
