@@ -264,8 +264,11 @@ def _parse_state_list(text: str):
     if UNCERTAIN_RE.search(raw):
         return None, "uncertain_wording"
     s = _replace_names(raw)
-    # Remove list connectors and punctuation.
-    s = re.sub(r"\b(?:and|or)\b", ",", s, flags=re.I)
+    # Remove list connectors and punctuation. "OR" in upper case is the
+    # two-letter code for Oregon after state-name replacement, so only the
+    # lower-case English conjunction is removed.
+    s = re.sub(r"\band\b", ",", s, flags=re.I)
+    s = re.sub(r"\bor\b", ",", s)
     s = re.sub(r"[\/|&]+", ",", s)
     tokens = [t.strip(" .") for t in re.split(r"[,;]+", s)]
     tokens = [t for t in tokens if t]

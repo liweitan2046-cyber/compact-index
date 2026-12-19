@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-18T03:17:01Z",
-  "source_count": 34,
+  "generated_at": "2026-12-19T09:03:19Z",
+  "source_count": 35,
   "sources": [
     {
       "employer_id": "acentra",
@@ -85,6 +85,28 @@
       "consecutive_failures": 0,
       "last_error": null,
       "verified_jobs": 0
+    },
+    {
+      "employer_id": "broadwayventures",
+      "employer_name": "Broadway Ventures",
+      "official_careers_url": "https://job-boards.greenhouse.io/broadwayventures",
+      "ats_platform": "Greenhouse",
+      "discovery_channel": "Official Greenhouse job board API",
+      "access_notes": "Public official Greenhouse board (HTTP 200, no WAF). Remote RN medical/utilization review roles; postings exclude 16 states from residence.",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "greenhouse",
+        "greenhouse_slug": "broadwayventures",
+        "official_page": true,
+        "apply_via_cxs": false
+      },
+      "automatable": true,
+      "status": "active",
+      "last_success_at": "2026-12-19T08:18:21Z",
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 5
     },
     {
       "employer_id": "centene",

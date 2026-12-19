@@ -20,6 +20,12 @@
   "min_verified_employers": 5,
   "max_single_employer_share": 0.6
  },
+ "daily_sync": {
+  "max_employer_share_warn": 0.55,
+  "block_on_employer_concentration": true,
+  "stale_supply_warn_hours": 24,
+  "stale_supply_critical_hours": 48
+ },
  "workday_gap_seconds": 5,
  "request_timeout_seconds": 30,
  "max_network_retries": 2,

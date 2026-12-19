@@ -146,6 +146,18 @@ class M23ResidenceMatrixTests(unittest.TestCase):
         for code in residence.ALL_STATE_CODES:
             self.assertFalse(residence.state_matches(parsed, code))
 
+    def test_oregon_code_in_exclusion_list_is_preserved(self):
+        raw = ("All U.S. states except CA, CO, CT, DC, HI, IL, MD, MA, NJ, NY, ND, OH, "
+               "OR, RI, WA, WY")
+        parsed = residence.parse_residence(raw, "restricted_states")
+        self.assertEqual(parsed["residence_parse_status"], "parsed")
+        self.assertEqual(parsed["residence_scope"], "all_us_except")
+        self.assertIn("OR", parsed["excluded_residence_state_codes"])
+        self.assertNotIn("OR", parsed["allowed_residence_state_codes"])
+        self.assertEqual(len(parsed["allowed_residence_state_codes"]), 35)
+        self.assertFalse(residence.state_matches(parsed, "OR"))
+        self.assertTrue(residence.state_matches(parsed, "FL"))
+
 
 class M23ParentheticalExclusionFixTests(unittest.TestCase):
     """M2.3 final fix: 12 parenthetical exclusion / negation / complex-note counterexamples."""

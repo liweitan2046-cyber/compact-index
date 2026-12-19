@@ -36,3 +36,5 @@ data/jobs/audit/
 data/jobs/locks/
 data/jobs/schedule/
 
+# Local Wrangler state (never commit)
+.wrangler/

@@ -180,7 +180,13 @@ def _count_statuses(store, now_dt, ttl):
     return out
 
 
-def run_cycle(argv=None):
+def run_cycle(argv=None, preacquired_lock=None):
+    """Run one ordered cycle.
+
+    preacquired_lock is an optional {"run_id", "token"} dict for callers such as
+    daily_sync_job that hold the shared run lock across their whole pipeline.
+    When supplied, the lock is neither acquired nor released here.
+    """
     ap = argparse.ArgumentParser(description="Ordered single-instance CompactIndex jobs cycle")
     ap.add_argument("--now", default="")
     ap.add_argument("--run-id", default="")
@@ -204,7 +210,12 @@ def run_cycle(argv=None):
     steps = []
     cycle_status = "ok"
     timed_out = False
-    lock_ok, lock_info, recovered = acquire_lock(run_id, now_s, timeout_seconds=timeout, cfg=cfg)
+    if preacquired_lock:
+        lock_ok = True
+        recovered = False
+        lock_info = {"lock_path": LOCK_PATH, "token": preacquired_lock.get("token")}
+    else:
+        lock_ok, lock_info, recovered = acquire_lock(run_id, now_s, timeout_seconds=timeout, cfg=cfg)
     if not lock_ok:
         summary = {
             "run_id": run_id, "status": "locked", "started_at_utc": start_wall,
@@ -416,7 +427,8 @@ def run_cycle(argv=None):
         print(f"CYCLE {run_id} status=error: {type(e).__name__}: {e}")
         return 1
     finally:
-        release_lock(run_id, token=lock_token)
+        if not preacquired_lock:
+            release_lock(run_id, token=lock_token)
 
 
 def main(argv=None):
