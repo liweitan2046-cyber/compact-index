@@ -50,6 +50,7 @@ ALLOWED_BOTS = [
 BLOCKED_BOTS = ["Bytespider", "Diffbot", "Omgilibot"]
 
 JOBS_REL = "jobs/remote-rn/index.html"
+THANKS_REL = "thanks/index.html"
 
 FORBIDDEN = re.compile(
     r"\b(coverage|gap|gaps|scraping|scrape|scraper|unverified|unverified_by_script|"
@@ -648,7 +649,7 @@ class SiteGateTests(unittest.TestCase):
         cls.actual_html = sorted(str(p.relative_to(DIST)).replace("\\", "/") for p in DIST.rglob("*.html"))
         # Optional jobs page: present only in sample/live builds (noindex,follow; not in sitemap).
         cls.extra_html = [rel for rel in cls.actual_html if rel not in cls.rels]
-        if cls.extra_html not in ([], [JOBS_REL]):
+        if not set(cls.extra_html) <= {JOBS_REL, THANKS_REL} or THANKS_REL not in cls.extra_html:
             raise AssertionError(f"unexpected non-canonical HTML pages in dist: {cls.extra_html}")
         cls.pages: dict[str, PageParser] = {rel: parse_page(DIST / rel) for rel in sorted(cls.rels)}
 
@@ -658,7 +659,7 @@ class SiteGateTests(unittest.TestCase):
         # 375 canonical pages; a sample/live build adds exactly one optional jobs page.
         self.assertEqual(len(self.actual_html) - len(self.extra_html), 375)
         self.assertEqual(set(self.actual_html) - set(self.extra_html), self.rels)
-        self.assertTrue(set(self.extra_html) <= {JOBS_REL})
+        self.assertTrue(set(self.extra_html) <= {JOBS_REL, THANKS_REL})
         # exact component counts
         self.assertEqual(sum(1 for r in self.acts if r.startswith("compacts/") and r.count("/") == 3 and r.endswith("/index.html") and r.split("/")[1] in COMPACT_BY_SLUG), 306)
         self.assertEqual(sum(1 for r in self.actual_html if r.startswith("states/") and r.count("/") == 2), 51)

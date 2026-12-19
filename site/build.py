@@ -3985,6 +3985,30 @@ def page_terms() -> str:
     ]
     return render_shell(url_path, title, desc, body, current="terms", jsonld_nodes=nodes)
 
+
+def page_thanks() -> str:
+    url_path = "/thanks/"
+    title = "Thank You — Playbook Delivery | Compact Index"
+    desc = "Thank you for buying the State-to-State Licensure Playbook. Your zip download is delivered by Creem email; check spam and contact support if needed."
+    body = f"""
+<section class="page-hero"><div class="wrap">
+{breadcrumbs([('Home', '/'), ('Thank You', None)])}
+<span class="eyebrow">Order complete</span>
+<h1>Thank you — check your email for the Playbook.</h1>
+<p class="lead">Your State-to-State Licensure Playbook zip is delivered by Creem to the email address you used at checkout.</p>
+</div></section>
+<section class="section section-tight"><div class="wrap">
+<article class="panel content-block">
+<h2>Where is my download?</h2>
+<p>Creem sends the download email shortly after payment. If it is not in your inbox within a few minutes, check your spam, junk and promotions folders, and search for &ldquo;Creem&rdquo; or &ldquo;Compact Index&rdquo;.</p>
+<p>Still missing? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number and the email address used at checkout, and we will help you retrieve it.</p>
+<p><a href="/tools/checker/">Open the free checker</a> &middot; <a href="/pricing/">Back to pricing</a></p>
+</article>
+</div></section>
+"""
+    nodes=[webpage_node(url_path,title,desc),breadcrumb_node(url_path,[("Home","/"),("Thank You",url_path)])]
+    return render_shell(url_path,title,desc,body,current="",jsonld_nodes=nodes,noindex=True)
+
 def page_pricing() -> str:
     urls = checkout_urls()
     any_configured = any(urls.values())
@@ -4111,6 +4135,8 @@ def page_pricing() -> str:
     body = f"""
 <section class="page-hero">
   <div class="wrap">
+    <div id="checkout-thanks" class="panel content-block" hidden role="status"><h2>Thank you — your order is complete.</h2><p>Your Playbook zip is delivered by Creem to the email address you used at checkout. Check your spam folder if it does not arrive within a few minutes, or email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number. <a href="/thanks/">Delivery help</a></p></div>
+    <script>try{{if(new URLSearchParams(location.search).has('checkout_id')){{document.getElementById('checkout-thanks').hidden=false;}}}}catch(e){{}}</script>
     {breadcrumbs([('Home', '/'), ('Pricing', None)])}
     <span class="status-note">{status_note}</span>
     <h1>One $39 playbook. Public facts stay free.</h1>
@@ -5763,6 +5789,7 @@ def build() -> dict:
     write_page("/method/", page_method(), priority="0.4", lastmod=lastmods["/method/"])
     write_page("/brandpack/", page_brandpack(), priority="0.3", lastmod=lastmods["/brandpack/"])
     write_page("/terms/", page_terms(), priority="0.3", lastmod=lastmods["/terms/"])
+    write_page("/thanks/", page_thanks(), priority="0.1", indexable=False)
     # M2: the only new HTML route. Built only in sample/live, always noindex
     # and excluded from the sitemap (indexable=False), so off stays 375/374.
     if jobs_mode() != "off":
