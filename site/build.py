@@ -5410,6 +5410,12 @@ def copy_static_assets() -> None:
         shutil.copy2(STATIC_DIR / name, assets / name)
     shutil.copy2(STATIC_DIR / "jobs" / "jobs-validity.js", assets / "jobs-validity.js")
     shutil.copy2(STATIC_DIR / "jobs" / "remote-rn.js", assets / "remote-rn.js")
+    # Funnel beacon paths: lightweight same-origin 200 endpoints counted by
+    # Cloudflare zone analytics (GET avoids the Pages 405 console error on POST).
+    funnel_dir = DIST / "__funnel"
+    funnel_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("pricing_view", "creem_checkout_click", "pricing_click", "checker_result"):
+        (funnel_dir / name).write_text("ok\n", encoding="utf-8", newline="\n")
 
 
 def _max_date(dates) -> str | None:

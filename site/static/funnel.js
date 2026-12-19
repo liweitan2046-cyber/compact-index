@@ -6,7 +6,7 @@
    if(sent[key])return; sent[key]=1;
    window.dataLayer=window.dataLayer||[];
    window.dataLayer.push(Object.assign({event:name},detail||{}));
-   try{navigator.sendBeacon('/__funnel/'+name);}catch(e){}
+   try{ if(window.fetch) fetch('/__funnel/'+encodeURIComponent(name),{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){}); }catch(e){}
  }
  window.ciTrack=track;
  if(location.pathname==='/pricing/')track('pricing_view');
