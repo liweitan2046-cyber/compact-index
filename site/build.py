@@ -4944,6 +4944,8 @@ def page_guide_ca_rn() -> str:
   </div>
 </section>
 
+{video_embed_html(url_path)}
+
 <section class="section section-rule" id="questions">
   <div class="wrap">
     <div class="section-head">
@@ -5051,6 +5053,9 @@ def page_guide_ca_rn() -> str:
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("California RN endorsement", url_path)]),
     ]
+    _vn = video_embed_node(url_path)
+    if _vn:
+        nodes.append(_vn)
     return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
 
 
