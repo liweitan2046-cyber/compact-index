@@ -67,6 +67,8 @@ PUBLIC_EXTERNAL_HOSTS = {
     "op.nysed.gov", "floridasmentalhealthprofessions.gov", "floridasphysicaltherapy.gov",
     "idfpr.illinois.gov", "mass.gov", "bhec.texas.gov",
     "twelve.tools", "findly.tools",
+    # Own-channel video embeds only (youtube-nocookie iframe src); youtube.com links stay forbidden.
+    "youtube-nocookie.com",
 }
 CHECKOUT_ENV_VARS = (
     "COMPACT_CHECKOUT_PLAYBOOK_URL",
