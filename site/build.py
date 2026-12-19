@@ -2153,6 +2153,49 @@ def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Offi
 </div>"""
 
 
+# Video embeds (user-confirmed mapping 2026-12-19; seo-pipeline 02_video_embed.py)
+VIDEO_EMBEDS = {
+    "/compacts/nlc/california/": ("Zop-ibpI8lo", "Texas RN Moving to California? Your Compact License Stops at the Border", "2026-12-17"),
+    "/compacts/psypact/": ("tXa9jOyahsk", "PSYPACT States: 43 Live \u2014 Is Yours One? Check Any State Pair", "2026-12-18"),
+    "/compacts/nlc/": ("sKVbhMKq40g", "The 5 Highest-Paying States for Nurses \u2014 Your License Only Works in 1", "2026-12-18"),
+}
+
+
+def video_embed_html(url_path: str) -> str:
+    v = VIDEO_EMBEDS.get(url_path)
+    if not v:
+        return ""
+    vid, title, _date = v
+    return f"""
+<section class="section section-tight" id="video">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Watch</span>
+      <h2>{esc(title)}</h2>
+      <div class="video-embed" style="position:relative;aspect-ratio:16/9;max-width:100%">
+        <iframe src="https://www.youtube-nocookie.com/embed/{vid}" title="{esc(title)}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+      </div>
+      <p class="small muted" style="margin:12px 0 0;">Video summary from the Compact Index YouTube channel. The written record on this page, checked against official sources, remains the reference.</p>
+    </div>
+  </div>
+</section>"""
+
+
+def video_embed_node(url_path: str):
+    v = VIDEO_EMBEDS.get(url_path)
+    if not v:
+        return None
+    vid, title, date = v
+    return {
+        "@type": "VideoObject",
+        "name": title,
+        "uploadDate": date,
+        "embedUrl": f"https://www.youtube-nocookie.com/embed/{vid}",
+        "contentUrl": f"https://www.youtube.com/watch?v={vid}",
+        "inLanguage": "en",
+    }
+
+
 def page_compact(slug: str) -> str:
     comp = COMPACT_BY_SLUG[slug]
     ctr = counts_for(slug)
@@ -2285,6 +2328,8 @@ def page_compact(slug: str) -> str:
   </div>
 </section>
 
+{video_embed_html(url_path)}
+
 <section class="section" id="states" style="padding-top:18px;">
   <div class="wrap">
     <div class="table-panel">
@@ -2361,6 +2406,9 @@ def page_compact(slug: str) -> str:
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], url_path)]),
     ]
+    _vn = video_embed_node(url_path)
+    if _vn:
+        nodes.append(_vn)
     return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=True, body_class="page-compact")
 
 
@@ -3168,6 +3216,9 @@ def page_detail(comp: dict, state: dict) -> str:
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], f"/compacts/{slug}/"), (state["name"], url_path)]),
     ]
+    _vn = video_embed_node(url_path)
+    if _vn:
+        nodes.append(_vn)
 
     body = f"""
 <section class="detail-hero status-{status}">
@@ -3214,6 +3265,8 @@ def page_detail(comp: dict, state: dict) -> str:
         </article>
 
         {guide_callout}
+
+        {video_embed_html(url_path)}
 
         {detail_pathway(comp, rec, state)}
 
