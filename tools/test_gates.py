@@ -2813,6 +2813,144 @@ class SiteGateTests(unittest.TestCase):
             self.assertTrue(check["pass"], f"scenario failed: {check['name']} :: {check['detail']}")
         self.assertEqual(len(report["scenario_checks"]), 49)
 
+    # 32. P2 in-site polish: entity alternateName, funnel headers, hub links,
+    # bordering-states modules, correction-link containment and reciprocity copy.
+    def test_32_p2_entity_headers_linking_and_reciprocity_polish(self) -> None:
+        def graph_nodes(html_text: str) -> list[dict]:
+            nodes: list[dict] = []
+            for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html_text, re.S):
+                nodes.extend(json.loads(block).get("@graph", []))
+            return nodes
+
+        def main_html(rel: str) -> str:
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            match = re.search(r'<main id="main-content">(.*?)</main>', raw, re.S)
+            self.assertIsNotNone(match, f"{rel}: main element missing")
+            return match.group(1)  # type: ignore[union-attr]
+
+        # 1) Organization and WebSite JSON-LD carry the same alternateName aliases; brand copy stays unchanged.
+        home_raw = (DIST / "index.html").read_text(encoding="utf-8")
+        home_nodes = graph_nodes(home_raw)
+        org_node = next(n for n in home_nodes if n.get("@type") == "Organization")
+        site_node = next(n for n in home_nodes if n.get("@type") == "WebSite")
+        expected_aliases = ["CompactIndex", "compactindex.com"]
+        self.assertEqual(org_node.get("alternateName"), expected_aliases)
+        self.assertEqual(site_node.get("alternateName"), expected_aliases)
+        self.assertIn('<h1 id="home-title">Check your path to practice in another state.</h1>', home_raw)
+        self.assertIn(
+            "<title>U.S. Licensure Compact Checker — Compare Six Health Profession Compacts | Compact Index</title>",
+            home_raw,
+        )
+        self.assertNotIn("Official Site", home_raw)
+
+        # 2) /__funnel/* gets noindex + no-store while /assets/data/* and /jobs/remote-rn/ keep existing rules.
+        headers = parse_headers((DIST / "_headers").read_text(encoding="utf-8"))
+        funnel_headers = headers.get("/__funnel/*")
+        self.assertIsNotNone(funnel_headers, "_headers: missing /__funnel/* rule")
+        self.assertEqual(funnel_headers.get("x-robots-tag", "").lower(), "noindex, nofollow")
+        self.assertEqual(funnel_headers.get("cache-control", "").lower(), "no-store")
+        self.assertEqual(headers.get("/assets/data/*", {}).get("x-robots-tag", "").lower(), "noindex, nofollow")
+        self.assertEqual(headers.get("/jobs/remote-rn/", {}).get("x-robots-tag", "").lower(), "noindex, follow")
+
+        # 3) Fix /compacts/ <-> /states/ dead-end hub navigation in <main>.
+        self.assertIn('href="/states/"', main_html("compacts/index.html"))
+        self.assertIn('href="/compacts/"', main_html("states/index.html"))
+
+        # 4) Bordering-states modules: state pages link neighboring /states/ pages and
+        # detail pages link neighboring /compacts/<slug>/ records with four-state labels.
+        nd_state_main = main_html("states/north-dakota/index.html")
+        self.assertIn("Bordering states", nd_state_main)
+        nd_state_neighbors = ("minnesota", "montana", "south-dakota")
+        self.assertGreaterEqual(
+            sum(1 for slug in nd_state_neighbors if f'href="/states/{slug}/"' in nd_state_main), 2,
+            "states/north-dakota: expected at least two neighboring state links",
+        )
+        nd_detail_main = main_html("compacts/nlc/north-dakota/index.html")
+        self.assertIn("Bordering states", nd_detail_main)
+        self.assertGreaterEqual(
+            sum(
+                1 for slug in nd_state_neighbors
+                if f'href="/compacts/nlc/{slug}/"' in nd_detail_main
+            ),
+            2,
+            "compacts/nlc/north-dakota: expected at least two neighboring compact-state links",
+        )
+        nd_by_slug = {s["slug"]: s for s in STATES}
+        nlc_status_labels = {
+            "active": "Active",
+            "implementing": "Not yet issuing",
+            "pending_legislation": "Pending",
+            "not_member": "Not a member",
+        }
+        for slug in nd_state_neighbors:
+            rec = RECORD_BY[("nlc", nd_by_slug[slug]["code"])]
+            expected_label = nlc_status_labels[rec["status"]]
+            self.assertIn(
+                expected_label, nd_detail_main,
+                f"compacts/nlc/north-dakota: bordering module missing {slug} status label {expected_label}",
+            )
+        for code_stem, neighbors in (("alaska", ("washington", "oregon", "california")),
+                                     ("hawaii", ("washington", "oregon", "california"))):
+            state_main = main_html(f"states/{code_stem}/index.html")
+            self.assertIn("non-contiguous", state_main.lower())
+            self.assertIn("Regional Pacific / Western peers (non-contiguous state)", state_main)
+            self.assertGreaterEqual(
+                sum(1 for slug in neighbors if f'href="/states/{slug}/"' in state_main), 2,
+                f"states/{code_stem}: expected regional peer links",
+            )
+            detail_main = main_html(f"compacts/nlc/{code_stem}/index.html")
+            self.assertIn("non-contiguous", detail_main.lower())
+            self.assertGreaterEqual(
+                sum(1 for slug in neighbors if f'href="/compacts/nlc/{slug}/"' in detail_main), 2,
+                f"compacts/nlc/{code_stem}: expected regional peer links",
+            )
+
+        # 5) Repeated <main> /terms/ links removed from data pages: <=15 sitemap pages
+        # still link to /terms/ inside <main>, while every page keeps the footer link.
+        sitemap_rels = sorted(self.rels - {"404.html"})
+        self.assertEqual(len(sitemap_rels), 374)
+        terms_in_main_pages: list[str] = []
+        for rel in sitemap_rels:
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            match = re.search(r'<main id="main-content">(.*?)</main>', raw, re.S)
+            self.assertIsNotNone(match, f"{rel}: main element missing")
+            main_text = match.group(1)  # type: ignore[union-attr]
+            if re.search(r'href="/terms/(?:#[^"]*)?"', main_text):
+                terms_in_main_pages.append(rel)
+            footer_start = raw.find('<footer class="site-footer">')
+            self.assertGreaterEqual(footer_start, 0, f"{rel}: footer missing")
+            footer = raw[footer_start:]
+            self.assertIn('href="/terms/#corrections"', footer, f"{rel}: footer correction link missing")
+            self.assertIn("Report a correction", footer, f"{rel}: footer correction label missing")
+        self.assertLessEqual(
+            len(terms_in_main_pages), 15,
+            f"too many pages still link /terms/ inside <main>: {len(terms_in_main_pages)} {terms_in_main_pages[:10]}",
+        )
+        self.assertGreaterEqual(len(terms_in_main_pages), 1)
+        self.assertNotIn('/terms/', main_html("compacts/nlc/california/index.html").replace("/terms/#corrections", ""))
+        for rel in ("compacts/nlc/california/index.html", "states/north-dakota/index.html",
+                    "compacts/nlc/north-dakota/index.html",
+                    "guides/california-rn-endorsement/index.html"):
+            self.assertIn(
+                "To report a data error, use the correction link in the footer.",
+                main_html(rel),
+                f"{rel}: plain-text correction hint missing",
+            )
+
+        # 6) Reciprocity / endorsement distinction copy on home and checker; llms.txt When to use.
+        for rel in ("index.html", "tools/checker/index.html"):
+            text = html_unescape((DIST / rel).read_text(encoding="utf-8"))
+            for token in (
+                "state-to-state license reciprocity",
+                "nursing license reciprocity",
+                "licensure by endorsement",
+                "multistate",
+            ):
+                self.assertIn(token, text, f"{rel}: missing reciprocity explanation token {token!r}")
+        llms = (DIST / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn("## When to use", llms)
+        self.assertLess(llms.index("## When to use"), llms.index("## Core pages"))
+
 
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")

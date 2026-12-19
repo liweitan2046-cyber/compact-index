@@ -1,6 +1,6 @@
 # Compact Index
 
-Verified official status of U.S. interstate professional licensure compacts.
+**Compact Index (compactindex.com)** publishes verified official status of U.S. interstate professional licensure compacts. Main site: [https://compactindex.com/](https://compactindex.com/).
 
 Wave 1 covers six health-profession compacts across the 50 states and the District of Columbia:
 

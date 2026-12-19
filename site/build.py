@@ -389,19 +389,24 @@ def conditional_endorsement(e: dict | None) -> dict | None:
     return e.get("endorsement_provision") or None
 
 
-def purchase_disclaimer_html(dark: bool = False) -> str:
+def purchase_disclaimer_html(dark: bool = False, link_terms: bool = True) -> str:
+    dark_link_style = ' style="color:#fff;"' if dark else ''
+    refund_text = (
+        f'<a href="/terms/#refund-policy"{dark_link_style}>14-day refund policy</a>'
+        if link_terms else '14-day refund policy'
+    )
     if dark:
         return (
             '<p class="purchase-disclaimer" style="color:rgba(255,255,255,0.82);margin:10px 0 0;">'
             '$39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase. '
             '<a href="/pricing/#supported-scope" style="color:#fff;">What is included and scope</a> &middot; '
-            '<a href="/terms/#refund-policy" style="color:#fff;">14-day refund policy</a>.</p>'
+            f'{refund_text}.</p>'
         )
     return (
         '<p class="purchase-disclaimer">$39 one-time purchase. Board fees are separate. '
         'Review what is included and refund terms before purchase. '
         '<a href="/pricing/#supported-scope">What is included and scope</a> &middot; '
-        '<a href="/terms/#refund-policy">14-day refund policy</a>.</p>'
+        f'{refund_text}.</p>'
     )
 
 
@@ -649,6 +654,7 @@ def organization_nodes() -> list[dict]:
         "@type": "Organization",
         "@id": SITE_URL + "/#organization",
         "name": BRAND,
+        "alternateName": ["CompactIndex", "compactindex.com"],
         "url": SITE_URL + "/",
         "description": CANONICAL_DEFINITION,
         "email": SUPPORT_EMAIL,
@@ -669,6 +675,7 @@ def organization_nodes() -> list[dict]:
             "@id": SITE_URL + "/#website",
             "url": SITE_URL + "/",
             "name": BRAND,
+            "alternateName": ["CompactIndex", "compactindex.com"],
             "description": SITE["positioning"]["tagline"],
             "inLanguage": "en-US",
             "publisher": {"@id": SITE_URL + "/#organization"},
@@ -1817,6 +1824,10 @@ def page_home() -> str:
             "How do I report an error or a change?",
             "Email support@compactindex.com or use the corrections page. Include the state, compact and official source if you have it. Reports are reviewed against the official commission or state board before a record is changed.",
         ),
+        (
+            "Is a compact the same as licensure by endorsement or state-to-state license reciprocity?",
+            "No. A licensure compact is a formal agreement among participating states that creates a shared multistate license, privilege or authorization for eligible licensees. Licensure by endorsement is a separate application to one state board, which reviews your existing license and qualifications before deciding whether to issue its own license. State-to-state license reciprocity is a broad term for when a board recognizes an out-of-state license or credentials, and everyday nursing license reciprocity can mean either the NLC multistate license or a board's endorsement route. Check the specific board's rules; a compact does not apply in a non-member state.",
+        ),
     ]
     if mode != "off":
         faqs.insert(
@@ -1993,6 +2004,7 @@ def page_home() -> str:
       <p class="home-eyebrow">Scope &amp; limits</p>
       <h2 id="trust-title">Rules, employer requirements and fees are different things.</h2>
       <p>{esc(CANONICAL_DEFINITION)}</p>
+      <p>Compact authority is not the same as state-to-state license reciprocity or licensure by endorsement: a compact creates a shared multistate pathway among member states, licensure by endorsement is a separate state-board application, and nursing license reciprocity in everyday use can refer to either the NLC multistate license or a board endorsement process.</p>
       <p>Compact Index is an independent information service. It is not a government agency, licensing board, compact commission, or employer. Final licensure decisions rest with the official state board or commission, and hiring decisions rest with the employer.</p>
       <p class="trust-links"><a href="/method/">Read the method</a> &middot; <a href="/terms/#corrections">Report an error</a> &middot; <a href="/terms/#about">About &amp; independence</a> &middot; <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></p>
     </div>
@@ -2083,6 +2095,7 @@ def page_compacts_index() -> str:
       </div>
       <p class="table-footnote"><strong>Reading the totals:</strong> “Official total” is the commission's published count, which may include territories outside the 50 states and DC. Each compact page explains the reconciliation in plain numbers.</p>
     </div>
+    <p class="small muted" style="margin:12px 0 0;">Prefer starting from a jurisdiction? <a href="/states/">Browse all 51 state profiles</a> to compare all six compacts for one state.</p>
   </div>
 </section>
 
@@ -2139,6 +2152,11 @@ def correction_link() -> str:
     return '<a class="correction-link" href="/terms/#corrections">Report a correction</a>'
 
 
+def correction_hint() -> str:
+    """Plain-text pointer used inside <main>; the footer keeps the real link."""
+    return '<span class="correction-hint">To report a data error, use the correction link in the footer.</span>'
+
+
 def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Official source excerpt", *, small: bool = False, code: bool = False) -> str:
     cls = "quote-block" + (" small" if small else "") + (" code-quote" if code else "")
     return f"""
@@ -2148,7 +2166,7 @@ def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Offi
     <span>{esc(label)}</span>
     <span>Checked {fmt_date(checked_at)}</span>
     <a href="{esc(source_url)}" target="_blank" rel="noopener">{esc(source_domain(source_url))} &nearr;</a>
-    {correction_link()}
+    {correction_hint()}
   </div>
 </div>"""
 
@@ -2301,7 +2319,7 @@ def page_compact(slug: str) -> str:
           <tbody>{''.join(trs)}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>How to read this table:</strong> “Not published” means the official source checked on {fmt_date_long()} does not state that field for this state. “Enacted — Not Yet Issuing” means legislation has passed but compact authority is not yet available. State fees are shown only when the commission publishes a state-specific amount; territory accounting appears below the fee section. {correction_link()}</p>
+      <p class="table-footnote"><strong>How to read this table:</strong> “Not published” means the official source checked on {fmt_date_long()} does not state that field for this state. “Enacted — Not Yet Issuing” means legislation has passed but compact authority is not yet available. State fees are shown only when the commission publishes a state-specific amount; territory accounting appears below the fee section. {correction_hint()}</p>
     </div>
   </div>
 </section>
@@ -2350,7 +2368,7 @@ def page_compact(slug: str) -> str:
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
         <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/tools/checker/">Open the checker</a>
-        {purchase_disclaimer_html(dark=True)}
+        {purchase_disclaimer_html(dark=True, link_terms=False)}
       </div>
     </div>
   </div>
@@ -2362,6 +2380,162 @@ def page_compact(slug: str) -> str:
         breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], url_path)]),
     ]
     return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=True, body_class="page-compact")
+
+
+# ---------------------------------------------------------------------------
+# Static U.S. state adjacency (pure constants, zero external maintenance)
+# ---------------------------------------------------------------------------
+# Land/river borders as commonly recognized for the 50 states + DC. Alaska and
+# Hawaii share no land border with another state; they use regional Pacific /
+# Western peers and are always labelled non-contiguous.
+BORDERING_STATES = {
+    "AL": ["FL", "GA", "MS", "TN"],
+    "AZ": ["CA", "CO", "NV", "NM", "UT"],
+    "AR": ["LA", "MS", "MO", "OK", "TN", "TX"],
+    "CA": ["AZ", "NV", "OR"],
+    "CO": ["AZ", "KS", "NE", "NM", "OK", "UT", "WY"],
+    "CT": ["MA", "NY", "RI"],
+    "DE": ["MD", "NJ", "PA"],
+    "DC": ["MD", "VA"],
+    "FL": ["AL", "GA"],
+    "GA": ["AL", "FL", "NC", "SC", "TN"],
+    "ID": ["MT", "NV", "OR", "UT", "WA", "WY"],
+    "IL": ["IN", "IA", "KY", "MO", "WI"],
+    "IN": ["IL", "KY", "MI", "OH"],
+    "IA": ["IL", "MN", "MO", "NE", "SD", "WI"],
+    "KS": ["CO", "MO", "NE", "OK"],
+    "KY": ["IL", "IN", "MO", "OH", "TN", "VA", "WV"],
+    "LA": ["AR", "MS", "TX"],
+    "ME": ["NH"],
+    "MD": ["DE", "PA", "VA", "WV", "DC"],
+    "MA": ["CT", "NH", "NY", "RI", "VT"],
+    "MI": ["IN", "OH", "WI"],
+    "MN": ["IA", "ND", "SD", "WI"],
+    "MS": ["AL", "AR", "LA", "TN"],
+    "MO": ["AR", "IL", "IA", "KS", "KY", "NE", "OK", "TN"],
+    "MT": ["ID", "ND", "SD", "WY"],
+    "NE": ["CO", "IA", "KS", "MO", "SD", "WY"],
+    "NV": ["AZ", "CA", "ID", "OR", "UT"],
+    "NH": ["ME", "MA", "VT"],
+    "NJ": ["DE", "NY", "PA"],
+    "NM": ["AZ", "CO", "OK", "TX", "UT"],
+    "NY": ["CT", "MA", "NJ", "PA", "VT"],
+    "NC": ["GA", "SC", "TN", "VA"],
+    "ND": ["MN", "MT", "SD"],
+    "OH": ["IN", "KY", "MI", "PA", "WV"],
+    "OK": ["AR", "CO", "KS", "MO", "NM", "TX"],
+    "OR": ["CA", "ID", "NV", "WA"],
+    "PA": ["DE", "MD", "NJ", "NY", "OH", "WV"],
+    "RI": ["CT", "MA"],
+    "SC": ["GA", "NC"],
+    "SD": ["IA", "MN", "MT", "NE", "ND", "WY"],
+    "TN": ["AL", "AR", "GA", "KY", "MS", "MO", "NC", "VA"],
+    "TX": ["AR", "LA", "NM", "OK"],
+    "UT": ["AZ", "CO", "ID", "NV", "NM", "WY"],
+    "VT": ["MA", "NH", "NY"],
+    "VA": ["KY", "MD", "NC", "TN", "WV", "DC"],
+    "WA": ["ID", "OR"],
+    "WV": ["KY", "MD", "OH", "PA", "VA"],
+    "WI": ["IA", "IL", "MI", "MN"],
+    "WY": ["CO", "ID", "MT", "NE", "SD", "UT"],
+}
+NON_CONTIGUOUS_PEERS = {"AK": ["WA", "OR", "CA"], "HI": ["WA", "OR", "CA"]}
+NON_CONTIGUOUS_LABEL = "Regional Pacific / Western peers (non-contiguous state)"
+
+
+def neighboring_states(state: dict) -> tuple[list[dict], bool]:
+    code = state["code"]
+    if code in NON_CONTIGUOUS_PEERS:
+        return [STATE_BY_CODE[c] for c in NON_CONTIGUOUS_PEERS[code]], True
+    return [STATE_BY_CODE[c] for c in BORDERING_STATES.get(code, [])], False
+
+
+def _state_active_slugs(code: str) -> list[str]:
+    return [c["slug"] for c in COMPACTS if RECORD_BY[(c["slug"], code)]["status"] == "active"]
+
+
+def _neighbor_compact_names(slugs: list[str]) -> str:
+    return ", ".join(COMPACT_BY_SLUG[s]["short_name"] for s in slugs) or "None"
+
+
+def state_bordering_section(state: dict) -> str:
+    neighbors, noncontig = neighboring_states(state)
+    cur_active = _state_active_slugs(state["code"])
+    cards = []
+    for nb in neighbors:
+        nb_active = _state_active_slugs(nb["code"])
+        shared = [s for s in nb_active if s in cur_active]
+        count = len(nb_active)
+        cards.append(f"""
+<a class="neighbor-card" href="/states/{nb['slug']}/">
+  <span class="neighbor-code">{esc(nb['code'])}</span>
+  <b>{esc(nb['name'])}</b>
+  <span class="neighbor-meta">{count} active compact{'' if count == 1 else 's'}: {esc(_neighbor_compact_names(nb_active))}</span>
+  <span class="neighbor-meta">Shared active with {esc(state['name'])}: {esc(_neighbor_compact_names(shared))}</span>
+</a>""")
+    if noncontig:
+        heading = NON_CONTIGUOUS_LABEL
+        intro = (
+            f"{esc(state['name'])} shares no land border with another state. The Western regional peers below "
+            "are shown for context, not as bordering states."
+        )
+    elif state["code"] == "DC":
+        heading = "Bordering states"
+        intro = "The District of Columbia borders two states. Counts below use the six verified health-profession compacts."
+    else:
+        heading = "Bordering states"
+        intro = (
+            f"States that share a border with {esc(state['name'])}, with current active compact counts and "
+            f"the protocols active in both states. Counts come from the verified 51-jurisdiction matrix."
+        )
+    return f"""
+<section class="section section-rule" id="bordering-states">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="eyebrow">Bordering states</span><h2>{heading}</h2></div>
+    </div>
+    <p class="small muted" style="margin:0;">{intro}</p>
+    <div class="neighbor-grid">{''.join(cards)}</div>
+  </div>
+</section>"""
+
+
+def detail_bordering_section(comp: dict, state: dict, slug: str) -> str:
+    neighbors, noncontig = neighboring_states(state)
+    cards = []
+    for nb in neighbors:
+        nrec = RECORD_BY[(slug, nb["code"])]
+        cards.append(f"""
+<a class="neighbor-card" href="/compacts/{slug}/{nb['slug']}/">
+  <span class="neighbor-code">{esc(nb['code'])}</span>
+  <b>{esc(state['name'])} &rarr; {esc(nb['name'])}</b>
+  {status_badge(nrec['status'], short=True)}
+</a>""")
+    if noncontig:
+        heading = f"Bordering states in {esc(state['name'])}"
+        intro = (
+            f"{esc(state['name'])} is a non-contiguous state: {NON_CONTIGUOUS_LABEL} are shown for context. "
+            f"Each card links to that state's {esc(comp['short_name'])} record."
+        )
+    elif state["code"] == "DC":
+        heading = f"Bordering states in {esc(state['name'])}"
+        intro = f"The District of Columbia borders two states. Each card shows that state's verified {esc(comp['short_name'])} status."
+    else:
+        heading = f"Bordering states in {esc(state['name'])}"
+        intro = (
+            f"States that share a border with {esc(state['name'])}, each showing its verified {esc(comp['short_name'])} status "
+            "from the same 51-jurisdiction matrix. Open a card for that state's compact record."
+        )
+    return f"""
+<section class="section section-rule" id="bordering-states">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="eyebrow">Bordering states</span><h2>{heading}</h2></div>
+    </div>
+    <p class="small muted" style="margin:0;">{intro}</p>
+    <div class="neighbor-grid detail-neighbors">{''.join(cards)}</div>
+  </div>
+</section>"""
 
 
 # ---------------------------------------------------------------------------
@@ -2424,6 +2598,7 @@ def page_states_index() -> str:
       </div>
       <p class="table-footnote"><strong>Counts:</strong> each row totals six compacts: NLC, PSYPACT, Counseling Compact, Social Work Compact, PT Compact and IMLC. “Active” means the state is issuing or accepting compact authority for that profession; “Implementing” is not yet active.</p>
     </div>
+    <p class="small muted" style="margin:12px 0 0;">Prefer starting from a profession? <a href="/compacts/">Compare all six compact profiles</a> for maps, fees and official excerpts.</p>
   </div>
 </section>
 {states_index_jobs_band}
@@ -2517,7 +2692,7 @@ def page_state(state: dict) -> str:
           <tbody>{''.join(end_rows)}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Fee notes:</strong> each fee was checked on the official state board page on {fmt_date_long()}. “Not published” means the archived official page does not state a single application fee; read the linked board instructions before applying. {correction_link()}</p>
+      <p class="table-footnote"><strong>Fee notes:</strong> each fee was checked on the official state board page on {fmt_date_long()}. “Not published” means the archived official page does not state a single application fee; read the linked board instructions before applying. {correction_hint()}</p>
     </div>
   </div>
 </section>
@@ -2569,7 +2744,7 @@ def page_state(state: dict) -> str:
           <tbody>{''.join(rows)}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Reading the statuses:</strong> “Enacted — Not Yet Issuing” is not active practice authority. “Not published” means the official source does not state that date or fee for this state. For a non-member record, the detailed page explains the state board's independent application requirements. {correction_link()}</p>
+      <p class="table-footnote"><strong>Reading the statuses:</strong> “Enacted — Not Yet Issuing” is not active practice authority. “Not published” means the official source does not state that date or fee for this state. For a non-member record, the detailed page explains the state board's independent application requirements. {correction_hint()}</p>
     </div>
   </div>
 </section>
@@ -2586,11 +2761,12 @@ def page_state(state: dict) -> str:
         <a class="chip-link" href="/tools/checker/">Check a state pair &rarr;</a>
         <a class="chip-link" href="/compacts/">Browse compacts</a>
       </div>
-      <span class="small muted">Verified {fmt_date_long()} &middot; {correction_link()}</span>
+      <span class="small muted">Verified {fmt_date_long()} &middot; {correction_hint()}</span>
     </div>
     {state_jobs_details}
   </div>
 </section>
+{state_bordering_section(state)}
 """
     nodes = [
         webpage_node(url_path, title, desc),
@@ -2959,7 +3135,7 @@ def detail_pathway(comp: dict, rec: dict, state: dict) -> str:
   {endorsement_html}
   {fee_breakdown_html}
   <div class="pathway-actions">{''.join(actions)}</div>
-  {purchase_disclaimer_html() if show_purchase_note else ''}
+  {purchase_disclaimer_html(link_terms=False) if show_purchase_note else ''}
 </div>"""
 
 def compact_pathway_fee_text(comp: dict, rec: dict) -> str:
@@ -3210,7 +3386,7 @@ def page_detail(comp: dict, state: dict) -> str:
           {detail_what_it_means(comp, rec, state)}
           <h3>Official source excerpt</h3>
           {quote_html}
-          <p class="small muted" style="margin:12px 0 0;">Official source checked {fmt_date(evd['checked_at'])}. Status reflects the official participant list as of {fmt_date_long()}. {correction_link()}</p>
+          <p class="small muted" style="margin:12px 0 0;">Official source checked {fmt_date(evd['checked_at'])}. Status reflects the official participant list as of {fmt_date_long()}. {correction_hint()}</p>
         </article>
 
         {guide_callout}
@@ -3261,6 +3437,7 @@ def page_detail(comp: dict, state: dict) -> str:
     {jobs_note}
   </div>
 </section>
+{detail_bordering_section(comp, state, slug)}
 """
     return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=False, body_class="page-detail")
 
@@ -3288,6 +3465,7 @@ def page_checker() -> str:
         ("How does the practice checker decide a result?", "It compares the official status of your home state and target state for the selected compact, and explains each state's role separately. Compact authority may be available only when both states are active and you meet the compact's eligibility rules. Enacted-but-not-yet-issuing and pending states are not active; for a non-member state, the result points to the state licensing board's independent application requirements. When a state board lists more than one application path, the result links to the board's official path comparison page so you can choose the right form before applying."),
         ("Does a non-member state block me from practicing there?", "No. Non-membership means the compact pathway does not apply. Check that state's licensing board for its independent application requirements for out-of-state practitioners, including whether a single-state license is available."),
         ("Why does the checker show “Not yet” for an enacted state?", "Enacted legislation is not the same as active practice authority. Until the state or commission confirms that compact licenses, privileges, or authorizations are being issued and accepted, the status stays implementing."),
+        ("Is a compact the same as state-to-state license reciprocity or licensure by endorsement?", "No. A licensure compact is a formal agreement among participating states that creates a shared multistate license, privilege or authorization for eligible licensees. Licensure by endorsement is a separate application to one state board, which reviews your existing license and qualifications before deciding whether to issue its own license. State-to-state license reciprocity is a broad term for when a board recognizes an out-of-state license or credentials, and everyday nursing license reciprocity can mean either the NLC multistate license or a board's endorsement route. Check the specific board's rules; a compact does not apply in a non-member state."),
     ]
     compact_count = len(COMPACTS)
     jurisdiction_count = len(STATES)
@@ -3402,6 +3580,7 @@ def page_checker() -> str:
       <span class="eyebrow">Definition &amp; scope</span>
       <h2>What This Checker Compares — and What It Does Not</h2>
       <p>An interstate licensure compact is a formal agreement among participating states, enacted into law by each member state, that creates a shared pathway for licensed professionals who meet common requirements.</p>
+      <p>Compact authority differs from state-to-state license reciprocity and licensure by endorsement. A compact creates a shared multistate pathway among member states; licensure by endorsement is a separate application to one state board; and nursing license reciprocity in everyday use can mean either the NLC multistate license or a board's endorsement process. A compact does not apply in a non-member state.</p>
       <p>This checker covers six health-profession compacts: the Nurse Licensure Compact (NLC), the Psychology Interjurisdictional Compact (PSYPACT), the Counseling Compact, the Social Work Licensure Compact, the Physical Therapy Compact (PT), and the Interstate Medical Licensure Compact (IMLC).</p>
       <p><strong>What it does not do:</strong> it does not issue, renew or approve a license, privilege or authorization, does not determine individual eligibility, and does not replace an official commission or state board decision.</p>
       <p class="small muted canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
@@ -4925,7 +5104,7 @@ def page_guide_ca_rn() -> str:
           <tbody>{rows_html}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Fee note:</strong> the official California fee schedule lists a {esc(fee_display)} RN endorsement application fee. The $49 manual fingerprint card processing fee applies only when submitting fingerprint cards; Live Scan processing fees are paid at the Live Scan site. Verify current amounts on the official California BRN fee schedule before paying. {correction_link()}</p>
+      <p class="table-footnote"><strong>Fee note:</strong> the official California fee schedule lists a {esc(fee_display)} RN endorsement application fee. The $49 manual fingerprint card processing fee applies only when submitting fingerprint cards; Live Scan processing fees are paid at the Live Scan site. Verify current amounts on the official California BRN fee schedule before paying. {correction_hint()}</p>
     </div>
   </div>
 </section>
@@ -4944,7 +5123,7 @@ def page_guide_ca_rn() -> str:
       {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official California Board of Registered Nursing excerpt', small=True)}
       <h3 style="margin-top:18px;">Fee schedule</h3>
       {quote_block(fee_ev.get('verbatim_quote', ''), fee_ev.get('source_url', e['endorsement_url']), fee_ev.get('checked_at', ev['checked_at']), 'Official California BRN fee schedule excerpt', small=True)}
-      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">California BRN endorsement application &nearr;</a> &middot; <a href="https://www.rn.ca.gov/times.shtml" target="_blank" rel="noopener">California BRN processing times &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">California Board of Registered Nursing &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. The BRN processing times page is linked for current posted timeframes; this checklist does not promise a fixed processing time. {correction_link()}</p>
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">California BRN endorsement application &nearr;</a> &middot; <a href="https://www.rn.ca.gov/times.shtml" target="_blank" rel="noopener">California BRN processing times &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">California Board of Registered Nursing &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. The BRN processing times page is linked for current posted timeframes; this checklist does not promise a fixed processing time. {correction_hint()}</p>
     </div>
   </div>
 </section>
@@ -4989,7 +5168,7 @@ def page_guide_ca_rn() -> str:
       <div class="cta-actions">
         {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
         <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/nlc/california/">California NLC status</a>
-        {purchase_disclaimer_html(dark=True)}
+        {purchase_disclaimer_html(dark=True, link_terms=False)}
       </div>
     </div>
   </div>
@@ -5195,6 +5374,10 @@ def build_headers() -> str:
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
 
+/__funnel/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
 /assets/data/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: public, max-age=300
@@ -5320,6 +5503,12 @@ def build_llms() -> str:
         "",
         "Compact Index reports one of four statuses for each state-compact pair: active, implementing (enacted but not yet issuing), pending legislation, or not a member. Every record links to the official commission source and the exact official excerpt used.",
         "",
+        "## When to use",
+        "- Use Compact Index to check whether a state is active, implementing, pending legislation or not a member in a health-profession compact, and to read the official source excerpt behind that status.",
+        "- Use a state profile to compare all six compacts for one jurisdiction, or a compact page for the 51-jurisdiction map, fees and official totals.",
+        "- Do not use it as legal advice, a license application or a guarantee of eligibility or employment; confirm final decisions with the official commission or state board.",
+        "- Job listings, when shown, are employment research separate from policy counts and are not part of the open dataset.",
+        "",
         "## Core pages",
         "- [Home and instant checker](https://compactindex.com/): Pick a compact, home state, and target state to see the pathway.",
         "- [All compacts](https://compactindex.com/compacts/): Compare operating status, active counts, implementing counts, pending counts, and official totals.",
@@ -5416,7 +5605,6 @@ def copy_static_assets() -> None:
     funnel_dir.mkdir(parents=True, exist_ok=True)
     for name in ("pricing_view", "creem_checkout_click", "pricing_click", "checker_result"):
         (funnel_dir / name).write_text("ok\n", encoding="utf-8", newline="\n")
-
 
 def _max_date(dates) -> str | None:
     valid = [d for d in dates if isinstance(d, str) and d and d <= DATA_AS_OF]
