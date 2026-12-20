@@ -65,9 +65,10 @@
     required_in_state: "Must live in a listed state",
     restricted_states: "Restricted to listed states",
     restricted_to_posting_locations: "Restricted to posting locations",
+    restricted_time_zones: "Restricted by time zone",
     not_stated: "Not stated"
   };
-  var RESIDENCE_ORDER = ["required_in_state", "restricted_states", "restricted_to_posting_locations", "not_stated"];
+  var RESIDENCE_ORDER = ["required_in_state", "restricted_states", "restricted_to_posting_locations", "restricted_time_zones", "not_stated"];
   var EXPERIENCE_LABELS = { le1: "1 year or less", y2_4: "2\u20134 years", y5plus: "5 or more years", not_stated: "Not stated" };
   var EXPERIENCE_ORDER = ["le1", "y2_4", "y5plus", "not_stated"];
   var ROLE_LABELS = { case_management: "Case management", utilization_review: "Utilization review", telephone_triage: "Telephone triage" };
@@ -279,6 +280,13 @@
   function residenceSummary(job) {
     var r = residenceStructured(job);
     var rule = residenceKey(job);
+    if (rule === "restricted_time_zones") {
+      // Time-zone limits never name states, so they are never "Not stated" and
+      // never match a state filter. A parsed state list is not expected for
+      // this rule, but if one ever arrives the structured wording below wins.
+      var hasParsedStates = r.status === "parsed" && r.scope !== "unknown" && r.scope !== "not_stated";
+      if (!hasParsedStates) return "Restricted by time zone \u2014 confirm with employer";
+    }
     if (r.status === "not_stated" || r.scope === "not_stated") return "Not stated";
     if (r.status !== "parsed" || r.scope === "unknown") {
       return rule === "not_stated" ? "Not stated" : "Wording unclear \u2014 confirm with employer";
@@ -565,6 +573,8 @@
     }
     if (residenceKey(job) === "not_stated") {
       out.push({ key: "residence", text: "Are there any state residency restrictions for this remote position?" });
+    } else if (residenceKey(job) === "restricted_time_zones") {
+      out.push({ key: "residence_time_zone", text: "Which time zones (for example Central, Mountain or Pacific) does this position require you to work in?" });
     }
     if (weekendBucket(job) === "not_stated") {
       out.push({ key: "weekend", text: "Does this role require weekend shifts or on-call availability?" });
