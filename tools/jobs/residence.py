@@ -339,6 +339,13 @@ def parse_residence(allowed_residence_states, residence_rule="not_stated", nlc_a
             "residence_parse_status": status,
         }
 
+    if rule == "restricted_time_zones":
+        # A time-zone residence restriction is not a state list. Because the
+        # public schema requires allowed_residence_states to stay unknown for
+        # this rule, returning "not_stated" here would hide an explicit
+        # restriction; fail closed as ambiguous so no state filter matches.
+        return result("unknown", [], [], "", "ambiguous", raw)
+
     if not raw or NOT_STATED_RE.match(raw) or raw.strip(" .").lower() in {"unknown", "not stated", "not_stated", "n/a"}:
         return result("not_stated", [], [], "", "not_stated", raw)
 

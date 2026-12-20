@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-19T09:03:19Z",
-  "source_count": 35,
+  "generated_at": "2026-12-20T10:28:48Z",
+  "source_count": 38,
   "sources": [
     {
       "employer_id": "acentra",
@@ -132,7 +132,7 @@
       "last_failure_at": "2026-12-18T02:17:28Z",
       "consecutive_failures": 0,
       "last_error": null,
-      "verified_jobs": 18
+      "verified_jobs": 16
     },
     {
       "employer_id": "circlemedical",
@@ -177,6 +177,28 @@
       "verified_jobs": 0
     },
     {
+      "employer_id": "coherehealth",
+      "employer_name": "Cohere Health",
+      "official_careers_url": "https://job-boards.greenhouse.io/coherehealth",
+      "ats_platform": "Greenhouse",
+      "discovery_channel": "Official Greenhouse job board API",
+      "access_notes": "Public official Greenhouse board (HTTP 200, no WAF). Remote RN utilization-review roles; active unencumbered license in state of residence required; no state exclusions stated.",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "greenhouse",
+        "greenhouse_slug": "coherehealth",
+        "official_page": true,
+        "apply_via_cxs": false
+      },
+      "automatable": true,
+      "status": "active",
+      "last_success_at": "2026-12-20T10:27:21Z",
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 3
+    },
+    {
       "employer_id": "corvel",
       "employer_name": "CorVel",
       "official_careers_url": "https://recruiting2.ultipro.com/COR1025CVEL",
@@ -219,6 +241,32 @@
       "status": "active",
       "last_success_at": "2026-12-18T02:42:35Z",
       "last_failure_at": "2026-12-18T02:17:28Z",
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 2
+    },
+    {
+      "employer_id": "devotedhealth",
+      "employer_name": "Devoted Health",
+      "official_careers_url": "https://devoted.wd1.myworkdayjobs.com/Devoted",
+      "ats_platform": "Workday (devoted.wd1.myworkdayjobs.com/Devoted)",
+      "discovery_channel": "Workday CXS job records",
+      "access_notes": "Public official Workday CXS (HTTP 200, no WAF); burst requests may receive HTTP 429 and recover with backoff. Remote US RN utilization-review and transitions-of-care case-management roles.",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "workday_native",
+        "workday": {
+          "host": "devoted.wd1.myworkdayjobs.com",
+          "tenant": "devoted",
+          "site": "Devoted"
+        },
+        "official_page": false,
+        "apply_via_cxs": true
+      },
+      "automatable": true,
+      "status": "active",
+      "last_success_at": "2026-12-20T10:27:48Z",
+      "last_failure_at": null,
       "consecutive_failures": 0,
       "last_error": null,
       "verified_jobs": 3
@@ -384,7 +432,7 @@
       "last_failure_at": "2026-12-18T02:17:28Z",
       "consecutive_failures": 0,
       "last_error": null,
-      "verified_jobs": 1
+      "verified_jobs": 0
     },
     {
       "employer_id": "mavenclinic",
@@ -511,7 +559,7 @@
       "last_failure_at": "2026-12-18T02:38:56Z",
       "consecutive_failures": 0,
       "last_error": null,
-      "verified_jobs": 3,
+      "verified_jobs": 0,
       "official_hosts": [
         "oscarhealth.com",
         "www.oscarhealth.com"
@@ -559,6 +607,32 @@
       "consecutive_failures": 0,
       "last_error": null,
       "verified_jobs": 0
+    },
+    {
+      "employer_id": "sedgwick",
+      "employer_name": "Sedgwick",
+      "official_careers_url": "https://sedgwick.wd1.myworkdayjobs.com/Sedgwick",
+      "ats_platform": "Workday (sedgwick.wd1.myworkdayjobs.com/Sedgwick)",
+      "discovery_channel": "Workday CXS job records",
+      "access_notes": "Public official Workday CXS (HTTP 200, no WAF); strict burst HTTP 429 limits recover with backoff. Remote US RN utilization-review, telephonic case-management and clinical-triage roles.",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "workday_native",
+        "workday": {
+          "host": "sedgwick.wd1.myworkdayjobs.com",
+          "tenant": "sedgwick",
+          "site": "Sedgwick"
+        },
+        "official_page": false,
+        "apply_via_cxs": true
+      },
+      "automatable": true,
+      "status": "active",
+      "last_success_at": "2026-12-20T10:28:42Z",
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 3
     },
     {
       "employer_id": "shiftkey",
@@ -704,7 +778,7 @@
       "last_failure_at": "2026-12-18T02:15:19Z",
       "consecutive_failures": 0,
       "last_error": "official_http_404",
-      "verified_jobs": 4
+      "verified_jobs": 2
     },
     {
       "employer_id": "vesta",

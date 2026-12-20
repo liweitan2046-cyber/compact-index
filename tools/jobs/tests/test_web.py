@@ -212,7 +212,8 @@ class AdminConsole(WebBase):
         base = f"http://127.0.0.1:{port}"
         with mock.patch.object(config, "STORE_PATH", self.store_path), \
              mock.patch.object(config, "SOURCES_PATH", self.sources_path), \
-             mock.patch.object(config, "REVIEWS_PATH", self.reviews_path):
+             mock.patch.object(config, "REVIEWS_PATH", self.reviews_path), \
+             mock.patch.object(models, "utc_now", return_value=models.parse_utc(T0)):
             try:
                 with urllib.request.urlopen(base + "/") as r:
                     self.assertEqual(r.status, 200)

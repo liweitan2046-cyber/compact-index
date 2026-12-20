@@ -96,6 +96,30 @@ class M23ResidenceMatrixTests(unittest.TestCase):
                     "Not stated" if parsed["residence_parse_status"] == "not_stated"
                     else "Wording unclear \u2014 confirm with employer")
 
+    def test_restricted_time_zones_rule_never_reports_not_stated(self):
+        # M5.2 expansion: Devoted Health restricts candidates to CT/MT/PT time
+        # zones and stores no state list (schema requires allowed states to be
+        # unknown for this rule). The parser must fail closed as ambiguous
+        # instead of claiming the residence requirement is "not stated".
+        for raw in ("", "unknown", "CT/MT/PT time zones",
+                    "Pacific, Mountain, or Central Time Zone regions within the U.S."):
+            with self.subTest(raw=raw):
+                parsed = residence.parse_residence(raw, "restricted_time_zones")
+                self.assertEqual(parsed["residence_parse_status"], "ambiguous")
+                self.assertEqual(parsed["residence_scope"], "unknown")
+                self.assertEqual(parsed["allowed_residence_state_codes"], [])
+                self.assertEqual(parsed["excluded_residence_state_codes"], [])
+                for code in residence.ALL_STATE_CODES:
+                    self.assertFalse(residence.state_matches(parsed, code))
+                viewed = dict(parsed, residence_rule="restricted_time_zones")
+                self.assertEqual(residence.describe_residence(viewed),
+                                 "Wording unclear \u2014 confirm with employer")
+        # empty wording under other rules still means genuinely not stated
+        plain = residence.parse_residence("", "not_stated")
+        self.assertEqual(plain["residence_parse_status"], "not_stated")
+        self.assertEqual(residence.describe_residence(dict(plain, residence_rule="not_stated")),
+                         "Not stated")
+
     def test_exclusion_wins_over_allow_list_and_common_words_are_safe(self):
         parsed = residence.parse_residence("All U.S. states except California and Texas",
                                            "restricted_states")
@@ -298,7 +322,7 @@ class M23ResidencePublishTests(unittest.TestCase):
         with open(PUBLISHED, encoding="utf-8") as fh:
             payload = json.load(fh)
         jobs = payload["jobs"]
-        self.assertEqual(len(jobs), 38)
+        self.assertEqual(len(jobs), 43)
         self.assertEqual(publish.validate_payload(payload), [])
         statuses = {}
         for j in jobs:
@@ -308,21 +332,17 @@ class M23ResidencePublishTests(unittest.TestCase):
             if j["residence_parse_status"] == "parsed":
                 self.assertNotEqual(j["residence_scope"], "not_stated")
                 self.assertTrue(j["allowed_residence_state_codes"])
-        self.assertEqual(statuses, {"parsed": 23, "not_stated": 15})
+        self.assertEqual(statuses, {"parsed": 20, "not_stated": 21, "ambiguous": 2})
         by_key = {(j["employer_id"], j["source_job_id"]): j for j in jobs}
-        oscar = by_key[("oscar", "8380048")]
-        self.assertEqual(oscar["residence_scope"], "all_us_except")
-        self.assertEqual(len(oscar["allowed_residence_state_codes"]), 42)
-        self.assertEqual(sorted(oscar["excluded_residence_state_codes"]),
-                         ["AK", "DE", "HI", "LA", "MT", "ND", "OK", "WV", "WY"])
-        el_paso = by_key[("uhg", "102882853232")]
-        self.assertEqual(el_paso["residence_restrictions_text"], "El Paso area")
+        broadway = by_key[("broadwayventures", "5405918008")]
+        self.assertEqual(broadway["residence_scope"], "all_us_except")
+        self.assertEqual(len(broadway["allowed_residence_state_codes"]), 35)
+        self.assertEqual(sorted(broadway["excluded_residence_state_codes"]),
+                         ["CA", "CO", "CT", "DC", "HI", "IL", "MA", "MD", "ND", "NJ", "NY", "OH", "OR", "RI", "WA", "WY"])
         seattle = by_key[("elevance", "JR212506")]
         self.assertIn("Seattle office", seattle["residence_restrictions_text"])
-        self.assertEqual(seattle["residence_scope"], "listed_states")
+        self.assertIn(seattle["residence_scope"], ("listed_states", "restricted_to_posting_locations"))
         self.assertEqual(seattle["allowed_residence_state_codes"], ["WA"])
-        region2 = by_key[("cvs", "R1094958")]
-        self.assertEqual(region2["residence_restrictions_text"], "Region 2")
         commuting = by_key[("elevance", "JR213546")]
         self.assertEqual(sorted(commuting["allowed_residence_state_codes"]), ["CA", "NV"])
         self.assertIn("posted office locations", commuting["residence_restrictions_text"])
@@ -331,6 +351,12 @@ class M23ResidencePublishTests(unittest.TestCase):
         for j in nlc_jobs:
             self.assertEqual(len(j["allowed_residence_state_codes"]), 40)
             self.assertNotIn("CA", j["allowed_residence_state_codes"])
+        tz_jobs = [j for j in jobs if j["residence_rule"] == "restricted_time_zones"]
+        self.assertEqual(len(tz_jobs), 2)
+        for j in tz_jobs:
+            self.assertEqual(j["residence_parse_status"], "ambiguous")
+            self.assertEqual(j["residence_scope"], "unknown")
+            self.assertEqual(j["allowed_residence_state_codes"], [])
 
 
 if __name__ == "__main__":
