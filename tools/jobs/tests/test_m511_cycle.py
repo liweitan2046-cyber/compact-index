@@ -168,7 +168,10 @@ class P0_03_Cycle(CycleBase):
         self.assertEqual(self.read_pub()["total"], 2)
 
     def test_C03_two_simultaneous_cycles_single_publish(self):
-        store = self.base_store(2)
+        # Use wall-clock-fresh records: the lock age check compares the lock's
+        # started_at against time.time(), so a pinned --now would look stale.
+        now_iso = models.iso(models.utc_now())
+        store = make_store(*[make_record(jid=str(1000 + i), lv=now_iso) for i in range(1, 3)])
         self.write_store(store)
         started = threading.Event()
         release = threading.Event()
@@ -205,7 +208,7 @@ class P0_03_Cycle(CycleBase):
         self.assertEqual(self.read_log("t-conc-a")["status"], "ok")
         self.assertEqual(self.read_log("t-conc-b")["status"], "locked")
         self.assertEqual(self.read_pub()["total"], 2)
-        code, keys, _payload = self.api_keys(now=models.utc_now())
+        code, keys, _payload = self.api_keys(now=models.parse_utc(now_iso))
         self.assertEqual(code, 200)
         self.assertEqual(len(keys), 2)
         self.assertFalse(os.path.exists(self.lock_path))

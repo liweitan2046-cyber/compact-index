@@ -164,7 +164,7 @@ class TimeBoundaries(unittest.TestCase):
         cur = json.load(open(os.path.join(self.out, publish.PUBLIC_FILENAME), encoding="utf-8"))
         self.assertEqual([j["source_job_id"] for j in cur["jobs"]], ["1679594"])
         # rollback restores previous (job A)
-        rb = publish.rollback(self.out)
+        rb = publish.rollback(self.out, now=models.parse_utc(iso_after(T0, hours=10)))
         self.assertTrue(rb["ok"], msg=rb)
         restored = json.load(open(os.path.join(self.out, publish.PUBLIC_FILENAME), encoding="utf-8"))
         self.assertEqual([j["source_job_id"] for j in restored["jobs"]], ["1676761"])
