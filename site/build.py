@@ -1188,6 +1188,64 @@ def _breadcrumb_node(crumbs: list[tuple[str, str]]) -> dict:
     }
 
 
+def _jobs_static_seo_sections(ttl: int, refresh: int) -> str:
+    """Reader-facing static guidance for /jobs/remote-rn/ (no job data).
+
+    Pure semantic HTML (no FAQPage JSON-LD, no dynamic listings) so the page
+    stays useful to nurses and readable by crawlers without JavaScript. Shared
+    by sample and live builds; live still renders every opening from the API.
+    """
+    return f"""  <section class="jobs-guide" aria-labelledby="jobs-guide-title">
+    <h2 id="jobs-guide-title">A clearer way to compare remote RN requirements</h2>
+    <p>Most searches start with a promise that a role is remote. The details that decide whether you can be hired sit further down the posting: multistate or single-state license, states you must live in, time zone and weekend requirements. General job boards rarely separate those conditions, so nurses waste time on roles that cannot hire them.</p>
+    <p>Compact Index turns those sentences into a consistent comparison. Every role comes from an official employer careers site or authorized application system and is checked against the official posting. A listing stays visible only while that check is fresh; after {ttl} hours without re-verification, it is removed.</p>
+    <p>Each card also shows the wording behind the summary. Filter by compact policy, accepted or excluded states, time zone, weekend expectation and role type. When a posting is vague or conflicts with itself, the card says so instead of guessing. Confirm final details with the employer.</p>
+  </section>
+
+  <section class="jobs-scenarios" aria-labelledby="jobs-scenarios-title">
+    <h2 id="jobs-scenarios-title">How nurses use this page</h2>
+    <div class="jobs-scenario-grid">
+      <article class="jobs-scenario">
+        <h3><span>Scenario 1</span> Multistate license, residence limits</h3>
+        <p>A multistate NLC license does not open every remote role. An employer may still require residence in listed states, exclude states for payroll or tax reasons, or hire only where it operates.</p>
+        <p>Use the <a href="/compacts/nlc/">NLC rules and state map</a>, then run the <a href="/tools/checker/?compact=nlc">NLC license checker</a>.</p>
+      </article>
+      <article class="jobs-scenario">
+        <h3><span>Scenario 2</span> Living in a non-NLC state</h3>
+        <p>Nurses in California, New York, Illinois, Massachusetts and other non-NLC states can still compete for remote review, case management and triage roles. Some accept a single-state license where you live.</p>
+        <p>Filter for states you hold. Review the <a href="/guides/california-rn-endorsement/">California RN endorsement guide</a> if you are licensed there, and browse <a href="/states/">state licensing profiles</a>.</p>
+      </article>
+      <article class="jobs-scenario">
+        <h3><span>Scenario 3</span> Time zones, weekends and shifts</h3>
+        <p>Remote teams often work on a fixed time zone, so a role may expect Central, Mountain or Pacific hours, or weekend shifts in a rotating schedule.</p>
+        <p>Filter by time zone and weekend requirement. Roles limited to time zones without named states are never matched to a specific state; confirm with the employer before applying. See <a href="/method/#jobs-data">how job listings are checked</a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="jobs-faq" aria-labelledby="jobs-faq-title">
+    <h2 id="jobs-faq-title">Frequently asked questions</h2>
+    <div class="jobs-faq-grid">
+      <article class="jobs-faq-item">
+        <h3>Why do listings expire after {ttl} hours?</h3>
+        <p>Postings close without notice. If a role cannot be re-checked against the official posting within {ttl} hours, it is removed automatically. Open pages refresh every {refresh} minutes.</p>
+      </article>
+      <article class="jobs-faq-item">
+        <h3>Does &ldquo;compact accepted&rdquo; mean any state can hire me?</h3>
+        <p>No. It only describes how the posting treats a multistate license. Employers can still require residence in specific states or exclude states for payroll, tax or operational reasons.</p>
+      </article>
+      <article class="jobs-faq-item">
+        <h3>Why are time-zone-limited roles not matched to a state?</h3>
+        <p>Some postings limit applicants to regions such as CT, MT or PT time zones without naming states. Since time zones do not follow state borders, we do not guess; these roles stay out of state-based matches.</p>
+      </article>
+      <article class="jobs-faq-item">
+        <h3>Does Compact Index apply for jobs or collect my resume?</h3>
+        <p>No. We summarize public postings and link to the employer&rsquo;s official application page when available. We do not apply, ask for a resume or license number, or require an account.</p>
+      </article>
+    </div>
+  </section>"""
+
+
 def page_remote_rn() -> str:
     """M2: the only new HTML route — /jobs/remote-rn/ (noindex, follow).
 
@@ -1302,6 +1360,7 @@ def page_remote_rn() -> str:
   </section>
 
   {method_html}
+  {_jobs_static_seo_sections(ttl, refresh)}
 </div>
 {embedded}
 <script type="application/json" data-jobs-config>{config_json}</script>"""

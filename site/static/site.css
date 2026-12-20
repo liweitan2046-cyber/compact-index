@@ -1434,3 +1434,30 @@ table.data-table.pathway-compare-table th:nth-child(3), table.data-table.pathway
 .neighbor-meta { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 .detail-neighbors .neighbor-card { padding: 10px 12px; }
 .detail-neighbors .neighbor-card b { font-size: 14px; }
+
+/* M5.3: /jobs/remote-rn/ static guidance, nurse scenarios and FAQ (no job data) */
+.jobs-guide, .jobs-scenarios, .jobs-faq { max-width: 1080px; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--m1-line); min-width: 0; }
+.jobs-guide h2, .jobs-scenarios h2, .jobs-faq h2 { margin: 0 0 10px; font-size: 21px; font-weight: 720; line-height: 1.25; letter-spacing: -0.02em; color: var(--m1-ink); }
+.jobs-guide p { margin: 0 0 10px; max-width: 920px; font-size: 14px; line-height: 1.65; color: var(--m1-ink-2); }
+.jobs-guide p:last-child { margin-bottom: 0; }
+.jobs-guide a, .jobs-scenario a, .jobs-faq a { color: var(--m1-accent-dark); font-weight: 650; text-decoration: none; border-bottom: 1px solid rgba(12, 107, 99, 0.3); }
+.jobs-guide a:hover, .jobs-scenario a:hover, .jobs-faq a:hover { border-color: currentColor; }
+.jobs-scenario-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jobs-scenario { min-width: 0; padding: 16px; border: 1px solid var(--m1-line); border-radius: 12px; background: #fff; }
+.jobs-scenario h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; line-height: 1.35; letter-spacing: -0.012em; color: var(--m1-ink); overflow-wrap: anywhere; }
+.jobs-scenario h3 span { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m1-accent-dark); }
+.jobs-scenario p { margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: var(--m1-ink-2); overflow-wrap: anywhere; }
+.jobs-scenario p:last-child { margin-bottom: 0; }
+.jobs-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jobs-faq-item { min-width: 0; padding: 15px 16px; border: 1px solid var(--m1-line); border-radius: 12px; background: var(--m1-bg-soft); }
+.jobs-faq-item h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; color: var(--m1-ink); overflow-wrap: anywhere; }
+.jobs-faq-item p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--m1-ink-2); overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .jobs-scenario-grid, .jobs-faq-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .jobs-guide, .jobs-scenarios, .jobs-faq { margin-top: 24px; padding-top: 18px; }
+  .jobs-guide h2, .jobs-scenarios h2, .jobs-faq h2 { font-size: 19px; }
+  .jobs-guide p { font-size: 13.5px; }
+  .jobs-scenario, .jobs-faq-item { padding: 14px; }
+}
