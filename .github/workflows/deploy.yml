@@ -116,3 +116,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy site/dist --project-name=compact-index
+      # Incremental IndexNow push after deploy; non-blocking.
+      - name: Submit URLs to IndexNow
+        run: python tools/indexnow.py 1000 || true
