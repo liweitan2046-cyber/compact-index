@@ -1491,7 +1491,7 @@ def site_footer() -> str:
       <span>&copy; {data_year()} Compact Index. Licensure data verified {fmt_date_long()}.</span>
       <span>Independent research reference. Confirm final licensure decisions with the official state board or commission.</span>
       <span>Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
-      <span class="footer-featured">Featured on <a href="https://twelve.tools" target="_blank" rel="noopener">Twelve Tools</a> &middot; <a href="https://findly.tools/compactindex?utm_source=compactindex&utm_medium=badge"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="Featured on Findly" height="28"></a></span>
+      <span class="footer-featured">Featured on <a href="https://twelve.tools" target="_blank" rel="noopener">Twelve Tools</a> &middot; <a href="https://findly.tools/compactindex" target="_blank" rel="noopener">Findly</a></span>
     </div>
   </div>
 </footer>"""
@@ -1536,6 +1536,7 @@ def render_shell(
 <html lang="en-US" class="no-js">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}">
@@ -2242,14 +2243,20 @@ def video_embed_html(url_path: str) -> str:
     if not v:
         return ""
     vid, title, _date = v
+    # Click-to-load placeholder: no <iframe> (and therefore no request to
+    # youtube-nocookie.com / Google) exists in the initial HTML. The button
+    # carries the embed URL as data; nav.js mounts the iframe only on click.
     return f"""
 <section class="section section-tight" id="video">
   <div class="wrap">
     <div class="panel content-block">
       <span class="eyebrow">Watch</span>
       <h2>{esc(title)}</h2>
-      <div class="video-embed" style="position:relative;aspect-ratio:16/9;max-width:100%">
-        <iframe src="https://www.youtube-nocookie.com/embed/{vid}" title="{esc(title)}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+      <div class="video-embed video-placeholder" data-video-placeholder>
+        <div class="video-placeholder-card">
+          <p class="video-placeholder-note">Optional video: clicking the button loads the video from YouTube (youtube-nocookie.com) and sends a network request to Google/YouTube.</p>
+          <button type="button" class="btn btn-outline video-load-btn" data-video-load data-embed-src="https://www.youtube-nocookie.com/embed/{vid}" data-video-title="{esc(title)}">Load YouTube video</button>
+        </div>
       </div>
       <p class="small muted" style="margin:12px 0 0;">Video summary from the Compact Index YouTube channel. The written record on this page, checked against official sources, remains the reference.</p>
     </div>
@@ -3946,7 +3953,7 @@ def page_terms() -> str:
       <p>When the <a href="{JOBS_PAGE_PATH}">{jobs_label}</a> feature is available, Compact Index summarizes requirements stated in employers&rsquo; public job postings for general reference.{sample_note} Listings are not licensure advice and are not an employer&rsquo;s offer, decision or endorsement; Compact Index is not affiliated with any employer or state board. Applications are completed on the employer&rsquo;s own website under the employer&rsquo;s terms. Listings may close at any time and are removed when a re-check fails, when a stated deadline passes, or after 48 hours without re-verification. Employer requirements are separate from compact rules; confirm both with the employer and the relevant state board.</p>"""
         terms_jobs_privacy = f"""
       <h3>Job listing search and browser storage</h3>
-      <p>When the remote RN job listing page or a job comparison entry is available, the filters you choose, search terms and sorting are kept in the page URL so the view can be restored when you return. A copy of that view &mdash; the URL query, scroll position, any expanded job cards and a timestamp &mdash; is stored in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; and is cleared when the browser tab is closed. The listing page requests job summaries from the same-origin address /api/jobs/remote-rn. Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
+      <p>When the remote RN job listing page or a job comparison entry is available, the controlled filters and sorting you choose are kept in the page URL so the view can be shared or restored. Free-text search is different: it is kept only in page memory and in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; for the current tab (cleared when the browser tab is closed) and is never written to the URL. If you open an older link that carries a free-text search parameter, the page applies it once and immediately removes it from the address bar. A stored copy of the view &mdash; the URL query, scroll position, any expanded job cards, a timestamp and any free-text search &mdash; is kept in sessionStorage under the same key; if your browser blocks sessionStorage, filtering and search still work for the current page view. The listing page requests job summaries from the same-origin address /api/jobs/remote-rn. Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -3992,21 +3999,23 @@ def page_terms() -> str:
 
     <article class="panel content-block legal-block" id="privacy-policy">
       <h2>Privacy Policy</h2>
-      <p>Compact Index is a static reference website. There are no user accounts, no login and no user database. This policy describes what the site and its service providers process when you visit, email us, or buy the optional Playbook.</p>
+      <p>Compact Index is primarily a static reference website. There are no user accounts, no login and no user database. Most pages are pre-built static files, and two same-origin dynamic endpoints are used: the remote RN job comparison page requests /api/jobs/remote-rn, and a few pages send the same-origin funnel requests described under Analytics. This policy describes what the site and its service providers process when you visit, email us, or buy the optional Playbook.</p>
       <h3>Website operator and contact</h3>
       <p>Compact Index is operated as an independent reference project by an independent developer. A separate registered company name or postal address is not published on this site. Privacy questions and requests can be sent to <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>.</p>
       <h3>Hosting and access logs</h3>
       <p>The site is hosted on Cloudflare Pages. As hosting and content-delivery provider, Cloudflare processes standard technical request data &mdash; such as IP address, request headers, browser or device type, requested URL and timestamps &mdash; in its network and security logs to deliver the site and protect it against abuse. Compact Index does not keep its own server-side visitor database. Cloudflare's handling of that data is governed by Cloudflare's own privacy policy and terms.</p>
       <h3>Analytics</h3>
-      <p>Cloudflare Web Analytics is enabled on the production site. It is configured to measure aggregate page views and traffic patterns without cookies and without tracking visitors across other websites. Cloudflare Web Analytics is designed not to build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. The hosting and access-log statement above still applies: because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed.</p>{terms_jobs_privacy}
+      <p>Cloudflare Web Analytics is enabled on the production site. It is configured to measure aggregate page views and traffic patterns without cookies and without tracking visitors across other websites. Cloudflare Web Analytics is designed not to build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. The hosting and access-log statement above still applies: because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed. The absence of cookies does not mean that no technical request data is processed.</p>
+      <p>The site also sends a small number of same-origin funnel requests to /__funnel/pricing_view, /__funnel/pricing_click, /__funnel/creem_checkout_click and /__funnel/checker_result. They are used only for aggregate path counting in our hosting provider&rsquo;s zone analytics: they do not confirm that a purchase was completed, and they do not send your search terms, order number or checkout identifier. The browser sends these requests with a no-referrer policy, so the page URL and any query string are not included in a Referer header. The matching browser-side event records (for example in window.dataLayer) contain only the page path and never the full checkout URL or query string.</p>{terms_jobs_privacy}
       <h3>Email, corrections and support</h3>
-      <p>When you email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> for support, a correction report or a privacy request, we receive your email address, message content and any attachments or links you choose to send. We use that information to answer the request, investigate the reported error and keep a record of corrections. Please do not send patient information, license numbers, identity documents or personal application files. Our email service provider processes messages sent to the support mailbox on our behalf.</p>
+      <p>When you email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> for support, a correction report or a privacy request, we receive your email address, message content and any attachments or links you choose to send. We use that information to answer the request, investigate the reported error and keep a record of corrections. Please do not send patient information, license numbers, identity documents or personal application files; if you have sent any of these by mistake, email us and ask us to delete that support correspondence. Our email service provider processes messages sent to the support mailbox on our behalf.</p>
       <h3>Orders, checkout and refunds</h3>
       <p>Optional paid checkout is hosted by Creem, an external payment provider acting as Merchant of Record. Payment and card details are entered on Creem's checkout and are processed by Creem under its own terms and privacy policy; they never pass through Compact Index servers, and we do not store card information. Compact Index may receive the order number, email address and purchase status needed to answer support or refund requests. Refund requests are handled by email to <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number as described in the refund policy below.</p>
       <h3>Data retention and deletion requests</h3>
       <p>Support, correction and refund correspondence is kept in the support mailbox so we can respond and maintain the public correction log. We do not publish a fixed retention period because it depends on the request and on accounting or dispute needs. You can ask us to delete support correspondence by emailing <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>; we will confirm what can be deleted and what must be kept for an active order, refund or legal obligation.</p>
       <h3>Third-party services</h3>
       <p>The service providers used to operate this site are Cloudflare (hosting and content delivery, plus aggregate web analytics enabled on the production site), Creem (external checkout and Merchant of Record) and the email provider used for the support mailbox. The support email provider's name and the current contractual terms with these providers are not published on this site; you can ask us by email for current details. Official state board and compact commission websites linked from this site are operated by those agencies under their own privacy policies.</p>
+      <p>Optional videos on four pages (three compact pages and the California RN endorsement guide) use a click-to-load placeholder. No YouTube iframe, script or image is requested when a page opens. Only if you click the &ldquo;Load YouTube video&rdquo; button does your browser fetch the video from YouTube&rsquo;s privacy-enhanced embed domain (youtube-nocookie.com), which sends a network request to Google/YouTube under Google&rsquo;s privacy policy. Privacy-enhanced mode reduces what YouTube stores; it does not mean that no data is transmitted when you choose to load the video.</p>
       <h3>Policy updates</h3>
       <p>We update this policy when the site's practices or service providers change. This policy version is dated {fmt_date_long(POLICY_UPDATED)}; the underlying data release remains dated {fmt_date_long()}.</p>
     </article>
