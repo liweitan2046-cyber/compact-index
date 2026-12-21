@@ -127,7 +127,14 @@
     return out;
   }
 
-  function buildStoredView(search, scrollY, at, expandedIds) {
+  var VIEW_KEY = "compact-rn-jobs-view";
+
+  function cleanStoredQ(q) {
+    if (typeof q !== "string") return "";
+    return q.replace(/\s+/g, " ").trim().slice(0, 80);
+  }
+
+  function buildStoredView(search, scrollY, at, expandedIds, q) {
     var clean = [];
     (Array.isArray(expandedIds) ? expandedIds : []).forEach(function (id) {
       if (typeof id === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(id) && clean.indexOf(id) === -1) clean.push(id);
@@ -136,7 +143,8 @@
       search: typeof search === "string" ? search : "",
       scrollY: typeof scrollY === "number" && isFinite(scrollY) && scrollY >= 0 ? scrollY : 0,
       at: typeof at === "number" && isFinite(at) ? at : 0,
-      expanded: clean.slice(0, 40)
+      expanded: clean.slice(0, 40),
+      q: cleanStoredQ(q)
     });
   }
 
@@ -156,8 +164,28 @@
     return {
       scrollY: typeof v.scrollY === "number" && isFinite(v.scrollY) && v.scrollY >= 0 ? v.scrollY : 0,
       at: v.at,
-      expanded: expandedIds.slice(0, 40)
+      expanded: expandedIds.slice(0, 40),
+      q: cleanStoredQ(v.q)
     };
+  }
+
+  // Storage access always degrades gracefully: a blocked sessionStorage must
+  // never break filtering or search.
+  function storeView(storage, value) {
+    try {
+      if (!storage || typeof storage.setItem !== "function") return false;
+      storage.setItem(VIEW_KEY, String(value));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function loadStoredView(storage, search, now) {
+    try {
+      if (!storage || typeof storage.getItem !== "function") return null;
+      var raw = storage.getItem(VIEW_KEY);
+      if (!raw) return null;
+      return sanitizeStoredView(raw, search, now);
+    } catch (e) { return null; }
   }
 
   function text(v) { return v === null || v === undefined ? "" : String(v).trim(); }
@@ -672,6 +700,39 @@
     return { q: "", license: [], tz: [], weekend: [], role: [], exp: [], residence: [], state: "", specialty: [], employer: [], sort: "verified" };
   }
 
+  function queryKey(pair) {
+    var i = pair.indexOf("=");
+    var k = i === -1 ? pair : pair.slice(0, i);
+    try { k = decodeURIComponent(k.replace(/\+/g, " ")); } catch (e) { /* keep raw key */ }
+    return k;
+  }
+
+  // Free-text search (?q=) is never part of the shareable URL: these helpers
+  // detect a legacy ?q= parameter and strip it while keeping every other
+  // (controlled, enumerated) parameters unchanged.
+  function hasQParam(search) {
+    if (!search) return false;
+    var s = String(search);
+    if (s.charAt(0) === "?") s = s.slice(1);
+    if (!s) return false;
+    return s.split("&").some(function (pair) {
+      if (!pair) return false;
+      return queryKey(pair) === "q";
+    });
+  }
+
+  function stripQParam(search) {
+    if (!search) return "";
+    var s = String(search);
+    if (s.charAt(0) === "?") s = s.slice(1);
+    if (!s) return "";
+    var kept = s.split("&").filter(function (pair) {
+      if (!pair) return false;
+      return queryKey(pair) !== "q";
+    });
+    return kept.length ? "?" + kept.join("&") : "";
+  }
+
   function parseQuery(search) {
     var out = defaultState();
     if (!search) return out;
@@ -713,7 +774,7 @@
     var parts = [];
     function add(k, v) { if (v) parts.push(k + "=" + encodeURIComponent(v)); }
     function addList(k, arr) { if (arr && arr.length) parts.push(k + "=" + arr.map(encodeURIComponent).join(",")); }
-    if (state.q) add("q", state.q);
+    // Free-text search (state.q) is intentionally never serialized into the URL.
     ["license", "tz", "weekend", "role", "exp", "residence"].forEach(function (k) { addList(k, state[k]); });
     if (state.state) add("state", state.state);
     ["specialty", "employer"].forEach(function (k) { addList(k, state[k]); });
@@ -946,6 +1007,7 @@
     allowedStatesFor: allowedStatesFor, stateMatches: stateMatches, residenceStructured: residenceStructured,
     RESIDENCE_SCOPE_LABELS: RESIDENCE_SCOPE_LABELS, RESIDENCE_STATUS_LABELS: RESIDENCE_STATUS_LABELS,
     defaultState: defaultState, parseQuery: parseQuery, toQuery: toQuery,
+    hasQParam: hasQParam, stripQParam: stripQParam, storeView: storeView, loadStoredView: loadStoredView,
     activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
     sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
     chipLabel: chipLabel, domIdFor: domIdFor, licenseStatesFor: licenseStatesFor,
@@ -995,7 +1057,20 @@
       done: browser.querySelector("[data-jobs-filter-done]")
     };
 
-    var filterState = parseQuery(root.location ? root.location.search : "");
+    var initialSearch = root.location ? root.location.search : "";
+    var filterState = parseQuery(initialSearch);
+    // Legacy ?q= links: apply the free-text search once, then immediately strip
+    // q from the address bar (keeping controlled enum params) so the query never
+    // lingers in the URL, browser history or same-origin Referer headers.
+    if (hasQParam(initialSearch)) {
+      try {
+        if (root.history && root.history.replaceState) {
+          var cleanSearch = stripQParam(initialSearch);
+          var cleanHash = (root.location && root.location.hash) ? root.location.hash : "";
+          root.history.replaceState(root.history.state || null, "", (root.location.pathname || "/") + cleanSearch + cleanHash);
+        }
+      } catch (e) { /* history unavailable */ }
+    }
     var jobs = [];
     var expanded = {};
     var options = null;
@@ -1679,6 +1754,7 @@
             restoredView = true;
             var restored = storedViewNow();
             applyStoredExpanded(restored);
+            applyStoredQ(restored);
             renderAll();
             if (restored) { try { if (typeof root.scrollTo === "function") root.scrollTo(0, restored.scrollY); } catch (e) { /* ignore */ } }
           } else {
@@ -1705,16 +1781,21 @@
         Object.keys(expanded).forEach(function (id) {
           if (expanded[id] && allowed[id]) openIds.push(id);
         });
-        sessionStorage.setItem("compact-rn-jobs-view", buildStoredView(root.location.search, root.scrollY || 0, Date.now(), openIds));
+        storeView(sessionStorage, buildStoredView(root.location.search, root.scrollY || 0, Date.now(), openIds, filterState.q));
       } catch (e) { /* storage unavailable */ }
     }
 
     function storedViewNow() {
       try {
-        var raw = sessionStorage.getItem("compact-rn-jobs-view");
-        if (!raw) return null;
-        return sanitizeStoredView(raw, root.location.search, Date.now());
+        return loadStoredView(sessionStorage, root.location.search, Date.now());
       } catch (e) { return null; }
+    }
+
+    function applyStoredQ(v) {
+      if (!v || typeof v.q !== "string" || !v.q) return;
+      if (filterState.q) return; // legacy URL q or live typing wins over storage
+      filterState.q = cleanStoredQ(v.q);
+      if (els.search) els.search.value = filterState.q;
     }
 
     function applyStoredExpanded(v) {
@@ -1746,6 +1827,7 @@
           root.history.replaceState(extend(cur, { rnScroll: root.scrollY || 0 }), "", url);
         }
       } catch (e) { /* file:// or sandboxed history */ }
+      saveView();
       renderAll();
     }
 
@@ -1753,6 +1835,9 @@
       var sort = filterState.sort;
       filterState = defaultState();
       filterState.sort = sort;
+      if (els.search) els.search.value = "";
+      // Clearing the search must also clear the stored copy in sessionStorage.
+      try { saveView(); } catch (e) { /* storage unavailable */ }
       if (els.fields) {
         var more = els.fields.querySelector("[data-jobs-more]");
         // keep the "more filters" disclosure state as-is
@@ -1933,7 +2018,16 @@
     });
 
     root.addEventListener("popstate", function (ev) {
+      var keepQ = filterState.q;
       filterState = parseQuery(root.location.search);
+      if (!filterState.q) filterState.q = keepQ;
+      if (hasQParam(root.location.search)) {
+        try {
+          if (root.history && root.history.replaceState) {
+            root.history.replaceState(root.history.state || null, "", (root.location.pathname || "/") + stripQParam(root.location.search) + ((root.location && root.location.hash) ? root.location.hash : ""));
+          }
+        } catch (e) { /* ignore */ }
+      }
       syncControls();
       renderAll();
       var y = ev && ev.state && typeof ev.state.rnScroll === "number" ? ev.state.rnScroll : null;
@@ -1995,6 +2089,7 @@
       } catch (e) { jobs = []; }
       var restoredSample = storedViewNow();
       applyStoredExpanded(restoredSample);
+      applyStoredQ(restoredSample);
       renderAll();
       if (els.sort) els.sort.value = filterState.sort;
       if (restoredSample) { try { if (typeof root.scrollTo === "function") root.scrollTo(0, restoredSample.scrollY); } catch (e) { /* ignore */ } }

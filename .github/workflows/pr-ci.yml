@@ -59,6 +59,9 @@ jobs:
       - name: "V2-A01 thanks/pricing wording checks"
         run: python -B -X utf8 tools/test_v2_a01_thanks_pricing.py
 
+      - name: "V2-A02 privacy and funnel checks"
+        run: python -B -X utf8 tools/test_v2_a02_privacy_funnel.py
+
       - name: "Offline data gates (CI mode)"
         run: python -B -X utf8 tools/test_data_gates.py --ci
 

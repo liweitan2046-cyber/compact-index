@@ -604,6 +604,79 @@ async function run() {
       `statesBlocked=${statesBlocked} ca=${caJobs.length} res=${resUnchanged} q32=${q32 ? q32.text : "missing"} q31=${q31 ? q31.text : "missing"} tz=${JSON.stringify(tzCounts)}`);
   }
 
+  // ---- V2-A02 P1-04: free-text search q never in URL; storage degradation ----
+  // J31: toQuery omits q entirely; controlled filters still serialize
+  {
+    const s1 = RN.defaultState(); s1.q = "Devoted_Privacy_Test_999";
+    const s2 = RN.defaultState(); s2.q = "Devoted_Privacy_Test_999"; s2.license = ["required"]; s2.state = "TX"; s2.sort = "posted";
+    const ok = RN.toQuery(s1) === "" &&
+      RN.toQuery(s2) === "?license=required&state=TX&sort=posted" &&
+      RN.toQuery(s2).indexOf("Devoted_Privacy_Test_999") === -1 &&
+      RN.toQuery(s2).indexOf("q=") === -1;
+    add("J31", "toQuery_never_serializes_q_keeps_controlled_filters", ok, `s1=${RN.toQuery(s1)} s2=${RN.toQuery(s2)}`);
+  }
+  // J32: legacy ?q= links parse once, then stripQParam removes only q and keeps other params
+  {
+    const legacy = "?q=Legacy_Query_888&license=required";
+    const parsed = RN.parseQuery(legacy);
+    const stripped = RN.stripQParam(legacy);
+    const ok = parsed.q === "Legacy_Query_888" && parsed.license.join(",") === "required" &&
+      RN.hasQParam(legacy) === true && stripped === "?license=required" && RN.hasQParam(stripped) === false &&
+      RN.stripQParam("?q=only") === "" && RN.stripQParam("?license=required&q=x&sort=posted") === "?license=required&sort=posted" &&
+      RN.stripQParam("?licence=keep&q=Secret_999") === "?licence=keep" &&
+      RN.stripQParam("?%71=Encoded_777&state=TX") === "?state=TX" &&
+      RN.toQuery(parsed) === "?license=required";
+    add("J32", "legacy_q_parsed_once_and_stripped_from_url", ok,
+      `stripped=${stripped} has=${RN.hasQParam(legacy)} remains=${RN.hasQParam(stripped)}`);
+  }
+  // J33: stored view carries q for same-tab restore without putting it in search
+  {
+    const now = 1790000000000;
+    const raw = RN.buildStoredView("?license=required", 120, now, [], "Devoted_Privacy_Test_999");
+    const v = RN.sanitizeStoredView(raw, "?license=required", now + 1000);
+    const noQ = RN.sanitizeStoredView(RN.buildStoredView("?license=required", 0, now, []), "?license=required", now + 1000);
+    const mismatch = RN.sanitizeStoredView(raw, "?license=posted", now + 1000);
+    const longQ = RN.buildStoredView("", 0, now, [], "x".repeat(200));
+    const trimmed = RN.sanitizeStoredView(longQ, "", now + 1000);
+    const ok = !!v && v.q === "Devoted_Privacy_Test_999" && v.scrollY === 120 &&
+      !!noQ && noQ.q === "" && mismatch === null && !!trimmed && trimmed.q.length === 80 &&
+      JSON.parse(raw).search === "?license=required" && JSON.parse(raw).search.indexOf("q=") === -1;
+    add("J33", "stored_view_keeps_q_only_in_session_view_not_url", ok,
+      `q=${v ? v.q : "null"} noQ=${noQ ? JSON.stringify(noQ.q) : "null"} mismatch=${mismatch === null} trimmed=${trimmed ? trimmed.q.length : -1}`);
+  }
+  // J34: storage failures degrade silently; Clear all resets q in state and stored view
+  {
+    const throwing = {
+      getItem() { throw new Error("SecurityError: storage disabled"); },
+      setItem() { throw new Error("SecurityError: storage disabled"); }
+    };
+    const mem = (() => {
+      const m = {};
+      return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } };
+    })();
+    const now = 1790000000000;
+    let wrote = null;
+    try {
+      const okWrite = RN.storeView(throwing, RN.buildStoredView("", 0, now, [], "Secret_999"));
+      const badRead = RN.loadStoredView(throwing, "", now);
+      const stored = RN.buildStoredView("", 0, now, [], "Secret_999");
+      RN.storeView(mem, stored);
+      const restored = RN.loadStoredView(mem, "", now + 10);
+      // Clear all: state resets (q included) and the stored copy is rewritten with q=""
+      const s = RN.parseQuery("?q=Legacy_Query_888&license=required");
+      const cleared = RN.defaultState();
+      RN.storeView(mem, RN.buildStoredView("", 0, now, [], cleared.q));
+      const afterClear = RN.loadStoredView(mem, "", now + 10);
+      const ok = okWrite === false && badRead === null && !!restored && restored.q === "Secret_999" &&
+        cleared.q === "" && RN.toQuery(cleared) === "" && !!afterClear && afterClear.q === "" &&
+        s.q === "Legacy_Query_888";
+      add("J34", "sessionStorage_failure_degrades_and_clear_all_clears_q", ok,
+        `okWrite=${okWrite} badRead=${badRead === null} restored=${restored ? restored.q : "null"} afterClear=${afterClear ? JSON.stringify(afterClear.q) : "null"}`);
+    } catch (e) {
+      add("J34", "sessionStorage_failure_degrades_and_clear_all_clears_q", false, "threw: " + e.message);
+    }
+  }
+
   const passed = results.filter((r) => r.pass).length;
   console.log(JSON.stringify({ suite: "M5.1.1 frontend JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, cases: results }, null, 1));
   process.exit(passed === results.length ? 0 : 1);
