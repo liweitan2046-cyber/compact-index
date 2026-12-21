@@ -1,0 +1,103 @@
+name: Read-Only PR CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-ci:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Public read-only values only. No deployment credentials, no KV writes.
+      COMPACT_CHECKOUT_PLAYBOOK_URL: https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp
+      COMPACT_DATASET_DOI_URL: https://doi.org/10.5281/zenodo.25232227
+      COMPACT_SAME_AS_URLS: https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0,https://doi.org/10.5281/zenodo.25232227,https://www.kaggle.com/datasets/liweitan2046/us-interstate-licensure-compacts,https://huggingface.co/datasets/borderindex/us-interstate-licensure-compacts
+      COMPACT_RELEASE_BUILD: "1"
+      COMPACT_PRODUCTION_RELEASE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip curl_cffi beautifulsoup4 lxml pypdf
+
+      - name: "Jobs Python unit tests"
+        run: python -B -X utf8 -m unittest discover -s tools/jobs/tests -t .
+
+      - name: "Frontend JS harness (jobs.js + remote-rn.js)"
+        run: node tools/jobs/tests/js_harness.js
+
+      - name: "Pages Function JS tests (read-only fixtures)"
+        run: node tools/jobs/tests/test_m52_function.js
+
+      - name: "Policy freshness tests"
+        run: python -B -X utf8 -m unittest tools.test_policy_freshness
+
+      - name: "M5.3 jobs static SEO prep checks"
+        run: python -B -X utf8 tools/test_m53_jobs_seo_prep.py
+
+      - name: "V2-A01 thanks/pricing wording checks"
+        run: python -B -X utf8 tools/test_v2_a01_thanks_pricing.py
+
+      - name: "Offline data gates (CI mode)"
+        run: python -B -X utf8 tools/test_data_gates.py --ci
+
+      - name: "Build static site (off mode)"
+        env:
+          COMPACT_JOBS_MODE: off
+        run: python -B -X utf8 site/build.py
+
+      - name: "Commerce and jobs-mode gate (off mode)"
+        env:
+          COMPACT_JOBS_MODE: off
+        run: python -B -X utf8 tools/production_commerce_gate.py site/dist
+
+      - name: "Static site gates (off mode)"
+        env:
+          COMPACT_JOBS_MODE: off
+        run: python -B -X utf8 tools/test_gates.py
+
+      - name: "Internal links and assets (off mode)"
+        env:
+          COMPACT_JOBS_MODE: off
+        run: python -B -X utf8 tools/check_links.py
+
+      - name: "Build static site (live mode)"
+        env:
+          COMPACT_JOBS_MODE: live
+        run: python -B -X utf8 site/build.py
+
+      - name: "Commerce and jobs-mode gate (live mode)"
+        env:
+          COMPACT_JOBS_MODE: live
+        run: python -B -X utf8 tools/production_commerce_gate.py site/dist
+
+      - name: "Static site gates (live mode)"
+        env:
+          COMPACT_JOBS_MODE: live
+        run: python -B -X utf8 tools/test_gates.py
+
+      - name: "Internal links and assets (live mode)"
+        env:
+          COMPACT_JOBS_MODE: live
+        run: python -B -X utf8 tools/check_links.py
