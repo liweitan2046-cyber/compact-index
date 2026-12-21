@@ -356,8 +356,11 @@ class HomepageStructureTests(M1Base):
             self.assertIn(f'href="{href}"', footer)
         self.assertIn('href="https://twelve.tools"', footer)
         self.assertIn("twelve.tools", footer)
-        self.assertRegex(footer, r'href="https://findly\.tools/compactindex\?utm_source=compactindex&(?:amp;)?utm_medium=badge"')
-        self.assertIn("https://findly.tools/badges/findly-tools-badge-light.svg", footer)
+        self.assertIn('href="https://findly.tools/compactindex"', footer)
+        self.assertIn('rel="noopener">Findly</a>', footer)
+        self.assertNotIn("findly-tools-badge", footer)
+        self.assertNotIn("utm_source=compactindex", footer)
+        self.assertNotIn("<img", footer[footer.find("findly.tools"):footer.find("twelve.tools")])
         self.assertIn("&copy; 2026 Compact Index", footer)
         self.assertNotIn("/#rn-examples", footer, "jobs footer link must stay hidden when mode is off")
 

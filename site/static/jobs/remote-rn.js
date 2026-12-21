@@ -16,6 +16,7 @@
   "use strict";
 
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var ALL_STATE_CODES = ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"];
 
   var LICENSE_LABELS = {
@@ -127,6 +128,40 @@
     return out;
   }
 
+  function cleanCompareList(ids) {
+    var out = [];
+    (Array.isArray(ids) ? ids : []).forEach(function (id) {
+      if (typeof id === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(id) && out.indexOf(id) === -1 && out.length < 3) out.push(id);
+    });
+    return out;
+  }
+
+  function cleanCompareIds(ids, validJobs) {
+    var allowed = {};
+    (validJobs || []).forEach(function (j) { allowed[domIdFor(j)] = true; });
+    var out = [];
+    (Array.isArray(ids) ? ids : []).forEach(function (id) {
+      if (typeof id === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(id) && allowed[id] && out.indexOf(id) === -1 && out.length < 3) out.push(id);
+    });
+    return out;
+  }
+
+  // Single pure transition used by the UI for the <=3 comparison list.
+  function toggleCompareId(compareIds, id, validJobs) {
+    var clean = cleanCompareIds(compareIds, validJobs);
+    if (clean.indexOf(id) !== -1) {
+      return { compare: clean.filter(function (x) { return x !== id; }), notice: "", full: false };
+    }
+    if (clean.length >= 3) {
+      return { compare: clean, notice: "Compare up to 3 roles. Remove one to add another.", full: true };
+    }
+    var next = cleanCompareIds(clean.concat([id]), validJobs);
+    if (next.indexOf(id) === -1) {
+      return { compare: clean, notice: "That role is no longer available to compare.", full: false };
+    }
+    return { compare: next, notice: "", full: false };
+  }
+
   var VIEW_KEY = "compact-rn-jobs-view";
 
   function cleanStoredQ(q) {
@@ -134,7 +169,7 @@
     return q.replace(/\s+/g, " ").trim().slice(0, 80);
   }
 
-  function buildStoredView(search, scrollY, at, expandedIds, q) {
+  function buildStoredView(search, scrollY, at, expandedIds, q, compareIds) {
     var clean = [];
     (Array.isArray(expandedIds) ? expandedIds : []).forEach(function (id) {
       if (typeof id === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(id) && clean.indexOf(id) === -1) clean.push(id);
@@ -144,7 +179,8 @@
       scrollY: typeof scrollY === "number" && isFinite(scrollY) && scrollY >= 0 ? scrollY : 0,
       at: typeof at === "number" && isFinite(at) ? at : 0,
       expanded: clean.slice(0, 40),
-      q: cleanStoredQ(q)
+      q: cleanStoredQ(q),
+      compare: cleanCompareList(compareIds)
     });
   }
 
@@ -165,7 +201,8 @@
       scrollY: typeof v.scrollY === "number" && isFinite(v.scrollY) && v.scrollY >= 0 ? v.scrollY : 0,
       at: v.at,
       expanded: expandedIds.slice(0, 40),
-      q: cleanStoredQ(v.q)
+      q: cleanStoredQ(v.q),
+      compare: cleanCompareList(v.compare)
     };
   }
 
@@ -204,6 +241,116 @@
     if (isNaN(t)) return "Not stated";
     var d = new Date(t);
     return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+  }
+
+  // B01: date-only values stay day-level (no invented 00:00 UTC); values with a
+  // time component are shown to the minute in UTC.
+  function formatDatePrecision(iso) {
+    var s = text(iso);
+    if (!s || isUnknown(s)) return "none";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return "day";
+    if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s)) return isNaN(Date.parse(s)) ? "none" : "minute";
+    if (isNaN(Date.parse(s))) return "none";
+    return "day";
+  }
+
+  function formatDayShort(iso) {
+    var t = Date.parse(iso || "");
+    if (isNaN(t)) return "Not stated";
+    var d = new Date(t);
+    return MONTHS_SHORT[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+  }
+
+  function formatTimestampUtc(iso) {
+    var precision = formatDatePrecision(iso);
+    if (precision === "none") return "Not stated";
+    var t = Date.parse(text(iso));
+    if (isNaN(t)) return "Not stated";
+    var d = new Date(t);
+    var day = MONTHS_SHORT[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+    if (precision !== "minute") return day;
+    var hh = d.getUTCHours() < 10 ? "0" + d.getUTCHours() : String(d.getUTCHours());
+    var mm = d.getUTCMinutes() < 10 ? "0" + d.getUTCMinutes() : String(d.getUTCMinutes());
+    return day + " \u00b7 " + hh + ":" + mm + " UTC";
+  }
+
+  // Quick-filter buttons derived only from values that exist in the current supply.
+  function quickFilterSpec(options) {
+    var out = [];
+    function has(group, value) {
+      var list = options && options[group] ? options[group] : [];
+      return list.some(function (o) { return o.value === value && o.count > 0; });
+    }
+    if (has("license", "accepted")) out.push({ group: "license", value: "accepted", label: "Compact accepted" });
+    if (has("license", "required")) out.push({ group: "license", value: "required", label: "Compact required" });
+    if (has("weekend", "no_weekends")) out.push({ group: "weekend", value: "no_weekends", label: "No weekends" });
+    if (has("role", "case_management")) out.push({ group: "role", value: "case_management", label: "Case management" });
+    if (has("role", "utilization_review")) out.push({ group: "role", value: "utilization_review", label: "Utilization review" });
+    if (has("role", "telephone_triage")) out.push({ group: "role", value: "telephone_triage", label: "Telephone triage" });
+    return out;
+  }
+
+  function quickStateOptions(jobs, cfg, states) {
+    var out = [];
+    (states || []).forEach(function (s) {
+      for (var i = 0; i < (jobs || []).length; i++) {
+        if (stateMatches(jobs[i], s.code, cfg || {})) { out.push({ value: s.code, label: s.name }); break; }
+      }
+    });
+    return out;
+  }
+
+  // Row model for the side-by-side comparison panel.
+  function compareSummary(job, cfg) {
+    var rows = [];
+    rows.push({
+      key: "employer",
+      label: "Employer & Job ID",
+      value: jobValue(job.employer_name, "Not stated") + " \u00b7 Job ID " + jobValue(job.source_job_id, "Not stated")
+    });
+    rows.push({
+      key: "role",
+      label: "Role category",
+      value: ROLE_LABELS[text(job.role_family)] || jobValue(job.role_family, "Not stated")
+    });
+    rows.push({
+      key: "license",
+      label: "License requirement",
+      value: jobRuleLabel(job),
+      extra: compactPreferred(job) ? PREFERRED_NOTE : ""
+    });
+    var resInfo = residenceStructured(job);
+    var allowed = allowedStatesFor(job, cfg || {});
+    var resExtra = [];
+    if (allowed.status === "parsed" && allowed.states.length) resExtra.push("Allowed: " + allowed.states.join(", "));
+    if (resInfo.excluded && resInfo.excluded.length) resExtra.push("Excluded: " + resInfo.excluded.join(", "));
+    rows.push({
+      key: "residency",
+      label: "Residency",
+      value: residenceShort(job),
+      extra: resExtra.join(" \u00b7 ")
+    });
+    rows.push({
+      key: "schedule",
+      label: "Work time zone & schedule",
+      value: jobValue(job.work_timezone, "Not stated") + " \u00b7 " + jobValue(job.shift_text, "Not stated")
+    });
+    rows.push({ key: "weekend", label: "Weekends", value: weekendText(job) });
+    var expParts = [experienceLabel(job)];
+    if (!isUnknown(job.required_experience)) expParts.push(text(job.required_experience));
+    rows.push({ key: "experience", label: "Experience", value: expParts.join(" \u00b7 ") });
+    rows.push({
+      key: "pay",
+      label: "Pay",
+      value: isUnknown(job.salary_text) ? "Not publicly stated by the employer." : text(job.salary_text)
+    });
+    rows.push({
+      key: "dates",
+      label: "Posted date & last verified (UTC)",
+      value: (isUnknown(job.posted_at) ? "Posted date not stated" : "Posted " + formatDayShort(job.posted_at)) +
+        " \u00b7 Last verified " + formatTimestampUtc(job.last_verified_at)
+    });
+    return rows;
   }
 
   /* Base license conclusion: required / accepted / not_accepted / unclear.
@@ -997,6 +1144,8 @@
     RESIDENCE_LABELS: RESIDENCE_LABELS, EXPERIENCE_LABELS: EXPERIENCE_LABELS, ROLE_LABELS: ROLE_LABELS,
     JOB_RULE_LABELS: JOB_RULE_LABELS, ALL_STATE_CODES: ALL_STATE_CODES,
     isUnknown: isUnknown, jobValue: jobValue, formatDay: formatDay,
+    formatTimestampUtc: formatTimestampUtc, formatDatePrecision: formatDatePrecision,
+    quickFilterSpec: quickFilterSpec, quickStateOptions: quickStateOptions, compareSummary: compareSummary,
     licenseBucket: licenseBucket, compactPreferred: compactPreferred, jobRuleLabel: jobRuleLabel,
     preferredLabel: preferredLabel, licenseMatches: licenseMatches, timezoneBucket: timezoneBucket,
     timezoneInfo: timezoneInfo, timezoneBuckets: timezoneBuckets, timezoneMatches: timezoneMatches,
@@ -1011,7 +1160,8 @@
     activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
     sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
     chipLabel: chipLabel, domIdFor: domIdFor, licenseStatesFor: licenseStatesFor,
-    cleanExpandedIds: cleanExpandedIds, buildStoredView: buildStoredView, sanitizeStoredView: sanitizeStoredView
+    cleanExpandedIds: cleanExpandedIds, buildStoredView: buildStoredView, sanitizeStoredView: sanitizeStoredView,
+    cleanCompareIds: cleanCompareIds, toggleCompareId: toggleCompareId
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -1054,7 +1204,11 @@
       search: browser.querySelector("[data-jobs-search]"),
       sort: browser.querySelector("[data-jobs-sort]"),
       clearAll: browser.querySelector("[data-jobs-clear-all]"),
-      done: browser.querySelector("[data-jobs-filter-done]")
+      done: browser.querySelector("[data-jobs-filter-done]"),
+      quick: browser.querySelector("[data-jobs-quick-filters]"),
+      compareBar: browser.querySelector("[data-jobs-compare-bar]"),
+      comparePanel: browser.querySelector("[data-jobs-compare-panel]"),
+      compareStatus: browser.querySelector("[data-jobs-compare-status]")
     };
 
     var initialSearch = root.location ? root.location.search : "";
@@ -1085,6 +1239,9 @@
     var refreshTimer = null;
     var expiryTimer = null;
     var panelOpen = false;
+    var compareIds = [];
+    var comparePanelOpen = false;
+    var compareNotice = "";
     var ttlMs = 48 * 3600 * 1000;
     var refreshMs = 5 * 60 * 1000;
     var timeoutMs = 10000;
@@ -1188,7 +1345,7 @@
         var n = valid.length;
         var m = Object.keys(emps).length;
         els.summary.textContent = n + " verified opening" + (n === 1 ? "" : "s") + " from " + m + " employer" + (m === 1 ? "" : "s") +
-          (latest ? " \u00b7 Most recently verified " + formatDay(new Date(latest).toISOString()) : "");
+          (latest ? " \u00b7 Most recently verified " + formatTimestampUtc(new Date(latest).toISOString()) : "");
       } else {
         els.summary.textContent = "No verified openings right now.";
       }
@@ -1318,6 +1475,216 @@
       updateBadges();
     }
 
+    // ---- quick filters (always visible when supply exists) ----------------
+    function buildQuickFilters(valid) {
+      if (!els.quick) return;
+      els.quick.textContent = "";
+      var specs = quickFilterSpec(options || {});
+      specs.forEach(function (sp) {
+        els.quick.appendChild(h("button", {
+          type: "button",
+          class: "rn-quick-btn",
+          "data-quick-filter": "",
+          "data-quick-group": sp.group,
+          "data-quick-value": sp.value,
+          "aria-pressed": "false",
+          text: sp.label
+        }));
+      });
+      var states = quickStateOptions(valid || [], cfg, cfg.states);
+      if (states.length) {
+        var sel = h("select", { id: "rn-quick-state", "data-quick-state": "" }, [h("option", { value: "", text: "Any state" })]);
+        states.forEach(function (s) {
+          sel.appendChild(h("option", { value: s.value, text: s.label }));
+        });
+        els.quick.appendChild(h("label", { class: "rn-quick-state", for: "rn-quick-state" }, [
+          h("span", { class: "rn-quick-state-label", text: "Live in state" }),
+          sel
+        ]));
+      } else {
+        els.quick.appendChild(h("span", { class: "rn-quick-state rn-quick-state-empty", text: "Live in state: no state matches current listing wording" }));
+      }
+    }
+
+    function syncQuickFilters() {
+      if (!els.quick) return;
+      var btns = els.quick.querySelectorAll("[data-quick-filter]");
+      Array.prototype.forEach.call(btns, function (btn) {
+        var g = btn.getAttribute("data-quick-group");
+        var v = btn.getAttribute("data-quick-value");
+        var on = !!(filterState[g] && filterState[g].indexOf(v) !== -1);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      var sel = els.quick.querySelector("[data-quick-state]");
+      if (sel) sel.value = filterState.state || "";
+    }
+
+    function toggleQuick(group, value) {
+      if (!group || !value || !filterState[group]) return;
+      var arr = filterState[group];
+      var idx = arr.indexOf(value);
+      if (idx === -1) arr.push(value);
+      else filterState[group] = arr.filter(function (x) { return x !== value; });
+      applyAndSync(true);
+    }
+
+    // ---- compare up to 3 roles (session-only, no new storage key) ---------
+    function jobByDomId(list, id) {
+      for (var i = 0; i < list.length; i++) {
+        if (domIdFor(list[i]) === id) return list[i];
+      }
+      return null;
+    }
+
+    function compareLabel(job) {
+      var emp = text(job.employer_name) || text(job.employer_id);
+      var sid = text(job.source_job_id);
+      return sid ? emp + " \u00b7 " + sid : emp;
+    }
+
+    function syncCompareButtons() {
+      if (!els.list) return;
+      var btns = els.list.querySelectorAll("[data-job-compare]");
+      Array.prototype.forEach.call(btns, function (btn) {
+        var on = compareIds.indexOf(btn.getAttribute("data-job-compare")) !== -1;
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.textContent = on ? "In compare" : "Compare";
+      });
+    }
+
+    function setCompareNotice(msg) {
+      compareNotice = msg || "";
+      if (!els.compareStatus) return;
+      els.compareStatus.textContent = compareNotice;
+      els.compareStatus.hidden = !compareNotice;
+    }
+
+    function removeCompare(id) {
+      compareIds = compareIds.filter(function (x) { return x !== id; });
+      if (compareIds.length < 2) comparePanelOpen = false;
+      setCompareNotice("");
+      syncCompareButtons();
+      saveView();
+      renderCompare();
+    }
+
+    function clearCompare() {
+      compareIds = [];
+      comparePanelOpen = false;
+      setCompareNotice("");
+      syncCompareButtons();
+      saveView();
+      renderCompare();
+    }
+
+    function buildCompareTable(selected) {
+      var wrap = h("div", { class: "jobs-compare-scroll" });
+      var table = h("table", { class: "jobs-compare-table" });
+      var thead = h("thead");
+      var headRow = h("tr");
+      headRow.appendChild(h("th", { scope: "col", class: "jobs-compare-rowlabel", text: "Field" }));
+      selected.forEach(function (item) {
+        var job = item.job;
+        var th = h("th", { scope: "col", class: "jobs-compare-colhead" });
+        th.appendChild(h("span", { class: "jobs-compare-title", text: text(job.title) || "Untitled role" }));
+        th.appendChild(h("span", { class: "jobs-compare-sub", text: compareLabel(job) }));
+        th.appendChild(h("button", {
+          type: "button",
+          class: "jobs-compare-col-remove",
+          "data-compare-remove": item.id,
+          "aria-label": "Remove " + compareLabel(job) + " from compare",
+          text: "Remove"
+        }));
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      var tbody = h("tbody");
+      var rowsMeta = compareSummary(selected[0].job, cfg);
+      rowsMeta.forEach(function (meta, idx) {
+        var tr = h("tr");
+        tr.appendChild(h("th", { scope: "row", text: meta.label }));
+        selected.forEach(function (item) {
+          var row = compareSummary(item.job, cfg)[idx];
+          var td = h("td");
+          td.appendChild(h("span", { class: row.extra ? "jobs-compare-main" : "", text: row.value }));
+          if (row.extra) td.appendChild(h("span", { class: "jobs-compare-extra", text: row.extra }));
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      if (live) {
+        var linkRow = h("tr");
+        linkRow.appendChild(h("th", { scope: "row", text: "Official posting" }));
+        selected.forEach(function (item) {
+          var td = h("td");
+          var safe = safeHttpsUrl(item.job.canonical_url) || safeHttpsUrl(item.job.apply_url);
+          if (safe) td.appendChild(h("a", { href: safe, target: "_blank", rel: "noopener noreferrer nofollow", "data-external": "", text: "Open official posting" }));
+          else td.appendChild(h("span", { text: "Not stated" }));
+          linkRow.appendChild(td);
+        });
+        tbody.appendChild(linkRow);
+      }
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      return wrap;
+    }
+
+    function renderCompare() {
+      var valid = validJobs();
+      var selected = [];
+      compareIds.forEach(function (id) {
+        var job = jobByDomId(valid, id);
+        if (job) selected.push({ id: id, job: job });
+      });
+      if (els.compareBar) {
+        els.compareBar.textContent = "";
+        if (selected.length) {
+          els.compareBar.hidden = false;
+          els.compareBar.appendChild(h("span", { class: "jobs-compare-count", text: "Compare (" + selected.length + "/3)" }));
+          var chips = h("div", { class: "jobs-compare-chips" });
+          selected.forEach(function (item) {
+            var label = compareLabel(item.job);
+            chips.appendChild(h("span", { class: "jobs-compare-chip" }, [
+              h("span", { class: "jobs-compare-chip-label", text: label }),
+              h("button", { type: "button", class: "jobs-compare-chip-x", "data-compare-remove": item.id, "aria-label": "Remove " + label + " from compare", text: "\u00d7" })
+            ]));
+          });
+          els.compareBar.appendChild(chips);
+          var actions = h("div", { class: "jobs-compare-actions" });
+          actions.appendChild(h("button", {
+            type: "button",
+            class: "btn btn-outline jobs-compare-open",
+            "data-compare-open": "",
+            "aria-expanded": (comparePanelOpen && selected.length >= 2) ? "true" : "false",
+            "aria-controls": "jobs-compare-panel",
+            text: "Compare side by side"
+          }));
+          actions.appendChild(h("button", { type: "button", class: "jobs-compare-clear", "data-compare-clear": "", text: "Clear compare" }));
+          els.compareBar.appendChild(actions);
+          if (comparePanelOpen && selected.length < 2) comparePanelOpen = false;
+        } else {
+          els.compareBar.hidden = true;
+        }
+      }
+      if (els.comparePanel) {
+        els.comparePanel.id = "jobs-compare-panel";
+        els.comparePanel.textContent = "";
+        if (comparePanelOpen && selected.length >= 2) {
+          els.comparePanel.hidden = false;
+          els.comparePanel.appendChild(buildCompareTable(selected));
+        } else {
+          els.comparePanel.hidden = true;
+        }
+      }
+    }
+
+    function applyStoredCompare(v) {
+      compareIds = [];
+      if (!v || !Array.isArray(v.compare) || !v.compare.length) return;
+      compareIds = cleanCompareIds(v.compare, validJobs());
+    }
+
     // ---- job cards --------------------------------------------------------
     function dl(rows) {
       var node = h("dl", { class: "rn-dl" });
@@ -1352,7 +1719,7 @@
       var detail = h("div", { class: "rn-job-detail", id: domId, "data-job-detail": "" });
       var rule = licenseBucket(job);
       var sample = !live;
-      var verifiedDay = formatDay(job.last_verified_at);
+      var verifiedStamp = formatTimestampUtc(job.last_verified_at);
 
       // 9.1 License requirements — base conclusion and preferred flag are
       // shown independently so an accepted + preferred role keeps both facts.
@@ -1450,17 +1817,17 @@
       var sourceRows = [
         ["Employer", jobValue(job.employer_name, "Not stated")],
         ["Job ID", jobValue(job.source_job_id, "Not stated")],
-        ["Original posting date", isUnknown(job.posted_at) ? "Not stated" : formatDay(job.posted_at)],
-        ["Last verified", verifiedDay]
+        ["Original posting date", isUnknown(job.posted_at) ? "Not stated" : "Posted " + formatDayShort(job.posted_at)],
+        ["Last verified", verifiedStamp]
       ];
-      if (live) sourceRows.push(["Valid until", formatDay(job.valid_until) + " (UTC)"]);
+      if (live) sourceRows.push(["Valid until", formatTimestampUtc(job.valid_until)]);
       var canonLink = sample ? null : linkOrNull(job.canonical_url, "Open the employer's official posting");
       var applyLink = sample ? null : linkOrNull(job.apply_url, "Open the employer application page");
       if (canonLink) sourceRows.push(["Official job posting", canonLink]);
       if (applyLink) sourceRows.push(["Verified application link", applyLink]);
       sourceRows.push(["How this was verified", live
-        ? "Checked against the employer's official posting and application link on " + verifiedDay + ". Removed after 48 hours without re-checking, at any deadline the employer states, or when the employer closes the role."
-        : "Research example checked on " + verifiedDay + ". Re-check the employer's current posting before applying."]);
+        ? "Checked against the employer's official posting and application link on " + verifiedStamp + ". Removed after 48 hours without re-checking, at any deadline the employer states, or when the employer closes the role."
+        : "Research example checked on " + verifiedStamp + ". Re-check the employer's current posting before applying."]);
       sourceRows.push(["Remote work evidence", jobValue(job.remote_evidence_short, sample ? "Not recorded for this research example" : "Not stated")]);
       sourceRows.push(["RN qualification evidence", jobValue(job.rn_evidence_short || job.license_evidence_short, "Not stated")]);
       var sourceKids = [dl(sourceRows)];
@@ -1549,8 +1916,8 @@
       var sample = !live;
       var ruleKey = licenseBucket(job);
       var tag = sample
-        ? h("span", { class: "job-tag is-sample", text: "Research example \u00b7 checked " + formatDay(job.last_verified_at) })
-        : h("span", { class: "job-tag is-live", text: "Verified " + formatDay(job.last_verified_at) });
+        ? h("span", { class: "job-tag is-sample", text: "Research example \u00b7 checked " + formatTimestampUtc(job.last_verified_at) })
+        : h("span", { class: "job-tag is-live", text: "Verified " + formatTimestampUtc(job.last_verified_at) });
       var tags = h("p", { class: "rn-job-tags" }, [tag]);
       if (compactPreferred(job)) tags.appendChild(h("span", { class: "job-flag", text: "Compact preferred" }));
 
@@ -1572,9 +1939,20 @@
         h("div", { class: "rn-key" }, [h("dt", { text: "Experience" }), h("dd", { text: experienceLabel(job) })])
       ]);
 
-      var postedText = sample ? "" : (isUnknown(job.posted_at) ? "Posted date not stated" : "Posted " + formatDay(job.posted_at));
+      var postedText = sample ? "" : (isUnknown(job.posted_at) ? "Posted date not stated" : "Posted " + formatDayShort(job.posted_at));
       var btn = h("button", { type: "button", class: "rn-job-toggle", "data-job-toggle": "", "aria-expanded": "false", "aria-controls": domId, text: "View requirements" });
-      var foot = h("div", { class: "rn-job-foot" }, [h("span", { class: "rn-job-posted", text: postedText }), btn]);
+      var inCompare = compareIds.indexOf(domId) !== -1;
+      var compareBtn = h("button", {
+        type: "button",
+        class: "rn-job-compare",
+        "data-job-compare": domId,
+        "aria-pressed": inCompare ? "true" : "false",
+        text: inCompare ? "In compare" : "Compare"
+      });
+      var foot = h("div", { class: "rn-job-foot" }, [
+        h("span", { class: "rn-job-posted", text: postedText }),
+        h("div", { class: "rn-job-foot-actions" }, [compareBtn, btn])
+      ]);
 
       var card = h("article", { class: "rn-job", "data-job-id": text(job.source_job_id), "data-compact-rule": ruleKey, "data-compact-preferred": compactPreferred(job) ? "true" : "false" }, [
         h("div", { class: "rn-job-head" }, [
@@ -1640,6 +2018,10 @@
         if (els.list) els.list.textContent = "";
         setSupplyVisible(false);
         updateSummary([]);
+        compareIds = [];
+        comparePanelOpen = false;
+        setCompareNotice("");
+        renderCompare();
         if (live) {
           showState("empty", "No recently verified openings.",
             "Every listing must pass a fresh check against the employer's official posting and is removed when it expires or closes. Check the NLC rules or use the license checker in the meantime.",
@@ -1651,10 +2033,22 @@
         }
         return;
       }
+      var cleanedCompare = cleanCompareIds(compareIds, valid);
+      if (cleanedCompare.length !== compareIds.length) {
+        compareIds = cleanedCompare;
+        if (compareIds.length < 2) comparePanelOpen = false;
+        saveView();
+      }
+      if (compareIds.length < 2) comparePanelOpen = false;
       setSupplyVisible(true);
       options = buildFilterOptions(valid);
-      if (!controlsBuilt || optionsSig(options) !== controlsSig) buildControls();
+      var sig = optionsSig(options);
+      if (!controlsBuilt || sig !== controlsSig) {
+        buildControls();
+        buildQuickFilters(valid);
+      }
       syncControls();
+      syncQuickFilters();
       var filtered = filterJobs(valid, filterState, cfg);
       var sorted = sortJobs(filtered, filterState.sort);
       renderCount(sorted.length, valid.length);
@@ -1671,6 +2065,8 @@
           "Try removing a filter or clearing all filters to see every verified opening.",
           [{ label: "Clear filters", action: "clear" }]);
       }
+      syncCompareButtons();
+      renderCompare();
     }
 
     // ---- fetch (live) -----------------------------------------------------
@@ -1755,6 +2151,7 @@
             var restored = storedViewNow();
             applyStoredExpanded(restored);
             applyStoredQ(restored);
+            applyStoredCompare(restored);
             renderAll();
             if (restored) { try { if (typeof root.scrollTo === "function") root.scrollTo(0, restored.scrollY); } catch (e) { /* ignore */ } }
           } else {
@@ -1781,7 +2178,7 @@
         Object.keys(expanded).forEach(function (id) {
           if (expanded[id] && allowed[id]) openIds.push(id);
         });
-        storeView(sessionStorage, buildStoredView(root.location.search, root.scrollY || 0, Date.now(), openIds, filterState.q));
+        storeView(sessionStorage, buildStoredView(root.location.search, root.scrollY || 0, Date.now(), openIds, filterState.q, cleanCompareIds(compareIds, valid)));
       } catch (e) { /* storage unavailable */ }
     }
 
@@ -1811,6 +2208,7 @@
       var v = storedViewNow();
       if (!v) return;
       applyStoredExpanded(v);
+      applyStoredCompare(v);
       if (live && dataReady) renderAll();
       try { if (typeof root.scrollTo === "function") root.scrollTo(0, v.scrollY); } catch (e) { /* ignore */ }
     }
@@ -1939,6 +2337,42 @@
       els.form.addEventListener("submit", function (ev) { ev.preventDefault(); });
       els.form.addEventListener("change", onFilterChange);
     }
+    if (els.quick) {
+      els.quick.addEventListener("click", function (ev) {
+        var qb = closestAttr(ev.target, "data-quick-filter");
+        if (!qb) return;
+        toggleQuick(qb.getAttribute("data-quick-group"), qb.getAttribute("data-quick-value"));
+      });
+      els.quick.addEventListener("change", function (ev) {
+        var qt = ev.target;
+        if (qt && qt.getAttribute && qt.getAttribute("data-quick-state") !== null) {
+          filterState.state = qt.value || "";
+          applyAndSync(true);
+        }
+      });
+    }
+    if (els.compareBar) {
+      els.compareBar.addEventListener("click", function (ev) {
+        var rm = closestAttr(ev.target, "data-compare-remove");
+        if (rm) { removeCompare(rm.getAttribute("data-compare-remove")); return; }
+        if (closestAttr(ev.target, "data-compare-clear")) { clearCompare(); return; }
+        if (closestAttr(ev.target, "data-compare-open")) {
+          if (compareIds.length >= 2) {
+            comparePanelOpen = !comparePanelOpen;
+            setCompareNotice("");
+          } else {
+            setCompareNotice("Select one more role to compare side by side.");
+          }
+          renderCompare();
+        }
+      });
+    }
+    if (els.comparePanel) {
+      els.comparePanel.addEventListener("click", function (ev) {
+        var prm = closestAttr(ev.target, "data-compare-remove");
+        if (prm) removeCompare(prm.getAttribute("data-compare-remove"));
+      });
+    }
     if (els.search) {
       els.search.addEventListener("input", function () {
         filterState.q = els.search.value.slice(0, 80);
@@ -1982,6 +2416,20 @@
     }
     if (els.list) {
       els.list.addEventListener("click", function (ev) {
+        var cmpBtn = closestAttr(ev.target, "data-job-compare");
+        if (cmpBtn) {
+          var compareId = cmpBtn.getAttribute("data-job-compare");
+          if (compareId) {
+            var cmpRes = toggleCompareId(compareIds, compareId, validJobs());
+            compareIds = cmpRes.compare;
+            if (compareIds.length < 2) comparePanelOpen = false;
+            setCompareNotice(cmpRes.notice);
+            syncCompareButtons();
+            saveView();
+            renderCompare();
+          }
+          return;
+        }
         var toggle = closestAttr(ev.target, "data-job-toggle");
         if (toggle) {
           var card = closestAttr(toggle, "data-job-id");
@@ -2090,6 +2538,7 @@
       var restoredSample = storedViewNow();
       applyStoredExpanded(restoredSample);
       applyStoredQ(restoredSample);
+      applyStoredCompare(restoredSample);
       renderAll();
       if (els.sort) els.sort.value = filterState.sort;
       if (restoredSample) { try { if (typeof root.scrollTo === "function") root.scrollTo(0, restoredSample.scrollY); } catch (e) { /* ignore */ } }

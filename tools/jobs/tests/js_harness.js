@@ -677,6 +677,102 @@ async function run() {
     }
   }
 
+  // ---- V2-B01: date precision, quick filters, <=3 compare, storage compat ----
+  // J35: UTC minute precision for timestamped ISO, day fallback, safe invalid fallback
+  {
+    const stamp = RN.formatTimestampUtc("2026-12-21T01:48:53Z");
+    const dayOnly = RN.formatTimestampUtc("2026-12-18");
+    const bad = RN.formatTimestampUtc("not-a-date");
+    const empty = RN.formatTimestampUtc("");
+    const prec = [RN.formatDatePrecision("2026-12-21T01:48:53Z"), RN.formatDatePrecision("2026-12-18"), RN.formatDatePrecision("not-a-date"), RN.formatDatePrecision("")];
+    const dayUnchanged = RN.formatDay("2026-12-21T01:48:53Z") === "December 21, 2026";
+    const ok = stamp === "Dec 21, 2026 \u00b7 01:48 UTC" && dayOnly === "Dec 18, 2026" &&
+      bad === "Not stated" && empty === "Not stated" &&
+      prec.join(",") === "minute,day,none,none" && dayUnchanged;
+    add("J35", "date_precision_utc_minute_day_fallback_and_formatDay_unchanged", ok,
+      `stamp=${stamp} day=${dayOnly} bad=${bad} prec=${prec.join(",")} formatDay=${dayUnchanged}`);
+  }
+  // J36: quick filters only offer options that exist in current supply
+  {
+    const opts = RN.buildFilterOptions([job()]);
+    const specs = RN.quickFilterSpec(opts).map((s) => s.group + ":" + s.value);
+    const cfgMini = { nlcActiveStates: ["CA", "TX"], states: [{ code: "CA", name: "California" }, { code: "TX", name: "Texas" }] };
+    const jTx = job({
+      employer_id: "tx1", source_job_id: "T1", residence_rule: "required_in_state",
+      residence_scope: "listed_states", residence_parse_status: "parsed",
+      residence_allowed_codes: ["TX"], residence_excluded_codes: []
+    });
+    const states = RN.quickStateOptions([jTx], cfgMini, cfgMini.states).map((s) => s.value);
+    const emptySpec = RN.quickFilterSpec(RN.buildFilterOptions([]));
+    const ok = specs.indexOf("license:accepted") !== -1 && specs.indexOf("role:utilization_review") !== -1 &&
+      specs.indexOf("weekend:no_weekends") === -1 && specs.indexOf("role:telephone_triage") === -1 &&
+      states.join(",") === "TX" && emptySpec.length === 0;
+    add("J36", "quick_filters_only_render_values_present_in_supply", ok, `specs=${specs.join("|")} states=${states.join(",")}`);
+  }
+  // J37: compare cap of 3 with exact notice, stale removal, and toggle off
+  {
+    const valid = [
+      job({ employer_id: "a", source_job_id: "1" }), job({ employer_id: "b", source_job_id: "2" }),
+      job({ employer_id: "c", source_job_id: "3" }), job({ employer_id: "d", source_job_id: "4" })
+    ];
+    const ids = valid.map((j) => RN.domIdFor(j));
+    let cur = [];
+    for (let i = 0; i < 3; i++) { const r = RN.toggleCompareId(cur, ids[i], valid); cur = r.compare; }
+    const fourth = RN.toggleCompareId(cur, ids[3], valid);
+    const dirty = RN.cleanCompareIds([ids[0], "rn-detail-missing-9", ids[0], ids[1], ids[2], ids[3], "bad id"], valid);
+    const removed = RN.toggleCompareId(cur, ids[1], valid);
+    const expired = RN.cleanCompareIds([ids[0], ids[2], "rn-detail-expired-0"], [valid[0], valid[2]]);
+    const ok = cur.length === 3 && fourth.full === true && fourth.compare.length === 3 &&
+      fourth.notice === "Compare up to 3 roles. Remove one to add another." &&
+      dirty.join(",") === [ids[0], ids[1], ids[2]].join(",") &&
+      removed.compare.join(",") === [ids[0], ids[2]].join(",") && removed.notice === "" &&
+      expired.join(",") === [ids[0], ids[2]].join(",");
+    add("J37", "compare_cap_three_notice_and_stale_job_removal", ok,
+      `cur=${cur.length} fourth=${fourth.full}/${fourth.notice} dirty=${dirty.length} removed=${removed.compare.length}`);
+  }
+  // J38: compare list persists inside compact-rn-jobs-view with backward compatibility
+  {
+    const now = 1790000000000;
+    const oldRaw = RN.buildStoredView("?license=required", 40, now, [], "q1"); // 5-arg legacy call
+    const oldParsed = JSON.parse(oldRaw);
+    const oldV = RN.sanitizeStoredView(oldRaw, "?license=required", now + 1000);
+    const raw = RN.buildStoredView("", 0, now, [], "", ["rn-detail-a-1", "bad id", "rn-detail-a-1", "rn-detail-b-2", "rn-detail-c-3", "rn-detail-d-4"]);
+    const parsed = JSON.parse(raw);
+    const v = RN.sanitizeStoredView(raw, "", now + 1000);
+    const legacyNoField = RN.sanitizeStoredView(JSON.stringify({ search: "", scrollY: 0, at: now, expanded: [], q: "" }), "", now + 1000);
+    const s = RN.defaultState(); s.license = ["required"]; s.q = "hidden search";
+    const q = RN.toQuery(s);
+    const ok = oldParsed.compare.join(",") === "" && oldV.compare.length === 0 &&
+      parsed.compare.length === 3 && parsed.compare[0] === "rn-detail-a-1" && v.compare.length === 3 &&
+      legacyNoField && legacyNoField.compare.length === 0 && q === "?license=required" && q.indexOf("compare") === -1;
+    add("J38", "stored_view_compare_roundtrip_and_legacy_compat", ok,
+      `legacy=${oldParsed.compare.length} parsed=${parsed.compare.length} v=${v.compare.join(",")} q=${q}`);
+  }
+  // J39: compare summary rows cover every required field with preferred flag kept separate
+  {
+    const cfg = { nlcActiveStates: ["CA", "TX"], states: [] };
+    const j = job({
+      posted_at: "2026-12-18", last_verified_at: "2026-12-21T01:48:53Z",
+      compact_rule: "accepted", compact_preferred: true, salary_text: "USD 45/hr",
+      residence_rule: "restricted_states", residence_scope: "listed_states", residence_parse_status: "parsed",
+      residence_allowed_codes: ["TX", "CA"], residence_excluded_codes: ["NY"],
+      weekend_rule: "no_weekends"
+    });
+    const rows = RN.compareSummary(j, cfg);
+    const keys = rows.map((r) => r.key);
+    const by = {}; rows.forEach((r) => { by[r.key] = r; });
+    const want = ["employer", "role", "license", "residency", "schedule", "weekend", "experience", "pay", "dates"];
+    const ok = keys.join(",") === want.join(",") &&
+      /Job ID/.test(by.employer.value) && by.role.value === "Utilization review" &&
+      by.license.value === "Compact license accepted" && /Compact preferred \(not required\)/.test(by.license.extra) &&
+      /Allowed:/.test(by.residency.extra || "") && /Excluded: NY/.test(by.residency.extra || "") &&
+      by.weekend.value.length > 0 &&
+      by.experience.value.indexOf("2") !== -1 && by.pay.value === "USD 45/hr" &&
+      by.dates.value === "Posted Dec 18, 2026 \u00b7 Last verified Dec 21, 2026 \u00b7 01:48 UTC" &&
+      by.dates.value.indexOf("00:00") === -1;
+    add("J39", "compare_summary_fields_dates_and_preferred_note", ok, JSON.stringify(by.dates) + " keys=" + keys.join(","));
+  }
+
   const passed = results.filter((r) => r.pass).length;
   console.log(JSON.stringify({ suite: "M5.1.1 frontend JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, cases: results }, null, 1));
   process.exit(passed === results.length ? 0 : 1);
