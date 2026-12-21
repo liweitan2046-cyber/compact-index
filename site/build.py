@@ -5863,6 +5863,8 @@ def build() -> dict:
     (DIST / "_routes.json").write_text(json.dumps(build_routes(), ensure_ascii=False, indent=1) + "\n",
                                       encoding="utf-8", newline="\n")
     (DIST / "llms.txt").write_text(build_llms(), encoding="utf-8", newline="\n")
+    # IndexNow ownership proof: plain-text key file at the root (public by design).
+    (DIST / "488156f249584bc58f30da2368bcb2d9.txt").write_text("488156f249584bc58f30da2368bcb2d9", encoding="utf-8", newline="\n")
 
     stats = {
         "html_pages": BUILD_STATS["html"],
