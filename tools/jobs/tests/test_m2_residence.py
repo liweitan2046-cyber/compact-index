@@ -319,6 +319,8 @@ class M23ResidencePublishTests(unittest.TestCase):
             self.assertNotIn(private, job)
 
     def test_real_snapshot_structured_residence_counts_and_examples(self):
+        if not os.path.exists(PUBLISHED):
+            self.skipTest("local gitignored published snapshot not present in clean checkout")
         with open(PUBLISHED, encoding="utf-8") as fh:
             payload = json.load(fh)
         jobs = payload["jobs"]
@@ -357,6 +359,69 @@ class M23ResidencePublishTests(unittest.TestCase):
             self.assertEqual(j["residence_parse_status"], "ambiguous")
             self.assertEqual(j["residence_scope"], "unknown")
             self.assertEqual(j["allowed_residence_state_codes"], [])
+
+    def test_clean_checkout_structured_residence_fixture_patterns(self):
+        # Pure in-memory fixture (no disk snapshot): keeps coverage of the
+        # structured residence patterns exercised by the real snapshot even
+        # when the gitignored local published file is absent in CI.
+        broadway = publish.public_job(make_record(
+            jid="fixture-all-us-except", employer_id="fixture-broadway",
+            employer_name="Fixture Broadway",
+            residence_rule="restricted_states",
+            allowed_residence_states=("All U.S. states except CA, CO, CT, DC, HI, IL, "
+                                      "MD, MA, NJ, NY, ND, OH, OR, RI, WA, WY")))
+        self.assertEqual(broadway["residence_scope"], "all_us_except")
+        self.assertEqual(broadway["residence_parse_status"], "parsed")
+        self.assertEqual(len(broadway["allowed_residence_state_codes"]), 35)
+        self.assertEqual(sorted(broadway["excluded_residence_state_codes"]),
+                         ["CA", "CO", "CT", "DC", "HI", "IL", "MA", "MD", "ND", "NJ", "NY",
+                          "OH", "OR", "RI", "WA", "WY"])
+        self.assertEqual(broadway["residence_restrictions_text"], "")
+        self.assertEqual(publish.validate_payload(self._payload(broadway)), [])
+
+        seattle = publish.public_job(make_record(
+            jid="fixture-seattle-commute", employer_id="fixture-elevance",
+            employer_name="Fixture Elevance",
+            residence_rule="restricted_to_posting_locations",
+            allowed_residence_states="WA (within reasonable commuting distance of Seattle office)"))
+        self.assertEqual(seattle["residence_parse_status"], "parsed")
+        self.assertIn(seattle["residence_scope"], ("listed_states", "restricted_to_posting_locations"))
+        self.assertEqual(seattle["allowed_residence_state_codes"], ["WA"])
+        self.assertIn("Seattle office", seattle["residence_restrictions_text"])
+        self.assertIn("commuting", seattle["residence_restrictions_text"])
+        self.assertEqual(publish.validate_payload(self._payload(seattle)), [])
+
+        offices = publish.public_job(make_record(
+            jid="fixture-posted-offices", employer_id="fixture-elevance",
+            employer_name="Fixture Elevance",
+            residence_rule="restricted_to_posting_locations",
+            allowed_residence_states=("CA; NV (within reasonable commuting distance of "
+                                      "posted office locations)")))
+        self.assertEqual(offices["residence_parse_status"], "parsed")
+        self.assertEqual(sorted(offices["allowed_residence_state_codes"]), ["CA", "NV"])
+        self.assertIn("posted office locations", offices["residence_restrictions_text"])
+        self.assertEqual(publish.validate_payload(self._payload(offices)), [])
+
+        nlc = publish.public_job(make_record(
+            jid="fixture-nlc", employer_id="fixture-nlc", employer_name="Fixture NLC",
+            residence_rule="restricted_states",
+            allowed_residence_states="NLC member states (must reside in a compact NLC state)"))
+        self.assertEqual(nlc["residence_scope"], "nlc_states")
+        self.assertEqual(nlc["residence_parse_status"], "parsed")
+        self.assertEqual(len(nlc["allowed_residence_state_codes"]), 40)
+        self.assertNotIn("CA", nlc["allowed_residence_state_codes"])
+        self.assertEqual(publish.validate_payload(self._payload(nlc)), [])
+
+        tz = publish.public_job(make_record(
+            jid="fixture-time-zones", employer_id="fixture-devoted",
+            employer_name="Fixture Devoted",
+            residence_rule="restricted_time_zones",
+            allowed_residence_states=""))
+        self.assertEqual(tz["residence_parse_status"], "ambiguous")
+        self.assertEqual(tz["residence_scope"], "unknown")
+        self.assertEqual(tz["allowed_residence_state_codes"], [])
+        self.assertEqual(tz["excluded_residence_state_codes"], [])
+        self.assertEqual(publish.validate_payload(self._payload(tz)), [])
 
 
 if __name__ == "__main__":

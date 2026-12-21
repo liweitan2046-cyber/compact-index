@@ -183,3 +183,10 @@ PyYAML 解析通过：顶层 keys `name/on/permissions/concurrency/jobs`；`perm
 - **VPS 迁移/SSH**：NOT TESTED；`\CompactIndex\JobsDailySync` 仍 Disabled；`data/jobs/locks` 0 文件。
 - **P1-04 `funnel.js` 改造**：未纳入本单，留给 V2-A02；`site/static/funnel.js` 未触碰。
 - **A21**：保持 **WAIVED / NOT TESTED (owner decision 2026-12-19)**，未执行、未写成 PASS。
+
+## 9. 补记：PR #2 干净克隆单测修复（2026-12-21）
+
+- PR #2 首次 `pr-ci.yml` 运行（run `50720518979`）在第 6 步 `Jobs Python unit tests` 失败：既有用例 `tools/jobs/tests/test_m2_residence.py::test_real_snapshot_structured_residence_counts_and_examples` 硬读本地 gitignored 快照 `data/jobs/published/remote-rn.json`，GitHub Actions 全新 clone 无该文件（`FileNotFoundError`，211 tests / 1 error）。未改业务代码、未改 `pr-ci.yml`、未提交任何运行期数据。
+- 修复（仅 `tools/jobs/tests/test_m2_residence.py`）：该用例首行增加 `if not os.path.exists(PUBLISHED): self.skipTest("local gitignored published snapshot not present in clean checkout")`，本地快照存在时全部既有断言原样保留；新增纯内存夹具用例 `test_clean_checkout_structured_residence_fixture_patterns`（仅 `publish.public_job(make_record(...))`，不读磁盘、不含隐私原文），断言 all_us_except（35 允许 / 16 排除）、WA Seattle commuting（`["WA"]` + 限制说明）、CA/NV posted office locations（`["CA","NV"]`）、nlc_states（40 州不含 CA）、restricted_time_zones（`ambiguous` / `unknown` / `[]`）及 5 组 `publish.validate_payload == []`。
+- 本地与模拟干净克隆：`unittest tools.jobs.tests.test_m2_residence` **26/26 OK**（真实快照用例实际运行、未跳过）；`unittest discover -s tools/jobs/tests -t .` **212/212 OK**；临时把模块属性 `test_m2_residence.PUBLISHED` 指向不存在路径运行该测试类 → 5 tests，1 skipped（仅 `test_real_snapshot_...`，原因 `local gitignored published snapshot not present in clean checkout`），`test_clean_checkout_structured_residence_fixture_patterns` 正常执行 OK，exit 0。
+- 本次修复提交推送至 `feature/v2-a01-filters-thanks-ci` 更新 PR #2，由新一轮 `pr-ci.yml`（19 步）实测验证；绿灯后的合流与生产部署结果见最终回报。
