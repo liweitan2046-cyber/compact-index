@@ -179,6 +179,11 @@ console.log(JSON.stringify({ calls: calls, dataLayer: ctx.dataLayer || [] }));
             node = self.build.video_embed_node(path)
             self.assertEqual(node.get("@type"), "VideoObject")
             self.assertEqual(node.get("embedUrl"), f"https://www.youtube-nocookie.com/embed/{vid}")
+            self.assertIn(f"/assets/video-thumbs/{vid}.webp", html)
+            self.assertNotIn("ytimg.com", html)
+            self.assertTrue(node.get("description"))
+            self.assertTrue(node.get("duration"))
+            self.assertEqual(node.get("thumbnailUrl"), f"https://compactindex.com/assets/video-thumbs/{vid}.webp")
         self.assertEqual(self.build.video_embed_html("/states/north-dakota/"), "")
         if (DIST_PATH / "index.html").is_file():
             for path in VIDEO_PAGES:

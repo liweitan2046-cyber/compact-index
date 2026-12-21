@@ -1476,6 +1476,7 @@ def site_footer() -> str:
         <a href="/terms/">Terms, Privacy &amp; Refunds</a>
         <a href="/terms/#privacy-policy">Privacy policy</a>
         <a href="mailto:{esc(SUPPORT_EMAIL)}">Contact {esc(SUPPORT_EMAIL)}</a>
+        <a href="https://www.youtube.com/@CompactIndex" target="_blank" rel="noopener">YouTube channel</a>
       </div>
       <div class="footer-col">
         <h3>Health-profession compacts</h3>
@@ -2232,10 +2233,13 @@ def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Offi
 
 
 # Video embeds: user-confirmed mapping (seo-pipeline 02_video_embed.py); data in data/videos.json
+_videos_cfg = json.loads((DATA_DIR / "videos.json").read_text(encoding="utf-8"))
 VIDEO_EMBEDS = {
     e["page"]: (e["video_id"], e["title"], e["upload_date"])
-    for e in json.loads((DATA_DIR / "videos.json").read_text(encoding="utf-8"))["embeds"]
+    for e in _videos_cfg["embeds"]
 }
+VIDEO_META = {e["page"]: e for e in _videos_cfg["embeds"]}
+YOUTUBE_CHANNEL_URL = _videos_cfg.get("channel_url", "https://www.youtube.com/@CompactIndex")
 
 
 def video_embed_html(url_path: str) -> str:
@@ -2243,6 +2247,7 @@ def video_embed_html(url_path: str) -> str:
     if not v:
         return ""
     vid, title, _date = v
+    thumb = VIDEO_META.get(url_path, {}).get("thumbnail", f"/assets/video-thumbs/{vid}.webp")
     # Click-to-load placeholder: no <iframe> (and therefore no request to
     # youtube-nocookie.com / Google) exists in the initial HTML. The button
     # carries the embed URL as data; nav.js mounts the iframe only on click.
@@ -2254,11 +2259,12 @@ def video_embed_html(url_path: str) -> str:
       <h2>{esc(title)}</h2>
       <div class="video-embed video-placeholder" data-video-placeholder>
         <div class="video-placeholder-card">
+          <img class="video-placeholder-thumb" src="{esc(thumb)}" alt="{esc(title)}" width="1280" height="720" loading="lazy" decoding="async">
           <p class="video-placeholder-note">Optional video: clicking the button loads the video from YouTube (youtube-nocookie.com) and sends a network request to Google/YouTube.</p>
           <button type="button" class="btn btn-outline video-load-btn" data-video-load data-embed-src="https://www.youtube-nocookie.com/embed/{vid}" data-video-title="{esc(title)}">Load YouTube video</button>
         </div>
       </div>
-      <p class="small muted" style="margin:12px 0 0;">Video summary from the Compact Index YouTube channel. The written record on this page, checked against official sources, remains the reference.</p>
+      <p class="small muted" style="margin:12px 0 0;">Video summary from the <a href="{esc(YOUTUBE_CHANNEL_URL)}" target="_blank" rel="noopener">Compact Index YouTube channel</a>. The written record on this page, checked against official sources, remains the reference.</p>
     </div>
   </div>
 </section>"""
@@ -2269,9 +2275,14 @@ def video_embed_node(url_path: str):
     if not v:
         return None
     vid, title, date = v
+    meta = VIDEO_META.get(url_path, {})
     return {
         "@type": "VideoObject",
         "name": title,
+        "description": meta.get("description", title),
+        "duration": meta.get("duration", ""),
+        "thumbnailUrl": f"{SITE_URL}{meta.get('thumbnail', f'/assets/video-thumbs/{vid}.webp')}",
+        "publisher": {"@type": "Organization", "name": BRAND, "url": f"{SITE_URL}/"},
         "uploadDate": date,
         "embedUrl": f"https://www.youtube-nocookie.com/embed/{vid}",
         "contentUrl": f"https://www.youtube.com/watch?v={vid}",
@@ -4015,7 +4026,7 @@ def page_terms() -> str:
       <p>Support, correction and refund correspondence is kept in the support mailbox so we can respond and maintain the public correction log. We do not publish a fixed retention period because it depends on the request and on accounting or dispute needs. You can ask us to delete support correspondence by emailing <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>; we will confirm what can be deleted and what must be kept for an active order, refund or legal obligation.</p>
       <h3>Third-party services</h3>
       <p>The service providers used to operate this site are Cloudflare (hosting and content delivery, plus aggregate web analytics enabled on the production site), Creem (external checkout and Merchant of Record) and the email provider used for the support mailbox. The support email provider's name and the current contractual terms with these providers are not published on this site; you can ask us by email for current details. Official state board and compact commission websites linked from this site are operated by those agencies under their own privacy policies.</p>
-      <p>Optional videos on four pages (three compact pages and the California RN endorsement guide) use a click-to-load placeholder. No YouTube iframe, script or image is requested when a page opens. Only if you click the &ldquo;Load YouTube video&rdquo; button does your browser fetch the video from YouTube&rsquo;s privacy-enhanced embed domain (youtube-nocookie.com), which sends a network request to Google/YouTube under Google&rsquo;s privacy policy. Privacy-enhanced mode reduces what YouTube stores; it does not mean that no data is transmitted when you choose to load the video.</p>
+      <p>Optional videos on four pages (three compact pages and the California RN endorsement guide) use a click-to-load placeholder. No YouTube iframe, script or image is requested when a page opens; the video cover preview is self-hosted by this site. Only if you click the &ldquo;Load YouTube video&rdquo; button does your browser fetch the video from YouTube&rsquo;s privacy-enhanced embed domain (youtube-nocookie.com), which sends a network request to Google/YouTube under Google&rsquo;s privacy policy. Privacy-enhanced mode reduces what YouTube stores; it does not mean that no data is transmitted when you choose to load the video.</p>
       <h3>Policy updates</h3>
       <p>We update this policy when the site's practices or service providers change. This policy version is dated {fmt_date_long(POLICY_UPDATED)}; the underlying data release remains dated {fmt_date_long()}.</p>
     </article>
@@ -5413,6 +5424,7 @@ def page_brandpack() -> str:
       <div class="source-row"><div><b>Pricing</b></div><div><p>Checker and dataset free. State-to-State Licensure Playbook: $39 one-time. No auto-renewing subscription for sale.</p></div><a class="source-url" href="/pricing/">Pricing</a></div>
       <div class="source-row"><div><b>Contact</b></div><div><p><a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></p></div><a class="source-url" href="/terms/#contact-support">Support</a></div>
       <div class="source-row"><div><b>Dataset</b></div><div><p>Open data under CC BY 4.0 (CSV, JSONL, JSON)</p></div><a class="source-url" href="/dataset/">Dataset</a></div>
+      <div class="source-row"><div><b>YouTube</b></div><div><p>Official Compact Index video channel</p></div><a class="source-url" href="https://www.youtube.com/@CompactIndex" target="_blank" rel="noopener">youtube.com/@CompactIndex</a></div>
     </div>
   </div>
 </section>
@@ -5750,6 +5762,12 @@ def copy_static_assets() -> None:
         shutil.copy2(STATIC_DIR / name, assets / name)
     shutil.copy2(STATIC_DIR / "jobs" / "jobs-validity.js", assets / "jobs-validity.js")
     shutil.copy2(STATIC_DIR / "jobs" / "remote-rn.js", assets / "remote-rn.js")
+    thumbs_src = STATIC_DIR / "video-thumbs"
+    if thumbs_src.is_dir():
+        thumbs_dst = assets / "video-thumbs"
+        thumbs_dst.mkdir(parents=True, exist_ok=True)
+        for thumb in sorted(thumbs_src.glob("*.webp")):
+            shutil.copy2(thumb, thumbs_dst / thumb.name)
     # Funnel beacon paths: lightweight same-origin 200 endpoints counted by
     # Cloudflare zone analytics (GET avoids the Pages 405 console error on POST).
     funnel_dir = DIST / "__funnel"

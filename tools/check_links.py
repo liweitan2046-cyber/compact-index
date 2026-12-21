@@ -72,7 +72,8 @@ SAME_AS_ENV = "COMPACT_SAME_AS_URLS"
 DOI_ENV = "COMPACT_DATASET_DOI_URL"
 
 # Baseline module constants; run_audit() never mutates these.
-# youtube-nocookie.com: own-channel video embeds only; youtube.com links stay forbidden below.
+# youtube-nocookie.com: own-channel embeds; only the exact own-channel URL below is allowed on youtube.com.
+OWN_YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@CompactIndex"
 ALLOWED_EXTERNAL_HOSTS = set(OFFICIAL_HOSTS) | {"creativecommons.org", "twelve.tools", "findly.tools", "youtube-nocookie.com"}
 FORBIDDEN_HOST_FRAGMENTS = (
     "imlcc.org", "wikipedia.org", "reddit.com", "facebook.com", "twitter.com",
@@ -109,7 +110,7 @@ def valid_configured_host(value: object) -> str | None:
     host = normalize_host(parsed.hostname or "")
     if "." not in host or host.startswith(".") or host.endswith("."):
         return None
-    if _is_forbidden_host(host):
+    if _is_forbidden_host(host) and raw != "https://www.youtube.com/@CompactIndex":
         return None
     return host
 
@@ -282,10 +283,11 @@ def run_audit(dist: Path | None = None, *, emit: bool = True) -> tuple[int, dict
                 external_urls[raw] += 1
                 external_by_host[host] += 1
                 external_pages.setdefault(host, set()).add(rel)
-                if host not in allowed_hosts:
-                    bad_external.append(f"{rel}: disallowed external host {host!r} ({raw})")
-                if _is_forbidden_host(host):
-                    bad_external.append(f"{rel}: forbidden external domain {host!r} ({raw})")
+                if raw != OWN_YOUTUBE_CHANNEL_URL:
+                    if host not in allowed_hosts:
+                        bad_external.append(f"{rel}: disallowed external host {host!r} ({raw})")
+                    if _is_forbidden_host(host):
+                        bad_external.append(f"{rel}: forbidden external domain {host!r} ({raw})")
                 continue
             if scheme:
                 bad_external.append(f"{rel}: unsupported URL scheme {scheme!r} ({raw})")

@@ -36,7 +36,7 @@
     "source_policy": "Every status, date, fee, and requirement is linked to an official commission source and an archived verbatim quote."
   },
   "entity_links": {
-    "same_as": [],
+    "same_as": ["https://www.youtube.com/@CompactIndex"],
     "same_as_env": "COMPACT_SAME_AS_URLS",
     "doi": null,
     "doi_env": "COMPACT_DATASET_DOI_URL"

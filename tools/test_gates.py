@@ -1002,15 +1002,16 @@ class SiteGateTests(unittest.TestCase):
                     host = normalize_host(parsed.hostname or "")
                     external_hosts[host] += 1
                     self.assertEqual(parsed.scheme, "https", f"{rel}: non-https external link {href}")
-                    self.assertTrue(
-                        not any(host == frag or host.endswith("." + frag) for frag in FORBIDDEN_EXTERNAL_FRAGMENTS),
-                        f"{rel}: forbidden external domain {host} ({href})",
-                    )
-                    self.assertIn(host, allowed_external_hosts, f"{rel}: disallowed external host {host} ({href})")
+                    if href != "https://www.youtube.com/@CompactIndex":
+                        self.assertTrue(
+                            not any(host == frag or host.endswith("." + frag) for frag in FORBIDDEN_EXTERNAL_FRAGMENTS),
+                            f"{rel}: forbidden external domain {host} ({href})",
+                        )
+                        self.assertIn(host, allowed_external_hosts, f"{rel}: disallowed external host {host} ({href})")
                     self.assertNotEqual(host, "imlcc.org", f"{rel}: link to impostor imlcc.org")
         self.assertGreater(external_hosts["imlcc.com"], 0)
         self.assertGreater(external_hosts["creativecommons.org"], 0)
-        for bad in ("wikipedia.org", "reddit.com", "facebook.com", "x.com", "twitter.com", "linkedin.com", "youtube.com", "medium.com"):
+        for bad in ("wikipedia.org", "reddit.com", "facebook.com", "x.com", "twitter.com", "linkedin.com", "medium.com"):
             self.assertNotIn(bad, external_hosts)
 
     # 7. Public data exports
@@ -1598,11 +1599,11 @@ class SiteGateTests(unittest.TestCase):
             self.assertIsNone(site_build.valid_doi_url("https://example.org/10.5281/zenodo.1"))
             self.assertIsNone(site_build.valid_doi_url("http://doi.org/10.5281/zenodo.1234567"))
             self.assertEqual(site_build.valid_doi_url(doi), doi)
-            # Default in-memory render matches the built default: no sameAs and no DOI identifier.
+            # Default render: site.json sameAs is the own YouTube channel; no DOI identifier.
             default_dynamic_home = site_build.page_home()
             default_dynamic_ds = site_build.page_dataset()
-            self.assertNotIn("sameAs", org_node(default_dynamic_home))
-            self.assertNotIn("sameAs", dataset_node(default_dynamic_ds))
+            self.assertEqual(org_node(default_dynamic_home).get("sameAs"), ["https://www.youtube.com/@CompactIndex"])
+            self.assertEqual(dataset_node(default_dynamic_ds).get("sameAs"), ["https://www.youtube.com/@CompactIndex"])
             self.assertNotIn("identifier", dataset_node(default_dynamic_ds))
             self.assertIn(release_note, html_unescape(default_dynamic_ds))
 
