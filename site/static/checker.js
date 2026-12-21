@@ -26,8 +26,8 @@
   var ELIGIBILITY_NOTE = "Your eligibility depends on your license, residence and the applicable compact requirements. Confirm your authorization with the relevant board before practicing.";
   // F04 (M1.3): the home-state hint must match the selected compact's logic.
   var HOME_HINTS = {
-    "": "Your license state is where you hold an active license. For the NLC, this is your primary residence state.",
-    nlc: "For the NLC, this is your primary residence state.",
+    "": "Your license state is where you hold an active license. For the NLC, this is your primary residence state. Under the NLC, your primary state of residence determines eligibility, and a single-state RN license is not the same as an NLC multistate license.",
+    nlc: "For the NLC, this is your primary residence state. Under the NLC, your primary state of residence determines eligibility, and a single-state RN license is not the same as an NLC multistate license.",
     psypact: "For PSYPACT, this is the state where you hold your home-state license.",
     counseling: "For the Counseling Compact, this is the state that issued your license.",
     "social-work": "For the Social Work Compact, this is the state that issued your license.",
@@ -552,7 +552,36 @@
     };
   }
 
-  function renderResult(container, result, compact, home, target) {
+  // B01: optional NLC explanation only. The policy verdict, copy and links from
+  // buildResult() are never changed; this note is appended inside the result card
+  // after the policy links and before the contextual jobs entry.
+  function nlcLicenseNote(compact, home, target, result, licenseValue) {
+    if (!compact || compact.slug !== "nlc") return "";
+    if (licenseValue !== "single_state" && licenseValue !== "multistate") return "";
+    if (!home || !target) return "";
+    var homeActive = home.status === "active";
+    var targetActive = target.status === "active";
+    if (licenseValue === "single_state") {
+      if (homeActive && targetActive && result && result.type === "yes") {
+        return "A single-state RN license does not authorize multistate practice under the NLC. Your primary state of residence, " + home.name +
+          ", is an active NLC state: first confirm with the " + home.name +
+          " board of nursing whether you can upgrade to an NLC multistate license, or apply to the " + target.name +
+          " board of nursing for a single-state license by endorsement.";
+      }
+      return "A single-state RN license authorizes practice only in the state that issued it. Follow the official " + target.name +
+        " requirements shown in the result above before practicing there.";
+    }
+    if (homeActive && targetActive) {
+      return "An NLC multistate license is issued through your primary state of residence. Confirm that your multistate license is still active and unencumbered, and that your primary state of residence has not moved away from " + home.name + ".";
+    }
+    if (!homeActive) {
+      return "An NLC multistate license depends on keeping your primary state of residence in an active NLC state. " + home.name +
+        " is " + (STATUS_SHORT[home.status] || home.status) + " under the NLC. If your primary residence has moved to a non-active state, check your license status with that state's board of nursing.";
+    }
+    return "Confirm that your NLC multistate license is still active and unencumbered and that your primary state of residence is unchanged, then follow the " + target.name + " status shown above.";
+  }
+
+  function renderResult(container, result, compact, home, target, nlcLicense) {
     container.hidden = false;
     container.setAttribute("data-result-type", result.type);
     var seq = ++jobsContextSeq;
@@ -570,13 +599,17 @@
     var links = '<div class="result-links">' + unique.map(function (l) {
       return anchorTag(l.href, esc(l.label) + ' &rarr;');
     }).join("") + '</div>';
+    var nlcNote = nlcLicenseNote(compact, home, target, result, nlcLicense);
+    var nlcNoteHtml = nlcNote
+      ? '<div class="result-nlc-license" data-checker-nlc-license-note><p class="result-nlc-license-title">NLC license check</p><p class="result-nlc-license-copy">' + esc(nlcNote) + '</p></div>'
+      : '';
     container.innerHTML =
       '<div class="result-top"><span class="result-tag res-' + esc(result.type) + '">' + esc(tagText) + '</span><span class="result-tag" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:650;">' + esc(compact.short_name) + ' &middot; ' + esc(home.code) + ' &rarr; ' + esc(target.code) + '</span></div>' +
       '<p class="result-verdict">' + esc(result.verdict) + '</p>' +
       '<p class="result-copy">' + esc(result.copy) + '</p>' +
       chips +
       (result.note ? '<p class="result-note">' + esc(result.note) + '</p>' : '') +
-      links;
+      links + nlcNoteHtml;
     var cfg = readJobsConfig();
     if (cfg) attachJobsContext(container, seq, result, compact, home, target, cfg);
   }
@@ -615,12 +648,29 @@
     var resultBox = form.querySelector("[data-checker-result]");
     var initialHint = form.querySelector("[data-checker-hint]");
     var hintEl = form.querySelector("[data-checker-home-hint]");
+    var homeLabel = form.querySelector("[data-checker-home-label]");
+    var nlcField = form.querySelector("[data-checker-nlc-license]");
+    var nlcSel = form.querySelector("[data-checker-nlc-license-select]");
     if (!compactSel || !homeSel || !targetSel || !resultBox) return;
 
     function syncHomeHint() {
       if (!hintEl) return;
       var slug = compactSel.value || "";
       hintEl.textContent = HOME_HINTS[slug] || HOME_HINTS[""];
+    }
+
+    function syncNlcLicense(resetValue) {
+      var isNlc = compactSel.value === "nlc";
+      if (homeLabel) homeLabel.textContent = isNlc ? "Primary state of residence" : "State where you hold a license";
+      if (nlcField) nlcField.hidden = !isNlc;
+      if (nlcSel) {
+        if (!isNlc || resetValue) nlcSel.value = "";
+      }
+    }
+
+    function syncCompactUi(resetNlc) {
+      syncHomeHint();
+      syncNlcLicense(resetNlc);
     }
 
     function showInitialHint(text) {
@@ -673,13 +723,14 @@
         return;
       }
       var result = buildResult(compact, h, t);
-      renderResult(resultBox, result, compact, h, t);
+      var nlcLicense = (compact.slug === "nlc" && nlcSel) ? nlcSel.value : "";
+      renderResult(resultBox, result, compact, h, t, nlcLicense);
       hideInitialHint();
       form.dataset.touched = "true";
       setPresetState(form, presetId || "");
     }
 
-    syncHomeHint();
+    syncCompactUi(true);
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       run("");
@@ -690,9 +741,15 @@
     [compactSel, homeSel, targetSel].forEach(function (sel) {
       sel.addEventListener("change", function () {
         if (sel === compactSel) syncHomeHint();
+        if (sel === compactSel) syncNlcLicense(false);
         if (form.dataset.touched === "true") run("");
       });
     });
+    if (nlcSel) {
+      nlcSel.addEventListener("change", function () {
+        if (form.dataset.touched === "true") run("");
+      });
+    }
     var buttons = form.querySelectorAll("[data-preset]");
     for (var b = 0; b < buttons.length; b++) {
       buttons[b].addEventListener("click", function (ev) {
@@ -703,6 +760,7 @@
         compactSel.value = preset.compact;
         homeSel.value = preset.home;
         targetSel.value = preset.target;
+        syncCompactUi(true);
         run(preset.id);
         resultBox.scrollIntoView({ block: "nearest" });
       });
@@ -726,7 +784,7 @@
         compactSel.value = hasCompact ? qpCompact : "";
         homeSel.value = hasCompact && hasHome ? qpHome : "";
         targetSel.value = hasCompact && hasTarget ? qpTarget : "";
-        syncHomeHint();
+        syncCompactUi(true);
         if (hasCompact && hasHome && hasTarget) {
           run("");
           return;
@@ -768,7 +826,7 @@
         initialHint.hidden = false;
         initialHint.textContent = "Choose a profession, your license state, and a target state to see the pathway.";
       }
-      syncHomeHint();
+      syncCompactUi(true);
       try {
         if (window.history && window.history.replaceState) window.history.replaceState(null, "", window.location.pathname);
       } catch (err) { /* ignore */ }

@@ -1346,6 +1346,7 @@ def page_remote_rn() -> str:
         </select>
       </label>
     </div>
+    <div class="jobs-quick-filters" data-jobs-quick-filters role="group" aria-label="Quick filters"></div>
     <form class="jobs-filters" id="jobs-filters" data-jobs-filters aria-label="Filter job listings" novalidate>
       <div class="jobs-filters-body" data-jobs-filters-body>
         <div class="jobs-filter-fields" data-jobs-filter-fields></div>
@@ -1355,6 +1356,9 @@ def page_remote_rn() -> str:
       </div>
     </form>
     <div class="jobs-active" data-jobs-active aria-label="Active filters" hidden></div>
+    <div class="jobs-compare-bar" data-jobs-compare-bar hidden></div>
+    <div class="jobs-compare-status" data-jobs-compare-status role="status" aria-live="polite" hidden></div>
+    <div class="jobs-compare-panel" id="jobs-compare-panel" data-jobs-compare-panel role="region" aria-label="Selected roles side by side" hidden></div>
     {state_html}
     <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite">{static_cards}</div>
   </section>
@@ -1635,7 +1639,7 @@ def checker_form(prefix: str = "home") -> str:
   </div>
   <div class="field-row">
     <div class="field">
-      <label for="{prefix}-home">State where you hold a license</label>
+      <label for="{prefix}-home" data-checker-home-label>State where you hold a license</label>
       <select id="{prefix}-home" name="home" data-checker-home aria-describedby="{prefix}-home-hint">{home_opts}</select>
     </div>
     <div class="field">
@@ -1643,7 +1647,16 @@ def checker_form(prefix: str = "home") -> str:
       <select id="{prefix}-target" name="target" data-checker-target>{target_opts}</select>
     </div>
   </div>
-  <p class="field-hint field-hint-row" id="{prefix}-home-hint" data-checker-home-hint>Your license state is where you hold an active license. For the NLC, this is your primary residence state.</p>
+  <p class="field-hint field-hint-row" id="{prefix}-home-hint" data-checker-home-hint>Your license state is where you hold an active license. For the NLC, this is your primary residence state. Under the NLC, your primary state of residence determines eligibility, and a single-state RN license is not the same as an NLC multistate license.</p>
+  <div class="field nlc-license-field" data-checker-nlc-license hidden>
+    <label for="{prefix}-nlc-license" data-checker-nlc-license-label>Do you hold an active NLC multistate license issued by your primary state of residence?</label>
+    <select id="{prefix}-nlc-license" data-checker-nlc-license-select aria-describedby="{prefix}-nlc-license-hint">
+      <option value="">Not sure / just checking compact rules</option>
+      <option value="multistate">Yes &mdash; active NLC multistate license</option>
+      <option value="single_state">No &mdash; single-state RN license only</option>
+    </select>
+    <p class="field-hint" id="{prefix}-nlc-license-hint">Optional. This does not change the compact result; it adds a note on single-state RN licenses and NLC multistate licenses.</p>
+  </div>
   <div class="form-actions">
     <button class="btn btn-teal" type="submit">Check pathway &rarr;</button>
     <button class="btn btn-ghost reset-btn" type="button" data-checker-reset>Reset</button>
@@ -1853,6 +1866,7 @@ def page_home() -> str:
         <a class="home-rn-link" href="{JOBS_PAGE_PATH}">{rn_label} &rarr;</a>
         <p>Compare license wording, shifts and experience before you apply.</p>
       </div>"""
+    hero_grid_class = "wrap home-hero-grid has-rn" if mode != "off" else "wrap home-hero-grid"
 
     # H5: licensing changes (recent confirmed + upcoming kept separate)
     confirmed_changes = sorted(
@@ -1910,11 +1924,11 @@ def page_home() -> str:
     )
     body = f"""
 <section class="home-hero" aria-labelledby="home-title">
-  <div class="wrap home-hero-grid">
+  <div class="{hero_grid_class}">
     <div class="home-hero-copy">
       <h1 id="home-title">Check your path to practice in another state.</h1>
       <p class="home-lede">Compare six health-profession compacts across 50 states and DC, with the official source and next step.</p>
-    </div>
+    </div>{rn_entry}
     <div class="checker-card home-checker">
       <div class="checker-card-head">
         <h2>Check a licensing pathway</h2>
@@ -1922,7 +1936,6 @@ def page_home() -> str:
       {checker_form("home")}{checker_jobs_config_script()}
     </div>
     <div class="home-hero-meta">
-      {rn_entry}
       <p class="home-trust">Confirm your requirements with the relevant board before you practice.</p>
       <ul class="home-proof">
         <li>{total_records} state-by-state records</li>
@@ -3719,7 +3732,7 @@ def page_checker() -> str:
       <h2>How to use this checker</h2>
       <ol class="checker-steps">
         <li>Select your profession / compact (NLC, PSYPACT, Counseling, Social Work, PT, or IMLC).</li>
-        <li>Choose your home license state (the state issuing your active license or SPL).</li>
+        <li>Choose your home license state (the state issuing your active license or SPL). For the NLC, choose your primary state of residence; a single-state RN license is not the same as an NLC multistate license.</li>
         <li>Choose your target practice state (where the patient or client is located).</li>
         <li>Review the official status, key verification conditions, and direct link to the commission or state board.</li>
       </ol>
@@ -3964,7 +3977,7 @@ def page_terms() -> str:
       <p>When the <a href="{JOBS_PAGE_PATH}">{jobs_label}</a> feature is available, Compact Index summarizes requirements stated in employers&rsquo; public job postings for general reference.{sample_note} Listings are not licensure advice and are not an employer&rsquo;s offer, decision or endorsement; Compact Index is not affiliated with any employer or state board. Applications are completed on the employer&rsquo;s own website under the employer&rsquo;s terms. Listings may close at any time and are removed when a re-check fails, when a stated deadline passes, or after 48 hours without re-verification. Employer requirements are separate from compact rules; confirm both with the employer and the relevant state board.</p>"""
         terms_jobs_privacy = f"""
       <h3>Job listing search and browser storage</h3>
-      <p>When the remote RN job listing page or a job comparison entry is available, the controlled filters and sorting you choose are kept in the page URL so the view can be shared or restored. Free-text search is different: it is kept only in page memory and in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; for the current tab (cleared when the browser tab is closed) and is never written to the URL. If you open an older link that carries a free-text search parameter, the page applies it once and immediately removes it from the address bar. A stored copy of the view &mdash; the URL query, scroll position, any expanded job cards, a timestamp and any free-text search &mdash; is kept in sessionStorage under the same key; if your browser blocks sessionStorage, filtering and search still work for the current page view. The listing page requests job summaries from the same-origin address /api/jobs/remote-rn. Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
+      <p>When the remote RN job listing page or a job comparison entry is available, the controlled filters and sorting you choose are kept in the page URL so the view can be shared or restored. Free-text search is different: it is kept only in page memory and in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; for the current tab (cleared when the browser tab is closed) and is never written to the URL. If you open an older link that carries a free-text search parameter, the page applies it once and immediately removes it from the address bar. A stored copy of the view &mdash; the URL query, scroll position, any expanded job cards, shortlisted comparison items, a timestamp and any free-text search &mdash; is kept in sessionStorage under the same key; if your browser blocks sessionStorage, filtering and search still work for the current page view. The listing page requests job summaries from the same-origin address /api/jobs/remote-rn. Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
     body = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -4088,6 +4101,47 @@ def page_thanks() -> str:
     nodes=[webpage_node(url_path,title,desc),breadcrumb_node(url_path,[("Home","/"),("Delivery help",url_path)])]
     return render_shell(url_path,title,desc,body,current="",jsonld_nodes=nodes,noindex=True)
 
+PRICING_ROUTE_STATE_ORDER = ("CA", "NY", "FL", "IL", "MA")
+PRICING_ROUTE_TYPE_LABELS = {
+    "endorsement": "Endorsement route",
+    "single_state_application": "State license application",
+}
+
+
+def pricing_route_records() -> list[dict]:
+    """The 25 verified state licensing routes covered by the Playbook worksheets."""
+    order = {code: idx for idx, code in enumerate(PRICING_ROUTE_STATE_ORDER)}
+    records = [
+        e for e in ENDORSEMENTS
+        if e.get("state_code") in order and route_kind(e) != "independent_application_no_endorsement"
+    ]
+    records.sort(key=lambda e: (order[e["state_code"]], e["compact_slug"]))
+    return records
+
+
+def pricing_included_routes_html() -> tuple[str, dict]:
+    records = pricing_route_records()
+    rows = []
+    counts = {"total": len(records), "endorsement": 0, "single_state_application": 0}
+    for e in records:
+        kind = route_kind(e)
+        counts[kind] = counts.get(kind, 0) + 1
+        comp = COMPACT_BY_SLUG[e["compact_slug"]]
+        label = PRICING_ROUTE_TYPE_LABELS[kind]
+        detail_href = f"/compacts/{e['compact_slug']}/{e['state_slug']}/"
+        rows.append(
+            f'<tr data-route-state="{esc(e["state_code"])}" data-route-kind="{esc(kind)}">'
+            f'<td><strong>{esc(e["state_name"])}</strong> ({esc(e["state_code"])})</td>'
+            f'<td><strong>{esc(comp["short_name"])}</strong> &middot; {esc(comp.get("profession") or "")}</td>'
+            f'<td>{esc(label)}</td>'
+            f'<td><a href="{detail_href}">{esc(e["board_name"])}</a></td>'
+            f'<td>{esc(fmt_fee(e.get("application_fee_usd")))}</td>'
+            f'<td>{esc(fmt_date(_endorsement_checked(e)))}</td>'
+            f'</tr>'
+        )
+    return "".join(rows), counts
+
+
 def page_pricing() -> str:
     urls = checkout_urls()
     any_configured = any(urls.values())
@@ -4208,6 +4262,43 @@ def page_pricing() -> str:
         'Board fees are separate. This guide does not determine eligibility or guarantee approval. '
         '14-day refund policy.'
     )
+    included_routes_html, included_route_counts = pricing_included_routes_html()
+    route_state_counts = {
+        code: sum(1 for r in pricing_route_records() if r["state_code"] == code)
+        for code in PRICING_ROUTE_STATE_ORDER
+    }
+    included_routes_section = f"""
+<section class="section section-rule" id="included-routes">
+  <div class="wrap">
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div>
+          <span class="eyebrow">Included in the $39 Playbook</span>
+          <h2>25 verified state licensing routes, listed up front</h2>
+          <p>These are the {included_route_counts["total"]} routes covered by the Playbook CSV worksheets and checklist rows in California, New York, Florida, Illinois and Massachusetts. The table is generated from the same verified state board records as the public state pages.</p>
+        </div>
+        <span class="table-count"><b>{included_route_counts["total"]}</b> routes &middot; {included_route_counts["endorsement"]} endorsement + {included_route_counts["single_state_application"]} state license application</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table included-routes-table">
+          <thead><tr><th>State</th><th>Compact / Profession</th><th>Route Type</th><th>State Board</th><th>Documented Fee</th><th>Verified Date</th></tr></thead>
+          <tbody>{included_routes_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>State rows in this table:</strong> California ({route_state_counts["CA"]}) &middot; New York ({route_state_counts["NY"]}) &middot; Florida ({route_state_counts["FL"]}) &middot; Illinois ({route_state_counts["IL"]}) &middot; Massachusetts ({route_state_counts["MA"]}).</p>
+      <div class="included-routes-notes">
+        <h3>How the three record counts differ</h3>
+        <ul>
+          <li><strong>306 state-compact records</strong> are the six-compact by 51-jurisdiction status matrix, published as <code>six-compacts-state-matrix.csv</code>: every compact is listed against every jurisdiction with its current status.</li>
+          <li><strong>26 state board records</strong> on the public site cover the 25 state licensing routes above plus one Texas Counseling record for the Texas BHEC, where the board uses an independent application with no endorsement route.</li>
+          <li><strong>25 verified state licensing routes</strong> are the Playbook worksheets: {included_route_counts["endorsement"]} endorsement routes and {included_route_counts["single_state_application"]} state license application routes. They are verified application worksheets and reference sheets, not 25 separately written state-by-state application guides.</li>
+        </ul>
+        <p class="table-footnote"><strong>Route Type:</strong> <em>Endorsement route</em> means the state board publishes a license-by-endorsement pathway for that compact profession. <em>State license application</em> means the state issues its own single-state license through a state board application rather than a compact endorsement pathway. Documented fees are state application fees only; board fees are separate and paid directly to the official board. Verify each fee and requirement on the linked state page and the official board site before paying. {correction_link()}</p>
+      </div>
+    </div>
+  </div>
+</section>
+"""
     url_path = "/pricing/"
     title = "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index"
     desc = "Free official-source licensure reference plus the $39 one-time State-to-State Licensure Playbook: offline printable manual, 25 route worksheets, 306-record matrix and fee breakdowns. No subscription."
@@ -4266,6 +4357,7 @@ def page_pricing() -> str:
           <li>Supported Scope &amp; Exclusions stated up front</li>
         </ul>
         <div class="price-action">
+          <p class="price-action-links"><a href="#included-routes">See the 25 included routes</a> &middot; <a href="#supported-scope">Supported scope &amp; exclusions</a> &middot; <a href="#free-checklist-sample">Free checklist sample</a></p>
           {playbook_action}
           <p class="purchase-disclaimer">{disclaimer_line} $39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase. <a href="/terms/#refund-policy">Refund policy details</a> &middot; <a href="#supported-scope">What is included and scope</a>.</p>
         </div>
@@ -4320,6 +4412,8 @@ def page_pricing() -> str:
     </div>
   </div>
 </section>
+
+{included_routes_section}
 
 <section class="section section-rule" id="free-checklist-sample">
   <div class="wrap">
