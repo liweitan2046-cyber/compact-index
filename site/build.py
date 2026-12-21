@@ -4047,25 +4047,25 @@ def page_terms() -> str:
 
 def page_thanks() -> str:
     url_path = "/thanks/"
-    title = "Thank You — Playbook Delivery | Compact Index"
-    desc = "Thank you for buying the State-to-State Licensure Playbook. Your zip download is delivered by Creem email; check spam and contact support if needed."
+    title = "Playbook Delivery Help | Compact Index"
+    desc = "Playbook delivery help: if your payment was successful, check the receipt email from Creem for your download link, spam-folder tips and support details."
     body = f"""
 <section class="page-hero"><div class="wrap">
-{breadcrumbs([('Home', '/'), ('Thank You', None)])}
-<span class="eyebrow">Order complete</span>
-<h1>Thank you — check your email for the Playbook.</h1>
-<p class="lead">Your State-to-State Licensure Playbook zip is delivered by Creem to the email address you used at checkout.</p>
+{breadcrumbs([('Home', '/'), ('Delivery help', None)])}
+<span class="eyebrow">Delivery help</span>
+<h1>Looking for your Playbook download?</h1>
+<p class="lead">Looking for your download? If your payment was successful, check the receipt email from Creem for your State-to-State Licensure Playbook zip download link.</p>
 </div></section>
 <section class="section section-tight"><div class="wrap">
 <article class="panel content-block">
-<h2>Where is my download?</h2>
-<p>Creem sends the download email shortly after payment. If it is not in your inbox within a few minutes, check your spam, junk and promotions folders, and search for &ldquo;Creem&rdquo; or &ldquo;Compact Index&rdquo;.</p>
-<p>Still missing? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number and the email address used at checkout, and we will help you retrieve it.</p>
-<p><a href="/tools/checker/">Open the free checker</a> &middot; <a href="/pricing/">Back to pricing</a></p>
+<h2>If the email has not arrived</h2>
+<p>Check your spam, junk and promotions folders, and search for &ldquo;Creem&rdquo; or &ldquo;Compact Index&rdquo;. The receipt is sent to the email address you used at checkout. Creem is the Merchant of Record for this purchase and handles payment and delivery.</p>
+<p>Still missing? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number and the email address used at checkout, and we will help you retrieve it. Refund requests follow the <a href="/terms/#refund-policy">14-day refund policy</a>.</p>
+<p><a href="/pricing/">Back to pricing</a> &middot; <a href="/tools/checker/">Open the free checker</a></p>
 </article>
 </div></section>
 """
-    nodes=[webpage_node(url_path,title,desc),breadcrumb_node(url_path,[("Home","/"),("Thank You",url_path)])]
+    nodes=[webpage_node(url_path,title,desc),breadcrumb_node(url_path,[("Home","/"),("Delivery help",url_path)])]
     return render_shell(url_path,title,desc,body,current="",jsonld_nodes=nodes,noindex=True)
 
 def page_pricing() -> str:
@@ -4194,8 +4194,8 @@ def page_pricing() -> str:
     body = f"""
 <section class="page-hero">
   <div class="wrap">
-    <div id="checkout-thanks" class="panel content-block" hidden role="status"><h2>Thank you — your order is complete.</h2><p>Your Playbook zip is delivered by Creem to the email address you used at checkout. Check your spam folder if it does not arrive within a few minutes, or email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number. <a href="/thanks/">Delivery help</a></p></div>
-    <script>try{{if(new URLSearchParams(location.search).has('checkout_id')){{document.getElementById('checkout-thanks').hidden=false;}}}}catch(e){{}}</script>
+    <div id="checkout-thanks" class="panel content-block" hidden role="status"><h2>Looking for your Playbook download?</h2><p>Looking for your download? If your payment was successful, check the receipt email from Creem for your Playbook zip download link. If it has not arrived within a few minutes, check your spam, junk and promotions folders, search for &ldquo;Creem&rdquo; or &ldquo;Compact Index&rdquo;, or email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number and the email address used at checkout. <a href="/thanks/">Delivery help</a> &middot; <a href="/terms/#refund-policy">14-day refund policy</a></p></div>
+    <script>try{{var ciCheckoutId=new URLSearchParams(location.search).get('checkout_id');if(ciCheckoutId&&ciCheckoutId.trim()){{document.getElementById('checkout-thanks').hidden=false;}}}}catch(e){{}}</script>
     {breadcrumbs([('Home', '/'), ('Pricing', None)])}
     <span class="status-note">{status_note}</span>
     <h1>One $39 playbook. Public facts stay free.</h1>
@@ -4247,7 +4247,7 @@ def page_pricing() -> str:
         </ul>
         <div class="price-action">
           {playbook_action}
-          <p class="purchase-disclaimer">{disclaimer_line} <a href="/terms/#refund-policy">Read the refund policy</a>. $39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase. <a href="#supported-scope">What is included and scope</a> &middot; <a href="/terms/#refund-policy">14-day refund policy</a>.</p>
+          <p class="purchase-disclaimer">{disclaimer_line} $39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase. <a href="/terms/#refund-policy">Refund policy details</a> &middot; <a href="#supported-scope">What is included and scope</a>.</p>
         </div>
       </article>
     </div>

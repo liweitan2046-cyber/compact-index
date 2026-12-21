@@ -413,6 +413,197 @@ async function run() {
       `plain=${RN.residenceText(plain)} tzQ=${tzQ ? tzQ.text : "missing"}`);
   }
 
+  // ---- V2-A01 P1-01: experience parsing, buckets, required vs preferred ----
+  const expJob = (id, req, pref, extra) => rnJob(id, Object.assign({
+    required_experience: req, preferred_experience: pref === undefined ? "not stated" : pref
+  }, extra || {}));
+
+  // J23: real counterexamples R81739 and R81484 move from not_stated to y2_4
+  {
+    const r81739 = expJob("R81739",
+      "Active unrestricted RN license in a US state or territory; two (2) years direct clinical experience as an RN required",
+      "Compact licensure preferred; BSN preferred; certification in case management, pharmacy, rehabilitation nursing or related specialty highly preferred");
+    const r81484 = expJob("R81484",
+      "Active unrestricted RN compact licensure; two (2) years of recent clinical practice experience",
+      "Bachelor's degree in nursing (BSN) preferred");
+    const s = RN.defaultState(); s.exp = ["y2_4"];
+    const ids = RN.filterJobs([r81739, r81484, expJob("OTHER", "5+ years of RN experience")], s, {}).map((j) => j.source_job_id);
+    const ok = RN.experienceBucket(r81739) === "y2_4" && RN.experienceBucket(r81484) === "y2_4" &&
+      RN.EXPERIENCE_LABELS.y2_4 === "2\u20134 years" &&
+      ids.indexOf("R81739") !== -1 && ids.indexOf("R81484") !== -1 && ids.indexOf("OTHER") === -1;
+    add("J23", "experience_real_counterexamples_classified_y2_4_and_filtered", ok,
+      `R81739=${RN.experienceBucket(r81739)} R81484=${RN.experienceBucket(r81484)} filtered=${ids.join(",")}`);
+  }
+  // J24: units, words, parenthetical digits, ranges, months and 5+
+  {
+    const cases = [
+      ["one (1) year of RN experience", "le1", 1],
+      ["two years of RN experience", "y2_4", 2],
+      ["two (2) years of recent clinical practice experience", "y2_4", 2],
+      ["three (3) years of clinical experience", "y2_4", 3],
+      ["five (5) years of nursing experience", "y5plus", 5],
+      ["3-4 years RN care management experience", "y2_4", 3],
+      ["3\u20134 years of related experience", "y2_4", 3],
+      ["3 to 4 years of clinical experience", "y2_4", 3],
+      ["5+ years of clinical experience", "y5plus", 5],
+      ["18 months of RN experience", "y2_4", 1.5],
+      ["6 months of clinical experience", "le1", 0.5],
+      ["24 months of clinical experience", "y2_4", 2],
+      ["60 months of clinical experience", "y5plus", 5],
+      ["minimum 2 years of clinical experience", "y2_4", 2],
+      ["4+ years of clinical experience", "y2_4", 4]
+    ];
+    const bad = [];
+    cases.forEach(([txt, bucket, years]) => {
+      const j = expJob("E", txt);
+      if (RN.experienceBucket(j) !== bucket) bad.push(txt + " => " + RN.experienceBucket(j) + " (want " + bucket + ")");
+      const my = RN.minYears(txt);
+      if (my !== years) bad.push(txt + " minYears=" + my + " (want " + years + ")");
+    });
+    add("J24", "experience_units_words_ranges_months_parsed", bad.length === 0, bad.join(" | ") || "all " + cases.length + " cases OK");
+  }
+  // J25: required wins over preferred; empty / no-year text stays not_stated
+  {
+    const req1Pref3 = expJob("RP", "1 year of RN experience required", "3 years of RN experience preferred");
+    const noYears = expJob("NOYEARS", "Current unrestricted RN license in a US state or territory; case management, rehabilitation nursing or related specialty certification highly preferred; BSN preferred", "5 years of experience preferred");
+    const empty = expJob("EMPTY", "", "5 years of RN experience");
+    const stated = expJob("NS", "not stated", "5 years of RN experience");
+    const ok = RN.experienceBucket(req1Pref3) === "le1" &&
+      RN.experienceBucket(noYears) === "not_stated" &&
+      RN.experienceBucket(empty) === "not_stated" &&
+      RN.experienceBucket(stated) === "not_stated" &&
+      RN.experienceLabel(empty) === "Not stated";
+    add("J25", "experience_required_not_overridden_by_preferred_and_empty_not_stated", ok,
+      `req1Pref3=${RN.experienceBucket(req1Pref3)} noYears=${RN.experienceBucket(noYears)} empty=${RN.experienceBucket(empty)} stated=${RN.experienceBucket(stated)}`);
+  }
+  // J26: complex OR alternatives, nested specialty, structured fields and see_requirements
+  {
+    const orJob = expJob("OR", "2 years of acute care RN experience or 4 years of case management experience");
+    const orJob2 = expJob("OR2", "3 years in any combination of clinical, case/utilization management and/or disease condition management experience, or provider operations and/or health insurance experience");
+    const nested = expJob("NEST", "5 years of RN experience, including 2 years of ICU experience");
+    const degreeOr = expJob("DEG", "Graduate of an Accredited School of Nursing or Bachelor's degree and 2\u20134 years of related experience");
+    const equiv = expJob("EQ", "BA/BS in a health-related field and minimum of 5 years of clinical experience, or equivalent combination of education and experience");
+    const structured = expJob("ST", "2 years of RN experience", "", { experience_min_years: 5, experience_parse_status: "parsed" });
+    const structuredSee = expJob("STSEE", "2 years of RN experience", "", { experience_parse_status: "see_requirements" });
+    const structuredNone = expJob("STNONE", "2 years of RN experience", "", { experience_parse_status: "not_stated" });
+    const list = [orJob, orJob2, nested, degreeOr, equiv, structured, structuredSee, structuredNone, expJob("PLAIN", "2 years of RN experience")];
+    const opts = RN.buildFilterOptions(list).exp;
+    const seeOpt = opts.find((o) => o.value === "see_requirements");
+    const s = RN.defaultState(); s.exp = ["see_requirements"];
+    const seeIds = RN.filterJobs(list, s, {}).map((j) => j.source_job_id);
+    const ok = RN.EXPERIENCE_LABELS.see_requirements === "See employer requirements" &&
+      RN.experienceBucket(orJob) === "see_requirements" && RN.experienceBucket(orJob2) === "see_requirements" &&
+      RN.experienceBucket(nested) === "see_requirements" &&
+      RN.experienceBucket(degreeOr) === "y2_4" && RN.experienceBucket(equiv) === "y5plus" &&
+      RN.experienceBucket(structured) === "y5plus" &&
+      RN.experienceBucket(structuredSee) === "see_requirements" &&
+      RN.experienceBucket(structuredNone) === "not_stated" &&
+      !!seeOpt && seeOpt.count === 4 && seeOpt.label === "See employer requirements" &&
+      seeIds.join(",") === "OR,OR2,NEST,STSEE";
+    add("J26", "experience_complex_or_nested_structured_see_requirements", ok,
+      `OR=${RN.experienceBucket(orJob)} OR2=${RN.experienceBucket(orJob2)} NEST=${RN.experienceBucket(nested)} DEG=${RN.experienceBucket(degreeOr)} EQ=${RN.experienceBucket(equiv)} ST=${RN.experienceBucket(structured)} STSEE=${RN.experienceBucket(structuredSee)} STNONE=${RN.experienceBucket(structuredNone)} opt=${JSON.stringify(seeOpt)} seeIds=${seeIds.join(",")}`);
+  }
+
+  // ---- V2-A01 P1-02: residence time zone vs shift time zone ----
+  const r3832 = rnRestricted("R3832", {
+    work_timezone: "CT/MT/PT time zones; Monday-Friday 10am-6:30pm or 10:30am-7pm ET",
+    shift_text: "Monday-Friday 10am-6:30pm ET or 10:30am-7:00pm ET; candidates must be located in CT/MT/PT time zones; bilingual English/Spanish required",
+    required_experience: "Unrestricted Compact RN license; 3-4 years RN care management/telephonic case management experience; fully bilingual English/Spanish"
+  });
+  const r3831 = rnRestricted("R3831", {
+    work_timezone: "CT/MT/PT time zones; Monday-Friday 8:30-5:00 MST/PST",
+    shift_text: "Monday-Friday 8:30-5:00 MST/PST; candidates must be located in CT/MT/PT time zones",
+    required_experience: "Unrestricted Compact RN license; 3-4 years RN care management/telephonic case management experience"
+  });
+
+  // J27: R3832 shift ET -> eastern (not other, not 4 work zones); residence CT/MT/PT kept separate
+  {
+    const info = RN.timezoneInfo(r3832);
+    const sE = RN.defaultState(); sE.tz = ["eastern"];
+    const sC = RN.defaultState(); sC.tz = ["central"];
+    const sM = RN.defaultState(); sM.tz = ["mountain"];
+    const sP = RN.defaultState(); sP.tz = ["pacific"];
+    const sMul = RN.defaultState(); sMul.tz = ["multiple"];
+    const ok = RN.timezoneBucket(r3832) === "eastern" &&
+      RN.timezoneBucket(r3832.work_timezone) === "eastern" &&
+      info.bucket === "eastern" && info.buckets.join(",") === "eastern" &&
+      info.residenceText === "CT/MT/PT" && info.shiftText === "ET" &&
+      info.evidence === r3832.work_timezone &&
+      RN.filterJobs([r3832], sE, {}).length === 1 &&
+      RN.filterJobs([r3832], sC, {}).length === 0 &&
+      RN.filterJobs([r3832], sM, {}).length === 0 &&
+      RN.filterJobs([r3832], sP, {}).length === 0 &&
+      RN.filterJobs([r3832], sMul, {}).length === 0;
+    add("J27", "timezone_R3832_shift_ET_residence_CT_MT_PT_split", ok,
+      `bucket=${RN.timezoneBucket(r3832)} info=${JSON.stringify({ b: info.bucket, buckets: info.buckets, res: info.residenceText, shift: info.shiftText })}`);
+  }
+  // J28: R3831 shift MST/PST matches Mountain, Pacific and Multiple; residence stays CT/MT/PT
+  {
+    const info = RN.timezoneInfo(r3831);
+    const hit = (v) => { const s = RN.defaultState(); s.tz = [v]; return RN.filterJobs([r3831], s, {}).length === 1; };
+    const ok = RN.timezoneBucket(r3831) === "multiple" &&
+      info.buckets.slice().sort().join(",") === "mountain,pacific" &&
+      info.residenceText === "CT/MT/PT" && info.shiftText === "MST/PST" &&
+      hit("mountain") && hit("pacific") && hit("multiple") &&
+      !hit("eastern") && !hit("central");
+    add("J28", "timezone_R3831_shift_MST_PST_matches_mountain_pacific_multiple", ok,
+      `bucket=${RN.timezoneBucket(r3831)} buckets=${info.buckets.join(",")} res=${info.residenceText} shift=${info.shiftText} m=${hit("mountain")} p=${hit("pacific")} mul=${hit("multiple")} e=${hit("eastern")}`);
+  }
+  // J29: single/multi zones, daylight abbreviations, Connecticut ambiguity, residence-only, unknown
+  {
+    const cases = [
+      ["Central Time", "central"],
+      ["EST", "eastern"],
+      ["EDT", "eastern"],
+      ["PST", "pacific"],
+      ["PDT", "pacific"],
+      ["MST", "mountain"],
+      ["CST/EST", "multiple"],
+      ["Eastern or Central Time", "multiple"],
+      ["MST and PST preferred", "multiple"],
+      ["Local hours", "other"],
+      ["not stated", "not_stated"],
+      ["unknown", "not_stated"],
+      ["", "not_stated"]
+    ];
+    const bad = [];
+    cases.forEach(([raw, want]) => {
+      const got = RN.timezoneBucket(raw);
+      if (got !== want) bad.push(JSON.stringify(raw) + " => " + got + " (want " + want + ")");
+    });
+    const ct = RN.timezoneInfo("Connecticut (CT)");
+    if (ct.bucket === "central" || ct.buckets.indexOf("central") !== -1 || ct.buckets.indexOf("eastern") !== -1) bad.push("Connecticut (CT) misread: " + JSON.stringify(ct));
+    const ctShift = RN.timezoneInfo("Remote in Connecticut (CT); Monday-Friday 9am-5pm ET");
+    if (ctShift.bucket !== "eastern" || ctShift.buckets.indexOf("central") !== -1) bad.push("Connecticut with ET shift: " + ctShift.bucket + "/" + ctShift.buckets.join(","));
+    const ctResidents = RN.timezoneInfo("CT residents only; Monday-Friday 9-5 ET");
+    if (ctResidents.bucket !== "eastern" || ctResidents.buckets.indexOf("central") !== -1) bad.push("CT residents with ET shift: " + ctResidents.bucket + "/" + ctResidents.buckets.join(","));
+    const resOnly = RN.timezoneInfo("Candidates must live in CT/MT/PT time zones");
+    if (resOnly.bucket !== "not_stated" || resOnly.buckets.length !== 0 || resOnly.residenceText !== "CT/MT/PT" || resOnly.shiftText !== "") {
+      bad.push("residence-only: " + JSON.stringify({ b: resOnly.bucket, buckets: resOnly.buckets, res: resOnly.residenceText, shift: resOnly.shiftText }));
+    }
+    add("J29", "timezone_context_sensitive_single_multi_daylight_connecticut_residence_only", bad.length === 0, bad.join(" | ") || "all cases OK");
+  }
+  // J30: P1-02 fail-closed state match, residence wording unchanged, questions consistent, filters
+  {
+    const cfg = { nlcActiveStates: ["CA", "TX", "CO", "WA"], states: [] };
+    const statesBlocked = ["CA", "TX", "CO", "WA"].every((c) => RN.stateMatches(r3831, c, cfg) === false && RN.stateMatches(r3832, c, cfg) === false);
+    const sCA = RN.defaultState(); sCA.state = "CA";
+    const caJobs = RN.filterJobs([r3831, r3832], sCA, cfg);
+    const q32 = RN.questionsFor(r3832).find((q) => q.key === "residence_time_zone");
+    const q31 = RN.questionsFor(r3831).find((q) => q.key === "residence_time_zone");
+    const qOk = !!q32 && !!q31 && /CT/.test(q32.text) && /MT/.test(q32.text) && /PT/.test(q32.text) && /\bET\b/.test(q32.text) &&
+      /MST\/PST/.test(q31.text) && !/residence_rule|residence_parse_status|restricted_time_zones|work_timezone|shift_timezone/.test(q32.text + " " + q31.text);
+    const resUnchanged = RN.residenceShort(r3831) === RN_EXPECTED_TZ && RN.residenceShort(r3832) === RN_EXPECTED_TZ;
+    const opts = RN.buildFilterOptions([r3831, r3832]);
+    const tzCounts = {}; opts.tz.forEach((o) => { tzCounts[o.value] = o.count; });
+    const expCounts = {}; opts.exp.forEach((o) => { expCounts[o.value] = o.count; });
+    const ok = statesBlocked && caJobs.length === 0 && qOk && resUnchanged &&
+      tzCounts.eastern === 1 && tzCounts.multiple === 1 && tzCounts.mountain === 1 && tzCounts.pacific === 1 && tzCounts.central === undefined &&
+      expCounts.y2_4 === 2;
+    add("J30", "timezone_state_fail_closed_questions_filters_consistent", ok,
+      `statesBlocked=${statesBlocked} ca=${caJobs.length} res=${resUnchanged} q32=${q32 ? q32.text : "missing"} q31=${q31 ? q31.text : "missing"} tz=${JSON.stringify(tzCounts)}`);
+  }
+
   const passed = results.filter((r) => r.pass).length;
   console.log(JSON.stringify({ suite: "M5.1.1 frontend JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, cases: results }, null, 1));
   process.exit(passed === results.length ? 0 : 1);

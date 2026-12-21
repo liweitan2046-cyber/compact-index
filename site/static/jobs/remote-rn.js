@@ -69,8 +69,8 @@
     not_stated: "Not stated"
   };
   var RESIDENCE_ORDER = ["required_in_state", "restricted_states", "restricted_to_posting_locations", "restricted_time_zones", "not_stated"];
-  var EXPERIENCE_LABELS = { le1: "1 year or less", y2_4: "2\u20134 years", y5plus: "5 or more years", not_stated: "Not stated" };
-  var EXPERIENCE_ORDER = ["le1", "y2_4", "y5plus", "not_stated"];
+  var EXPERIENCE_LABELS = { le1: "1 year or less", y2_4: "2\u20134 years", y5plus: "5 or more years", see_requirements: "See employer requirements", not_stated: "Not stated" };
+  var EXPERIENCE_ORDER = ["le1", "y2_4", "y5plus", "see_requirements", "not_stated"];
   var ROLE_LABELS = { case_management: "Case management", utilization_review: "Utilization review", telephone_triage: "Telephone triage" };
   var ROLE_ORDER = ["case_management", "utilization_review", "telephone_triage"];
 
@@ -224,20 +224,195 @@
     return false;
   }
 
-  function timezoneBucket(raw) {
-    if (isUnknown(raw)) return "not_stated";
-    var s = text(raw);
-    var hits = 0;
-    if (/\b(eastern|est|edt|e\.t\.)\b/i.test(s)) hits++;
-    if (/\b(central|cst|cdt)\b/i.test(s)) hits++;
-    if (/\b(mountain|mst|mdt)\b/i.test(s)) hits++;
-    if (/\b(pacific|pst|pdt)\b/i.test(s)) hits++;
-    if (hits === 0) return "other";
-    if (hits > 1) return "multiple";
-    if (/\b(eastern|est|edt|e\.t\.)\b/i.test(s)) return "eastern";
-    if (/\b(central|cst|cdt)\b/i.test(s)) return "central";
-    if (/\b(mountain|mst|mdt)\b/i.test(s)) return "mountain";
-    return "pacific";
+  /* Time-zone parser (V2-A01 P1-02). Residence time-zone limits and shift
+   * time zones are kept separate. Two-letter abbreviations (ET/CT/MT/PT) are
+   * only read in an explicit time-zone context so "Connecticut (CT)" is never
+   * treated as Central Time. The employer's original wording is preserved. */
+  var ZONE_LOOKUP = {
+    ET: "eastern", EST: "eastern", EDT: "eastern", EASTERN: "eastern",
+    CT: "central", CST: "central", CDT: "central", CENTRAL: "central",
+    MT: "mountain", MST: "mountain", MDT: "mountain", MOUNTAIN: "mountain",
+    PT: "pacific", PST: "pacific", PDT: "pacific", PACIFIC: "pacific"
+  };
+  var TIMEZONE_KEYS = ["eastern", "central", "mountain", "pacific"];
+  var ZONE_TOKEN_ALT = "(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)";
+  var ZONE_TOKEN_LIST_ALT = ZONE_TOKEN_ALT + "(?:\\s*[/,&]\\s*" + ZONE_TOKEN_ALT + ")*";
+
+  function zoneKey(token) {
+    var t = String(token || "").toUpperCase().replace(/\./g, "").trim();
+    return ZONE_LOOKUP[t] || "";
+  }
+
+  function zoneDisplay(raw) {
+    var t = String(raw || "").replace(/\s+/g, " ").trim();
+    if (/^[A-Za-z]{2,3}$/.test(t) && ZONE_LOOKUP[t.toUpperCase()]) return t.toUpperCase();
+    return t;
+  }
+
+  function joinZoneTokens(tokens) {
+    return (tokens || []).map(function (t) { return zoneDisplay(t.raw); }).join("/");
+  }
+
+  function mergeZoneTokens(base, extra) {
+    var out = (base || []).slice();
+    (extra || []).forEach(function (t) {
+      var dup = out.some(function (x) { return x.key === t.key && zoneDisplay(x.raw).toLowerCase() === zoneDisplay(t.raw).toLowerCase(); });
+      if (!dup) out.push(t);
+    });
+    return out;
+  }
+
+  function splitZoneList(str, baseIndex) {
+    var out = [];
+    var re = /\b(EST|EDT|CST|CDT|MST|MDT|PST|PDT|ET|CT|MT|PT)\b/gi;
+    var m;
+    while ((m = re.exec(str)) !== null) {
+      var key = zoneKey(m[1]);
+      if (key) out.push({ index: baseIndex + m.index, raw: m[1], key: key });
+    }
+    return out;
+  }
+
+  function timezoneTokens(seg, allowBareCodes) {
+    var s = String(seg || "");
+    var found = [];
+    var m;
+    var re3 = /\b(eastern|est|edt|central|cst|cdt|mountain|mst|mdt|pacific|pst|pdt)\b/gi;
+    while ((m = re3.exec(s)) !== null) {
+      var k3 = zoneKey(m[1]);
+      if (k3) found.push({ index: m.index, raw: m[1], key: k3 });
+    }
+    var reList = new RegExp("\\b(" + ZONE_TOKEN_LIST_ALT + ")\\s+time\\s*zones?\\b", "gi");
+    while ((m = reList.exec(s)) !== null) {
+      found = found.concat(splitZoneList(m[1], m.index));
+    }
+    var reAfterClock = /\b(?:\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|\d{1,2}:\d{2})(?:\s*(?:-|to)\s*\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)?\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
+    while ((m = reAfterClock.exec(s)) !== null) {
+      found = found.concat(splitZoneList(m[1], m.index + m[0].length - m[1].length));
+    }
+    var reAfterRange = /\b\d{1,2}\s*(?:-|to)\s*\d{1,2}\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
+    while ((m = reAfterRange.exec(s)) !== null) {
+      found = found.concat(splitZoneList(m[1], m.index + m[0].length - m[1].length));
+    }
+    var rePair = /\b((?:ET|PT)\s*[/&]\s*(?:ET|CT|MT|PT)|(?:ET|CT|MT|PT)\s*[/&]\s*(?:ET|PT))\b/g;
+    while ((m = rePair.exec(s)) !== null) {
+      found = found.concat(splitZoneList(m[1], m.index));
+    }
+    if (allowBareCodes) {
+      var reBare = /\b(ET|CT|MT|PT)\b/g;
+      while ((m = reBare.exec(s)) !== null) {
+        var kb = zoneKey(m[1]);
+        if (kb) found.push({ index: m.index, raw: m[1], key: kb });
+      }
+    }
+    found.sort(function (a, b) { return a.index - b.index; });
+    var out = [], seen = {};
+    found.forEach(function (t) {
+      var k = t.key + "|" + zoneDisplay(t.raw).toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push(t);
+    });
+    return out;
+  }
+
+  function hasShiftIndicator(seg) {
+    var s = String(seg || "");
+    return /(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?))|(\d{1,2}:\d{2})|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b|\b(hours?|shift|schedule|full-time|part-time)\b/i.test(s);
+  }
+
+  function hasResidenceKeyword(seg) {
+    return /\b(located in|reside|resides|residing|residents?|must live|live in|lives in|residency|based in|must be based|commuting|commutable)\b/i.test(seg);
+  }
+
+  function timezoneInfo(input) {
+    var isJob = !!(input && typeof input === "object");
+    var raw = isJob ? text(input.work_timezone) : text(input);
+    var structuredRes = [], structuredShift = [], structuredWindow = "", source = "none";
+    if (isJob) {
+      var rz = input.residence_zones;
+      if (rz !== undefined && rz !== null && text(rz) !== "" && !isUnknown(rz)) {
+        var rzText = Array.isArray(rz) ? rz.join("/") : text(rz);
+        structuredRes = timezoneTokens(rzText, true);
+        if (structuredRes.length) source = "structured";
+      }
+      var stz = input.shift_timezone;
+      if (stz !== undefined && stz !== null && text(stz) !== "" && !isUnknown(stz)) {
+        var stzText = Array.isArray(stz) ? stz.join("/") : text(stz);
+        structuredShift = timezoneTokens(stzText, true);
+        if (structuredShift.length) source = "structured";
+      }
+      var sw = input.shift_window;
+      if (sw !== undefined && sw !== null && text(sw) !== "" && !isUnknown(sw)) {
+        structuredWindow = text(sw);
+        if (source === "none") source = "structured";
+      }
+    }
+    if (isUnknown(raw) && !structuredShift.length && !structuredRes.length) {
+      return { bucket: "not_stated", buckets: [], residenceZones: structuredRes, shiftZones: structuredShift, residenceText: joinZoneTokens(structuredRes), shiftText: joinZoneTokens(structuredShift), shiftWindow: structuredWindow, evidence: raw, source: source };
+    }
+    var rawRes = [], rawShift = [], rawShiftSegs = [];
+    if (!isUnknown(raw)) {
+      var allowBare = /^\s*(ET|PT)(\s+(hours?|shift|schedule))?\s*$/i.test(raw);
+      raw.split(/[;\n]+/).forEach(function (seg) {
+        var s = text(seg);
+        if (!s) return;
+        var toks = timezoneTokens(s, allowBare);
+        var residenceSeg = hasResidenceKeyword(s) || (!hasShiftIndicator(s) && /\btime\s*zones\b/i.test(s));
+        if (toks.length) {
+          if (residenceSeg) rawRes = mergeZoneTokens(rawRes, toks);
+          else { rawShift = mergeZoneTokens(rawShift, toks); rawShiftSegs.push(s); }
+        } else if (hasShiftIndicator(s)) {
+          rawShiftSegs.push(s);
+        }
+      });
+      if (source === "none") source = "parsed";
+    }
+    var resTokens = structuredRes.length ? structuredRes : rawRes;
+    var shiftTokens = structuredShift.length ? structuredShift : rawShift;
+    var shiftWindow = structuredWindow || rawShiftSegs.join("; ");
+    var keys = [];
+    shiftTokens.forEach(function (t) {
+      if (TIMEZONE_KEYS.indexOf(t.key) !== -1 && keys.indexOf(t.key) === -1) keys.push(t.key);
+    });
+    keys.sort(function (a, b) { return TIMEZONE_KEYS.indexOf(a) - TIMEZONE_KEYS.indexOf(b); });
+    var bucket;
+    if (keys.length === 0) bucket = resTokens.length ? "not_stated" : "other";
+    else if (keys.length === 1) bucket = keys[0];
+    else bucket = "multiple";
+    return {
+      bucket: bucket, buckets: keys,
+      residenceZones: resTokens, shiftZones: shiftTokens,
+      residenceText: joinZoneTokens(resTokens), shiftText: joinZoneTokens(shiftTokens),
+      shiftWindow: shiftWindow, evidence: raw, source: source
+    };
+  }
+
+  function timezoneBucket(input) {
+    return timezoneInfo(input).bucket;
+  }
+
+  function timezoneBuckets(input) {
+    return timezoneInfo(input).buckets;
+  }
+
+  function timezoneMatches(input, selected) {
+    if (!selected || !selected.length) return true;
+    var info = timezoneInfo(input);
+    if (selected.indexOf(info.bucket) !== -1) return true;
+    for (var i = 0; i < info.buckets.length; i++) {
+      if (selected.indexOf(info.buckets[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  function timezoneShiftLabel(info) {
+    if (info.bucket === "multiple") return "Multiple time zones" + (info.shiftText ? " (" + info.shiftText + ")" : "");
+    if (info.bucket === "other") return "Other time-zone wording";
+    if (info.bucket === "not_stated") return "Time zone not stated";
+    var base = TIMEZONE_LABELS[info.bucket] || "Time zone stated";
+    if (info.shiftText && /^[A-Z]{2,3}(\/[A-Z]{2,3})*$/.test(info.shiftText)) return base + " (" + info.shiftText + ")";
+    return base;
   }
 
   function weekendBucket(job) {
@@ -309,34 +484,154 @@
   function residenceText(job) { return residenceSummary(job); }
   function residenceShort(job) { return residenceSummary(job); }
 
-  function minYears(value) {
-    var s = text(value);
-    if (!s) return null;
-    var re = /(\d+)(?:\s*(?:\u2013|-|to)\s*(\d+))?\s*\+?\s*(?:years?|yrs?)\b/gi;
-    var best = null;
-    var m;
-    while ((m = re.exec(s)) !== null) {
-      var n = parseInt(m[1], 10);
-      if (isFinite(n) && (best === null || n > best)) best = n;
-    }
-    return best;
+  /* Experience parser (V2-A01 P1-01). Conservative: structured fields win,
+   * then required_experience prose (never preferred_experience). English
+   * numbers, parenthesized digits, month conversion, ranges and 5+ are parsed;
+   * complex OR alternative paths and nested specialty year requirements go to
+   * see_requirements instead of guessing. */
+  var NUMBER_WORDS = {
+    zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+    nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+    sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30,
+    forty: 40, fifty: 50, sixty: 60
+  };
+
+  function numberToken(tok) {
+    var t = String(tok || "").toLowerCase().trim();
+    if (!t) return NaN;
+    if (/^\d+(?:\.\d+)?$/.test(t)) return parseFloat(t);
+    if (NUMBER_WORDS.hasOwnProperty(t)) return NUMBER_WORDS[t];
+    return NaN;
   }
 
-  function experienceBucket(job) {
-    var y = minYears(job && job.required_experience);
-    if (y === null) return "not_stated";
+  function normalizeExperienceText(value) {
+    var s = text(value);
+    if (!s) return "";
+    s = s.replace(/[\u2013\u2014]/g, "-");
+    s = s.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*\(\s*\d+\s*\)/gi, "$1");
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function isPreferredOnlyClause(p) {
+    var pref = /\b(preferred|preferably|desirable|a plus|nice to have|bonus)\b/i.test(p);
+    var req = /\b(required|require|requires|minimum|min\.?|at least|must)\b/i.test(p);
+    return pref && !req;
+  }
+
+  function stripPreferredExperience(s) {
+    var t = s.replace(/\bor\s+(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:years?|yrs?|months?|mos?)[^,.;]*\b(preferred|preferably|desirable|a plus)\b/gi, "");
+    var clauses = [];
+    t.split(/;\s*/).forEach(function (clause) {
+      var c = clause.trim();
+      if (!c || isPreferredOnlyClause(c)) return;
+      var parts = c.split(/,\s*/).filter(function (p, idx) {
+        if (idx > 0 && isPreferredOnlyClause(p)) return false;
+        return p.trim() !== "";
+      });
+      if (parts.length) clauses.push(parts.join(", "));
+    });
+    return clauses.join("; ");
+  }
+
+  function hasComplexExperienceOr(s) {
+    var t = s.replace(/\([^)]*\)/g, " ");
+    t = t.replace(/,\s*or\s+(?:an?\s+)?equivalent combination of education and experience/gi, "");
+    var durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)";
+    var dur = "\\b" + durWord + "\\s*(?:years?|yrs?|months?|mos?)\\b";
+    if (new RegExp(dur + "[^.;]*\\bor\\b[^.;]*?" + dur, "i").test(t)) return true;
+    if (/\b\d+\s+or\s+\d+\s*(?:years?|yrs?|months?|mos?)\b/i.test(t)) return true;
+    var m;
+    var reClause = /,\s*or\s+([^,.;]+)/gi;
+    while ((m = reClause.exec(t)) !== null) {
+      var rhs = m[1].trim();
+      if (/\b(degree|bachelor|master|bsn|msn|associate|diploma|graduate|education|equivalent)\b/i.test(rhs)) continue;
+      if (/\b(experience|years?|yrs?|months?)\b/i.test(rhs)) return true;
+    }
+    return false;
+  }
+
+  function hasNestedSpecialtyYears(s) {
+    var t = s.replace(/\([^)]*\)/g, " ");
+    var durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)";
+    var reDur = new RegExp("\\b" + durWord + "\\s*(?:years?|yrs?|months?|mos?)\\b", "gi");
+    var count = (t.match(reDur) || []).length;
+    if (count < 2) return false;
+    return /\b(including|of which|thereof|within which)\b/i.test(t);
+  }
+
+  function analyzeExperienceText(value) {
+    var normalized = normalizeExperienceText(value);
+    if (!normalized) return { years: null, complex: false };
+    var cleaned = stripPreferredExperience(normalized);
+    if (!cleaned) return { years: null, complex: false };
+    if (hasComplexExperienceOr(cleaned) || hasNestedSpecialtyYears(cleaned)) return { years: null, complex: true };
+    var num = "(\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|eighteen|twenty)";
+    var re = new RegExp("\\b" + num + "\\s*(?:(?:-|\\bto\\b)\\s*" + num + ")?\\s*(\\+)?\\s*(years?|yrs?|months?|mos?)\\b", "gi");
+    var best = null;
+    var m;
+    while ((m = re.exec(cleaned)) !== null) {
+      var low = numberToken(m[1]);
+      if (!isFinite(low)) continue;
+      var unit = String(m[4] || "").toLowerCase();
+      var years = /^month|^mo/.test(unit) ? low / 12 : low;
+      if (best === null || years > best) best = years;
+    }
+    return { years: best, complex: false };
+  }
+
+  function minYears(value) {
+    return analyzeExperienceText(value).years;
+  }
+
+  function structuredExperienceStatus(job) {
+    return text(job && job.experience_parse_status).toLowerCase();
+  }
+
+  function structuredExperienceYears(job) {
+    if (!job) return null;
+    var sm = job.experience_min_years;
+    if (sm === null || sm === undefined || text(sm) === "") return null;
+    var n = Number(sm);
+    return (isFinite(n) && n >= 0) ? n : null;
+  }
+
+  function minYearsForJob(job) {
+    if (!job) return null;
+    var st = structuredExperienceStatus(job);
+    if (st === "see_requirements" || st === "complex" || st === "ambiguous" || st === "conflict" || st === "needs_review" || st === "unclear") return null;
+    var sy = structuredExperienceYears(job);
+    if (sy !== null) return sy;
+    if (st === "not_stated" || st === "none") return null;
+    return analyzeExperienceText(job.required_experience).years;
+  }
+
+  function bucketFromYears(y) {
+    if (y === null || y === undefined || !isFinite(y)) return "not_stated";
     if (y <= 1) return "le1";
     if (y <= 4) return "y2_4";
     return "y5plus";
   }
 
+  function experienceBucket(job) {
+    if (!job) return "not_stated";
+    var st = structuredExperienceStatus(job);
+    if (st === "see_requirements" || st === "complex" || st === "ambiguous" || st === "conflict" || st === "needs_review" || st === "unclear") return "see_requirements";
+    var sy = structuredExperienceYears(job);
+    if (sy !== null) return bucketFromYears(sy);
+    if (st === "not_stated" || st === "none") return "not_stated";
+    var raw = text(job.required_experience);
+    if (isUnknown(raw)) return "not_stated";
+    var a = analyzeExperienceText(raw);
+    if (a.complex) return "see_requirements";
+    return bucketFromYears(a.years);
+  }
+
   function experienceLabel(job) {
-    return EXPERIENCE_LABELS[experienceBucket(job)];
+    return EXPERIENCE_LABELS[experienceBucket(job)] || EXPERIENCE_LABELS.not_stated;
   }
 
   function scheduleShort(job) {
-    var tz = jobValue(job && job.work_timezone, "");
-    var tzText = tz || "Time zone not stated";
+    var tzText = timezoneShiftLabel(timezoneInfo(job || {}));
     var we = weekendBucket(job) === "required" ? "Weekends required" : (weekendBucket(job) === "no_weekends" ? "No weekends" : "Weekends not stated");
     return tzText + " \u00b7 " + we;
   }
@@ -446,7 +741,7 @@
       if (hay.indexOf(q) === -1) return false;
     }
     if (state.license.length && !licenseMatches(job, state.license)) return false;
-    if (state.tz.length && state.tz.indexOf(timezoneBucket(job.work_timezone)) === -1) return false;
+    if (state.tz.length && !timezoneMatches(job, state.tz)) return false;
     if (state.weekend.length && state.weekend.indexOf(weekendBucket(job)) === -1) return false;
     if (state.role.length && state.role.indexOf(text(job.role_family)) === -1) return false;
     if (state.exp.length && state.exp.indexOf(experienceBucket(job)) === -1) return false;
@@ -523,6 +818,24 @@
     return out;
   }
 
+  function timezoneOptions(jobs) {
+    var counts = {};
+    (jobs || []).forEach(function (j) {
+      var info = timezoneInfo(j);
+      var seen = {};
+      [info.bucket].concat(info.buckets).forEach(function (k) {
+        if (!k || seen[k]) return;
+        seen[k] = true;
+        counts[k] = (counts[k] || 0) + 1;
+      });
+    });
+    var out = [];
+    TIMEZONE_ORDER.forEach(function (v) {
+      if (counts[v]) out.push({ value: v, label: TIMEZONE_LABELS[v], count: counts[v] });
+    });
+    return out;
+  }
+
   function buildFilterOptions(jobs) {
     var specCounts = {};
     var empCounts = {};
@@ -549,7 +862,7 @@
     });
     return {
       license: licenseOpts,
-      tz: enumOptions(jobs, function (j) { return timezoneBucket(j.work_timezone); }, TIMEZONE_ORDER, TIMEZONE_LABELS),
+      tz: timezoneOptions(jobs),
       weekend: enumOptions(jobs, weekendBucket, WEEKEND_ORDER, WEEKEND_LABELS),
       role: enumOptions(jobs, function (j) { return text(j.role_family); }, ROLE_ORDER, ROLE_LABELS),
       exp: enumOptions(jobs, experienceBucket, EXPERIENCE_ORDER, EXPERIENCE_LABELS),
@@ -574,7 +887,14 @@
     if (residenceKey(job) === "not_stated") {
       out.push({ key: "residence", text: "Are there any state residency restrictions for this remote position?" });
     } else if (residenceKey(job) === "restricted_time_zones") {
-      out.push({ key: "residence_time_zone", text: "Which time zones (for example Central, Mountain or Pacific) does this position require you to work in?" });
+      var rInfo = timezoneInfo(job);
+      var rParts = [];
+      if (rInfo.residenceText) rParts.push("live in " + rInfo.residenceText.split("/").join(", ") + " time zones");
+      if (rInfo.shiftText) rParts.push("work shifts scheduled in " + rInfo.shiftText);
+      var rText = rInfo.residenceText
+        ? "Does this position require you to " + rParts.join(" and ") + "? Confirm the time-zone requirement with the employer."
+        : "Which time zones (for example Central, Mountain or Pacific) does this position require you to work in?";
+      out.push({ key: "residence_time_zone", text: rText });
     }
     if (weekendBucket(job) === "not_stated") {
       out.push({ key: "weekend", text: "Does this role require weekend shifts or on-call availability?" });
@@ -585,7 +905,10 @@
     if (isUnknown(job.shift_text)) {
       out.push({ key: "shift", text: "What are the typical shift hours for this position?" });
     }
-    if (isUnknown(job.required_experience)) {
+    var expBucket = experienceBucket(job);
+    if (expBucket === "see_requirements") {
+      out.push({ key: "experience_paths", text: "The posting lists alternative or nested experience paths. Which experience requirements must this candidate meet?" });
+    } else if (expBucket === "not_stated") {
       out.push({ key: "experience", text: "How many years of RN experience does this position require?" });
     }
     if (isUnknown(job.travel)) {
@@ -615,8 +938,10 @@
     isUnknown: isUnknown, jobValue: jobValue, formatDay: formatDay,
     licenseBucket: licenseBucket, compactPreferred: compactPreferred, jobRuleLabel: jobRuleLabel,
     preferredLabel: preferredLabel, licenseMatches: licenseMatches, timezoneBucket: timezoneBucket,
+    timezoneInfo: timezoneInfo, timezoneBuckets: timezoneBuckets, timezoneMatches: timezoneMatches,
     weekendBucket: weekendBucket, weekendText: weekendText, residenceKey: residenceKey,
-    residenceText: residenceText, residenceShort: residenceShort, minYears: minYears,
+    residenceText: residenceText, residenceShort: residenceShort, minYears: minYears, minYearsForJob: minYearsForJob,
+    analyzeExperienceText: analyzeExperienceText,
     experienceBucket: experienceBucket, experienceLabel: experienceLabel, scheduleShort: scheduleShort,
     allowedStatesFor: allowedStatesFor, stateMatches: stateMatches, residenceStructured: residenceStructured,
     RESIDENCE_SCOPE_LABELS: RESIDENCE_SCOPE_LABELS, RESIDENCE_STATUS_LABELS: RESIDENCE_STATUS_LABELS,
@@ -977,14 +1302,19 @@
       // 9.2 Location and residency (structured wording, limits kept explicit)
       var resInfo = residenceStructured(job);
       var resAllowed = allowedStatesFor(job, cfg);
+      var tzInfo = timezoneInfo(job);
       var resCodesText = resAllowed.status === "parsed" && resAllowed.states.length ? resAllowed.states.join(", ") : "Not stated";
       var resExcludedText = resInfo.excluded.length ? resInfo.excluded.join(", ") : "None stated";
       var resLimitText = resInfo.restrictions || "None stated";
       var resEvidenceText = resInfo.evidence || "Not stated";
+      if (!resInfo.evidence && residenceKey(job) === "restricted_time_zones") {
+        resEvidenceText = jobValue(job.shift_text, "") || jobValue(job.work_timezone, "Not stated");
+      }
       var locationKids = [
         dl([
           ["Original posting location", jobValue(job.location_label, "Not stated")],
           ["Residency requirement", residenceText(job)],
+          ["Residence time zones named", tzInfo.residenceText || "Not stated"],
           ["Residence scope", RESIDENCE_SCOPE_LABELS[resInfo.scope] || RESIDENCE_SCOPE_LABELS.unknown],
           ["States allowed by wording", resCodesText],
           ["Excluded states", resExcludedText],
@@ -1011,17 +1341,25 @@
         dl([
           ["Shift or hours", jobValue(job.shift_text, "Not stated")],
           ["Work time zone", jobValue(job.work_timezone, "Not stated")],
+          ["Work time zone (parsed)", timezoneShiftLabel(tzInfo)],
+          ["Shift time zone named", tzInfo.shiftText || "Not stated"],
+          ["Shift window (original)", tzInfo.shiftWindow || "Not stated"],
           ["Weekends", weekendText(job)],
           ["Night or overnight shifts", nightText]
         ])
       ];
 
       // 9.4 Experience
-      var years = minYears(job.required_experience);
+      var expBucket = experienceBucket(job);
+      var years = minYearsForJob(job);
+      var yearsText = expBucket === "see_requirements"
+        ? "See employer requirements"
+        : (years === null ? "Not stated" : years + (years === 1 ? " year" : " years") + " (as stated in the posting)");
       var experienceKids = [
         dl([
           ["Minimum experience", jobValue(job.required_experience, "Not stated")],
-          ["Minimum years stated", years === null ? "Not stated" : years + (years === 1 ? " year" : " years") + " (as stated in the posting)"],
+          ["Experience category", experienceLabel(job)],
+          ["Minimum years stated", yearsText],
           ["Preferred qualifications", jobValue(job.preferred_experience, "Not stated")],
           ["Specialty", jobValue(job.specialty, "Not stated")]
         ])
@@ -1147,9 +1485,14 @@
       if (compactPreferred(job)) licenseDd.appendChild(h("span", { class: "rn-key-sub rn-preferred-note", text: preferredLabel(job) }));
       if (specified) licenseDd.appendChild(h("span", { class: "rn-key-sub", text: specified }));
 
+      var cardTzInfo = timezoneInfo(job);
+      var resDd = h("dd", { text: residenceShort(job) });
+      if (residenceKey(job) === "restricted_time_zones" && cardTzInfo.residenceText) {
+        resDd.appendChild(h("span", { class: "rn-key-sub", text: "Time zones named: " + cardTzInfo.residenceText }));
+      }
       var key = h("dl", { class: "rn-job-key" }, [
         h("div", { class: "rn-key" }, [h("dt", { text: "License" }), licenseDd]),
-        h("div", { class: "rn-key" }, [h("dt", { text: "Residency" }), h("dd", { text: residenceShort(job) })]),
+        h("div", { class: "rn-key" }, [h("dt", { text: "Residency" }), resDd]),
         h("div", { class: "rn-key" }, [h("dt", { text: "Schedule" }), h("dd", { text: scheduleShort(job) })]),
         h("div", { class: "rn-key" }, [h("dt", { text: "Experience" }), h("dd", { text: experienceLabel(job) })])
       ]);
