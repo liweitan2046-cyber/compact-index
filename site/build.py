@@ -1425,7 +1425,7 @@ def site_header(current: str) -> str:
 <header class="site-header">
   <div class="wrap nav-wrap">
     <a href="/" class="brand" aria-label="Compact Index home">
-      <span class="brand-mark" aria-hidden="true">CI</span>
+      <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-text">Compact<span>Index</span></span>
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu" hidden>
@@ -1451,7 +1451,7 @@ def site_footer() -> str:
     <div class="footer-grid">
       <div class="footer-brand">
         <a href="/" class="brand" aria-label="Compact Index home">
-          <span class="brand-mark" aria-hidden="true">CI</span>
+          <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-text">Compact<span>Index</span></span>
         </a>
         <p>Independent, official-source status, dates, fees and exact quotes for six U.S. interstate health-profession licensure compacts.</p>

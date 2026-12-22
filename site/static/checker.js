@@ -740,6 +740,7 @@
     });
     [compactSel, homeSel, targetSel].forEach(function (sel) {
       sel.addEventListener("change", function () {
+        setPresetState(form, "");
         if (sel === compactSel) syncHomeHint();
         if (sel === compactSel) syncNlcLicense(false);
         if (form.dataset.touched === "true") run("");
@@ -747,6 +748,7 @@
     });
     if (nlcSel) {
       nlcSel.addEventListener("change", function () {
+        setPresetState(form, "");
         if (form.dataset.touched === "true") run("");
       });
     }
