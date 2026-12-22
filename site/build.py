@@ -2517,7 +2517,7 @@ def page_compact(slug: str) -> str:
           <button type="button" class="filter-chip" data-chip data-value="pending_legislation" aria-pressed="false">Pending ({ctr['pending_legislation']})</button>
           <button type="button" class="filter-chip" data-chip data-value="not_member" aria-pressed="false">Not a member ({ctr['not_member']})</button>
         </div>
-        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search state or code (e.g. Texas or TX)" aria-label="Search jurisdictions by name or two-letter code" autocomplete="off">
+        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search state or code (e.g. TX)" aria-label="Search jurisdictions by name or two-letter code" autocomplete="off">
         <label class="toolbar-select"><span>Sort</span>
           <select data-filter="sort" aria-label="Sort jurisdictions">
             <option value="az">State A-Z</option>
@@ -2811,7 +2811,7 @@ def page_states_index() -> str:
         <span class="table-count"><b>51</b> jurisdictions</span>
       </div>
       <div class="table-toolbar" role="search" data-explore="states" data-target="#states-table" aria-label="Filter jurisdictions">
-        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search state or code (e.g. Texas or TX)" aria-label="Search states by name or two-letter code" autocomplete="off">
+        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search state or code (e.g. TX)" aria-label="Search states by name or two-letter code" autocomplete="off">
         <div class="filter-chips" role="group" aria-label="Filter by region" data-chip-group="region">
           <button type="button" class="filter-chip is-active" data-chip data-value="all" aria-pressed="true">All (51)</button>
           <button type="button" class="filter-chip" data-chip data-value="South" aria-pressed="false">South</button>
@@ -3943,6 +3943,7 @@ def page_checker() -> str:
     return render_shell(
         url_path, title, desc, body, current="checker", jsonld_nodes=nodes, needs_js=True,
         extra_scripts=["/assets/jobs-validity.js"] if jobs_mode() == "live" else None,
+        body_class="page-checker",
     )
 
 

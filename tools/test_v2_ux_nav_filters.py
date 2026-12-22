@@ -408,6 +408,31 @@ class V2UxNavFiltersTests(unittest.TestCase):
         self.assertEqual(len(rows), 42)
         self.assertEqual(len(self.build.PUBLIC_FIELDS) + len(self.build.ENDORSEMENT_PUBLIC_FIELDS), 42)
 
+    def test_hidden_attribute_display_rules(self):
+        rule = ".timeline-item[hidden], [data-change-section][hidden], .table-empty[hidden], tr[hidden] { display: none !important; }"
+        self.assertIn(rule, self.css)
+        for selector in (
+            ".timeline-item[hidden]",
+            "[data-change-section][hidden]",
+            ".table-empty[hidden]",
+            "tr[hidden]",
+        ):
+            self.assertRegex(
+                self.css,
+                r"(?m)(?:^|, )" + re.escape(selector) + r"(?:,| \{)",
+                f"missing [hidden] selector {selector}",
+            )
+
+    def test_toolbar_placeholder_and_checker_jump_bar_sticky(self):
+        for label in ("states", "compact"):
+            page = self.states_page if label == "states" else self.compact_pages["nlc"]
+            self.assertIn('placeholder="Search state or code (e.g. TX)"', page, label)
+            self.assertNotIn("e.g. Texas or TX", page, label)
+        self.assertRegex(self.css, r"\.page-jump-bar \{[^}]*position: sticky;[^}]*top: 64px;[^}]*z-index: 40;")
+        self.assertIn(".page-checker main [id] { scroll-margin-top: 120px; }", self.css)
+        self.assertIn('class="page-checker"', self.checker_page)
+        self.assertIn(".page-checker .checker-page-grid .info-stack { top: 120px; }", self.css)
+
     def test_no_js_toolbar_hidden_and_scroll_margin_rules(self):
         self.assertIn(".no-js .table-toolbar { display: none; }", self.css)
         self.assertIn("main [id] { scroll-margin-top: 84px; }", self.css)
