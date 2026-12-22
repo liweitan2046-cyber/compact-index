@@ -1534,6 +1534,10 @@ def render_shell(
     # so the checker's live jobs trust check always finds the shared core.
     for src in (extra_scripts or []):
         js += f'\n  <script src="{esc(src)}" defer></script>'
+    # V2-UX-NAV-FILTERS: only pages with a filter toolbar, page TOC or jump bar
+    # load the tiny progressive-enhancement script (the home page never does).
+    if 'class="table-toolbar"' in body or 'class="page-toc-rail"' in body or 'class="page-jump-bar"' in body:
+        js += '\n  <script src="/assets/explore.js" defer></script>'
     if needs_js:
         js += (
             '\n  <script>(function(){function load(){if(window.__ciCheckerLoaded)return;'
@@ -1602,6 +1606,40 @@ def write_page(url_path: str, html_text: str, *, priority: str = "0.6", changefr
     BUILD_STATS["html"] += 1
     if indexable and url_path != "/404.html":
         SITEMAP_ENTRIES.append({"url": SITE_URL + url_path, "path": url_path, "file": str(rel).replace("\\", "/"), "priority": priority, "changefreq": changefreq, "lastmod": lastmod or DATA_AS_OF})
+
+
+def toc_list_html(items: list[tuple[str, str]]) -> str:
+    return "".join(f'<li><a href="#{esc(anchor)}">{esc(label)}</a></li>' for anchor, label in items)
+
+
+def page_toc_rail(items: list[tuple[str, str]]) -> str:
+    return f"""
+  <aside class="page-toc-rail">
+    <nav class="page-toc" aria-label="On this page">
+      <h2 class="page-toc-title">On this page</h2>
+      <ul>{toc_list_html(items)}</ul>
+    </nav>
+  </aside>"""
+
+
+def page_toc_mobile(items: list[tuple[str, str]]) -> str:
+    return f"""
+    <details class="page-toc-mobile">
+      <summary>On this page · Jump to section</summary>
+      <nav aria-label="On this page">
+        <ul>{toc_list_html(items)}</ul>
+      </nav>
+    </details>"""
+
+
+def toc_shell(items: list[tuple[str, str]], content: str) -> str:
+    return f"""
+<div class="wrap page-toc-shell">
+  {page_toc_rail(items)}
+  <div class="page-toc-body">{page_toc_mobile(items)}
+{content}
+  </div>
+</div>"""
 
 
 def breadcrumbs(crumbs: list[tuple[str, str | None]]) -> str:
@@ -2329,7 +2367,7 @@ def page_compact(slug: str) -> str:
         role = role_label(rec)
         role_html = f'<span class="role-label">{esc(role)}</span>' if role else ""
         trs.append(f"""
-<tr>
+<tr data-state="{esc(st['name'])}" data-code="{esc(st['code'])}" data-status="{esc(rec['status'])}">
   <td class="state-cell"><a href="/compacts/{slug}/{st['slug']}/">{esc(st['name'])}</a><small>{esc(st['code'])}</small></td>
   <td>{status_badge(rec['status'])}</td>
   <td>{role_html}<span class="cell-note">{esc(rec['note'])}</span></td>
@@ -2404,7 +2442,19 @@ def page_compact(slug: str) -> str:
   </div>
 </section>"""
 
-    body = f"""
+    video_html = video_embed_html(url_path)
+    toc_items = [("map", "Map")]
+    if video_html:
+        toc_items.append(("video", "Video"))
+    toc_items += [
+        ("states", "All 51 jurisdictions"),
+        ("fees", "Official fees"),
+        ("overview", "Overview & requirements"),
+        ("next-steps", "Next steps"),
+    ]
+    if compact_jobs_section:
+        toc_items.append(("rn-job-requirements", "Remote RN jobs"))
+    hero_html = f"""
 <section class="page-hero compact-tone">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Compacts', '/compacts/'), (comp['name'], None)])}
@@ -2426,8 +2476,8 @@ def page_compact(slug: str) -> str:
       <div class="stat-box s-total"><div class="n">{comp['official_member_total']}</div><div class="l">Official total jurisdictions</div></div>
     </div>
   </div>
-</section>
-
+</section>"""
+    content = f"""
 <section class="section section-tight" id="map">
   <div class="wrap">
     <div class="panel map-panel">
@@ -2447,7 +2497,7 @@ def page_compact(slug: str) -> str:
   </div>
 </section>
 
-{video_embed_html(url_path)}
+{video_html}
 
 <section class="section" id="states" style="padding-top:18px;">
   <div class="wrap">
@@ -2459,8 +2509,27 @@ def page_compact(slug: str) -> str:
         </div>
         <span class="table-count"><b>51</b> rows &middot; checked {DATA_AS_OF}</span>
       </div>
+      <div class="table-toolbar" role="search" data-explore="compact" data-target="#jurisdictions-table" aria-label="Filter jurisdictions">
+        <div class="filter-chips" role="group" aria-label="Filter by status" data-chip-group="status">
+          <button type="button" class="filter-chip is-active" data-chip data-value="all" aria-pressed="true">All (51)</button>
+          <button type="button" class="filter-chip" data-chip data-value="active" aria-pressed="false">Active ({ctr['active']})</button>
+          <button type="button" class="filter-chip" data-chip data-value="implementing" aria-pressed="false">Implementing ({ctr['implementing']})</button>
+          <button type="button" class="filter-chip" data-chip data-value="pending_legislation" aria-pressed="false">Pending ({ctr['pending_legislation']})</button>
+          <button type="button" class="filter-chip" data-chip data-value="not_member" aria-pressed="false">Not a member ({ctr['not_member']})</button>
+        </div>
+        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search state or code (e.g. Texas or TX)" aria-label="Search jurisdictions by name or two-letter code" autocomplete="off">
+        <label class="toolbar-select"><span>Sort</span>
+          <select data-filter="sort" aria-label="Sort jurisdictions">
+            <option value="az">State A-Z</option>
+            <option value="status">Status</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm filter-reset" data-reset>Reset</button>
+        <span class="filter-count" data-filter-count aria-live="polite">Showing 51 of 51 jurisdictions</span>
+        <div class="table-empty" data-filter-empty hidden><p><strong>No jurisdictions match these filters.</strong> Try a different search term or reset the filters.</p><button type="button" class="btn btn-ghost btn-sm" data-reset>Reset filters</button></div>
+      </div>
       <div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table" id="jurisdictions-table">
           <thead><tr><th>State</th><th>Status</th><th>Special note / role</th><th>Enacted date</th><th>Effective date</th><th>State fee</th><th>Official source</th></tr></thead>
           <tbody>{''.join(trs)}</tbody>
         </table>
@@ -2478,7 +2547,7 @@ def page_compact(slug: str) -> str:
       <p>{esc(comp['commission_fees']['note'])}</p>
       <div class="fee-grid">{fee_boxes(comp)}</div>
       {quote_block(comp['commission_fees']['verbatim_quote'], comp['commission_fees']['source_url'], comp['commission_fees']['checked_at'], 'Official fee statement', small=True)}
-      <div class="official-def">
+      <div class="official-def" id="overview">
         <h2 style="font-size:24px;margin-top:24px;">What the compact is</h2>
         <div class="definition-box">
           <p class="quote-text">“{esc(comp['summary_quote']['verbatim_quote'])}”</p>
@@ -2504,7 +2573,7 @@ def page_compact(slug: str) -> str:
   </div>
 </section>
 
-<section class="section section-rule">
+<section class="section section-rule" id="next-steps">
   <div class="wrap">
     <div class="cta-band">
       <div>
@@ -2521,6 +2590,7 @@ def page_compact(slug: str) -> str:
 </section>
 {compact_jobs_section}
 """
+    body = hero_html + toc_shell(toc_items, content)
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Compacts", "/compacts/"), (comp["name"], url_path)]),
@@ -2696,9 +2766,10 @@ def page_states_index() -> str:
         recs = [RECORD_BY[(slug, st["code"])] for slug in COMPACT_ORDER]
         c = Counter(r["status"] for r in recs)
         active = [COMPACT_BY_SLUG[r["compact_slug"]]["short_name"] for r in recs if r["status"] == "active"]
+        active_slugs = [r["compact_slug"] for r in recs if r["status"] == "active"]
         active_text = ", ".join(active) if active else "None"
         rows.append(f"""
-<tr>
+<tr data-state="{esc(st['name'])}" data-code="{esc(st['code'])}" data-region="{esc(st['region'])}" data-compacts="{esc(','.join(active_slugs))}" data-active-count="{len(active_slugs)}">
   <td class="state-cell"><a href="/states/{st['slug']}/">{esc(st['name'])}</a><small>{esc(st['code'])}</small></td>
   <td>{esc(st['region'])}</td>
   <td class="date-cell">{c.get('active', 0)}</td>
@@ -2739,8 +2810,39 @@ def page_states_index() -> str:
         <div><h2>Membership by jurisdiction</h2><p>Rows are server-rendered and readable without JavaScript. Select a state for its six-compact profile.</p></div>
         <span class="table-count"><b>51</b> jurisdictions</span>
       </div>
+      <div class="table-toolbar" role="search" data-explore="states" data-target="#states-table" aria-label="Filter jurisdictions">
+        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search state or code (e.g. Texas or TX)" aria-label="Search states by name or two-letter code" autocomplete="off">
+        <div class="filter-chips" role="group" aria-label="Filter by region" data-chip-group="region">
+          <button type="button" class="filter-chip is-active" data-chip data-value="all" aria-pressed="true">All (51)</button>
+          <button type="button" class="filter-chip" data-chip data-value="South" aria-pressed="false">South</button>
+          <button type="button" class="filter-chip" data-chip data-value="West" aria-pressed="false">West</button>
+          <button type="button" class="filter-chip" data-chip data-value="Midwest" aria-pressed="false">Midwest</button>
+          <button type="button" class="filter-chip" data-chip data-value="Northeast" aria-pressed="false">Northeast</button>
+        </div>
+        <label class="toolbar-select"><span>Active in compact</span>
+          <select data-filter="compact" aria-label="Active in compact">
+            <option value="all">All compacts</option>
+            <option value="nlc">NLC</option>
+            <option value="psypact">PSYPACT</option>
+            <option value="counseling">Counseling</option>
+            <option value="social-work">Social Work</option>
+            <option value="pt">PT</option>
+            <option value="imlc">IMLC</option>
+          </select>
+        </label>
+        <label class="toolbar-select"><span>Sort</span>
+          <select data-filter="sort" aria-label="Sort jurisdictions">
+            <option value="az">State A-Z</option>
+            <option value="active_desc">Most active compacts</option>
+            <option value="active_asc">Fewest active compacts</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm filter-reset" data-reset>Reset</button>
+        <span class="filter-count" data-filter-count aria-live="polite">Showing 51 of 51 jurisdictions</span>
+        <div class="table-empty" data-filter-empty hidden><p><strong>No jurisdictions match these filters.</strong> Try a different search term or reset the filters.</p><button type="button" class="btn btn-ghost btn-sm" data-reset>Reset filters</button></div>
+      </div>
       <div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table" id="states-table">
           <thead><tr><th>Jurisdiction</th><th>Region</th><th>Active</th><th>Implementing</th><th>Pending</th><th>Not a member</th><th>Active compacts</th><th>Profile</th></tr></thead>
           <tbody>{''.join(rows)}</tbody>
         </table>
@@ -2821,7 +2923,7 @@ def page_state(state: dict) -> str:
   <td><a class="source-link" href="{esc(e['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain_text)}</span></td>
 </tr>""")
         endorsement_section = f"""
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="state-boards" style="padding-top:20px;">
   <div class="wrap">
     <div class="table-panel">
       <div class="table-wrap-head">
@@ -2864,7 +2966,11 @@ def page_state(state: dict) -> str:
   <summary>Remote RN roles and {esc(state['name'])} compact status</summary>
   <p>Nursing is one of the six compacts shown on this page. If you are comparing nursing roles, you can see how remote RN postings describe license requirements, residency restrictions and schedules. Employer postings may add their own conditions, and a remote role does not mean the employer accepts applicants from every state. <a href="{JOBS_PAGE_PATH}">{esc(context_jobs_label(jobs_mode()))} &rarr;</a></p>
 </details>"""
-    body = f"""
+    state_toc = [("state-compacts", "Six compacts")]
+    if end_records:
+        state_toc.append(("state-boards", "Verified state boards"))
+    state_toc += [("state-by-status", "By status"), ("bordering-states", "Bordering states")]
+    hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('States', '/states/'), (state['name'], None)])}
@@ -2878,9 +2984,9 @@ def page_state(state: dict) -> str:
       <div class="state-summary-box s-not_member"><div class="n">{c.get('not_member', 0)}</div><div class="l">Not a member</div></div>
     </div>
   </div>
-</section>
-
-<section class="section section-tight">
+</section>"""
+    content = f"""
+<section class="section section-tight" id="state-compacts">
   <div class="wrap">
     <div class="table-panel">
       <div class="table-wrap-head">
@@ -2898,7 +3004,7 @@ def page_state(state: dict) -> str:
   </div>
 </section>
 {endorsement_section}
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="state-by-status" style="padding-top:20px;">
   <div class="wrap">
     <div class="section-head">
       <div><span class="eyebrow">At a glance</span><h2>{esc(state['name'])} by status</h2></div>
@@ -2917,6 +3023,7 @@ def page_state(state: dict) -> str:
 </section>
 {state_bordering_section(state)}
 """
+    body = hero_html + toc_shell(state_toc, content)
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("States", "/states/"), (state["name"], url_path)]),
@@ -3694,13 +3801,25 @@ def page_checker() -> str:
   </div>
 </section>
 
+<nav class="page-jump-bar" aria-label="On this page">
+  <div class="wrap page-jump-bar-inner">
+    <a href="#checker">Checker</a>
+    <a href="#key-numbers">Key numbers</a>
+    <a href="#what-this-checker-compares">Scope</a>
+    <a href="#pathway-comparison">Pathways</a>
+    <a href="#official-excerpts">Excerpts</a>
+    <a href="#popular-checks">Popular checks</a>
+    <a href="#checker-faq">FAQ</a>
+  </div>
+</nav>
+
 <section class="section section-tight checker-metrics-section" id="key-numbers">
   <div class="wrap">
     <div class="evidence-metrics" aria-label="{esc(metrics_aria)}">{metrics_html}</div>
   </div>
 </section>
 
-<section class="section section-tight">
+<section class="section section-tight" id="checker">
   <div class="wrap">
     <div class="checker-page-grid">
       <div class="checker-card">
@@ -3777,7 +3896,7 @@ def page_checker() -> str:
   </div>
 </section>
 
-<section class="section section-rule">
+<section class="section section-rule" id="popular-checks">
   <div class="wrap">
     <div class="table-panel">
       <div class="table-wrap-head">
@@ -3795,7 +3914,7 @@ def page_checker() -> str:
   </div>
 </section>
 
-<section class="section section-rule">
+<section class="section section-rule" id="checker-faq">
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Questions</span><h2>Checker FAQ</h2></div></div>
     <div class="faq-list" style="max-width:860px;">
@@ -3856,7 +3975,7 @@ def _change_card(ch: dict, upcoming: bool = False) -> str:
         badge = "Confirmed milestone"
         note = ""
     return f"""
-<article class="card timeline-item" id="{esc(ch['id'])}">
+<article class="card timeline-item" id="{esc(ch['id'])}" data-compact="{esc(comp['slug'])}" data-change-group="{'upcoming' if upcoming else 'confirmed'}">
   <div class="timeline-date"><time datetime="{esc(ch['date'])}">{fmt_date(ch['date'])}</time><small>{esc(comp['short_name'])}</small></div>
   <div class="timeline-body">
     <div class="timeline-top">
@@ -3885,7 +4004,7 @@ def page_changes() -> str:
     upcoming_section = ""
     if upcoming_html:
         upcoming_section = f"""
-<section class="section section-rule" style="padding-top:20px;" id="upcoming">
+<section class="section section-rule" style="padding-top:20px;" id="upcoming" data-change-section="upcoming">
   <div class="wrap">
     <div class="section-head">
       <div>
@@ -3916,7 +4035,32 @@ def page_changes() -> str:
   </div>
 </section>
 
-<section class="section section-tight" id="confirmed">
+<section class="section section-tight" style="padding-bottom:0;">
+  <div class="wrap">
+    <div class="table-toolbar" role="search" data-explore="changes" aria-label="Filter verified changes">
+      <div class="filter-chips" role="group" aria-label="Filter by compact" data-chip-group="compact">
+        <button type="button" class="filter-chip is-active" data-chip data-value="all" aria-pressed="true">All</button>
+        <button type="button" class="filter-chip" data-chip data-value="nlc" aria-pressed="false">NLC</button>
+        <button type="button" class="filter-chip" data-chip data-value="psypact" aria-pressed="false">PSYPACT</button>
+        <button type="button" class="filter-chip" data-chip data-value="counseling" aria-pressed="false">Counseling</button>
+        <button type="button" class="filter-chip" data-chip data-value="social-work" aria-pressed="false">Social Work</button>
+        <button type="button" class="filter-chip" data-chip data-value="pt" aria-pressed="false">PT</button>
+        <button type="button" class="filter-chip" data-chip data-value="imlc" aria-pressed="false">IMLC</button>
+      </div>
+      <div class="filter-chips" role="group" aria-label="Filter by change status" data-chip-group="group">
+        <button type="button" class="filter-chip is-active" data-chip data-value="all" aria-pressed="true">All</button>
+        <button type="button" class="filter-chip" data-chip data-value="confirmed" aria-pressed="false">Confirmed</button>
+        <button type="button" class="filter-chip" data-chip data-value="upcoming" aria-pressed="false">Upcoming</button>
+      </div>
+      <input type="search" class="toolbar-input" data-filter="search" placeholder="Search changes, states or compacts" aria-label="Search verified changes by keyword" autocomplete="off">
+      <button type="button" class="btn btn-ghost btn-sm filter-reset" data-reset>Reset</button>
+      <span class="filter-count" data-filter-count aria-live="polite">Showing {len(CHANGES)} of {len(CHANGES)} changes</span>
+      <div class="table-empty" data-filter-empty hidden><p><strong>No verified changes match these filters.</strong> Try another compact, group or keyword.</p><button type="button" class="btn btn-ghost btn-sm" data-reset>Reset filters</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight" id="confirmed" data-change-section="confirmed">
   <div class="wrap">
     <div class="section-head">
       <div>
@@ -3963,18 +4107,14 @@ def page_terms() -> str:
     url_path = "/terms/"
     title = "Terms, Privacy & Refunds | Compact Index"
     desc = "Compact Index terms of use, about and editorial independence, corrections process, privacy policy and refund policy for the one-time digital Playbook."
-    toc = """
-    <nav class="panel content-block terms-toc" aria-label="On this page">
-      <h2>On this page</h2>
-      <ul>
-        <li><a href="#about">About &amp; Editorial Independence</a></li>
-        <li><a href="#terms-of-use">Terms of Use &amp; Disclaimer</a></li>
-        <li><a href="#privacy-policy">Privacy Policy</a></li>
-        <li><a href="#refund-policy">Digital Products &amp; Refund Policy</a></li>
-        <li><a href="#corrections">Corrections &amp; How to Report an Error</a></li>
-        <li><a href="#contact-support">Contact &amp; Support</a></li>
-      </ul>
-    </nav>"""
+    terms_toc = [
+        ("about", "About & Editorial Independence"),
+        ("terms-of-use", "Terms of Use & Disclaimer"),
+        ("privacy-policy", "Privacy Policy"),
+        ("refund-policy", "Digital Products & Refund Policy"),
+        ("corrections", "Corrections & How to Report an Error"),
+        ("contact-support", "Contact & Support"),
+    ]
     terms_mode = jobs_mode()
     terms_jobs_use = ""
     terms_jobs_privacy = ""
@@ -3990,7 +4130,7 @@ def page_terms() -> str:
         terms_jobs_privacy = f"""
       <h3>Job listing search and browser storage</h3>
       <p>When the remote RN job listing page or a job comparison entry is available, the controlled filters and sorting you choose are kept in the page URL so the view can be shared or restored. Free-text search is different: it is kept only in page memory and in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; for the current tab (cleared when the browser tab is closed) and is never written to the URL. If you open an older link that carries a free-text search parameter, the page applies it once and immediately removes it from the address bar. A stored copy of the view &mdash; the URL query, scroll position, any expanded job cards, shortlisted comparison items, a timestamp and any free-text search &mdash; is kept in sessionStorage under the same key; if your browser blocks sessionStorage, filtering and search still work for the current page view. The listing page requests job summaries from the same-origin address /api/jobs/remote-rn. Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
-    body = f"""
+    hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Terms, Privacy & Refunds', None)])}
@@ -4003,11 +4143,8 @@ def page_terms() -> str:
       <span class="meta-pill"><a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
     </div>
   </div>
-</section>
-
-<section class="section section-tight">
-  <div class="wrap">
-    {toc}
+</section>"""
+    content = f"""
 
     <article class="panel content-block legal-block" id="about">
       <h2>About &amp; Editorial Independence</h2>
@@ -4080,7 +4217,10 @@ def page_terms() -> str:
       <p>Questions about these policies, a product, or a data record? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>. We normally reply within 1&ndash;2 business days.</p>
       <p>Useful pages: <a href="/pricing/">Pricing</a>, <a href="/dataset/">Open dataset</a> and <a href="/method/">Method &amp; sources</a>.</p>
     </article>
-  </div>
+"""
+    body = hero_html + f"""
+<section class="section section-tight">
+{toc_shell(terms_toc, content)}
 </section>
 """
     nodes = [
@@ -4291,8 +4431,27 @@ def page_pricing() -> str:
         </div>
         <span class="table-count"><b>{included_route_counts["total"]}</b> routes &middot; {included_route_counts["endorsement"]} endorsement + {included_route_counts["single_state_application"]} state license application</span>
       </div>
+      <div class="table-toolbar" role="search" data-explore="pricing" data-target="#included-routes-table" aria-label="Filter included routes">
+        <div class="filter-chips" role="group" aria-label="Filter by state" data-chip-group="state">
+          <button type="button" class="filter-chip is-active" data-chip data-value="all" aria-pressed="true">All ({included_route_counts["total"]})</button>
+          <button type="button" class="filter-chip" data-chip data-value="CA" aria-pressed="false">CA ({route_state_counts["CA"]})</button>
+          <button type="button" class="filter-chip" data-chip data-value="NY" aria-pressed="false">NY ({route_state_counts["NY"]})</button>
+          <button type="button" class="filter-chip" data-chip data-value="FL" aria-pressed="false">FL ({route_state_counts["FL"]})</button>
+          <button type="button" class="filter-chip" data-chip data-value="IL" aria-pressed="false">IL ({route_state_counts["IL"]})</button>
+          <button type="button" class="filter-chip" data-chip data-value="MA" aria-pressed="false">MA ({route_state_counts["MA"]})</button>
+        </div>
+        <div class="filter-chips" role="group" aria-label="Filter by route type" data-chip-group="kind">
+          <button type="button" class="filter-chip is-active" data-chip data-value="all" aria-pressed="true">All types</button>
+          <button type="button" class="filter-chip" data-chip data-value="endorsement" aria-pressed="false">Endorsement ({included_route_counts["endorsement"]})</button>
+          <button type="button" class="filter-chip" data-chip data-value="single_state_application" aria-pressed="false">State application ({included_route_counts["single_state_application"]})</button>
+        </div>
+        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search profession, compact or state board" aria-label="Search routes by profession, compact or state board" autocomplete="off">
+        <button type="button" class="btn btn-ghost btn-sm filter-reset" data-reset>Reset</button>
+        <span class="filter-count" data-filter-count aria-live="polite">Showing {included_route_counts["total"]} of {included_route_counts["total"]} routes</span>
+        <div class="table-empty" data-filter-empty hidden><p><strong>No routes match these filters.</strong> Try a different state, route type or search term.</p><button type="button" class="btn btn-ghost btn-sm" data-reset>Reset filters</button></div>
+      </div>
       <div class="table-scroll">
-        <table class="data-table included-routes-table">
+        <table class="data-table included-routes-table" id="included-routes-table">
           <thead><tr><th>State</th><th>Compact / Profession</th><th>Route Type</th><th>State Board</th><th>Documented Fee</th><th>Verified Date</th></tr></thead>
           <tbody>{included_routes_html}</tbody>
         </table>
@@ -4314,7 +4473,18 @@ def page_pricing() -> str:
     url_path = "/pricing/"
     title = "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index"
     desc = "Free official-source licensure reference plus the $39 one-time State-to-State Licensure Playbook: offline printable manual, 25 route worksheets, 306-record matrix and fee breakdowns. No subscription."
-    body = f"""
+    pricing_toc = [
+        ("plans", "Plans"),
+        ("playbook-preview", "Inside the Playbook"),
+        ("free-vs-paid", "Free vs. Paid"),
+        ("supported-scope", "Supported scope"),
+        ("included-routes", "25 Included routes"),
+        ("free-checklist-sample", "Free checklist sample"),
+        ("change-tracking", "Change tracking"),
+        ("compare-options", "Compare options"),
+        ("pricing-faq", "Pricing FAQ"),
+    ]
+    hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
     <div id="checkout-thanks" class="panel content-block" hidden role="status"><h2>Looking for your Playbook download?</h2><p>Looking for your download? If your payment was successful, check the receipt email from Creem for your Playbook zip download link. If it has not arrived within a few minutes, check your spam, junk and promotions folders, search for &ldquo;Creem&rdquo; or &ldquo;Compact Index&rdquo;, or email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number and the email address used at checkout. <a href="/thanks/">Delivery help</a> &middot; <a href="/terms/#refund-policy">14-day refund policy</a></p></div>
@@ -4330,9 +4500,9 @@ def page_pricing() -> str:
       <span class="meta-pill">{hero_payment_pill}</span>
     </div>
   </div>
-</section>
-
-<section class="section section-tight">
+</section>"""
+    content = f"""
+<section class="section section-tight" id="plans">
   <div class="wrap">
     <div class="pricing-focus">
       <article class="card price-card">
@@ -4500,7 +4670,7 @@ def page_pricing() -> str:
   </div>
 </section>
 
-<section class="section section-rule">
+<section class="section section-rule" id="compare-options">
   <div class="wrap">
     <div class="table-panel">
       <div class="table-wrap-head">
@@ -4517,7 +4687,7 @@ def page_pricing() -> str:
   </div>
 </section>
 
-<section class="section section-rule">
+<section class="section section-rule" id="pricing-faq">
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Pricing questions</span><h2>Checkout, scope and billing</h2></div></div>
     <div class="faq-list" style="max-width:860px;">
@@ -4526,6 +4696,7 @@ def page_pricing() -> str:
   </div>
 </section>
 """
+    body = hero_html + toc_shell(pricing_toc, content)
     playbook_offer_url = urls["playbook"] or (SITE_URL + url_path)
     product_node = {
         "@type": "Product",
@@ -5003,7 +5174,17 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
     if dataset_mode != "off":
         dataset_jobs_note = f"""
       <p class="small muted">The open dataset covers state-compact policy records and verified state board records only. Remote RN job listings on the <a href="{JOBS_PAGE_PATH}">{'RN Job Examples' if dataset_mode == 'sample' else 'Remote RN Jobs'}</a> page are a separate type of employment research, are not part of these files or counts, and are not included in the CC BY 4.0 state-compact compilation.</p>"""
-    body = f"""
+    field_total = len(PUBLIC_FIELDS) + len(ENDORSEMENT_PUBLIC_FIELDS)
+    dataset_toc = [
+        ("files", "Files in this release"),
+        ("license-boundary", "License boundary"),
+        ("formal-citation" if links["doi"] else "release-bundle-note", "Formal citation" if links["doi"] else "Release bundle"),
+        ("compact-fields", "Compact fields"),
+        ("board-fields", "State board fields"),
+        ("how-to-cite", "How to cite"),
+        ("dataset-scope", "Scope"),
+    ]
+    hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Dataset', None)])}
@@ -5019,15 +5200,15 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
       <span class="meta-pill">Checked <b>{fmt_date_long()}</b></span>
     </div>
   </div>
-</section>
-
-<section class="section section-tight">
+</section>"""
+    content = f"""
+<section class="section section-tight" id="files">
   <div class="wrap">
     <div class="section-head">
       <div><span class="eyebrow">Downloads</span><h2>Files in this release</h2><p>Every link opens a static file from this site. No key, login or request form.</p></div>
     </div>
     <div class="file-grid">{''.join(file_cards)}</div>
-    <div class="license-strip">
+    <div class="license-strip" id="license-boundary">
       <strong>License: CC BY 4.0</strong>
       <span>You may share and adapt Compact Index's original compilation &mdash; record structure, status classification, notes, summaries and documentation &mdash; for any purpose with appropriate credit. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Read the license &nearr;</a></span>
     </div>
@@ -5039,15 +5220,21 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
   </div>
 </section>
 
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="compact-fields" style="padding-top:20px;">
   <div class="wrap">
+    <div class="table-toolbar" role="search" data-explore="dataset" aria-label="Search dataset fields">
+      <input type="search" class="toolbar-input" data-filter="search" placeholder="Search fields or descriptions (e.g. fee, date, status)" aria-label="Search both field tables by field name or description" autocomplete="off">
+      <button type="button" class="btn btn-ghost btn-sm filter-reset" data-reset>Reset</button>
+      <span class="filter-count" data-filter-count aria-live="polite">Showing {field_total} of {field_total} fields</span>
+      <div class="table-empty" data-filter-empty hidden><p><strong>No fields match that search.</strong> Try another field name or reset the search.</p><button type="button" class="btn btn-ghost btn-sm" data-reset>Reset search</button></div>
+    </div>
     <div class="table-panel">
       <div class="table-wrap-head">
         <div><h2>Field dictionary</h2><p>Public exports contain publication-ready fields only. Status values use the site's four-state vocabulary.</p></div>
         <span class="table-count"><b>{len(PUBLIC_FIELDS)}</b> fields</span>
       </div>
       <div class="table-scroll">
-        <table class="data-table compact-table">
+        <table class="data-table compact-table" data-field-table>
           <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>{fields_html}</tbody>
         </table>
@@ -5057,7 +5244,7 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
   </div>
 </section>
 
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="board-fields" style="padding-top:20px;">
   <div class="wrap">
     <div class="table-panel">
       <div class="table-wrap-head">
@@ -5065,7 +5252,7 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
         <span class="table-count"><b>{len(ENDORSEMENT_PUBLIC_FIELDS)}</b> fields</span>
       </div>
       <div class="table-scroll">
-        <table class="data-table compact-table">
+        <table class="data-table compact-table" data-field-table>
           <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>{end_fields_html}</tbody>
         </table>
@@ -5077,7 +5264,7 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
 
 <section class="section section-rule" style="padding-top:20px;">
   <div class="wrap two-col">
-    <div class="panel content-block">
+    <div class="panel content-block" id="how-to-cite">
       <h2>How to cite</h2>
       <p>Use this citation in articles, briefings, research notes or briefings.</p>
       <div class="code-sample" role="region" aria-label="Citation example">Compact Index. ({data_year()}). <span class="c">Compact Index open dataset:</span>
@@ -5085,7 +5272,7 @@ U.S. interstate health-profession licensure compacts (v0.1.0) [Data set].
 https://compactindex.com/dataset/</div>
       <p class="small muted" style="margin-top:12px;">Link directly to the dataset page or to a specific file under <code>/assets/data/</code>.</p>
     </div>
-    <div class="panel content-block">
+    <div class="panel content-block" id="dataset-scope">
       <h2>What the dataset is — and is not</h2>
       <p>It is a verified reference snapshot of official compact status as of {fmt_date_long()}. It is not legal advice and it is not a live approval system.</p>
       <p>Each record links to the official commission source and includes the official excerpt used. Where a state has no published fee or date, the value is left empty rather than estimated.</p>{dataset_jobs_note}
@@ -5094,6 +5281,7 @@ https://compactindex.com/dataset/</div>
   </div>
 </section>
 """
+    body = hero_html + toc_shell(dataset_toc, content)
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Dataset", url_path)]),
@@ -5154,7 +5342,17 @@ def page_method() -> str:
 
     title = "Method & Official Sources | Compact Index"
     desc = "How Compact Index verifies U.S. licensure compact status: official commission sources, four-state classification, exact official quotes and honest nulls for unpublished fields."
-    body = f"""
+    method_toc = [
+        ("four-steps", "Four steps"),
+        ("four-statuses", "Four statuses"),
+        ("official-commissions", "Official commissions"),
+        ("what-gets-published", "What gets published"),
+        ("limits-corrections", "Limits & corrections"),
+    ]
+    if method_jobs_section:
+        method_toc.append(("jobs-data", "Remote RN jobs data"))
+    method_toc.append(("method-faq", "Method FAQ"))
+    hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Method', None)])}
@@ -5167,9 +5365,9 @@ def page_method() -> str:
       <span class="meta-pill">Last checked <b>{fmt_date_long()}</b></span>
     </div>
   </div>
-</section>
-
-<section class="section section-tight">
+</section>"""
+    content = f"""
+<section class="section section-tight" id="four-steps">
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Four steps</span><h2>From official page to public record</h2></div></div>
     <div class="steps-grid">{steps_html}</div>
@@ -5180,14 +5378,14 @@ def page_method() -> str:
   </div>
 </section>
 
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="four-statuses" style="padding-top:20px;">
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Vocabulary</span><h2>The four statuses</h2><p>Only four labels are used for a state-compact record. Nothing is promoted or implied.</p></div></div>
     <div class="definition-grid">{defs}</div>
   </div>
 </section>
 
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="official-commissions" style="padding-top:20px;">
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Primary sources</span><h2>Official commission sites</h2><p>These are the only sources used to classify a state. Third-party blogs, directories, social posts and encyclopedias are never used for status.</p></div></div>
     <div class="source-list">{''.join(src_rows)}</div>
@@ -5203,13 +5401,13 @@ def page_method() -> str:
 
 <section class="section section-rule" style="padding-top:20px;">
   <div class="wrap two-col">
-    <div class="panel content-block">
+    <div class="panel content-block" id="what-gets-published">
       <h2>What gets published</h2>
       <p>Each state-compact record includes a status, dates where published, a state fee where published, a short plain-English note, the official source URL and the exact official excerpt. The open dataset exports the same publication-ready fields under CC BY 4.0.</p>
       <p>Compact counts in the 51-jurisdiction tables cover all 50 states plus the District of Columbia. Where a commission includes territories in its official total, that difference is written out in plain numbers on the compact profile.</p>
       <p style="margin-bottom:0;"><a class="text-link" href="/dataset/">Browse the open dataset &rarr;</a></p>
     </div>
-    <div class="panel content-block">
+    <div class="panel content-block" id="limits-corrections">
       <h2>Limits and corrections</h2>
       <p>Compact Index is an independent reference, not a licensing board or a law firm. It does not grant licenses, privileges or authorizations and it is not affiliated with any commission.</p>
       <p>Official rules change. A pending bill can pass, an implementing state can open applications, and a board can change a fee. Always confirm the current rule with the official state board or commission before applying or practicing.</p>
@@ -5218,7 +5416,7 @@ def page_method() -> str:
   </div>
 </section>
 {method_jobs_section}
-<section class="section section-rule" style="padding-top:20px;">
+<section class="section section-rule" id="method-faq" style="padding-top:20px;">
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Questions</span><h2>Method FAQ</h2></div></div>
     <div class="faq-list" style="max-width:860px;">
@@ -5227,6 +5425,7 @@ def page_method() -> str:
   </div>
 </section>
 """
+    body = hero_html + toc_shell(method_toc, content)
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Method", url_path)]),
@@ -5328,7 +5527,22 @@ def page_guide_ca_rn() -> str:
   </div>
 </section>"""
 
-    body = f"""
+    guide_video = video_embed_html(url_path)
+    guide_toc = [
+        ("direct-answer", "Direct answer"),
+        ("pathway-diagram", "Decision path"),
+    ]
+    if guide_video:
+        guide_toc.append(("video", "Video"))
+    guide_toc += [
+        ("questions", "Common questions"),
+        ("checklist", "5-step checklist"),
+        ("official-sources", "Official BRN sources"),
+        ("scope", "Scope limits"),
+    ]
+    if guide_jobs_section:
+        guide_toc.append(("after-california-license", "After California license"))
+    hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('California RN endorsement', None)])}
@@ -5342,9 +5556,9 @@ def page_guide_ca_rn() -> str:
       <span class="meta-pill"><b>U.S.-trained RNs</b> with an active out-of-state license</span>
     </div>
   </div>
-</section>
-
-<section class="section section-tight">
+</section>"""
+    content = f"""
+<section class="section section-tight" id="direct-answer">
   <div class="wrap">
     <div class="panel content-block">
       <h2>Direct answer</h2>
@@ -5376,7 +5590,7 @@ def page_guide_ca_rn() -> str:
   </div>
 </section>
 
-{video_embed_html(url_path)}
+{guide_video}
 
 <section class="section section-rule" id="questions">
   <div class="wrap">
@@ -5481,6 +5695,7 @@ def page_guide_ca_rn() -> str:
   </div>
 </section>
 """
+    body = hero_html + toc_shell(guide_toc, content)
     nodes = [
         webpage_node(url_path, title, desc),
         breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("California RN endorsement", url_path)]),
@@ -5702,6 +5917,9 @@ def build_headers() -> str:
 /assets/nav.js
   Cache-Control: public, max-age=3600
 
+/assets/explore.js
+  Cache-Control: public, max-age=3600
+
 /assets/jobs-validity.js
   Cache-Control: public, max-age=3600
 
@@ -5915,7 +6133,7 @@ def build_llms() -> str:
 def copy_static_assets() -> None:
     assets = DIST / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    for name in ("site.css", "checker.js", "nav.js", "funnel.js", "home-jobs.js", "favicon.svg", "og-default.png"):
+    for name in ("site.css", "checker.js", "nav.js", "funnel.js", "explore.js", "home-jobs.js", "favicon.svg", "og-default.png"):
         shutil.copy2(STATIC_DIR / name, assets / name)
     shutil.copy2(STATIC_DIR / "jobs" / "jobs-validity.js", assets / "jobs-validity.js")
     shutil.copy2(STATIC_DIR / "jobs" / "remote-rn.js", assets / "remote-rn.js")

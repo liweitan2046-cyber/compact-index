@@ -338,7 +338,7 @@ class EditorialPolishTests(unittest.TestCase):
         self.assertLess(editorial, gates)
         self.assertIn("run: python -B -X utf8 tools/test_v2_editorial_polish.py", self.ci)
         run_steps = re.findall(r"^\s+run:", self.ci, flags=re.M)
-        self.assertEqual(len(run_steps), 20, "pr-ci.yml must have exactly 20 run steps")
+        self.assertEqual(len(run_steps), 21, "pr-ci.yml must have exactly 21 run steps")
         try:
             import yaml
         except Exception:
@@ -346,7 +346,7 @@ class EditorialPolishTests(unittest.TestCase):
         parsed = yaml.safe_load(self.ci)
         self.assertEqual(parsed.get("permissions"), {"contents": "read"})
         steps = parsed["jobs"]["pr-ci"]["steps"]
-        self.assertEqual(len(steps), 23, "pr-ci.yml must have exactly 23 total steps")
+        self.assertEqual(len(steps), 24, "pr-ci.yml must have exactly 24 total steps")
         names = [s.get("name") for s in steps]
         self.assertLess(names.index("V2-UI-BUGFIX checks"), names.index("V2-EDITORIAL-POLISH checks"))
         self.assertLess(names.index("V2-EDITORIAL-POLISH checks"), names.index("Offline data gates (CI mode)"))
