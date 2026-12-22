@@ -305,34 +305,40 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True):
                            "error": off.get("error"), "body_bytes": off.get("body_bytes"),
                            "fetched_at": off.get("fetched_at"), "body": off.get("body") or "",
                            "evidence_file": off_path}
-        # apply page (original status preserved, single request)
-        if gap and sleep_ok:
-            time.sleep(gap)
-        ap = http_client.fetch_once(rec.get("apply_url"), accept="html", timeout=30)
-        stats.record(ap)
-        ap_path = src_mod.save_evidence(run_dir, "apply", key, "html", ap.get("body") or "")
-        add_path(ap_path)
-        out["apply"] = {"kind": "workday_apply_page", "url": rec.get("apply_url"),
-                        "final_url": ap.get("final_url"), "http_status": ap.get("http_status"),
-                        "error": ap.get("error"), "body_bytes": ap.get("body_bytes"),
-                        "fetched_at": ap.get("fetched_at"), "body": ap.get("body") or "",
-                        "evidence_file": ap_path}
-        # CXS fallback
-        if gap and sleep_ok:
-            time.sleep(gap)
-        wd = fetch.get("workday") or {}
-        api, tenant, wsite, ext = src_mod.workday_cxs_url(rec.get("apply_url") or rec.get("canonical_url")) or (None, None, None, None)
-        if api:
-            cxs = src_mod.fetch_cxs_detail(wd["host"], wd["tenant"], wd["site"], ext, stats)
-            fb_path = src_mod.save_evidence(run_dir, "workday-cxs", key, "json", cxs.get("body") or "")
-            add_path(fb_path)
-            out["fallback"] = {"kind": "workday_cxs_job_detail", "url": api,
-                               "final_url": cxs.get("final_url"), "http_status": cxs.get("http_status"),
-                               "error": cxs.get("error"), "body_bytes": cxs.get("body_bytes"),
-                               "fetched_at": cxs.get("fetched_at"), "attempts": cxs.get("attempts"),
-                               "body": cxs.get("body") or "", "evidence_file": fb_path}
+        if off.get("http_status") in (404, 410):
+            # Official page is conclusively gone: verify.evaluate_bundle() maps
+            # this to explicit_closed=True -> status "closed". Skip the apply
+            # page and CXS fallback (no gap sleep, no extra requests, no 403s).
+            out["errors"].append("skipped_apply_and_fallback_on_official_gone")
         else:
-            out["errors"].append("workday_cxs_url_unavailable")
+            # apply page (original status preserved, single request)
+            if gap and sleep_ok:
+                time.sleep(gap)
+            ap = http_client.fetch_once(rec.get("apply_url"), accept="html", timeout=30)
+            stats.record(ap)
+            ap_path = src_mod.save_evidence(run_dir, "apply", key, "html", ap.get("body") or "")
+            add_path(ap_path)
+            out["apply"] = {"kind": "workday_apply_page", "url": rec.get("apply_url"),
+                            "final_url": ap.get("final_url"), "http_status": ap.get("http_status"),
+                            "error": ap.get("error"), "body_bytes": ap.get("body_bytes"),
+                            "fetched_at": ap.get("fetched_at"), "body": ap.get("body") or "",
+                            "evidence_file": ap_path}
+            # CXS fallback
+            if gap and sleep_ok:
+                time.sleep(gap)
+            wd = fetch.get("workday") or {}
+            api, tenant, wsite, ext = src_mod.workday_cxs_url(rec.get("apply_url") or rec.get("canonical_url")) or (None, None, None, None)
+            if api:
+                cxs = src_mod.fetch_cxs_detail(wd["host"], wd["tenant"], wd["site"], ext, stats)
+                fb_path = src_mod.save_evidence(run_dir, "workday-cxs", key, "json", cxs.get("body") or "")
+                add_path(fb_path)
+                out["fallback"] = {"kind": "workday_cxs_job_detail", "url": api,
+                                   "final_url": cxs.get("final_url"), "http_status": cxs.get("http_status"),
+                                   "error": cxs.get("error"), "body_bytes": cxs.get("body_bytes"),
+                                   "fetched_at": cxs.get("fetched_at"), "attempts": cxs.get("attempts"),
+                                   "body": cxs.get("body") or "", "evidence_file": fb_path}
+            else:
+                out["errors"].append("workday_cxs_url_unavailable")
     elif mode == "workday_native":
         wd = fetch.get("workday") or {}
         api, tenant, wsite, ext = src_mod.workday_cxs_url(rec.get("canonical_url") or rec.get("apply_url")) or (None, None, None, None)
@@ -517,7 +523,7 @@ def record_source_outcome(src, http_status, now_s):
 
 
 def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sleep_ok=True,
-             fixed_now=False):
+             fixed_now=False, include_closed=False):
     now_s = models.iso(now_dt)
     cfg = config.load_config()
     results = []
@@ -532,6 +538,22 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
             now_dt = models.utc_now()
             now_s = models.iso(now_dt)
         rec = store["records"][key]
+        if not only and not include_closed:
+            # Routine full reverify: terminal records and records whose explicit
+            # employer deadline has passed can never re-open; skip network work
+            # and leave status/last_verified_at untouched (no resurrection).
+            cur_status = rec.get("status")
+            if cur_status in ("closed", "rejected"):
+                if log is not None:
+                    log.append(f"REVERIFY {key}: skipped (terminal status={cur_status})")
+                continue
+            if cur_status == "expired":
+                exp_dt = models.parse_utc(rec.get("expires_at"))
+                if exp_dt is not None and exp_dt <= now_dt:
+                    if log is not None:
+                        log.append(f"REVERIFY {key}: skipped (expired: employer deadline "
+                                   f"{rec.get('expires_at')} passed)")
+                    continue
         src = sources_map.get(rec["employer_id"]) or {}
         if src.get("status") == "manual_only":
             # degraded source: no automated fetch (captcha/TLS blocked); human verification only
