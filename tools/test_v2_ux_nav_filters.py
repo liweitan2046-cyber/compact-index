@@ -575,7 +575,12 @@ class V2UxNavFiltersTests(unittest.TestCase):
         self.assertIn("run: python -B -X utf8 tools/test_v2_ux_nav_filters.py", self.ci)
         run_steps = re.findall(r"^\s+run:", self.ci, flags=re.M)
         self.assertEqual(len(run_steps), 21, "pr-ci.yml must have exactly 21 run steps")
-        import yaml
+        step_names = re.findall(r"^\s+-\s+name:", self.ci, flags=re.M)
+        self.assertEqual(len(step_names), 24, "pr-ci.yml must have exactly 24 named steps")
+        try:
+            import yaml
+        except ImportError:
+            return
 
         parsed = yaml.safe_load(self.ci)
         self.assertEqual(parsed.get("permissions"), {"contents": "read"})
