@@ -68,6 +68,9 @@ jobs:
       - name: "V2-UI-BUGFIX checks"
         run: python -B -X utf8 tools/test_v2_ui_bugfix.py
 
+      - name: "V2-EDITORIAL-POLISH checks"
+        run: python -B -X utf8 tools/test_v2_editorial_polish.py
+
       - name: "Offline data gates (CI mode)"
         run: python -B -X utf8 tools/test_data_gates.py --ci
 

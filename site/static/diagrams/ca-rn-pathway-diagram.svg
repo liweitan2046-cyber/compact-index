@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="232" viewBox="0 0 960 232" role="img" aria-labelledby="ca-title ca-desc">
+<title id="ca-title">California RN pathway: check compact status, confirm California is non-compact, follow the BRN endorsement checklist</title>
+<desc id="ca-desc">Three-step decision path for nurses licensed in another state who want to practice in California.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8 5L1 8.5" fill="none" stroke="#0B6B63" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+  <text x="2" y="14" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#0B6B63">DECISION PATH · CALIFORNIA RN</text>
+  <text x="958" y="14" text-anchor="end" font-size="10.5" fill="#586966">Compact Index · official-source reference</text>
+  <rect x="0" y="32" width="272" height="168" rx="6" fill="#FFFFFF" stroke="#DFD9CC"/>
+  <text x="18" y="56" font-size="10" font-weight="700" letter-spacing="1.1" fill="#0B6B63">01 · CHECK COMPACT STATUS</text>
+  <text x="18" y="84" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#0F2426">Is your license state</text>
+  <text x="18" y="107" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#0F2426">in the NLC?</text>
+  <text x="18" y="132" font-size="11.5" fill="#314A4A">An NLC multistate license only helps if</text>
+  <text x="18" y="148" font-size="11.5" fill="#314A4A">your primary residence state is active.</text>
+  <text x="18" y="168" font-size="11.5" font-weight="700" fill="#0B6B63">No NLC license? Continue →</text>
+  <path d="M276 116h28" fill="none" stroke="#0B6B63" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="312" y="32" width="272" height="168" rx="6" fill="#FFFFFF" stroke="#DFD9CC"/>
+  <text x="330" y="56" font-size="10" font-weight="700" letter-spacing="1.1" fill="#0B6B63">02 · CALIFORNIA STATUS</text>
+  <text x="330" y="84" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#0F2426">California Is</text>
+  <text x="330" y="107" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#0F2426">Non-Compact</text>
+  <text x="330" y="132" font-size="11.5" fill="#314A4A">California is not an NLC state. It</text>
+  <text x="330" y="148" font-size="11.5" fill="#314A4A">issues its own RN license through the BRN.</text>
+  <text x="330" y="168" font-size="11.5" font-weight="700" fill="#0B6B63">Use the endorsement route ↓</text>
+  <path d="M588 116h28" fill="none" stroke="#0B6B63" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="624" y="32" width="336" height="168" rx="6" fill="#FFFFFF" stroke="#DFD9CC"/>
+  <text x="642" y="56" font-size="10" font-weight="700" letter-spacing="1.1" fill="#0B6B63">03 · FOLLOW THE BRN PATH</text>
+  <text x="642" y="84" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#0F2426">BRN Endorsement Checklist</text>
+  <text x="642" y="112" font-size="11.5" fill="#314A4A">$350 application fee · Live Scan or $49</text>
+  <text x="642" y="128" font-size="11.5" fill="#314A4A">fingerprint card · license and education</text>
+  <text x="642" y="144" font-size="11.5" fill="#314A4A">verification · confirm the license before practice.</text>
+  <rect x="642" y="158" width="298" height="24" rx="4" fill="#E4F0EC"/>
+  <text x="654" y="174" font-size="11" font-weight="700" fill="#084B46">Verify every fee and form at rn.ca.gov before paying.</text>
+  <rect x="0" y="214" width="4" height="12" rx="2" fill="#C8942E"/>
+  <text x="12" y="224" font-size="10.5" fill="#586966">Independent reference. Final licensure decisions rest with the California Board of Registered Nursing.</text>
+</g>
+</svg>

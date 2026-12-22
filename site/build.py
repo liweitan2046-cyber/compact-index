@@ -1332,7 +1332,7 @@ def page_remote_rn() -> str:
   <section class="jobs-browser{' is-live-loading' if mode == 'live' else ''}" aria-label="Remote RN job listings" {browser_attrs}>
     {noscript_note}
     <div class="jobs-toolbar">
-      <button type="button" class="btn btn-outline jobs-filter-toggle" data-jobs-filter-toggle aria-expanded="false" aria-controls="jobs-filters">Filters<span class="jobs-filter-badge" data-jobs-filter-badge hidden></span></button>
+      <button type="button" class="btn btn-outline jobs-filter-toggle" data-jobs-filter-toggle aria-expanded="false" aria-controls="jobs-filters">All filters<span class="jobs-filter-badge" data-jobs-filter-badge hidden></span></button>
       <label class="jobs-search" for="jobs-search">
         <span class="jobs-search-label">Search</span>
         <input id="jobs-search" type="search" data-jobs-search placeholder="Job title or employer" autocomplete="off">
@@ -1535,12 +1535,22 @@ def render_shell(
     for src in (extra_scripts or []):
         js += f'\n  <script src="{esc(src)}" defer></script>'
     if needs_js:
-        js += '\n  <script src="/assets/checker.js" defer></script>'
+        js += (
+            '\n  <script>(function(){function load(){if(window.__ciCheckerLoaded)return;'
+            'window.__ciCheckerLoaded=true;var s=document.createElement("script");'
+            's.src="/assets/checker.js";document.head.appendChild(s);}'
+            'function idle(){if(window.requestIdleCallback)window.requestIdleCallback(load,{timeout:900});'
+            'else setTimeout(load,60);}'
+            'if(window.PerformanceObserver){try{var po=new PerformanceObserver(function(){po.disconnect();idle();});'
+            'po.observe({type:"paint",buffered:true});}catch(err){window.addEventListener("load",function(){setTimeout(idle,0);},{once:true});}}'
+            'else{window.addEventListener("load",function(){setTimeout(idle,0);},{once:true});}})();</script>'
+        )
     body_cls = f' class="{body_class}"' if body_class else ""
     return f"""<!DOCTYPE html>
 <html lang="en-US" class="no-js">
 <head>
   <meta charset="utf-8">
+  <script>document.documentElement.className=document.documentElement.className.replace("no-js","has-js");</script>
   <meta name="referrer" content="origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(title)}</title>
@@ -1561,6 +1571,8 @@ def render_shell(
   <meta name="twitter:image" content="{SITE_URL}/assets/og-default.png">
   <meta name="theme-color" content="#0c2527">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/newsreader-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/plus-jakarta-sans-latin.woff2" crossorigin>
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/nav.js" defer></script>
   <script src="/assets/funnel.js" defer></script>{js}
@@ -1824,7 +1836,7 @@ def page_home() -> str:
         dir_rows.append(f"""
 <li class="dir-item">
   <a class="dir-row" href="/compacts/{slug}/">
-    <span class="dir-abbr">{esc(c['short_name'])}</span>
+    <span class="dir-abbr"><img class="compact-icon" src="/assets/diagrams/compact-{slug}.svg" width="22" height="22" loading="lazy" decoding="async" alt="">{esc(c['short_name'])}</span>
     <span class="dir-main">
       <span class="dir-name">{esc(c['profession'])}</span>
       <span class="dir-compact">{esc(c['name'])} &middot; Official total {esc(official_total_card_text(c))}</span>
@@ -4367,6 +4379,28 @@ def page_pricing() -> str:
   </div>
 </section>
 
+<section class="section section-rule" id="playbook-preview">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Inside the Playbook</span>
+        <h2>What the $39 download looks like.</h2>
+        <p>Two real pages from the one-time Playbook: an interior spread of the offline, print-ready HTML manual and the 25-route CSV worksheet.</p>
+      </div>
+    </div>
+    <div class="preview-grid">
+      <figure class="preview-card">
+        <img src="/assets/images/playbook-manual-preview.webp" width="1004" height="808" loading="lazy" decoding="async" alt="Interior page of the print-ready State-to-State Licensure Playbook showing the six-compact status table and official commission fees.">
+        <figcaption><b>Offline HTML manual</b><span>Print-ready interior pages with compact status counts, official fees and source notes.</span></figcaption>
+      </figure>
+      <figure class="preview-card">
+        <img src="/assets/images/playbook-csv-preview.webp" width="1316" height="580" loading="lazy" decoding="async" alt="CSV worksheet preview listing California and New York licensing routes with route type, state board and application fee columns.">
+        <figcaption><b>25-route CSV worksheet</b><span>Fill in preparation status, application date, receipt numbers and next review dates locally in any spreadsheet tool.</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
 <section class="section section-rule" id="free-vs-paid">
   <div class="wrap">
     <div class="table-panel">
@@ -5139,6 +5173,10 @@ def page_method() -> str:
   <div class="wrap">
     <div class="section-head"><div><span class="eyebrow">Four steps</span><h2>From official page to public record</h2></div></div>
     <div class="steps-grid">{steps_html}</div>
+    <figure class="diagram-figure method-diagram">
+      <img src="/assets/diagrams/verification-workflow-diagram.svg" width="1040" height="202" loading="lazy" decoding="async" alt="Verification workflow: official commission or board source, exact official excerpt archive, date-stamped cross-check, then public matrix and change feed.">
+      <figcaption>Every status follows the same four-step path from the official commission page to the public matrix and change feed.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -5319,6 +5357,22 @@ def page_guide_ca_rn() -> str:
       <div class="evidence-metric"><b>Not a member</b><span>California NLC status</span></div>
       <div class="evidence-metric"><b>{fmt_date_short(ev['checked_at'])}</b><span>Official BRN source checked</span></div>
     </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="pathway-diagram">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Decision path</span>
+        <h2>Compact or endorsement? Three checks.</h2>
+        <p>California is not an NLC state, so the BRN endorsement route applies. Confirm the order before paying a fee.</p>
+      </div>
+    </div>
+    <figure class="diagram-figure">
+      <img src="/assets/diagrams/ca-rn-pathway-diagram.svg" width="960" height="232" loading="lazy" decoding="async" alt="Decision path: check Nurse Licensure Compact status, confirm California is a non-compact state, then follow the California BRN endorsement checklist.">
+      <figcaption>Three-step decision path: check compact status, confirm California is non-compact, then follow the BRN endorsement checklist.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -5666,6 +5720,15 @@ def build_headers() -> str:
 
 /assets/og-default.png
   Cache-Control: public, max-age=3600
+
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/images/*
+  Cache-Control: public, max-age=86400
+
+/assets/diagrams/*
+  Cache-Control: public, max-age=86400
 """
 
 
@@ -5862,6 +5925,25 @@ def copy_static_assets() -> None:
         thumbs_dst.mkdir(parents=True, exist_ok=True)
         for thumb in sorted(thumbs_src.glob("*.webp")):
             shutil.copy2(thumb, thumbs_dst / thumb.name)
+    # V2-EDITORIAL-POLISH: self-hosted fonts, Playbook previews and information diagrams
+    fonts_src = STATIC_DIR / "fonts"
+    if fonts_src.is_dir():
+        fonts_dst = assets / "fonts"
+        fonts_dst.mkdir(parents=True, exist_ok=True)
+        for font in sorted(fonts_src.glob("*.woff2")):
+            shutil.copy2(font, fonts_dst / font.name)
+    images_src = STATIC_DIR / "images"
+    if images_src.is_dir():
+        images_dst = assets / "images"
+        images_dst.mkdir(parents=True, exist_ok=True)
+        for image in sorted(images_src.glob("*.webp")):
+            shutil.copy2(image, images_dst / image.name)
+    diagrams_src = STATIC_DIR / "diagrams"
+    if diagrams_src.is_dir():
+        diagrams_dst = assets / "diagrams"
+        diagrams_dst.mkdir(parents=True, exist_ok=True)
+        for diagram in sorted(diagrams_src.glob("*.svg")):
+            shutil.copy2(diagram, diagrams_dst / diagram.name)
     # Funnel beacon paths: lightweight same-origin 200 endpoints counted by
     # Cloudflare zone analytics (GET avoids the Pages 405 console error on POST).
     funnel_dir = DIST / "__funnel"

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="202" viewBox="0 0 1040 202" role="img" aria-labelledby="m-title m-desc">
+<title id="m-title">Verification workflow: official source, verbatim excerpt archive, date-stamped cross-check, public matrix and change feed</title>
+<desc id="m-desc">Four steps showing how Compact Index verifies each state-compact status from an official commission or board page to the public record.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8 5L1 8.5" fill="none" stroke="#0B6B63" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+  <text x="0" y="14" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#0B6B63">VERIFICATION WORKFLOW · FOUR STEPS</text>
+  <text x="1040" y="14" text-anchor="end" font-size="10.5" fill="#586966">Every status has a receipt</text>
+  <rect x="0" y="32" width="238" height="150" rx="6" fill="#FFFFFF" stroke="#DFD9CC"/>
+  <text x="16" y="54" font-size="10" font-weight="700" letter-spacing="1.1" fill="#0B6B63">01 · STEP</text>
+  <text x="16" y="82" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">Official Commission</text>
+  <text x="16" y="103" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">/ Board Source</text>
+  <text x="16" y="130" font-size="11.2" fill="#314A4A">Status is checked against the</text>
+  <text x="16" y="146" font-size="11.2" fill="#314A4A">commission site, fee page or map.</text>
+  <path d="M242 107h18" fill="none" stroke="#0B6B63" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="266" y="32" width="238" height="150" rx="6" fill="#FFFFFF" stroke="#DFD9CC"/>
+  <text x="282" y="54" font-size="10" font-weight="700" letter-spacing="1.1" fill="#0B6B63">02 · STEP</text>
+  <text x="282" y="82" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">Verbatim Excerpt</text>
+  <text x="282" y="103" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">Archive</text>
+  <text x="282" y="130" font-size="11.2" fill="#314A4A">The exact official text is archived</text>
+  <text x="282" y="146" font-size="11.2" fill="#314A4A">with the date it was checked.</text>
+  <path d="M508 107h18" fill="none" stroke="#0B6B63" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="532" y="32" width="238" height="150" rx="6" fill="#FFFFFF" stroke="#DFD9CC"/>
+  <text x="548" y="54" font-size="10" font-weight="700" letter-spacing="1.1" fill="#0B6B63">03 · STEP</text>
+  <text x="548" y="82" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">Date-Stamped</text>
+  <text x="548" y="103" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">Cross-Check</text>
+  <text x="548" y="130" font-size="11.2" fill="#314A4A">Every excerpt is re-checked and</text>
+  <text x="548" y="146" font-size="11.2" fill="#314A4A">matched to the archived source.</text>
+  <path d="M774 107h18" fill="none" stroke="#0B6B63" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="798" y="32" width="238" height="150" rx="6" fill="#FFFFFF" stroke="#DFD9CC"/>
+  <text x="814" y="54" font-size="10" font-weight="700" letter-spacing="1.1" fill="#0B6B63">04 · STEP</text>
+  <text x="814" y="82" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">Public Matrix &amp;</text>
+  <text x="814" y="103" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#0F2426">Change Feed</text>
+  <text x="814" y="130" font-size="11.2" fill="#314A4A">Counts, records and changes are</text>
+  <text x="814" y="146" font-size="11.2" fill="#314A4A">published with source links.</text>
+  <rect x="0" y="190" width="4" height="10" rx="2" fill="#C8942E"/>
+  <text x="12" y="199" font-size="10.2" fill="#586966">Unpublished dates and fees are shown as “Not published” — never estimated from third-party sites.</text>
+</g>
+</svg>
