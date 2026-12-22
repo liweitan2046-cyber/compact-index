@@ -2,8 +2,9 @@
 """Public source fetchers (Workday CXS, Greenhouse, Lever, Ashby, official pages).
 
 Only public, unauthenticated endpoints are used. No captcha/login/rate-limit
-bypass is attempted; 429/403 responses are recorded as-is and retried with
-bounded backoff.
+bypass is attempted; transient 429/5xx responses are retried with bounded
+backoff, while deterministic HTTP 403 responses are recorded as-is (status,
+body and attempt) and never retried.
 """
 import json
 import os
@@ -41,7 +42,7 @@ def workday_list_url(host, tenant, site):
 
 
 def fetch_cxs_detail(host, tenant, site, external_path, stats=None, retries=3,
-                     delays=(15, 30, 45)):
+                     delays=(15, 30, 45), sleep_ok=True):
     url = f"https://{host}/wday/cxs/{tenant}/{site}{external_path}"
     attempts = []
     out = None
@@ -55,10 +56,14 @@ def fetch_cxs_detail(host, tenant, site, external_path, stats=None, retries=3,
         out = r
         if r["http_status"] == 200:
             break
-        if r["http_status"] in (429, 403, 500, 502, 503, 504) or r["http_status"] is None:
-            if i < retries:
+        # Retry transient failures only (matches http_client.fetch_retry).
+        # HTTP 403 is deterministic: keep it as-is, never retry/sleep.
+        transient = (r["http_status"] in (429, 500, 502, 503, 504)
+                     or r["http_status"] is None)
+        if transient and i < retries:
+            if sleep_ok:
                 time.sleep(delays[min(i, len(delays) - 1)])
-                continue
+            continue
         break
     out["attempts"] = attempts
     try:
@@ -68,7 +73,8 @@ def fetch_cxs_detail(host, tenant, site, external_path, stats=None, retries=3,
     return out
 
 
-def fetch_workday_list(host, tenant, site, stats=None, limit=20, offset=0, search_text=""):
+def fetch_workday_list(host, tenant, site, stats=None, limit=20, offset=0, search_text="",
+                       sleep_ok=True):
     url = workday_list_url(host, tenant, site)
     payload = json.dumps({"appliedFacets": {}, "limit": limit, "offset": offset,
                           "searchText": search_text}).encode("utf-8")
@@ -84,10 +90,13 @@ def fetch_workday_list(host, tenant, site, stats=None, limit=20, offset=0, searc
         out = r
         if r["http_status"] == 200:
             break
-        if r["http_status"] in (429, 403, 500, 502, 503, 504) or r["http_status"] is None:
-            if i < 2:
+        # Retry transient failures only; HTTP 403 is kept as-is without retry/sleep.
+        transient = (r["http_status"] in (429, 500, 502, 503, 504)
+                     or r["http_status"] is None)
+        if transient and i < 2:
+            if sleep_ok:
                 time.sleep(15 * (i + 1))
-                continue
+            continue
         break
     out["attempts"] = attempts
     try:
