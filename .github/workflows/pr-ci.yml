@@ -71,6 +71,9 @@ jobs:
       - name: "V2-EDITORIAL-POLISH checks"
         run: python -B -X utf8 tools/test_v2_editorial_polish.py
 
+      - name: "V2-UX-NAV-FILTERS checks"
+        run: python -B -X utf8 tools/test_v2_ux_nav_filters.py
+
       - name: "Offline data gates (CI mode)"
         run: python -B -X utf8 tools/test_data_gates.py --ci
 
