@@ -6270,10 +6270,10 @@ def build() -> dict:
     write_page("/brandpack/", page_brandpack(), priority="0.3", lastmod=lastmods["/brandpack/"])
     write_page("/terms/", page_terms(), priority="0.3", lastmod=lastmods["/terms/"])
     write_page("/thanks/", page_thanks(), priority="0.1", indexable=False)
-    # M2: the only new HTML route. Built only in sample/live, always noindex
-    # and excluded from the sitemap (indexable=False), so off stays 375/374.
+    # M2: the only new HTML route. Built only in sample/live; indexable and
+    # included in the sitemap, so live is 375 URLs.
     if jobs_mode() != "off":
-        write_page(JOBS_PAGE_PATH, page_remote_rn(), priority="0.5", changefreq="daily", indexable=False)
+        write_page(JOBS_PAGE_PATH, page_remote_rn(), priority="0.5", changefreq="daily")
     write_page("/404.html", page_404(), indexable=False)
 
     # Machine-readable site files

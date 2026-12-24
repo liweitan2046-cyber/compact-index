@@ -288,10 +288,13 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
         return ["build output missing sitemap.xml or index.html"]
     sitemap = sitemap_path.read_text(encoding="utf-8")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-    if len(locs) != 374:
-        errors.append(f"sitemap must contain 374 URLs, found {len(locs)}")
-    if any("/jobs/" in loc for loc in locs):
-        errors.append("sitemap must not include /jobs/ URLs")
+    expected_locs = 374 if mode == "off" else 375
+    if len(locs) != expected_locs:
+        errors.append(f"sitemap must contain {expected_locs} URLs, found {len(locs)}")
+    if mode == "off" and any("/jobs/" in loc for loc in locs):
+        errors.append("sitemap must not include /jobs/ URLs in off mode")
+    if mode != "off" and not any(loc.endswith("/jobs/remote-rn/") for loc in locs):
+        errors.append("sitemap must include /jobs/remote-rn/ in sample/live mode")
     home = home_path.read_text(encoding="utf-8")
     if re.search(r'<meta name="robots" content="[^"]*noindex', home):
         errors.append("index.html must not be noindex in a production release build")

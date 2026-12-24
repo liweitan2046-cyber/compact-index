@@ -647,7 +647,7 @@ class SiteGateTests(unittest.TestCase):
             raise RuntimeError("site/dist is missing; run python site/build.py before tests")
         cls.rels = expected_rels()
         cls.actual_html = sorted(str(p.relative_to(DIST)).replace("\\", "/") for p in DIST.rglob("*.html"))
-        # Optional jobs page: present only in sample/live builds (noindex,follow; not in sitemap).
+        # Optional jobs page: present only in sample/live builds (indexable; in sitemap).
         cls.extra_html = [rel for rel in cls.actual_html if rel not in cls.rels]
         if not set(cls.extra_html) <= {JOBS_REL, THANKS_REL} or THANKS_REL not in cls.extra_html:
             raise AssertionError(f"unexpected non-canonical HTML pages in dist: {cls.extra_html}")
@@ -921,10 +921,14 @@ class SiteGateTests(unittest.TestCase):
         tree = ET.parse(DIST / "sitemap.xml")
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text or "" for el in tree.findall(".//s:url/s:loc", ns)]
-        self.assertEqual(len(locs), 374)
-        self.assertEqual(len(set(locs)), 374)
+        jobs_in_sitemap = (DIST / JOBS_REL).exists()
+        expected_count = 375 if jobs_in_sitemap else 374
+        self.assertEqual(len(locs), expected_count)
+        self.assertEqual(len(set(locs)), expected_count)
         canonical_rels = self.rels - {"404.html"}
         expected_locs = {SITE_URL + "/" + ("" if rel == "index.html" else rel[:-len("index.html")]) for rel in canonical_rels}
+        if jobs_in_sitemap:
+            expected_locs.add(SITE_URL + "/jobs/remote-rn/")
         self.assertEqual(set(locs), expected_locs)
         for loc in locs:
             self.assertTrue(loc.startswith(SITE_URL + "/"), loc)
