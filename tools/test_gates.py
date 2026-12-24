@@ -2854,7 +2854,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(funnel_headers.get("x-robots-tag", "").lower(), "noindex, nofollow")
         self.assertEqual(funnel_headers.get("cache-control", "").lower(), "no-store")
         self.assertEqual(headers.get("/assets/data/*", {}).get("x-robots-tag", "").lower(), "noindex, nofollow")
-        self.assertEqual(headers.get("/jobs/remote-rn/", {}).get("x-robots-tag", "").lower(), "noindex, follow")
+        self.assertNotIn("noindex", headers.get("/jobs/remote-rn/", {}).get("x-robots-tag", "").lower())
 
         # 3) Fix /compacts/ <-> /states/ dead-end hub navigation in <main>.
         self.assertIn('href="/states/"', main_html("compacts/index.html"))

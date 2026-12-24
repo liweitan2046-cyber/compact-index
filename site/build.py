@@ -1377,7 +1377,7 @@ def page_remote_rn() -> str:
     return render_shell(
         JOBS_PAGE_PATH, JOBS_PAGE_TITLE, JOBS_PAGE_DESC, body,
         current="jobs", jsonld_nodes=nodes, extra_scripts=extra_scripts,
-        noindex=True, body_class="page-jobs",
+        body_class="page-jobs",
     )
 
 
@@ -5932,7 +5932,6 @@ def build_headers() -> str:
 
 /jobs/remote-rn/
   Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, follow
 
 /assets/favicon.svg
   Cache-Control: public, max-age=3600

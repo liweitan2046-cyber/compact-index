@@ -96,7 +96,7 @@ class M53JobsSeoPrepTest(unittest.TestCase):
         if 'data-jobs-api="/api/jobs/remote-rn"' not in h:
             self.skipTest("current dist is not a live-mode jobs page")
         self.assertNotIn("FAQPage", h)
-        self.assertIn('<meta name="robots" content="noindex,follow">', h)
+        self.assertNotIn('<meta name="robots"', h)
         self.assertNotIn('class="rn-job"', h)
         self.assertNotIn("data-jobs-data", h)
         self.assertIn('class="jobs-guide"', h)
