@@ -340,8 +340,8 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
         errors.append(f"jobs.mode={mode} build is missing /jobs/remote-rn/")
         return errors
     jobs = jobs_path.read_text(encoding="utf-8")
-    if '<meta name="robots" content="noindex,follow">' not in jobs:
-        errors.append("/jobs/remote-rn/ must keep meta robots noindex,follow")
+    if '<meta name="robots" content="noindex' in jobs:
+        errors.append("/jobs/remote-rn/ must be indexable (no meta robots noindex)")
     if not home_link:
         errors.append("home page must include the /jobs/remote-rn/ entry for sample/live release builds")
     if mode == "sample":
