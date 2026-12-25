@@ -563,20 +563,22 @@ class V2UxNavFiltersTests(unittest.TestCase):
         radii = [int(x) for x in re.findall(r"border-radius: (\d+)px;", tail) if int(x) not in (99, 999)]
         self.assertTrue(all(r <= 8 for r in radii), f"radius > 8px in new CSS: {radii}")
 
-    # 4) Read-only CI step (24 steps, contents: read)
-    def test_ci_workflow_step_24(self):
+    # 4) Read-only CI step (25 steps, contents: read)
+    def test_ci_workflow_step_25(self):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)
         editorial = self.ci.index('"V2-EDITORIAL-POLISH checks"')
         ux = self.ci.index('"V2-UX-NAV-FILTERS checks"')
+        next_step = self.ci.index('"V2-NEXT-STEP-GUIDES-CTA checks"')
         gates = self.ci.index('"Offline data gates (CI mode)"')
         self.assertLess(editorial, ux)
-        self.assertLess(ux, gates)
+        self.assertLess(ux, next_step)
+        self.assertLess(next_step, gates)
         self.assertIn("run: python -B -X utf8 tools/test_v2_ux_nav_filters.py", self.ci)
         run_steps = re.findall(r"^\s+run:", self.ci, flags=re.M)
-        self.assertEqual(len(run_steps), 21, "pr-ci.yml must have exactly 21 run steps")
+        self.assertEqual(len(run_steps), 22, "pr-ci.yml must have exactly 22 run steps")
         step_names = re.findall(r"^\s+-\s+name:", self.ci, flags=re.M)
-        self.assertEqual(len(step_names), 24, "pr-ci.yml must have exactly 24 named steps")
+        self.assertEqual(len(step_names), 25, "pr-ci.yml must have exactly 25 named steps")
         try:
             import yaml
         except ImportError:
@@ -585,7 +587,7 @@ class V2UxNavFiltersTests(unittest.TestCase):
         parsed = yaml.safe_load(self.ci)
         self.assertEqual(parsed.get("permissions"), {"contents": "read"})
         steps = parsed["jobs"]["pr-ci"]["steps"]
-        self.assertEqual(len(steps), 24, "pr-ci.yml must have exactly 24 total steps")
+        self.assertEqual(len(steps), 25, "pr-ci.yml must have exactly 25 total steps")
         names = [s.get("name") for s in steps]
         self.assertEqual(names.index("V2-UX-NAV-FILTERS checks"), names.index("V2-EDITORIAL-POLISH checks") + 1)
         self.assertEqual(steps[names.index("V2-UX-NAV-FILTERS checks")].get("run"), "python -B -X utf8 tools/test_v2_ux_nav_filters.py")

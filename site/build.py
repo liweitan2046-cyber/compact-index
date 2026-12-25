@@ -2401,12 +2401,16 @@ def page_compact(slug: str) -> str:
 
     implementing_alert = ""
     if comp["compact_operational_status"] == "implementing":
-        implementing_alert = """
+        sw_guide_link = (
+            ' <a href="/guides/social-work-compact-2027-timeline/">Read the Social Work Compact 2027 timeline and state routes &rarr;</a>'
+            if slug == "social-work" else ""
+        )
+        implementing_alert = f"""
 <div class="callout">
   <div class="callout-mark" aria-hidden="true">!</div>
   <div>
     <h2>Enacted — Not Yet Issuing Multistate Licenses</h2>
-    <p>All 35 enacted states have passed the Social Work Licensure Compact, but no state is issuing multistate licenses yet. Treat every enacted state below as implementing, not active. The Commission estimates its data system for completion in Spring 2027.</p>
+    <p>All 35 enacted states have passed the Social Work Licensure Compact, but no state is issuing multistate licenses yet. Treat every enacted state below as implementing, not active. The Commission estimates its data system for completion in Spring 2027.{sw_guide_link}</p>
   </div>
 </div>"""
 
@@ -3582,6 +3586,22 @@ def page_detail(comp: dict, state: dict) -> str:
         '</article>'
         if slug == "nlc" and code == "CA" else ""
     )
+    ny_end_for_guide = ENDORSEMENT_BY.get(("nlc", "NY"))
+    if slug == "nlc" and code == "NY" and ny_end_for_guide:
+        ny_fee = fmt_fee(ny_end_for_guide.get("application_fee_usd"))
+        ny_permit = re.search(r"limited permit[^$]*\$(\d+)", ny_end_for_guide.get("fee_note", ""), re.I)
+        ny_permit_fee = f"${int(ny_permit.group(1)):,}" if ny_permit else "the published Limited Permit fee"
+        guide_callout = (
+            '<article class="panel detail-card" id="ny-rn-guide">'
+            '<h2>Applying for a New York RN license by endorsement?</h2>'
+            f'<p style="margin-bottom:0;">New York is not an NLC state. The free <a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> '
+            f'walks through the NYSED Form 1 application, the {esc(ny_fee)} application fee, the optional {esc(ny_permit_fee)} Limited Permit, '
+            'verification and coursework requirements, and the records to keep before paying.</p>'
+            '</article>'
+        )
+        guide_chip = (
+            '<a class="chip-link" href="/guides/new-york-rn-endorsement/">New York RN endorsement Form 1 guide &rarr;</a>'
+        )
     other_cards = []
     for oslug in COMPACT_ORDER:
         if oslug == slug:
@@ -4080,6 +4100,7 @@ def page_changes() -> str:
       <div class="related-links">
         <a class="chip-link" href="/compacts/">&larr; All compacts</a>
         <a class="chip-link" href="/tools/checker/">Check a state pair &rarr;</a>
+        <a class="chip-link" href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline &rarr;</a>
       </div>
       <span class="small muted">Confirmed entries are ordered newest first. Dates reflect the milestone as published by the official source.</span>
     </div>
@@ -4519,6 +4540,8 @@ def page_pricing() -> str:
           <li>Open dataset downloads under CC BY 4.0</li>
           <li>Free 1-row executable checklist sample below</li>
           <li><a href="/guides/california-rn-endorsement/">Free California RN endorsement checklist</a></li>
+          <li><a href="/guides/new-york-rn-endorsement/">Free New York RN endorsement Form 1 guide</a></li>
+          <li><a href="/guides/social-work-compact-2027-timeline/">Free Social Work Compact 2027 timeline and state routes</a></li>
         </ul>
         <div class="price-action"><a class="btn btn-ghost" href="/tools/checker/">Open the free checker &rarr;</a></div>
       </article>
@@ -5678,6 +5701,19 @@ def page_guide_ca_rn() -> str:
   </div>
 </section>
 
+<section class="section section-rule" id="related-guides">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Related guides</span>
+      <h2>Other official-source next-step guides</h2>
+      <ul>
+        <li><a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> &mdash; NYSED Form 1 fee, verification and coursework requirements for the other large non-NLC state.</li>
+        <li><a href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline and state routes</a> &mdash; what to do while the data system is still being built.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 {guide_jobs_section}
 
 <section class="section section-rule">
@@ -5704,6 +5740,563 @@ def page_guide_ca_rn() -> str:
     _vn = video_embed_node(url_path)
     if _vn:
         nodes.append(_vn)
+    return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
+
+
+def page_guide_ny_rn_endorsement() -> str:
+    """Free, official-source Form 1 endorsement guide for New York RNs."""
+    url_path = "/guides/new-york-rn-endorsement/"
+    e = ENDORSEMENT_BY[("nlc", "NY")]
+    rec = RECORD_BY[("nlc", "NY")]
+    ev = e["evidence"]
+    nlc_ev = rec["evidence"]
+    fee_display = fmt_fee(e.get("application_fee_usd"))
+    permit_match = re.search(r"limited permit[^$]*\$(\d+)", e.get("fee_note", ""), re.I)
+    permit_display = f"${int(permit_match.group(1)):,}" if permit_match else "Not published"
+    title = "New York RN License by Endorsement: Form 1 Guide | Compact Index"
+    desc = (
+        "Free New York RN endorsement guide for out-of-state nurses: $143 Form 1 fee, "
+        "optional $35 Limited Permit, NYSED verification and coursework requirements, exact official excerpts."
+    )
+    checklist_rows = [
+        (
+            "Confirm New York is not an NLC member state and choose the Form 1 endorsement route",
+            "You",
+            "Active RN license in another state, district or U.S. territory",
+            "Checker result showing New York is not an NLC state, plus the NYSED endorsement page",
+            "Current New York NLC status on the official map and the NYSED endorsement page",
+        ),
+        (
+            "Submit Form 1 - Application for Licensure with the Form 1 fee",
+            "You",
+            "Completed Form 1 and the required application fee",
+            "NYSED application confirmation and payment record",
+            f"Current Form 1 fee on the official NYSED endorsement page ({fee_display} at last check)",
+        ),
+        (
+            "Arrange nursing education and all prior license verification",
+            "You with your school and prior boards",
+            "Form 1 application submitted to NYSED",
+            "Verification records submitted as directed by NYSED",
+            "NYSED instructions for verifying education and every license held",
+        ),
+        (
+            "Complete any required New York coursework and check the official background-check list",
+            "You",
+            "NYSED review of your education and licensure history",
+            "Completion records for Child Abuse Reporting and Infection Control coursework, plus the current official checklist",
+            "Official NYSED checklist for current coursework and background-check requirements; the endorsement page checked does not list a fingerprint requirement",
+        ),
+        (
+            "Confirm the New York RN license before practicing; request a Limited Permit only if needed",
+            "You",
+            "All NYSED application items submitted and processed",
+            "New York RN license issued by NYSED, or a Limited Permit if requested",
+            f"Current Limited Permit fee on the official NYSED page ({permit_display} at last check, if requested) and the official license record",
+        ),
+    ]
+    rows_html = "".join(
+        "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
+        for row in checklist_rows
+    )
+    qas = [
+        (
+            "Can I use an NLC multistate license to practice nursing in New York?",
+            "No. New York is " + STATUS_SHORT[rec["status"]] + " under the Nurse Licensure Compact. "
+            + esc(rec["note"]) + " An out-of-state RN must apply to the "
+            + esc(e["board_name"]) + " through NYSED Office of the Professions for licensure by endorsement using Form 1. "
+            + "The official NLC map excerpt checked on " + esc(fmt_date_short(nlc_ev["checked_at"])) + " states: "
+            + esc(nlc_ev["verbatim_quote"]),
+        ),
+        (
+            "How much does New York RN licensure by endorsement cost?",
+            f"The official NYSED endorsement page states that Form 1 - Application for Licensure must be submitted with the {fee_display} fee. "
+            f"A Limited Permit, if requested, costs an additional {permit_display}. "
+            + esc(e["fee_note"]) + " Verify current amounts on the official NYSED page before paying; board fees are paid to NYSED, not to Compact Index.",
+        ),
+        (
+            "What does NYSED verify for a New York RN endorsement application?",
+            esc(e["summary"]) + " " + esc(e["fingerprint_or_background_note"])
+            + " This guide does not estimate or guarantee a processing time; check the official NYSED checklist for the current requirements before paying.",
+        ),
+    ]
+    qa_html = "".join(
+        f'<div class="faq-item"><h3>{esc(q)}</h3><p>{a}</p></div>' for q, a in qas
+    )
+    guide_mode = jobs_mode()
+    guide_jobs_section = ""
+    if guide_mode != "off":
+        guide_jobs_section = f"""
+<section class="section section-rule" id="after-new-york-license" data-jobs-context="guide">
+  <div class="wrap two-col">
+    <div class="panel content-block">
+      <span class="eyebrow">Compact rules</span>
+      <h2>After the New York RN license: compact rules</h2>
+      <p>New York issues its own RN license and is not an NLC state, so the NYSED requirements above control. If you are weighing practice in another state, check whether a compact pathway exists there before relying on it.</p>
+      <p style="margin-bottom:0;"><a href="/compacts/nlc/">NLC rules and state map</a> &middot; <a href="/compacts/nlc/new-york/">New York NLC record</a> &middot; <a href="/tools/checker/?compact=nlc">Check an NLC state pair</a></p>
+    </div>
+    <div class="panel content-block">
+      <span class="eyebrow">Employer requirements</span>
+      <h2>Comparing remote RN roles?</h2>
+      <p>Employer job postings can add their own license, residency and schedule requirements on top of any state license. Remote work does not mean a role accepts nurses from every state. The $39 Playbook covers license steps, not employer hiring decisions.</p>
+      <p style="margin-bottom:0;"><a href="{JOBS_PAGE_PATH}">{esc(context_jobs_label(guide_mode))} &rarr;</a></p>
+    </div>
+  </div>
+</section>"""
+
+    guide_toc = [
+        ("direct-answer", "Direct answer"),
+        ("questions", "Common questions"),
+        ("checklist", "5-step checklist"),
+        ("official-sources", "Official NYSED sources"),
+        ("scope", "Scope limits"),
+        ("related-guides", "Related guides"),
+    ]
+    if guide_jobs_section:
+        guide_toc.append(("after-new-york-license", "After New York license"))
+    hero_html = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('New York RN endorsement', None)])}
+    <span class="eyebrow">Free checklist &middot; official sources &middot; checked {fmt_date_short(ev['checked_at'])}</span>
+    <h1>New York RN License by Endorsement: Form 1 Guide</h1>
+    <p class="lead">This free guide explains how to apply to the {esc(e['board_name'])}, NYSED Office of the Professions, for New York RN licensure by endorsement when you already hold an active RN license in another state. New York is not an NLC member state, so an out-of-state NLC multistate license cannot be used to practice in New York. This guide covers Form 1, official NYSED fees, verification and coursework requirements; it does not cover first-time exam candidates, LVNs or APRNs.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>{esc(fee_display)}</b> Form 1 application fee</span>
+      <span class="meta-pill"><b>{esc(permit_display)}</b> optional Limited Permit, if requested</span>
+      <span class="meta-pill"><b>Not a member</b> New York NLC status</span>
+      <span class="meta-pill"><b>NYSED</b> education and license verification</span>
+    </div>
+  </div>
+</section>"""
+    content = f"""
+<section class="section section-tight" id="direct-answer">
+  <div class="wrap">
+    <div class="panel content-block">
+      <h2>Direct answer</h2>
+      <p>New York is {STATUS_SHORT[rec['status']]} under the Nurse Licensure Compact. An out-of-state RN cannot use a multistate license to practice in New York and must submit <strong>Form 1 - Application for Licensure</strong> to the {esc(e['board_name'])}, NYSED Office of the Professions, with the {esc(fee_display)} application fee.</p>
+      <p style="margin-bottom:0;">A Limited Permit, if requested, costs an additional {esc(permit_display)}. NYSED requires verification of nursing education and all licenses held, and notes that additional coursework in Child Abuse Reporting and Infection Control may be required. The official endorsement page checked does not list a fingerprint requirement; confirm the current NYSED checklist before paying.</p>
+    </div>
+    <div class="evidence-metrics" style="margin-top:16px;">
+      <div class="evidence-metric"><b>{esc(fee_display)}</b><span>Form 1 application fee</span></div>
+      <div class="evidence-metric"><b>{esc(permit_display)}</b><span>Optional Limited Permit fee</span></div>
+      <div class="evidence-metric"><b>Not a member</b><span>New York NLC status</span></div>
+      <div class="evidence-metric"><b>{fmt_date_short(ev['checked_at'])}</b><span>Official NYSED source checked</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="questions">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Common questions</span>
+        <h2>New York RN endorsement: status, cost and verification</h2>
+        <p>Direct answers from the official NYSED and NLC map pages cited below. No processing time is estimated or guaranteed.</p>
+      </div>
+    </div>
+    <div class="faq-list" style="max-width:860px;">{qa_html}</div>
+  </div>
+</section>
+
+<section class="section section-rule" id="checklist">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Executable action checklist</span>
+        <h2>Five steps from out-of-state RN license to New York Form 1</h2>
+        <p>Each row lists the task, who owns it, the prerequisite, the proof to keep, and what to verify before paying.</p>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">New York RN endorsement checklist</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
+        <span class="table-count"><b>5</b> rows</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checklist-table">
+          <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee note:</strong> the official NYSED endorsement page lists a {esc(fee_display)} Form 1 application fee and an optional {esc(permit_display)} Limited Permit fee. Board fees are paid to NYSED, not to Compact Index. Verify current amounts on the official NYSED page before paying. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="official-sources">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Official NYSED sources</span>
+        <h2>What NYSED and the official NLC map publish</h2>
+        <p>Exact excerpts below are copied from the official pages archived when this record was checked on {esc(fmt_date_short(ev['checked_at']))} ({esc(ev['checked_at'])}).</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <h3>Form 1 and the {esc(fee_display)} fee</h3>
+      {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official New York State Board for Nursing excerpt', small=True)}
+      <h3 style="margin-top:18px;">New York NLC status</h3>
+      {quote_block(nlc_ev['verbatim_quote'], nlc_ev['source_url'], nlc_ev['checked_at'], 'Official NLC map excerpt', small=True)}
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} endorsement &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">{esc(e['board_name'])} &nearr;</a> &middot; <a href="{esc(nlc_ev['source_url'])}" target="_blank" rel="noopener">Official NLC map &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. {esc(e['fingerprint_or_background_note'])} {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="scope">
+  <div class="wrap">
+    <div class="panel content-block scope-panel">
+      <span class="eyebrow">Scope and limits</span>
+      <h2>What this guide does not cover</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>This guide is for</h3>
+          <ul>
+            <li>Registered nurses who already hold an active license in another U.S. state, district or territory and want to apply to NYSED for New York licensure by endorsement.</li>
+            <li>Readers who want the official Form 1 fee, verification and coursework requirements plus the records to keep before paying.</li>
+            <li>Practitioners checking whether an out-of-state NLC multistate license works in New York (it does not).</li>
+          </ul>
+        </div>
+        <div>
+          <h3>This guide does not</h3>
+          <ul>
+            <li>Cover first-time exam candidates, LVNs, APRNs or international nursing education; those applicants must use the corresponding NYSED route.</li>
+            <li>Submit Form 1, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>Collect identity documents, license scans, transcripts or personal application files.</li>
+            <li>Replace the official NYSED instructions or fee list; state board fees are paid directly to NYSED or its vendor.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="related-guides">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Related guides</span>
+      <h2>Other official-source next-step guides</h2>
+      <ul>
+        <li><a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> &mdash; BRN application, fee and fingerprint options for the other large non-NLC state.</li>
+        <li><a href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline and state routes</a> &mdash; what to do while the data system is still being built.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{guide_jobs_section}
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Want the same checklist as an offline, printable workbook?</h2>
+        <p>The free five-step New York checklist above stays on this page. The $39 one-time State-to-State Licensure Playbook packages an offline printable HTML manual, fill-in state application worksheets for 25 verified state licensing routes, the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns and a pre-application verification checklist. The public facts on this page stay free.</p>
+      </div>
+      <div class="cta-actions">
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/nlc/new-york/">New York NLC status</a>
+        {purchase_disclaimer_html(dark=True, link_terms=False)}
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    body = hero_html + toc_shell(guide_toc, content)
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("New York RN endorsement", url_path)]),
+    ]
+    return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
+
+
+def page_guide_social_work_2027_timeline() -> str:
+    """Free, official-source timeline and state-route guide for the Social Work Compact."""
+    url_path = "/guides/social-work-compact-2027-timeline/"
+    comp = COMPACT_BY_SLUG["social-work"]
+    ctr = counts_for("social-work")
+    fees = comp["commission_fees"]
+    ch008 = next(ch for ch in CHANGES if ch.get("id") == "chg-008")
+    ch009 = next(ch for ch in CHANGES if ch.get("id") == "chg-009")
+    milestone_month_label = f"{MONTH_NAMES_LONG[int(ch008['date'][5:7]) - 1]} {data_year(ch008['date'])}"
+    sw_records = [r for r in RECORDS if r["compact_slug"] == "social-work"]
+    pending_codes = ", ".join(r["state_code"] for r in sw_records if r["status"] == "pending_legislation")
+    state_order = ("CA", "NY", "FL", "IL", "MA")
+    sw_endorsements = [ENDORSEMENT_BY[("social-work", code)] for code in state_order]
+    title = "Social Work Compact 2027 Timeline & State Routes | Compact Index"
+    desc = (
+        "35 states enacted, 0 issuing multistate licenses: official Social Work Compact data system "
+        "timeline for Spring 2027, five core requirements and five verified state endorsement routes."
+    )
+    req_items = "".join(
+        f'<li><p class="req-summary">{esc(req["summary"])}</p>'
+        f'<p class="req-quote">{esc(req["verbatim_quote"])} '
+        f'<a href="{esc(req["source_url"])}" target="_blank" rel="noopener">{esc(source_domain(req["source_url"]))} &nearr;</a></p></li>'
+        for req in comp["core_requirements"]
+    )
+    checklist_rows = [
+        (
+            "Confirm that enacted status does not mean an active multistate license",
+            "You",
+            f"Compact status table showing {ctr['implementing']} implementing and {ctr['active']} active states",
+            "Screenshot or note of the official status count and the Commission fee statement",
+            "Official Commission news and fee statement before relying on compact authority",
+        ),
+        (
+            "Check whether your home and target states are members, pending or non-members",
+            "You",
+            f"51-jurisdiction matrix; {pending_codes} are pending legislation",
+            "State pair result from the free checker and the official compact map",
+            "Current official map before paying any state board fee",
+        ),
+        (
+            "Prepare the five published core qualification items",
+            "You with your home-state board and school",
+            "Active, unencumbered home-state license or eligibility for one",
+            "Home-state background check record, exam result, accredited degree record and fee budget",
+            "Official Commission eligibility page and your home-state board instructions",
+        ),
+        (
+            "Use a verified single-state or endorsement route if you need to practice now",
+            "You",
+            "Target state is not issuing multistate licenses yet",
+            "Official target-state application, fee and license verification records",
+            "Current target-state board fee schedule and application checklist before paying",
+        ),
+        (
+            "Recheck the Commission data-system timeline before Spring 2027 plans",
+            "You",
+            "Official Commission update announcing data-system completion and multistate license availability",
+            "Updated official Commission announcement and published multistate fee schedule",
+            "Official Commission announcement and a published fee schedule; no multistate fee schedule is published yet",
+        ),
+    ]
+    rows_html = "".join(
+        "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
+        for row in checklist_rows
+    )
+    route_rows_html = "".join(
+        "<tr>" + "".join(f"<td>{cell}</td>" for cell in (
+            f'<a href="/compacts/social-work/{esc(en["state_slug"])}/">{esc(en["state_name"])} ({esc(en["state_code"])})</a>',
+            esc(ROUTE_TYPE_LABELS[route_kind(en)]),
+            esc(fmt_fee(en.get("application_fee_usd"))),
+            f'<a href="{esc(en["endorsement_url"])}" target="_blank" rel="noopener">{esc(source_domain(en["endorsement_url"]))} &nearr;</a>',
+            esc(fmt_date_short(en["evidence"]["checked_at"])),
+        )) + "</tr>"
+        for en in sw_endorsements
+    )
+    guide_toc = [
+        ("direct-answer", "Direct answer"),
+        ("timeline", f"{milestone_month_label} legislative milestones"),
+        ("requirements", "Core requirements"),
+        ("before-2027", "What to do before Spring 2027"),
+        ("state-routes", "Five verified state routes"),
+        ("official-sources", "Official sources"),
+        ("scope", "Scope limits"),
+        ("related-guides", "Related guides"),
+    ]
+    hero_html = f"""
+<section class="page-hero compact-tone">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('Social Work Compact 2027 timeline', None)])}
+    <span class="eyebrow">Free official-source guide &middot; checked {fmt_date_short(comp['checked_at'])}</span>
+    <h1>Social Work Compact 2027 Timeline &amp; State Routes</h1>
+    <p class="lead">Legislation is not a license. {ctr['implementing']} states have enacted the Social Work Licensure Compact, but {ctr['active']} states are issuing multistate licenses and no multistate fee schedule has been published. The Commission reports its data system is estimated for completion in Spring 2027. This guide turns the official timeline into a practical checklist and lists five verified state licensing routes you can use now.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>{ctr['implementing']}</b> enacted, not yet issuing</span>
+      <span class="meta-pill"><b>{ctr['active']}</b> issuing multistate licenses</span>
+      <span class="meta-pill"><b>{ctr['pending_legislation']}</b> pending ({esc(pending_codes)})</span>
+      <span class="meta-pill"><b>Spring 2027</b> estimated data-system completion</span>
+    </div>
+  </div>
+</section>"""
+    content = f"""
+<section class="section section-tight" id="direct-answer">
+  <div class="wrap">
+    <div class="panel content-block">
+      <h2>Direct answer</h2>
+      <p>Enacted does not mean issuable. Across the 51-jurisdiction matrix, <strong>{ctr['implementing']} states</strong> have enacted the Social Work Licensure Compact (status: implementing), <strong>{ctr['active']} states</strong> are actively issuing multistate licenses, <strong>{ctr['pending_legislation']} jurisdictions</strong> have legislation pending ({esc(pending_codes)}) and <strong>{ctr['not_member']} states</strong> are not members. {esc(comp['official_member_basis'])}</p>
+      <p style="margin-bottom:0;">{esc(fees['note'])} The Commission announced a data-system partnership with Inspiring Apps and estimates completion in Spring 2027. Until the Commission confirms multistate licenses are available, use the official single-state or endorsement route for the state where you plan to practice.</p>
+    </div>
+    <div class="evidence-metrics" style="margin-top:16px;">
+      <div class="evidence-metric"><b>{ctr['implementing']}</b><span>Enacted — not yet issuing</span></div>
+      <div class="evidence-metric"><b>{ctr['active']}</b><span>Active / issuing multistate licenses</span></div>
+      <div class="evidence-metric"><b>{ctr['pending_legislation']}</b><span>Pending jurisdictions ({esc(pending_codes)})</span></div>
+      <div class="evidence-metric"><b>{ctr['not_member']}</b><span>Not-member states</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="timeline">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">{esc(milestone_month_label)} legislative milestones</span>
+        <h2>35 enacted states and the Spring 2027 data system</h2>
+        <p>Both excerpts come from the same official Commission announcement, checked {fmt_date_short(ch008['checked_at'])}.</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <h3>{esc(ch008['title'])}</h3>
+      {quote_block(ch008['verbatim_quote'], ch008['source_url'], ch008['checked_at'], 'Official Social Work Compact news excerpt', small=True)}
+      <h3 style="margin-top:18px;">{esc(ch009['title'])}</h3>
+      {quote_block(ch009['verbatim_quote'], ch009['source_url'], ch009['checked_at'], 'Official Social Work Compact news excerpt', small=True)}
+      <h3 style="margin-top:18px;">Multistate fee status</h3>
+      {quote_block(fees['verbatim_quote'], fees['source_url'], fees['checked_at'], 'Official Commission fee statement', small=True)}
+      <p class="small muted" style="margin:12px 0 0;">Official announcement: <a href="{esc(ch008['source_url'])}" target="_blank" rel="noopener">{esc(source_domain(ch008['source_url']))} &nearr;</a>. Checked {fmt_date_short(comp['checked_at'])}. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="requirements">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Core requirements</span>
+        <h2>Five published eligibility requirements</h2>
+        <p>The Commission publishes these five core items; no multistate license fee table has been published yet.</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <ol class="requirements">{req_items}</ol>
+      <p class="small muted" style="margin:12px 0 0;">Official requirements: <a href="{esc(comp['official_home_url'])}" target="_blank" rel="noopener">{esc(source_domain(comp['official_home_url']))} &nearr;</a>. {esc(comp['summary_quote']['verbatim_quote'])} Checked {fmt_date_short(comp['summary_quote']['checked_at'])}. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="before-2027">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Executable action checklist</span>
+        <h2>What to do before Spring 2027</h2>
+        <p>Five practical checks while the Commission data system is under development. Each row lists the proof to keep and what to verify before paying.</p>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">Before Spring 2027 checklist</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
+        <span class="table-count"><b>5</b> rows</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checklist-table">
+          <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee note:</strong> {esc(fees['note'])} State board fees are paid directly to the official board or its vendor, not to Compact Index. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="state-routes">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Verified state routes</span>
+        <h2>Five documented single-state and endorsement routes</h2>
+        <p>Documented fees, route types and official links for five states with verified social-work records. Fees are state board fees, not multistate compact fees.</p>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">Verified social-work state routes</h3><p>State | Route type | Documented fee | Official entry | Verified</p></div>
+        <span class="table-count"><b>{len(sw_endorsements)}</b> rows</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>State</th><th>Route type</th><th>Documented fee</th><th>Official entry</th><th>Verified</th></tr></thead>
+          <tbody>{route_rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Next step:</strong> compare any state pair in the free <a href="/tools/checker/?compact=social-work">Social Work Compact checker</a>, then confirm the exact fee list and forms with the target state board before paying. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="official-sources">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Official sources</span>
+        <h2>What the Social Work Compact Commission publishes</h2>
+        <p>Exact excerpts and official links behind the counts, timeline and requirements above.</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <h3>Official definition</h3>
+      {quote_block(comp['summary_quote']['verbatim_quote'], comp['summary_quote']['source_url'], comp['summary_quote']['checked_at'], 'Official Social Work Compact excerpt', small=True)}
+      <h3 style="margin-top:18px;">{esc(milestone_month_label)} enactment milestone</h3>
+      {quote_block(ch008['verbatim_quote'], ch008['source_url'], ch008['checked_at'], 'Official Social Work Compact news excerpt', small=True)}
+      <h3 style="margin-top:18px;">Data system timeline</h3>
+      {quote_block(ch009['verbatim_quote'], ch009['source_url'], ch009['checked_at'], 'Official Social Work Compact news excerpt', small=True)}
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(comp['official_home_url'])}" target="_blank" rel="noopener">{esc(comp['official_commission_name'])} &nearr;</a> &middot; <a href="{esc(comp['official_map_url'])}" target="_blank" rel="noopener">Official compact map &nearr;</a> &middot; <a href="{esc(ch008['source_url'])}" target="_blank" rel="noopener">Commission announcement &nearr;</a>. Checked {fmt_date_short(comp['checked_at'])} ({esc(comp['checked_at'])}). {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="scope">
+  <div class="wrap">
+    <div class="panel content-block scope-panel">
+      <span class="eyebrow">Scope and limits</span>
+      <h2>What this guide does not cover</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>This guide is for</h3>
+          <ul>
+            <li>Social workers comparing enacted compact status with actual multistate license availability before Spring 2027.</li>
+            <li>Readers who need the official five core requirements, the Commission data-system timeline and verified state routes.</li>
+            <li>Practitioners preparing documents and fee checks for a current single-state or endorsement application.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>This guide does not</h3>
+          <ul>
+            <li>Claim that any state is already issuing Social Work Compact multistate licenses; {ctr['active']} states are active at last check.</li>
+            <li>Publish or estimate a multistate license fee schedule; none has been published by the Commission.</li>
+            <li>Submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>Replace official Commission or state board instructions; state board fees are paid directly to the official board or its vendor.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="related-guides">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Related guides</span>
+      <h2>Other official-source next-step guides</h2>
+      <ul>
+        <li><a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> &mdash; official BRN steps, fees and fingerprint options.</li>
+        <li><a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> &mdash; NYSED fees, verification and coursework requirements.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Want the same route checks as an offline, printable workbook?</h2>
+        <p>The free checklist and five-state route table above stay on this page. The $39 one-time State-to-State Licensure Playbook packages an offline printable HTML manual, fill-in state application worksheets for 25 verified state licensing routes, the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns and a pre-application verification checklist. The public facts on this page stay free.</p>
+      </div>
+      <div class="cta-actions">
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/social-work/">Social Work Compact status</a>
+        {purchase_disclaimer_html(dark=True, link_terms=False)}
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    body = hero_html + toc_shell(guide_toc, content)
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("Social Work Compact 2027 timeline", url_path)]),
+    ]
     return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
 
 
@@ -6228,6 +6821,10 @@ def page_lastmod_dates() -> dict[str, str]:
     guide_lastmod = (_endorsement_checked(ca_end) if ca_end else None) or DATA_AS_OF
     dates["/pricing/"] = guide_lastmod
     dates["/guides/california-rn-endorsement/"] = guide_lastmod
+    ny_end = ENDORSEMENT_BY.get(("nlc", "NY"))
+    dates["/guides/new-york-rn-endorsement/"] = (_endorsement_checked(ny_end) if ny_end else None) or DATA_AS_OF
+    sw_comp = COMPACT_BY_SLUG.get("social-work")
+    dates["/guides/social-work-compact-2027-timeline/"] = (sw_comp.get("checked_at") if sw_comp else None) or DATA_AS_OF
     # Pages whose rendered content was substantively edited after the data release
     # carry the actual edit date; untouched pages keep their data-derived lastmod.
     for path, updated in PAGE_CONTENT_UPDATES.items():
@@ -6246,7 +6843,7 @@ def build() -> dict:
     export_stats = build_exports()
     lastmods = page_lastmod_dates()
 
-    # 1 + 7 + 52 + 306 + 8 + 1 = 375 HTML pages
+    # 1 + 7 + 52 + 306 + 10 + 1 = 377 HTML pages
     write_page("/", page_home(), priority="1.0", changefreq="daily", lastmod=lastmods["/"])
     write_page("/compacts/", page_compacts_index(), priority="0.8", lastmod=lastmods["/compacts/"])
     for comp in COMPACTS:
@@ -6265,13 +6862,17 @@ def build() -> dict:
     write_page("/pricing/", page_pricing(), priority="0.4", lastmod=lastmods["/pricing/"])
     guide_path = "/guides/california-rn-endorsement/"
     write_page(guide_path, page_guide_ca_rn(), priority="0.7", changefreq="weekly", lastmod=lastmods[guide_path])
+    ny_guide_path = "/guides/new-york-rn-endorsement/"
+    write_page(ny_guide_path, page_guide_ny_rn_endorsement(), priority="0.7", changefreq="weekly", lastmod=lastmods[ny_guide_path])
+    sw_guide_path = "/guides/social-work-compact-2027-timeline/"
+    write_page(sw_guide_path, page_guide_social_work_2027_timeline(), priority="0.7", changefreq="weekly", lastmod=lastmods[sw_guide_path])
     write_page("/dataset/", page_dataset(), priority="0.6", lastmod=lastmods["/dataset/"])
     write_page("/method/", page_method(), priority="0.4", lastmod=lastmods["/method/"])
     write_page("/brandpack/", page_brandpack(), priority="0.3", lastmod=lastmods["/brandpack/"])
     write_page("/terms/", page_terms(), priority="0.3", lastmod=lastmods["/terms/"])
     write_page("/thanks/", page_thanks(), priority="0.1", indexable=False)
-    # M2: the only new HTML route. Built only in sample/live; indexable and
-    # included in the sitemap, so live is 375 URLs.
+    # M2: the only jobs HTML route. Built only in sample/live; indexable and
+    # included in the sitemap, so live is 377 URLs.
     if jobs_mode() != "off":
         write_page(JOBS_PAGE_PATH, page_remote_rn(), priority="0.5", changefreq="daily")
     write_page("/404.html", page_404(), indexable=False)

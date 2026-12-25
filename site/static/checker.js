@@ -581,6 +581,44 @@
     return "Confirm that your NLC multistate license is still active and unencumbered and that your primary state of residence is unchanged, then follow the " + target.name + " status shown above.";
   }
 
+  // V2-NEXT-STEP-GUIDES-CTA: render-only next-step card for no-effective-pathway
+  // results. buildResult() policy verdicts, copy and links are never changed.
+  function nextStepPlaybookHtml(result, compact, home, target) {
+    if (!result || (result.type !== "no" && result.type !== "not-yet")) return "";
+    if (!compact || !home || !target) return "";
+    var guide = null;
+    if (compact.slug === "nlc" && target.code === "CA") {
+      guide = {
+        href: "/guides/california-rn-endorsement/",
+        label: "California RN license by endorsement checklist"
+      };
+    } else if (compact.slug === "nlc" && target.code === "NY") {
+      guide = {
+        href: "/guides/new-york-rn-endorsement/",
+        label: "New York RN endorsement: Form 1 guide"
+      };
+    } else if (compact.slug === "social-work") {
+      guide = {
+        href: "/guides/social-work-compact-2027-timeline/",
+        label: "Social Work Compact 2027 timeline and state routes"
+      };
+    }
+    var copy = "There is no effective multistate pathway for " + esc(home.name) + " to " + esc(target.name) +
+      " under the " + esc(compact.short_name) +
+      ". Before paying, check the target state board's official single-state or endorsement checklist for the order of steps and documents. " +
+      "This card does not confirm eligibility or an approval outcome; state board fees are separate, and the public data on Compact Index stays free.";
+    var pricingLink = anchorTag("/pricing/", "Compare the $39 State-to-State Playbook &amp; 25-route tracker &rarr;");
+    var guideLine = guide
+      ? '<p class="result-next-step-guide">Free official-source guide: ' + anchorTag(guide.href, esc(guide.label) + " &rarr;") + '</p>'
+      : '';
+    return '<div class="result-next-step" data-checker-next-step>' +
+      '<p class="result-next-step-title">Next steps before you pay</p>' +
+      '<p class="result-next-step-copy">' + copy + '</p>' +
+      '<p class="result-next-step-actions">' + pricingLink + '</p>' +
+      guideLine +
+      '</div>';
+  }
+
   function renderResult(container, result, compact, home, target, nlcLicense) {
     container.hidden = false;
     container.setAttribute("data-result-type", result.type);
@@ -603,13 +641,14 @@
     var nlcNoteHtml = nlcNote
       ? '<div class="result-nlc-license" data-checker-nlc-license-note><p class="result-nlc-license-title">NLC license check</p><p class="result-nlc-license-copy">' + esc(nlcNote) + '</p></div>'
       : '';
+    var nextStepHtml = nextStepPlaybookHtml(result, compact, home, target);
     container.innerHTML =
       '<div class="result-top"><span class="result-tag res-' + esc(result.type) + '">' + esc(tagText) + '</span><span class="result-tag" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:650;">' + esc(compact.short_name) + ' &middot; ' + esc(home.code) + ' &rarr; ' + esc(target.code) + '</span></div>' +
       '<p class="result-verdict">' + esc(result.verdict) + '</p>' +
       '<p class="result-copy">' + esc(result.copy) + '</p>' +
       chips +
       (result.note ? '<p class="result-note">' + esc(result.note) + '</p>' : '') +
-      links + nlcNoteHtml;
+      links + nlcNoteHtml + nextStepHtml;
     var cfg = readJobsConfig();
     if (cfg) attachJobsContext(container, seq, result, compact, home, target, cfg);
   }
