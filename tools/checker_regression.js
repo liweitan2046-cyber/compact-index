@@ -290,6 +290,64 @@ function verifyPolicyAnchors(html, uniqueLinks, where, opts) {
   }
 }
 
+// V2-NEXT-STEP-GUIDES-CTA: exact positive expectations for the render-only
+// next-step card. No /jobs/ link is ever expected here.
+function expectedNextStepAnchors(result, compact, home, target) {
+  if (!result || (result.type !== "no" && result.type !== "not-yet")) return [];
+  if (!compact || !home || !target) return [];
+  const anchors = [{
+    href: "/pricing/",
+    label: "Compare the $39 State-to-State Playbook & 25-route tracker \u2192"
+  }];
+  let guide = null;
+  if (compact.slug === "nlc" && target.code === "CA") {
+    guide = { href: "/guides/california-rn-endorsement/", label: "California RN license by endorsement checklist \u2192" };
+  } else if (compact.slug === "nlc" && target.code === "NY") {
+    guide = { href: "/guides/new-york-rn-endorsement/", label: "New York RN endorsement: Form 1 guide \u2192" };
+  } else if (compact.slug === "social-work") {
+    guide = { href: "/guides/social-work-compact-2027-timeline/", label: "Social Work Compact 2027 timeline and state routes \u2192" };
+  }
+  if (guide) anchors.push(guide);
+  return anchors;
+}
+
+function verifyNextStep(html, result, compact, home, target, where) {
+  const expected = expectedNextStepAnchors(result, compact, home, target);
+  const blocks = parseBlocks(html, "result-next-step");
+  if (blocks.length !== (expected.length ? 1 : 0)) {
+    jobsStats.stray_anchors++;
+    fail("next_step_block_count", where + " :: " + blocks.length + " vs " + (expected.length ? 1 : 0));
+    return expected.length;
+  }
+  if (!blocks.length) return 0;
+  if (!Object.prototype.hasOwnProperty.call(blocks[0].attrs, "data-checker-next-step")) {
+    fail("next_step_attr_missing", where);
+  }
+  const parsed = parseAnchors(blocks[0].inner);
+  if (parsed.openCount !== parsed.anchors.length) fail("malformed_next_step_anchor", where);
+  if (parsed.anchors.length !== expected.length) {
+    jobsStats.stray_anchors++;
+    fail("next_step_anchor_count", where + " :: " + parsed.anchors.length + " vs " + expected.length);
+    return expected.length;
+  }
+  for (let i = 0; i < expected.length; i++) {
+    const a = parsed.anchors[i];
+    if (!a.hasHref || a.href !== expected[i].href) {
+      jobsStats.bad_hrefs++;
+      fail("next_step_href_mismatch", where + " :: #" + i + " " + a.href + " vs " + expected[i].href);
+    }
+    if (a.text !== expected[i].label) {
+      jobsStats.label_mismatches++;
+      fail("next_step_label_mismatch", where + " :: #" + i + " " + a.text + " vs " + expected[i].label);
+    }
+    if (a.href.indexOf("/jobs/") !== -1) {
+      jobsStats.bad_domains++;
+      fail("next_step_jobs_link", where);
+    }
+  }
+  return expected.length;
+}
+
 function verifyJobsEntry(html, result, uniqueLinks, expected, where, container, opts) {
   opts = opts || {};
   const all = parseAnchors(html);
@@ -353,10 +411,12 @@ function verifyJobsEntry(html, result, uniqueLinks, expected, where, container, 
       fail("jobs_href_duplicates_policy_link", where);
     }
   }
-  // No anchors anywhere except policy links + the single contextual entry.
-  if (all.anchors.length !== uniqueLinks.length + jobsBlocks.length) {
+  // No anchors anywhere except policy links, the single contextual entry and
+  // the exact next-step card links.
+  const nextStepCount = opts.nextStepCount || 0;
+  if (all.anchors.length !== uniqueLinks.length + jobsBlocks.length + nextStepCount) {
     jobsStats.stray_anchors++;
-    fail("unexpected_anchor_count", where + " :: " + all.anchors.length + " vs " + (uniqueLinks.length + jobsBlocks.length));
+    fail("unexpected_anchor_count", where + " :: " + all.anchors.length + " vs " + (uniqueLinks.length + jobsBlocks.length + nextStepCount));
   }
   if (container && !opts.skipContainer) {
     const got = container.getAttribute("data-jobs-context");
@@ -539,9 +599,10 @@ for (const compact of compacts) {
         verifyPolicyAnchors(box.innerHTML, expectedLinks, where + " [off]");
         const parsed = parseAnchors(box.innerHTML);
         renderedAnchors += parsed.anchors.length;
+        const nextStepCount = verifyNextStep(box.innerHTML, result, compact, home, target, where + " [off]");
         verifyJobsEntry(box.innerHTML, result, expectedLinks, {
           eligible: false, jobs: false, mode: "off", state: "off", containerContext: ""
-        }, where + " [off]", box, { light: true });
+        }, where + " [off]", box, { light: true, nextStepCount: nextStepCount });
       }
 
       // --- existing policy invariants (unchanged from M0 harness) -----------
@@ -784,7 +845,8 @@ async function runSample() {
     if (parseBlocks(box.innerHTML, "result-jobs").length) stat.entries++;
     // verifyJobsEntry parses anchors; policy anchors checked exact too.
     verifyPolicyAnchors(box.innerHTML, c.expectedLinks, c.key + " [sample]");
-    verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [sample]", box, { light: true });
+    const nextStepCount = verifyNextStep(box.innerHTML, c.result, c.compact, c.home, c.target, c.key + " [sample]");
+    verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [sample]", box, { light: true, nextStepCount: nextStepCount });
     if (/undefined|null/.test(box.innerHTML)) { undefinedHtmlCount++; fail("undefined_html", c.key + " [sample]"); }
   }
   stat.unexpected = jobsStats.unexpected_entries - before.unexpected;
@@ -870,9 +932,11 @@ async function runLive() {
         if (parseBlocks(box.innerHTML, "result-jobs").length) stat.entries++;
         if (box.getAttribute("data-jobs-context") === "unavailable") stat.unavailable_attrs++;
         verifyPolicyAnchors(box.innerHTML, c.expectedLinks, c.key + " [live:" + st.id + "]");
-        verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [live:" + st.id + "]", box, { light: true });
+        const nextStepCount = verifyNextStep(box.innerHTML, c.result, c.compact, c.home, c.target, c.key + " [live:" + st.id + "]");
+        verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [live:" + st.id + "]", box, { light: true, nextStepCount: nextStepCount });
       } else {
-        verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [live:" + st.id + "]", box, { skipContainer: true });
+        const nextStepCount = verifyNextStep(box.innerHTML, c.result, c.compact, c.home, c.target, c.key + " [live:" + st.id + "]");
+        verifyJobsEntry(box.innerHTML, c.result, c.expectedLinks, expected, c.key + " [live:" + st.id + "]", box, { skipContainer: true, nextStepCount: nextStepCount });
       }
       if (/undefined|null/.test(box.innerHTML)) { undefinedHtmlCount++; fail("undefined_html", c.key + " [live:" + st.id + "]"); }
     }

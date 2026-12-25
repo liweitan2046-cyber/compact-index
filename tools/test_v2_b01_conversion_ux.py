@@ -368,7 +368,9 @@ console.log(JSON.stringify(out));
         for mode in ("sample", "live"):
             os.environ["COMPACT_JOBS_MODE"] = mode
             page = self.build.page_remote_rn()
-            self.assertIn('<meta name="robots" content="noindex,follow">', page)
+            # f69e751: /jobs/remote-rn/ is indexable in sample/live and in the sitemap.
+            self.assertNotIn('<meta name="robots"', page)
+            self.assertIn('<link rel="canonical" href="https://compactindex.com/jobs/remote-rn/">', page)
             self.assertNotIn("FAQPage", page)
             self.assertIn('class="jobs-guide"', page)
             self.assertIn('class="jobs-scenario"', page)

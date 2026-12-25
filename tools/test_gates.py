@@ -540,6 +540,8 @@ def expected_rels() -> set[str]:
         "changes/index.html",
         "pricing/index.html",
         "guides/california-rn-endorsement/index.html",
+        "guides/new-york-rn-endorsement/index.html",
+        "guides/social-work-compact-2027-timeline/index.html",
         "dataset/index.html",
         "method/index.html",
         "terms/index.html",
@@ -655,9 +657,9 @@ class SiteGateTests(unittest.TestCase):
 
     # 1. Routes, counts, files
     def test_01_route_matrix_and_required_files(self) -> None:
-        self.assertEqual(len(self.rels), 375)
-        # 375 canonical pages; a sample/live build adds exactly one optional jobs page.
-        self.assertEqual(len(self.actual_html) - len(self.extra_html), 375)
+        self.assertEqual(len(self.rels), 377)
+        # 377 canonical pages; a sample/live build adds exactly one optional jobs page.
+        self.assertEqual(len(self.actual_html) - len(self.extra_html), 377)
         self.assertEqual(set(self.actual_html) - set(self.extra_html), self.rels)
         self.assertTrue(set(self.extra_html) <= {JOBS_REL, THANKS_REL})
         # exact component counts
@@ -708,8 +710,8 @@ class SiteGateTests(unittest.TestCase):
                 url_match = re.match(r"^compacts/([^/]+)/([^/]+)/index\.html$", rel)
                 if url_match and url_match.group(2) not in COMPACT_BY_SLUG and url_match.group(2) != "index.html":
                     pass
-        self.assertEqual(len(set(titles)), 375, "all HTML titles must be unique")
-        self.assertEqual(len(set(descs)), 375, "all meta descriptions must be unique")
+        self.assertEqual(len(set(titles)), 377, "all HTML titles must be unique")
+        self.assertEqual(len(set(descs)), 377, "all meta descriptions must be unique")
         self.assertEqual(len(self.actual_html) - len(self.extra_html), len(self.pages))
         # Required schema page types
         self.assertTrue({"WebSite", "Organization", "FAQPage"} <= type_map["index.html"])
@@ -922,7 +924,7 @@ class SiteGateTests(unittest.TestCase):
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text or "" for el in tree.findall(".//s:url/s:loc", ns)]
         jobs_in_sitemap = (DIST / JOBS_REL).exists()
-        expected_count = 375 if jobs_in_sitemap else 374
+        expected_count = 377 if jobs_in_sitemap else 376
         self.assertEqual(len(locs), expected_count)
         self.assertEqual(len(set(locs)), expected_count)
         canonical_rels = self.rels - {"404.html"}
@@ -2929,7 +2931,7 @@ class SiteGateTests(unittest.TestCase):
         # 5) Repeated <main> /terms/ links removed from data pages: <=15 sitemap pages
         # still link to /terms/ inside <main>, while every page keeps the footer link.
         sitemap_rels = sorted(self.rels - {"404.html"})
-        self.assertEqual(len(sitemap_rels), 374)
+        self.assertEqual(len(sitemap_rels), 376)
         terms_in_main_pages: list[str] = []
         for rel in sitemap_rels:
             raw = (DIST / rel).read_text(encoding="utf-8")
@@ -2951,12 +2953,15 @@ class SiteGateTests(unittest.TestCase):
         self.assertNotIn('/terms/', main_html("compacts/nlc/california/index.html").replace("/terms/#corrections", ""))
         for rel in ("compacts/nlc/california/index.html", "states/north-dakota/index.html",
                     "compacts/nlc/north-dakota/index.html",
-                    "guides/california-rn-endorsement/index.html"):
+                    "guides/california-rn-endorsement/index.html",
+                    "guides/new-york-rn-endorsement/index.html",
+                    "guides/social-work-compact-2027-timeline/index.html"):
             self.assertIn(
                 "To report a data error, use the correction link in the footer.",
                 main_html(rel),
                 f"{rel}: plain-text correction hint missing",
             )
+            self.assertNotIn('href="/terms/', main_html(rel), f"{rel}: no /terms/ link inside <main>")
 
         # 6) Reciprocity / endorsement distinction copy on home and checker; llms.txt When to use.
         for rel in ("index.html", "tools/checker/index.html"):

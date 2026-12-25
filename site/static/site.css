@@ -1549,6 +1549,18 @@ table.data-table.included-routes-table td:nth-child(5), table.data-table.include
 .result-nlc-license-title { margin: 0 0 3px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m1-accent-dark); }
 .result-nlc-license-copy { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--m1-ink-2); }
 
+/* V2-NEXT-STEP-GUIDES-CTA: restrained next-step card on no-pathway results */
+.result-next-step { margin-top: 10px; padding: 11px 13px; border: 1px solid var(--m1-line); border-left: 3px solid var(--m1-accent); border-radius: 6px; background: #faf9f5; }
+.result-next-step-title { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m1-accent-dark); }
+.result-next-step-copy { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--m1-ink-2); }
+.result-next-step-actions, .result-next-step-guide { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--m1-ink-2); }
+.result-next-step-actions a, .result-next-step-guide a { font-weight: 700; color: var(--m1-accent-dark); text-decoration: underline; text-underline-offset: 2px; }
+.result-next-step a:hover, .result-next-step a:focus-visible { color: var(--m1-ink); }
+@media (max-width: 400px) {
+  .result-next-step { padding: 10px 11px; }
+  .result-next-step-actions a { display: block; }
+}
+
 /* V2-B01-4: /jobs/remote-rn/ quick filters, UTC date precision and <=3 role compare */
 .no-js .jobs-quick-filters, .no-js .jobs-compare-bar, .no-js .jobs-compare-status, .no-js .jobs-compare-panel { display: none !important; }
 .jobs-quick-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; min-width: 0; }
