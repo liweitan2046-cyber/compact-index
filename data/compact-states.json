@@ -2996,14 +2996,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 318 / SB 208.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Alabama,Enacted,HB 318,https://alison.legislature.state.al.us/bill-search,SB 208,https://alison.legislature.state.al.us/bill-search,AL",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 318 / SB 208"
     },
     {
       "compact_slug": "social-work",
@@ -3015,7 +3016,7 @@
       "effective_date": null,
       "enacted_date": "2026-07-03",
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 110.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
@@ -3029,7 +3030,8 @@
         "verbatim_quote": "As of July 2026, the Social Work Licensure Compact has now passed in 35 states. States having recently adopted the compact during their 2026 legislative sessions so far include: Wisconsin enacted AB 80 on Thursday, April 9th; West Virginia enacted SB 703 on Tuesday, June 9th; and Alaska having enacted HB 110 on Friday July 3rd, 2026.",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 110"
     },
     {
       "compact_slug": "social-work",
@@ -3041,14 +3043,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation is pending; the state has not enacted the compact.",
+      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: DC B26-0442.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "District of Columbia,Pending,DC B26-0442,https://lims.dccouncil.gov/Legislation/B26-0442,,,DC",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "DC B26-0442"
     },
     {
       "compact_slug": "social-work",
@@ -3060,14 +3063,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation.",
+      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation. Prior legislation listed on official map: HB 13 / SB 74; current status: no active legislation / not a member.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Florida,No Active Legislation,HB 13,https://flsenate.gov/Session/Bill/2025/27/?Tab=BillText,SB 74,http://flsenate.gov/Session/Bill/2026/74,FL",
         "evidence_kind": "absence_from_official_list",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 13 / SB 74"
     },
     {
       "compact_slug": "social-work",
@@ -3079,14 +3083,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 195.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Georgia,Enacted,SB 195,https://www.legis.ga.gov/legislation/64473,,,GA",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 195"
     },
     {
       "compact_slug": "social-work",
@@ -3136,14 +3141,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation.",
+      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation. Prior legislation listed on official map: HB 2473; current status: no active legislation / not a member.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Illinois,No Active Legislation,HB 2473,https://ilga.gov/Legislation/BillStatus?DocNum=2473&GAID=18&DocTypeID=HB&LegId=160269&SessionID=114&GA=104,,,IL",
         "evidence_kind": "absence_from_official_list",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 2473"
     },
     {
       "compact_slug": "social-work",
@@ -3174,14 +3180,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HF 2512.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Iowa,Enacted,HF 2512,https://www.legis.iowa.gov/legislation/BillBook?ba=HF2512&ga=90,,,IA",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HF 2512"
     },
     {
       "compact_slug": "social-work",
@@ -3193,14 +3200,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 2484.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Kansas,Enacted,HB 2484,http://www.kslegislature.org/li/b2023_24/measures/hb2484/,,,KS",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 2484"
     },
     {
       "compact_slug": "social-work",
@@ -3212,14 +3220,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 56.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Kentucky,Enacted,HB 56,https://apps.legislature.ky.gov/record/24rs/hb56.html,,,KY",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 56"
     },
     {
       "compact_slug": "social-work",
@@ -3231,14 +3240,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 888.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Louisiana,Enacted,HB 888,https://www.legis.la.gov/legis/BillInfo.aspx?s=24RS&b=HB888,,,LA",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 888"
     },
     {
       "compact_slug": "social-work",
@@ -3250,14 +3260,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: LD 2140.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Maine,Enacted,LD 2140,https://legislature.maine.gov/LawMakerWeb/summary.asp?ID=280091531,,,ME",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "LD 2140"
     },
     {
       "compact_slug": "social-work",
@@ -3269,14 +3280,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 345 / SB 174.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Maryland,Enacted,HB 345,https://mgaleg.maryland.gov/mgawebsite/Legislation/Details/hb0345?ys=2025rs,SB 174,https://mgaleg.maryland.gov/mgawebsite/Legislation/Details/sb0174?ys=2025rs,MD",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 345 / SB 174"
     },
     {
       "compact_slug": "social-work",
@@ -3288,14 +3300,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation is pending; the state has not enacted the compact.",
+      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: S 252.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Massachusetts,Pending,S 252,https://malegislature.gov/Bills/194/S252,,,MA",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "S 252"
     },
     {
       "compact_slug": "social-work",
@@ -3326,14 +3339,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HF 4247.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Minnesota,Enacted,HF 4247,https://www.revisor.mn.gov/bills/93/2024/0/HF/4247/,,,MN",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HF 4247"
     },
     {
       "compact_slug": "social-work",
@@ -3345,14 +3359,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 2727.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Mississippi,Enacted,SB 2727,https://billstatus.ls.state.ms.us/2025/pdf/history/SB/SB2727.xml,,,MI",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 2727"
     },
     {
       "compact_slug": "social-work",
@@ -3364,14 +3379,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 70.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Missouri,Enacted,SB 70,https://senate.mo.gov/23info/BTS_Web/Bill.aspx?SessionType=R&BillID=44441,,,MO",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 70"
     },
     {
       "compact_slug": "social-work",
@@ -3383,14 +3399,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation is pending; the state has not enacted the compact.",
+      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: LC 499 / LC 623.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Montana,Pending,LC 499,https://bills.legmt.gov/#/lc/bill/3/LC0499,LC 623,https://bills.legmt.gov/#/lc/bill/3/LC0623,MT",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "LC 499 / LC 623"
     },
     {
       "compact_slug": "social-work",
@@ -3402,14 +3419,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: LB 932.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Nebraska,Enacted,LB 932,https://nebraskalegislature.gov/bills/view_bill.php?DocumentID=55042,,,NB",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "LB 932"
     },
     {
       "compact_slug": "social-work",
@@ -3421,14 +3439,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation.",
+      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation. Prior legislation listed on official map: SB 68; current status: no active legislation / not a member.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Nevada,No Active Legislation,SB 68,leg.state.nv.us/App/NELIS/REL/83rd2025/Bill/11868/Text#,,,NV",
         "evidence_kind": "absence_from_official_list",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 68"
     },
     {
       "compact_slug": "social-work",
@@ -3440,14 +3459,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 1190 / SB 318.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "New Hampshire,Enacted,HB 1190,https://gc.nh.gov/bill_Status/billinfo.aspx?id=1122&inflect=2,SB 318,https://gc.nh.gov/bill_Status/billinfo.aspx?id=2020&inflect=2,NH",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 1190 / SB 318"
     },
     {
       "compact_slug": "social-work",
@@ -3459,14 +3479,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: AB 2813.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "New Jersey,Enacted,AB 2813,https://www.njleg.state.nj.us/bill-search/2024/A2813,,,NJ",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "AB 2813"
     },
     {
       "compact_slug": "social-work",
@@ -3478,14 +3499,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Enacted with material changes as marked on the official Compact Map; multistate licenses are not yet being issued.",
+      "note": "Enacted with material changes as marked on the official Compact Map; multistate licenses are not yet being issued. Official map legislation: HB 50.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "New Mexico,\"Enacted, with material changes*\",HB 50,http://www.nmlegis.gov/Legislation/Legislation?chamber=H&legType=B&legNo=50&year=26,,,NM",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 50"
     },
     {
       "compact_slug": "social-work",
@@ -3516,14 +3538,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: S 155 / H 231.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "North Carolina,Enacted,S 155,https://www.ncleg.gov/BillLookUp/2025/S155,H 231,https://www.ncleg.gov/BillLookUp/2025/H231,NC",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "S 155 / H 231"
     },
     {
       "compact_slug": "social-work",
@@ -3535,14 +3558,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 1035.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "North Dakota,Enacted,HB 1035,,,,ND",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 1035"
     },
     {
       "compact_slug": "social-work",
@@ -3554,14 +3578,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB90.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Ohio,Enacted,SB90,https://www.legislature.ohio.gov/legislation/135/SB90,,,OH",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB90"
     },
     {
       "compact_slug": "social-work",
@@ -3573,14 +3598,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 1036.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Arizona,Enacted,SB 1036,https://apps.azleg.gov/BillStatus/BillOverview/79920,,,AZ",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 1036"
     },
     {
       "compact_slug": "social-work",
@@ -3592,14 +3618,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 2261.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Oklahoma,Enacted,HB 2261,https://www.oklegislature.gov/BillInfo.aspx?Bill=HB2261&Session=2500,,,OK",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 2261"
     },
     {
       "compact_slug": "social-work",
@@ -3611,14 +3638,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation.",
+      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation. Prior legislation listed on official map: HB 2554; current status: no active legislation / not a member.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Oregon,No Active Legislation,HB 2554,https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB2554,,,OR",
         "evidence_kind": "absence_from_official_list",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 2554"
     },
     {
       "compact_slug": "social-work",
@@ -3649,14 +3677,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 2184 / HB 7350.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Rhode Island,Enacted,SB 2184,https://status.rilegislature.gov/bill_history_report.aspx?year=2024&bills=2184,HB 7350,https://status.rilegislature.gov/bill_history_report.aspx?year=2024&bills=7350,RI",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 2184 / HB 7350"
     },
     {
       "compact_slug": "social-work",
@@ -3668,14 +3697,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Enacted with material changes as marked on the official Compact Map; multistate licenses are not yet being issued.",
+      "note": "Enacted with material changes as marked on the official Compact Map; multistate licenses are not yet being issued. Official map legislation: HB 4649.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "South Carolina,\"Enacted, with material changes*\",HB 4649,https://www.scstatehouse.gov/billsearch.php?billnumbers=4649&session=126&summary=B,,,SC",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 4649"
     },
     {
       "compact_slug": "social-work",
@@ -3687,14 +3717,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 1015.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "South Dakota,Enacted,HB 1015,,,,SD",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 1015"
     },
     {
       "compact_slug": "social-work",
@@ -3706,14 +3737,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: TN S.B.2134.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Tennessee,Enacted,TN S.B.2134,https://wapp.capitol.tn.gov/apps/BillInfo/Default.aspx?BillNumber=SB2134&ga=113,,,TN",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "TN S.B.2134"
     },
     {
       "compact_slug": "social-work",
@@ -3725,14 +3757,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation is pending; the state has not enacted the compact.",
+      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: SB 135.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Texas,Pending,SB 135,https://capitol.texas.gov/tlodocs/90R/billtext/html/SB00135I.htm,,,TX",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 135"
     },
     {
       "compact_slug": "social-work",
@@ -3744,14 +3777,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 44.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Utah,Enacted,HB 44,https://le.utah.gov/~2024/bills/static/HB0044.html,,,UT",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 44"
     },
     {
       "compact_slug": "social-work",
@@ -3763,14 +3797,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 1712.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Arkansas,Enacted,HB 1712,https://arkleg.state.ar.us/Bills/Detail?ddBienniumSession=2025%2F2025R&measureno=HB1712,,,AR",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 1712"
     },
     {
       "compact_slug": "social-work",
@@ -3782,14 +3817,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 543 / S. 193.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Vermont,Enacted,HB 543,https://legislature.vermont.gov/bill/status/2024/H.543,S. 193,https://legislature.vermont.gov/bill/status/2024/S.193,VT",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 543 / S. 193"
     },
     {
       "compact_slug": "social-work",
@@ -3801,14 +3837,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 326 / SB 239.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Virginia,Enacted,HB 326,https://legacylis.virginia.gov/cgi-bin/legp604.exe?241+sum+HB326,SB 239,https://legacylis.virginia.gov/cgi-bin/legp604.exe?241+sum+SB239,VA",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 326 / SB 239"
     },
     {
       "compact_slug": "social-work",
@@ -3820,14 +3857,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 1939.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Washington,Enacted,HB 1939,https://app.leg.wa.gov/billsummary?BillNumber=1939&Year=2023,,,WA",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 1939"
     },
     {
       "compact_slug": "social-work",
@@ -3839,7 +3877,7 @@
       "effective_date": null,
       "enacted_date": "2026-06-09",
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 703.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
@@ -3853,7 +3891,8 @@
         "verbatim_quote": "As of July 2026, the Social Work Licensure Compact has now passed in 35 states. States having recently adopted the compact during their 2026 legislative sessions so far include: Wisconsin enacted AB 80 on Thursday, April 9th; West Virginia enacted SB 703 on Tuesday, June 9th; and Alaska having enacted HB 110 on Friday July 3rd, 2026.",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 703"
     },
     {
       "compact_slug": "social-work",
@@ -3865,7 +3904,7 @@
       "effective_date": null,
       "enacted_date": "2026-04-09",
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 74.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
@@ -3879,7 +3918,8 @@
         "verbatim_quote": "As of July 2026, the Social Work Licensure Compact has now passed in 35 states. States having recently adopted the compact during their 2026 legislative sessions so far include: Wisconsin enacted AB 80 on Thursday, April 9th; West Virginia enacted SB 703 on Tuesday, June 9th; and Alaska having enacted HB 110 on Friday July 3rd, 2026.",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 74"
     },
     {
       "compact_slug": "social-work",
@@ -3910,14 +3950,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation.",
+      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation. Prior legislation listed on official map: AB 427; current status: no active legislation / not a member.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "California,No Active Legislation,AB 427,https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260AB427,,,CA",
         "evidence_kind": "absence_from_official_list",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "AB 427"
     },
     {
       "compact_slug": "social-work",
@@ -3929,14 +3970,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: HB 24-1002.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Colorado,Enacted,HB 24-1002,https://leg.colorado.gov/bills/hb24-1002,,,CO",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "HB 24-1002"
     },
     {
       "compact_slug": "social-work",
@@ -3948,14 +3990,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: S 252.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Connecticut,Enacted,S 252,https://malegislature.gov/Bills/194/S252,,,CT",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "S 252"
     },
     {
       "compact_slug": "social-work",
@@ -3967,14 +4010,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation enacted; multistate licenses are not yet being issued.",
+      "note": "Compact legislation enacted; multistate licenses are not yet being issued. Official map legislation: SB 109.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
         "verbatim_quote": "Delaware,Enacted,SB 109,https://legis.delaware.gov/BillDetail?LegislationId=142117,,,DE",
         "evidence_kind": "official_table_row",
         "checked_at": "2026-12-15"
-      }
+      },
+      "bill_number": "SB 109"
     },
     {
       "compact_slug": "pt",
@@ -5220,15 +5264,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 75,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $75 (MD/DO, ALABAMA MEDICAL LICENSURE COMMISSION), in addition to the $700 IMLC application fee. Official map legislation: SB 125; official map date: 2015-05-19.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"AL\":{\"url\":\"http:\\/\\/alisondb.legislature.state.al.us\\/ALISON\\/SearchableInstruments\\/2015RS\\/PrintFiles\\/SB125-int.pdf\",\"name\":\"Alabama SB125\",\"colorkey\":\"issuing_al\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC Member State service as State of Principal LIcense (SPL) processing applications and issuing licenses<\\/strong><\\/font> <br\\/>Date: 05\\/19\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "ALABAMA MEDICAL LICENSURE COMMISSION",
+          "credential": "MD/DO",
+          "fee_usd": 75
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "ALABAMA MEDICAL LICENSURE COMMISSION\n$75.00\nALABAMA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 125",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"AL\":{\"url\":\"http:\\/\\/alisondb.legislature.state.al.us\\/ALISON\\/SearchableInstruments\\/2015RS\\/PrintFiles\\/SB125-int.pdf\",\"name\":\"Alabama SB125\",\"colorkey\":\"issuing_al\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC Member State service as State of Principal LIcense (SPL) processing applications and issuing licenses<\\/strong><\\/font> <br\\/>Date: 05\\/19\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-05-19"
     },
     {
       "compact_slug": "imlc",
@@ -5238,10 +5305,18 @@
       "status": "implementing",
       "special_role": "implementation_delayed",
       "effective_date": null,
-      "enacted_date": null,
+      "enacted_date": "2026-02-23",
       "state_fee_usd": null,
-      "note": "Compact enacted; implementation is in process and licenses are not yet issued through the compact.",
+      "note": "Compact enacted; implementation is in process and licenses are not yet issued through the compact. Official map legislation: House Bill 352; official enactment date: 2026-02-23.",
       "evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"AK\":{\"url\":\"https:\\/\\/www.akleg.gov\\/basis\\/Bill\\/Detail\\/34?Root=HB%20352\",\"name\":\"Alaska House Bill 352\",\"colorkey\":\"delayed\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation Delayed<\\/strong><\\/font> <br\\/>Date: 2\\/23\\/2026<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "House Bill 352",
+      "date_evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"AK\":{\"url\":\"https:\\/\\/www.akleg.gov\\/basis\\/Bill\\/Detail\\/34?Root=HB%20352\",\"name\":\"Alaska House Bill 352\",\"colorkey\":\"delayed\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation Delayed<\\/strong><\\/font> <br\\/>Date: 2\\/23\\/2026<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
@@ -5259,14 +5334,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $500 (MD, ARIZONA MEDICAL BOARD) / $400 (DO, ARIZONA BOARD OF OSTEOPATHIC EXAMINERS), in addition to the $700 IMLC application fee. Official map legislation: HB 2502; official map date: 2016-05-11.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"AZ\":{\"url\":\"https:\\/\\/legiscan.com\\/AZ\\/bill\\/HB2502\",\"name\":\"Arizona HB2502\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/11\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "ARIZONA MEDICAL BOARD",
+          "credential": "MD",
+          "fee_usd": 500
+        },
+        {
+          "board": "ARIZONA BOARD OF OSTEOPATHIC EXAMINERS",
+          "credential": "DO",
+          "fee_usd": 400
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "ARIZONA BOARD OF OSTEOPATHIC EXAMINERS\n$400.00\nARIZONA D.O.\nARIZONA MEDICAL BOARD\n$500.00\nARIZONA M.D.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 2502",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"AZ\":{\"url\":\"https:\\/\\/legiscan.com\\/AZ\\/bill\\/HB2502\",\"name\":\"Arizona HB2502\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/11\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2016-05-11"
     },
     {
       "compact_slug": "imlc",
@@ -5277,15 +5380,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 120,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $120 (MD/DO, ARKANSAS STATE MEDICAL BOARD), in addition to the $700 IMLC application fee. Official map legislation: SB 119; official map date: 2025-03-12.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"AR\":{\"url\":\"https:\\/\\/arkleg.state.ar.us\\/Bills\\/Detail?id=SB119&ddBienniumSession=2025%2F2025R\",\"name\":\"Arkansas\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/12\\/2025<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "ARKANSAS STATE MEDICAL BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 120
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "ARKANSAS STATE MEDICAL BOARD\n$120.00\nARKANSAS",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 119",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"AR\":{\"url\":\"https:\\/\\/arkleg.state.ar.us\\/Bills\\/Detail?id=SB119&ddBienniumSession=2025%2F2025R\",\"name\":\"Arkansas\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/12\\/2025<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2025-03-12"
     },
     {
       "compact_slug": "imlc",
@@ -5315,15 +5441,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 362,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $362 (MD/DO, COLORADO MEDICAL BOARD), in addition to the $700 IMLC application fee. Official map legislation: HB 1047; official map date: 2016-06-08.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"CO\":{\"url\":\"http:\\/\\/www.leg.state.co.us\\/CLICS\\/CLICS2016A\\/csl.nsf\\/billcontainers\\/B4D18CB692AE45B287257F24006450B9\\/$FILE\\/1047_01.pdf\",\"name\":\"Colorado HB1047\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/08\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "COLORADO MEDICAL BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 362
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "COLORADO MEDICAL BOARD\n$362.00\nCOLORADO",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 1047",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"CO\":{\"url\":\"http:\\/\\/www.leg.state.co.us\\/CLICS\\/CLICS2016A\\/csl.nsf\\/billcontainers\\/B4D18CB692AE45B287257F24006450B9\\/$FILE\\/1047_01.pdf\",\"name\":\"Colorado HB1047\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/08\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2016-06-08"
     },
     {
       "compact_slug": "imlc",
@@ -5334,15 +5483,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 565,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $565 (MD/DO, CONNECTICUT DEPARTMENT OF PUBLIC HEALTH), in addition to the $700 IMLC application fee. Official map legislation: GNVR Bill 5046; official map date: 2026-03-15.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"CT\":{\"url\":\"https:\\/\\/www.cga.ct.gov\\/asp\\/cgabillstatus\\/cgabillstatus.asp?selBillType=Bill&bill_num=SB2&which_year=2022\",\"name\":\"GNVR Bill 5046\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/15\\/2026<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "CONNECTICUT DEPARTMENT OF PUBLIC HEALTH",
+          "credential": "MD/DO",
+          "fee_usd": 565
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "CONNECTICUT DEPARTMENT OF PUBLIC HEALTH\n$565.00\nCONNECTICUT",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "GNVR Bill 5046",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"CT\":{\"url\":\"https:\\/\\/www.cga.ct.gov\\/asp\\/cgabillstatus\\/cgabillstatus.asp?selBillType=Bill&bill_num=SB2&which_year=2022\",\"name\":\"GNVR Bill 5046\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/15\\/2026<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2026-03-15"
     },
     {
       "compact_slug": "imlc",
@@ -5353,15 +5525,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 430,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $430 (MD/DO, DELAWARE BOARD OF MEDICAL LICENSURE AND DISCIPLINE), in addition to the $700 IMLC application fee. Official map legislation: HB 160; official map date: 2021-06-23.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"DE\":{\"url\":\"https:\\/\\/legis.delaware.gov\\/BillDetail?LegislationId=58579\",\"name\":\"HB 160\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/23\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "DELAWARE BOARD OF MEDICAL LICENSURE AND DISCIPLINE",
+          "credential": "MD/DO",
+          "fee_usd": 430
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "DELAWARE BOARD OF MEDICAL LICENSURE AND DISCIPLINE\n$430.00\nDELAWARE",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 160",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"DE\":{\"url\":\"https:\\/\\/legis.delaware.gov\\/BillDetail?LegislationId=58579\",\"name\":\"HB 160\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/23\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2021-06-23"
     },
     {
       "compact_slug": "imlc",
@@ -5373,14 +5568,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $355 (MD, FLORIDA BOARD OF MEDICINE) / $305 (DO, FLORIDA BOARD OF OSTEOPATHIC MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: CS/SB 7016; official map date: 2024-12-20.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"FL\":{\"url\":\"https:\\/\\/www.flsenate.gov\\/Session\\/Bill\\/2024\\/7016\",\"name\":\"CS\\/SB 7016\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/20\\/2024<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "FLORIDA BOARD OF MEDICINE",
+          "credential": "MD",
+          "fee_usd": 355
+        },
+        {
+          "board": "FLORIDA BOARD OF OSTEOPATHIC MEDICINE",
+          "credential": "DO",
+          "fee_usd": 305
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "FLORIDA BOARD OF MEDICINE\n$355.00\nFLORIDA M.D.\nFLORIDA BOARD OF OSTEOPATHIC MEDICINE\n$305.00\nFLORIDA D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "CS/SB 7016",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"FL\":{\"url\":\"https:\\/\\/www.flsenate.gov\\/Session\\/Bill\\/2024\\/7016\",\"name\":\"CS\\/SB 7016\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/20\\/2024<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2024-12-20"
     },
     {
       "compact_slug": "imlc",
@@ -5391,15 +5614,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 500,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $500 (MD/DO, GEORGIA COMPOSITE MEDICAL BOARD), in addition to the $700 IMLC application fee. Official map legislation: SB 16; official map date: 2021-09-16.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"GA\":{\"url\":\"http:\\/\\/www.legis.ga.gov\\/Legislation\\/en-US\\/display\\/20192020\\/SB\\/16\",\"name\":\"GA SB 16\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 09\\/16\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "GEORGIA COMPOSITE MEDICAL BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 500
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "GEORGIA COMPOSITE MEDICAL BOARD\n$500.00\nGEORGIA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 16",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"GA\":{\"url\":\"http:\\/\\/www.legis.ga.gov\\/Legislation\\/en-US\\/display\\/20192020\\/SB\\/16\",\"name\":\"GA SB 16\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 09\\/16\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2021-09-16"
     },
     {
       "compact_slug": "imlc",
@@ -5411,14 +5657,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC non-SPL member state. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License.",
+      "note": "Active IMLC non-SPL member state. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License. Initial state license fee via IMLC: $392 (MD, HAWAII MEDICAL BOARD - M.D.) / $384 (DO, HAWAII MEDICAL BOARD - D.O.), in addition to the $700 IMLC application fee. Official map legislation: SB 674; official map date: 2025-01-01.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"HI\":{\"url\":\"https:\\/\\/www.capitol.hawaii.gov\\/session\\/measure_indiv.aspx?billtype=SB&billnumber=674&year=2023\",\"name\":\"HB SB674\",\"colorkey\":\"pa_delayed\",\"description\":\"Status: <font color=\\\"#3398cc\\\"><strong>IMLC Member State non-SPL issuing licenses ONLY<\\/strong><\\/font> <br\\/>Date: 1\\/1\\/2025<br\\/>Click for bill language\",\"color\":\"#3398cc\",\"hover_color\":\"#3398cc\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "HAWAII MEDICAL BOARD - M.D.",
+          "credential": "MD",
+          "fee_usd": 392
+        },
+        {
+          "board": "HAWAII MEDICAL BOARD - D.O.",
+          "credential": "DO",
+          "fee_usd": 384
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "HAWAII MEDICAL BOARD - D.O.\n$384.00\nHAWAII D.O.\nHAWAII MEDICAL BOARD - M.D.\n$392.00\nHAWAII M.D.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 674",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"HI\":{\"url\":\"https:\\/\\/www.capitol.hawaii.gov\\/session\\/measure_indiv.aspx?billtype=SB&billnumber=674&year=2023\",\"name\":\"HB SB674\",\"colorkey\":\"pa_delayed\",\"description\":\"Status: <font color=\\\"#3398cc\\\"><strong>IMLC Member State non-SPL issuing licenses ONLY<\\/strong><\\/font> <br\\/>Date: 1\\/1\\/2025<br\\/>Click for bill language\",\"color\":\"#3398cc\",\"hover_color\":\"#3398cc\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2025-01-01"
     },
     {
       "compact_slug": "imlc",
@@ -5429,15 +5703,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 320,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $320 (MD/DO, IDAHO BOARD OF MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: HB 150; official map date: 2015-03-25.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"ID\":{\"url\":\"http:\\/\\/www.legislature.idaho.gov\\/legislation\\/2015\\/H0150.htm\",\"name\":\"Idaho HB150\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/25\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "IDAHO BOARD OF MEDICINE",
+          "credential": "MD/DO",
+          "fee_usd": 320
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "IDAHO BOARD OF MEDICINE\n$320.00\nIDAHO",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 150",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"ID\":{\"url\":\"http:\\/\\/www.legislature.idaho.gov\\/legislation\\/2015\\/H0150.htm\",\"name\":\"Idaho HB150\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/25\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-03-25"
     },
     {
       "compact_slug": "imlc",
@@ -5448,15 +5745,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 500,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $500 (MD/DO, ILLINOIS DIVISION OF PROFESSIONAL REGULATION), in addition to the $700 IMLC application fee. Official map legislation: HR 3680; official map date: 2015-07-21.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"IL\":{\"url\":\"http:\\/\\/www3.illinois.gov\\/PressReleases\\/ShowPressRelease.cfm?SubjectID=2&RecNum=13164\",\"name\":\"Illinois HR3680\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/21\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "ILLINOIS DIVISION OF PROFESSIONAL REGULATION",
+          "credential": "MD/DO",
+          "fee_usd": 500
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "ILLINOIS DIVISION OF PROFESSIONAL REGULATION\n$500.00\nILLINOIS",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HR 3680",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"IL\":{\"url\":\"http:\\/\\/www3.illinois.gov\\/PressReleases\\/ShowPressRelease.cfm?SubjectID=2&RecNum=13164\",\"name\":\"Illinois HR3680\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/21\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-07-21"
     },
     {
       "compact_slug": "imlc",
@@ -5467,15 +5787,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 250,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $250 (MD/DO, INDIANA MEDICAL LICENSING BOARD), in addition to the $700 IMLC application fee. Official map legislation: SB 251; official map date: 2023-05-01.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"IN\":{\"url\":\"http:\\/\\/iga.in.gov\\/legislative\\/2022\\/bills\\/senate\\/251#document-2efe61dc\",\"name\":\"SB 251\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/1\\/2023<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "INDIANA MEDICAL LICENSING BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 250
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "INDIANA MEDICAL LICENSING BOARD\n$250.00\nINDIANA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 251",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"IN\":{\"url\":\"http:\\/\\/iga.in.gov\\/legislative\\/2022\\/bills\\/senate\\/251#document-2efe61dc\",\"name\":\"SB 251\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/1\\/2023<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2023-05-01"
     },
     {
       "compact_slug": "imlc",
@@ -5486,15 +5829,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 450,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $450 (MD/DO, IOWA BOARD OF MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: SB 273; official map date: 2015-07-02.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"IA\":{\"url\":\"https:\\/\\/www.legis.iowa.gov\\/docs\\/Published\\/LGI\\/86\\/SF273.pdf\",\"name\":\"Iowa SB273\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/02\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "IOWA BOARD OF MEDICINE",
+          "credential": "MD/DO",
+          "fee_usd": 450
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "IOWA BOARD OF MEDICINE\n$450.00\nIOWA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 273",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"IA\":{\"url\":\"https:\\/\\/www.legis.iowa.gov\\/docs\\/Published\\/LGI\\/86\\/SF273.pdf\",\"name\":\"Iowa SB273\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/02\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-07-02"
     },
     {
       "compact_slug": "imlc",
@@ -5505,15 +5871,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 300,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $300 (MD/DO, KANSAS BOARD OF HEALING ARTS), in addition to the $700 IMLC application fee. Official map legislation: HB 2456; official map date: 2016-05-13.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"KS\":{\"url\":\"http:\\/\\/www.kslegislature.org\\/li\\/b2015_16\\/measures\\/hb2615\\/\",\"name\":\"Kansas HB2456\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/13\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "KANSAS BOARD OF HEALING ARTS",
+          "credential": "MD/DO",
+          "fee_usd": 300
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "KANSAS BOARD OF HEALING ARTS\n$300.00\nKANSAS",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 2456",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"KS\":{\"url\":\"http:\\/\\/www.kslegislature.org\\/li\\/b2015_16\\/measures\\/hb2615\\/\",\"name\":\"Kansas HB2456\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/13\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2016-05-13"
     },
     {
       "compact_slug": "imlc",
@@ -5524,15 +5913,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 300,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $300 (MD/DO, KENTUCKY BOARD OF MEDICAL LICENSURE), in addition to the $700 IMLC application fee. Official map legislation: SB 182; official map date: 2018-12-13.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"KY\":{\"url\":\"https:\\/\\/apps.legislature.ky.gov\\/record\\/19rs\\/sb22.html\",\"name\":\"KY SB 182\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/13\\/18<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "KENTUCKY BOARD OF MEDICAL LICENSURE",
+          "credential": "MD/DO",
+          "fee_usd": 300
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "KENTUCKY BOARD OF MEDICAL LICENSURE\n$300.00\nKENTUCKY",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 182",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"KY\":{\"url\":\"https:\\/\\/apps.legislature.ky.gov\\/record\\/19rs\\/sb22.html\",\"name\":\"KY SB 182\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/13\\/18<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2018-12-13"
     },
     {
       "compact_slug": "imlc",
@@ -5543,15 +5955,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 382,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $382 (MD/DO, LOUISIANA MEDICAL BOARD), in addition to the $700 IMLC application fee. Official map legislation: SB 27; official map date: 2021-07-01.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"LA\":{\"url\":\"https:\\/\\/legis.la.gov\\/legis\\/BillInfo.aspx?&i=239487\",\"name\":\"Louisiana SB27\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/1\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "LOUISIANA MEDICAL BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 382
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "LOUISIANA MEDICAL BOARD\n$382.00\nLOUISIANA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 27",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"LA\":{\"url\":\"https:\\/\\/legis.la.gov\\/legis\\/BillInfo.aspx?&i=239487\",\"name\":\"Louisiana SB27\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/1\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2021-07-01"
     },
     {
       "compact_slug": "imlc",
@@ -5563,14 +5998,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $700 (MD, MAINE BOARD OF LICENSURE IN MEDICINE) / $350 (DO, MAINE BOARD OF OSTEOPATHIC MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: LD 1359; official map date: 2017-04-06.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"ME\":{\"url\":\"https:\\/\\/legislature.maine.gov\\/LawMakerWeb\\/summary.asp?ID=280064625\",\"name\":\"Maine LD 1359\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 4\\/06\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "MAINE BOARD OF LICENSURE IN MEDICINE",
+          "credential": "MD",
+          "fee_usd": 700
+        },
+        {
+          "board": "MAINE BOARD OF OSTEOPATHIC MEDICINE",
+          "credential": "DO",
+          "fee_usd": 350
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "MAINE BOARD OF LICENSURE IN MEDICINE\n$700.00\nMAINE M.D.\nMAINE BOARD OF OSTEOPATHIC MEDICINE\n$350.00\nMAINE D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "LD 1359",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"ME\":{\"url\":\"https:\\/\\/legislature.maine.gov\\/LawMakerWeb\\/summary.asp?ID=280064625\",\"name\":\"Maine LD 1359\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 4\\/06\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2017-04-06"
     },
     {
       "compact_slug": "imlc",
@@ -5581,15 +6044,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 790,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $790 (MD/DO, MARYLAND BOARD OF PHYSICIANS), in addition to the $700 IMLC application fee. Official map legislation: SB 234; official map date: 2018-01-19.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"MD\":{\"url\":\"http:\\/\\/mgaleg.maryland.gov\\/webmga\\/frmMain.aspx?id=SB0234&stab=01&pid=billpage&tab=subject3&ys=2018RS\",\"name\":\"Maryland SB 234\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/19\\/2018<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "MARYLAND BOARD OF PHYSICIANS",
+          "credential": "MD/DO",
+          "fee_usd": 790
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "MARYLAND BOARD OF PHYSICIANS\n$790.00\nMARYLAND",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 234",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"MD\":{\"url\":\"http:\\/\\/mgaleg.maryland.gov\\/webmga\\/frmMain.aspx?id=SB0234&stab=01&pid=billpage&tab=subject3&ys=2018RS\",\"name\":\"Maryland SB 234\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/19\\/2018<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2018-01-19"
     },
     {
       "compact_slug": "imlc",
@@ -5619,15 +6105,43 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 375,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $375 (MD, MICHIGAN BOARD OF MEDICINE; DO, MICHIGAN BOARD OF OSTEOPATHIC MEDICINE AND SURGERY), in addition to the $700 IMLC application fee. Official map legislation: HB 4066; official map date: 2019-06-01.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"MI\":{\"url\":\"http:\\/\\/www.legislature.mi.gov\\/(S(czvd1fltpwava4y0kj4de1uj))\\/mileg.aspx?page=getObject&objectName=mcl-333-16189\",\"name\":\"MI HB 4066\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/1\\/2019<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "MICHIGAN BOARD OF MEDICINE",
+          "credential": "MD",
+          "fee_usd": 375
+        },
+        {
+          "board": "MICHIGAN BOARD OF OSTEOPATHIC MEDICINE AND SURGERY",
+          "credential": "DO",
+          "fee_usd": 375
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "MICHIGAN BOARD OF MEDICINE\n$375.00\nMICHIGAN M.D.\nMICHIGAN BOARD OF OSTEOPATHIC MEDICINE AND SURGERY\n$375.00\nMICHIGAN D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 4066",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"MI\":{\"url\":\"http:\\/\\/www.legislature.mi.gov\\/(S(czvd1fltpwava4y0kj4de1uj))\\/mileg.aspx?page=getObject&objectName=mcl-333-16189\",\"name\":\"MI HB 4066\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/1\\/2019<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2019-06-01"
     },
     {
       "compact_slug": "imlc",
@@ -5638,15 +6152,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 392,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $392 (MD/DO, MINNESOTA BOARD OF MEDICAL PRACTICE), in addition to the $700 IMLC application fee. Official map legislation: SF 253; official map date: 2015-05-19.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"MN\":{\"url\":\"https:\\/\\/www.revisor.mn.gov\\/bills\\/text.php?number=SF253&version=0&session=ls89&session_year=2015&session_number=0\",\"name\":\"Minnesota SF253\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/19\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "MINNESOTA BOARD OF MEDICAL PRACTICE",
+          "credential": "MD/DO",
+          "fee_usd": 392
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "MINNESOTA BOARD OF MEDICAL PRACTICE\n$392.00\nMINNESOTA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SF 253",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"MN\":{\"url\":\"https:\\/\\/www.revisor.mn.gov\\/bills\\/text.php?number=SF253&version=0&session=ls89&session_year=2015&session_number=0\",\"name\":\"Minnesota SF253\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/19\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-05-19"
     },
     {
       "compact_slug": "imlc",
@@ -5657,15 +6194,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 600,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $600 (MD/DO, MISSISSIPPI STATE BOARD OF MEDICAL LICENSURE), in addition to the $700 IMLC application fee. Official map legislation: HB 41; official map date: 2016-05-17.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"MS\":{\"url\":\"http:\\/\\/billstatus.ls.state.ms.us\\/2016\\/pdf\\/history\\/HB\\/HB0041.xml\",\"name\":\"Mississippi HB41\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/17\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "MISSISSIPPI STATE BOARD OF MEDICAL LICENSURE",
+          "credential": "MD/DO",
+          "fee_usd": 600
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "MISSISSIPPI STATE BOARD OF MEDICAL LICENSURE\n$600.00\nMISSISSIPPI",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 41",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"MS\":{\"url\":\"http:\\/\\/billstatus.ls.state.ms.us\\/2016\\/pdf\\/history\\/HB\\/HB0041.xml\",\"name\":\"Mississippi HB41\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/17\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2016-05-17"
     },
     {
       "compact_slug": "imlc",
@@ -5676,15 +6236,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 102,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $102 (MD/DO, MISSOURI BOARD OF HEALING ARTS), in addition to the $700 IMLC application fee. Official map legislation: SB 670; official map date: 2024-10-28.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"MO\":{\"url\":\"https:\\/\\/senate.mo.gov\\/23info\\/pdf-bill\\/tat\\/SB70.pdf\",\"name\":\"Missouri MO SB670\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 10\\/28\\/2024<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "MISSOURI BOARD OF HEALING ARTS",
+          "credential": "MD/DO",
+          "fee_usd": 102
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "MISSOURI BOARD OF HEALING ARTS\n$102.00\nMISSOURI",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 670",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"MO\":{\"url\":\"https:\\/\\/senate.mo.gov\\/23info\\/pdf-bill\\/tat\\/SB70.pdf\",\"name\":\"Missouri MO SB670\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 10\\/28\\/2024<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2024-10-28"
     },
     {
       "compact_slug": "imlc",
@@ -5695,15 +6278,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 375,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $375 (MD/DO, MONTANA BOARD OF MEDICAL EXAMINERS), in addition to the $700 IMLC application fee. Official map legislation: HB 429; official map date: 2015-04-08.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"MT\":{\"url\":\"http:\\/\\/leg.mt.gov\\/bills\\/2015\\/billhtml\\/HB0429.htm\",\"name\":\"Montana HB429\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 4\\/08\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "MONTANA BOARD OF MEDICAL EXAMINERS",
+          "credential": "MD/DO",
+          "fee_usd": 375
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "MONTANA BOARD OF MEDICAL EXAMINERS\n$375.00\nMONTANA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 429",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"MT\":{\"url\":\"http:\\/\\/leg.mt.gov\\/bills\\/2015\\/billhtml\\/HB0429.htm\",\"name\":\"Montana HB429\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 4\\/08\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-04-08"
     },
     {
       "compact_slug": "imlc",
@@ -5714,15 +6320,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 350,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $350 (MD/DO, NEBRASKA BOARD OF MEDICINE AND SURGERY), in addition to the $700 IMLC application fee. Official map legislation: LB 88; official map date: 2017-01-05.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"NE\":{\"url\":\"http:\\/\\/www.nebraskalegislature.gov\\/bills\\/view_bill.php?DocumentID=31054\",\"name\":\"Nebraska LB88\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/5\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "NEBRASKA BOARD OF MEDICINE AND SURGERY",
+          "credential": "MD/DO",
+          "fee_usd": 350
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "NEBRASKA BOARD OF MEDICINE AND SURGERY\n$350.00\nNEBRASKA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "LB 88",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"NE\":{\"url\":\"http:\\/\\/www.nebraskalegislature.gov\\/bills\\/view_bill.php?DocumentID=31054\",\"name\":\"Nebraska LB88\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/5\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2017-01-05"
     },
     {
       "compact_slug": "imlc",
@@ -5734,14 +6363,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $800 (MD, NEVADA STATE BOARD OF MEDICAL EXAMINERS) / $500 (DO, NEVADA STATE BOARD OF OSTEOPATHIC MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: SB 251; official map date: 2015-05-27.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"NV\":{\"url\":\"https:\\/\\/www.leg.state.nv.us\\/App\\/NELIS\\/REL\\/78th2015\\/Bill\\/1718\\/Overview\",\"name\":\"Nevada SB251\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/27\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "NEVADA STATE BOARD OF MEDICAL EXAMINERS",
+          "credential": "MD",
+          "fee_usd": 800
+        },
+        {
+          "board": "NEVADA STATE BOARD OF OSTEOPATHIC MEDICINE",
+          "credential": "DO",
+          "fee_usd": 500
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "NEVADA STATE BOARD OF MEDICAL EXAMINERS\n$800.00\nNEVADA M.D.\nNEVADA STATE BOARD OF OSTEOPATHIC MEDICINE\n$500.00\nNEVADA D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 251",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"NV\":{\"url\":\"https:\\/\\/www.leg.state.nv.us\\/App\\/NELIS\\/REL\\/78th2015\\/Bill\\/1718\\/Overview\",\"name\":\"Nevada SB251\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 5\\/27\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-05-27"
     },
     {
       "compact_slug": "imlc",
@@ -5752,15 +6409,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 413,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $413 (MD/DO, NEW HAMPSHIRE BOARD OF MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: HB 1665; official map date: 2016-05-05.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"NH\":{\"url\":\"http:\\/\\/www.gencourt.state.nh.us\\/bill_Status\\/bill_status.aspx?lsr=2680&sy=2016&sortoption=&txtsessionyear=2016&txtbillnumber=hb1665\",\"name\":\"New Hampshire HB1665\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 05\\/05\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "NEW HAMPSHIRE BOARD OF MEDICINE",
+          "credential": "MD/DO",
+          "fee_usd": 413
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "NEW HAMPSHIRE BOARD OF MEDICINE\n$413.00\nNEW HAMPSHIRE",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 1665",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"NH\":{\"url\":\"http:\\/\\/www.gencourt.state.nh.us\\/bill_Status\\/bill_status.aspx?lsr=2680&sy=2016&sortoption=&txtsessionyear=2016&txtbillnumber=hb1665\",\"name\":\"New Hampshire HB1665\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 05\\/05\\/2016<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2016-05-05"
     },
     {
       "compact_slug": "imlc",
@@ -5771,15 +6451,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 805,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $805 (MD/DO, NEW JERSEY STATE BOARD OF MEDICAL EXAMINERS), in addition to the $700 IMLC application fee. Official map legislation: S 523; official map date: 2024-02-05.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"NJ\":{\"url\":\"https:\\/\\/www.njleg.state.nj.us\\/bill-search\\/2020\\/S523\",\"name\":\"NJ S523\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 2\\/5\\/2024<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "NEW JERSEY STATE BOARD OF MEDICAL EXAMINERS",
+          "credential": "MD/DO",
+          "fee_usd": 805
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "NEW JERSEY STATE BOARD OF MEDICAL EXAMINERS\n$805.00\nNEW JERSEY",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "S 523",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"NJ\":{\"url\":\"https:\\/\\/www.njleg.state.nj.us\\/bill-search\\/2020\\/S523\",\"name\":\"NJ S523\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 2\\/5\\/2024<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2024-02-05"
     },
     {
       "compact_slug": "imlc",
@@ -5789,10 +6492,18 @@
       "status": "implementing",
       "special_role": "implementation_in_process",
       "effective_date": "2027-01-01",
-      "enacted_date": null,
+      "enacted_date": "2026-01-22",
       "state_fee_usd": null,
-      "note": "Compact enacted; implementation is in process. The New Mexico Medical Board begins processing IMLC applications on January 1, 2027.",
+      "note": "Compact enacted; implementation is in process. The New Mexico Medical Board begins processing IMLC applications on January 1, 2027. Official map legislation: SB 67; official enactment date: 2026-01-22.",
       "evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"NM\":{\"url\":\"https:\\/\\/www.nmlegis.gov\\/Legislation\\/Legislation?chamber=S&legType=B&legNo=1&year=26\",\"name\":\"New Mexico SB 67\",\"colorkey\":\"delayed2\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation in Process<\\/strong><\\/font> <br\\/>Date: 1\\/22\\/2026<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 67",
+      "date_evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"NM\":{\"url\":\"https:\\/\\/www.nmlegis.gov\\/Legislation\\/Legislation?chamber=S&legType=B&legNo=1&year=26\",\"name\":\"New Mexico SB 67\",\"colorkey\":\"delayed2\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation in Process<\\/strong><\\/font> <br\\/>Date: 1\\/22\\/2026<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
@@ -5810,14 +6521,22 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation introduced; the state has not enacted the compact.",
+      "note": "Compact legislation introduced; the state has not enacted the compact. Official map date: 2026-03-04.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"NY\":{\"url\":\"https:\\/\\/www.nysenate.gov\\/legislation\\/bills\\/2025\\/A6362\",\"name\":\"New York\",\"colorkey\":\"issuing loq2\",\"description\":\"Status: <font color=\\\"#a0dae3\\\"><strong>IMLC Legislation Introduced<\\/strong><\\/font> <br\\/>Date: 3\\/4\\/2026<br\\/>Click for bill language\",\"color\":\"#a0dae3\",\"hover_color\":\"#a0dae3\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"NY\":{\"url\":\"https:\\/\\/www.nysenate.gov\\/legislation\\/bills\\/2025\\/A6362\",\"name\":\"New York\",\"colorkey\":\"issuing loq2\",\"description\":\"Status: <font color=\\\"#a0dae3\\\"><strong>IMLC Legislation Introduced<\\/strong><\\/font> <br\\/>Date: 3\\/4\\/2026<br\\/>Click for bill language\",\"color\":\"#a0dae3\",\"hover_color\":\"#a0dae3\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2026-03-04"
     },
     {
       "compact_slug": "imlc",
@@ -5828,15 +6547,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 550,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $550 (MD/DO, NORTH CAROLINA MEDICAL BOARD), in addition to the $700 IMLC application fee. Official map legislation: H 67; official map date: 2026-01-01.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"NC\":{\"url\":\"https:\\/\\/www.ncleg.gov\\/BillLookUp\\/2025\\/H67\",\"name\":\"NORTH CAROLINA\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/1\\/2026<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "NORTH CAROLINA MEDICAL BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 550
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "NORTH CAROLINA MEDICAL BOARD\n$550.00\nNORTH CAROLINA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "H 67",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"NC\":{\"url\":\"https:\\/\\/www.ncleg.gov\\/BillLookUp\\/2025\\/H67\",\"name\":\"NORTH CAROLINA\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/1\\/2026<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2026-01-01"
     },
     {
       "compact_slug": "imlc",
@@ -5847,15 +6589,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 400,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $400 (MD/DO, NORTH DAKOTA BOARD OF MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: SB 2173; official map date: 2019-01-15.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"ND\":{\"url\":\"https:\\/\\/www.legis.nd.gov\\/assembly\\/66-2019\\/bill-actions\\/ba2173.html\",\"name\":\"ND SB 2173\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/15\\/19<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "NORTH DAKOTA BOARD OF MEDICINE",
+          "credential": "MD/DO",
+          "fee_usd": 400
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "NORTH DAKOTA BOARD OF MEDICINE\n$400.00\nNORTH DAKOTA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 2173",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"ND\":{\"url\":\"https:\\/\\/www.legis.nd.gov\\/assembly\\/66-2019\\/bill-actions\\/ba2173.html\",\"name\":\"ND SB 2173\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/15\\/19<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2019-01-15"
     },
     {
       "compact_slug": "imlc",
@@ -5866,15 +6631,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 308.5,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $308.50 (MD/DO, OHIO MEDICAL BOARD), in addition to the $700 IMLC application fee. Official map legislation: SB 6; official map date: 2021-07-01.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"OH\":{\"url\":\"https:\\/\\/www.legislature.ohio.gov\\/legislation\\/legislation-status?id=GA134-SB-6\",\"name\":\"Ohio SB 6\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/1\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "OHIO MEDICAL BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 308.5
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "OHIO MEDICAL BOARD\n$308.50\nOHIO",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 6",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"OH\":{\"url\":\"https:\\/\\/www.legislature.ohio.gov\\/legislation\\/legislation-status?id=GA134-SB-6\",\"name\":\"Ohio SB 6\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/1\\/2021<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2021-07-01"
     },
     {
       "compact_slug": "imlc",
@@ -5886,14 +6674,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $500 (MD, OKLAHOMA STATE BOARD OF MEDICAL LICENSURE & SUPERVISION) / $625 (DO, OKLAHOMA STATE BOARD OF OSTEOPATHIC EXAMINERS), in addition to the $700 IMLC application fee. Official map legislation: HB 2351; official map date: 2019-01-18.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"OK\":{\"url\":\"http:\\/\\/www.oklegislature.gov\\/BillInfo.aspx?Bill=hb2351&Session=1900\",\"name\":\"OK HB 2351\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/18\\/2019<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "OKLAHOMA STATE BOARD OF MEDICAL LICENSURE & SUPERVISION",
+          "credential": "MD",
+          "fee_usd": 500
+        },
+        {
+          "board": "OKLAHOMA STATE BOARD OF OSTEOPATHIC EXAMINERS",
+          "credential": "DO",
+          "fee_usd": 625
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "OKLAHOMA STATE BOARD OF MEDICAL LICENSURE & SUPERVISION\n$500.00\nOKLAHOMA M.D.\nOKLAHOMA STATE BOARD OF OSTEOPATHIC EXAMINERS\n$625.00\nOKLAHOMA D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 2351",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"OK\":{\"url\":\"http:\\/\\/www.oklegislature.gov\\/BillInfo.aspx?Bill=hb2351&Session=1900\",\"name\":\"OK HB 2351\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/18\\/2019<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2019-01-18"
     },
     {
       "compact_slug": "imlc",
@@ -5924,14 +6740,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $35 (MD, PENNSYLVANIA STATE BOARD OF MEDICINE) / $205 (DO, PENNSYLVANIA STATE BOARD OF OSTEOPATHIC MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: HB 1619; official map date: 2025-07-07.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"PA\":{\"url\":\"http:\\/\\/www.legis.state.pa.us\\/CFDOCS\\/Legis\\/PN\\/Public\\/btCheck.cfm?txtType=PDF&sessYr=2015&sessInd=0&billBody=H&billTyp=B&billNbr=1619&pn=2348\",\"name\":\"Pennsylvania HB1619\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/7\\/2025<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "PENNSYLVANIA STATE BOARD OF MEDICINE",
+          "credential": "MD",
+          "fee_usd": 35
+        },
+        {
+          "board": "PENNSYLVANIA STATE BOARD OF OSTEOPATHIC MEDICINE",
+          "credential": "DO",
+          "fee_usd": 205
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "PENNSYLVANIA STATE BOARD OF MEDICINE\n$35.00\nPENNSYLVANIA M.D.\nPENNSYLVANIA STATE BOARD OF OSTEOPATHIC MEDICINE\n$205.00\nPENNSYLVANIA D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 1619",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"PA\":{\"url\":\"http:\\/\\/www.legis.state.pa.us\\/CFDOCS\\/Legis\\/PN\\/Public\\/btCheck.cfm?txtType=PDF&sessYr=2015&sessInd=0&billBody=H&billTyp=B&billNbr=1619&pn=2348\",\"name\":\"Pennsylvania HB1619\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 7\\/7\\/2025<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2025-07-07"
     },
     {
       "compact_slug": "imlc",
@@ -5941,10 +6785,18 @@
       "status": "implementing",
       "special_role": "implementation_delayed",
       "effective_date": null,
-      "enacted_date": null,
+      "enacted_date": "2022-06-29",
       "state_fee_usd": null,
-      "note": "Compact enacted; implementation is in process and licenses are not yet issued through the compact.",
+      "note": "Compact enacted; implementation is in process and licenses are not yet issued through the compact. Official map legislation: S 2606; official enactment date: 2022-06-29.",
       "evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"RI\":{\"url\":\"http:\\/\\/webserver.rilin.state.ri.us\\/BillText\\/BillText22\\/SenateText22\\/S2606.pdf\",\"name\":\"S2606\",\"colorkey\":\"delayed\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation Delayed<\\/strong><\\/font> <br\\/>Date: 6\\/29\\/2022<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "S 2606",
+      "date_evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"RI\":{\"url\":\"http:\\/\\/webserver.rilin.state.ri.us\\/BillText\\/BillText22\\/SenateText22\\/S2606.pdf\",\"name\":\"S2606\",\"colorkey\":\"delayed\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation Delayed<\\/strong><\\/font> <br\\/>Date: 6\\/29\\/2022<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
@@ -5980,15 +6832,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 400,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $400 (MD/DO, SOUTH DAKOTA BOARD OF MEDICAL AND OSTEOPATHIC EXAMINERS), in addition to the $700 IMLC application fee. Official map legislation: SB 63; official map date: 2015-03-12.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"SD\":{\"url\":\"http:\\/\\/legis.sd.gov\\/Legislative_Session\\/Bills\\/Bill.aspx?Bill=63&Session=2015&cookieCheck=true\",\"name\":\"South Dakota SB63\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/12\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "SOUTH DAKOTA BOARD OF MEDICAL AND OSTEOPATHIC EXAMINERS",
+          "credential": "MD/DO",
+          "fee_usd": 400
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "SOUTH DAKOTA BOARD OF MEDICAL AND OSTEOPATHIC EXAMINERS\n$400.00\nSOUTH DAKOTA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 63",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"SD\":{\"url\":\"http:\\/\\/legis.sd.gov\\/Legislative_Session\\/Bills\\/Bill.aspx?Bill=63&Session=2015&cookieCheck=true\",\"name\":\"South Dakota SB63\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/12\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-03-12"
     },
     {
       "compact_slug": "imlc",
@@ -6000,14 +6875,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $510 (MD, TENNESSEE BOARD OF MEDICAL EXAMINERS) / $310 (DO, TENNESSEE BOARD OF OSTEOPATHIC EXAMINATION), in addition to the $700 IMLC application fee. Official map legislation: HB 664; official map date: 2017-02-09.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"TN\":{\"url\":\"http:\\/\\/wapp.capitol.tn.gov\\/apps\\/BillInfo\\/default.aspx?BillNumber=HB0664\",\"name\":\"Tennessee HB 664\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 2\\/09\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "TENNESSEE BOARD OF MEDICAL EXAMINERS",
+          "credential": "MD",
+          "fee_usd": 510
+        },
+        {
+          "board": "TENNESSEE BOARD OF OSTEOPATHIC EXAMINATION",
+          "credential": "DO",
+          "fee_usd": 310
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "TENNESSEE BOARD OF MEDICAL EXAMINERS\n$510.00\nTENNESSEE M.D.\nTENNESSEE BOARD OF OSTEOPATHIC EXAMINATION\n$310.00\nTENNESSEE D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 664",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"TN\":{\"url\":\"http:\\/\\/wapp.capitol.tn.gov\\/apps\\/BillInfo\\/default.aspx?BillNumber=HB0664\",\"name\":\"Tennessee HB 664\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 2\\/09\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2017-02-09"
     },
     {
       "compact_slug": "imlc",
@@ -6018,15 +6921,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 895,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $895 (MD/DO, TEXAS MEDICAL BOARD), in addition to the $700 IMLC application fee. Official map legislation: HB 1616; official map date: 2022-06-07.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"TX\":{\"url\":\"https:\\/\\/capitol.texas.gov\\/BillLookup\\/History.aspx?LegSess=87R&Bill\",\"name\":\"Texas HB1616\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/7\\/2022<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "TEXAS MEDICAL BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 895
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "TEXAS MEDICAL BOARD\n$895.00\nTEXAS",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 1616",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"TX\":{\"url\":\"https:\\/\\/capitol.texas.gov\\/BillLookup\\/History.aspx?LegSess=87R&Bill\",\"name\":\"Texas HB1616\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/7\\/2022<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2022-06-07"
     },
     {
       "compact_slug": "imlc",
@@ -6037,15 +6963,43 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 200,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $200 (MD, UTAH PHYSICIANS & SURGEONS LICENSING BOARD; DO, UTAH OSTEOPATHIC PHYSICIANS & SURGEONS), in addition to the $700 IMLC application fee. Official map legislation: HB 121; official map date: 2015-03-20.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"UT\":{\"url\":\"http:\\/\\/le.utah.gov\\/~2015\\/bills\\/static\\/HB0121.html\",\"name\":\"Utah HB121\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/20\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "UTAH PHYSICIANS & SURGEONS LICENSING BOARD",
+          "credential": "MD",
+          "fee_usd": 200
+        },
+        {
+          "board": "UTAH OSTEOPATHIC PHYSICIANS & SURGEONS",
+          "credential": "DO",
+          "fee_usd": 200
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "UTAH OSTEOPATHIC PHYSICIANS & SURGEONS\n$200.00\nUTAH D.O.\nUTAH PHYSICIANS & SURGEONS LICENSING BOARD\n$200.00\nUTAH M.D.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 121",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"UT\":{\"url\":\"http:\\/\\/le.utah.gov\\/~2015\\/bills\\/static\\/HB0121.html\",\"name\":\"Utah HB121\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/20\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-03-20"
     },
     {
       "compact_slug": "imlc",
@@ -6057,14 +7011,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC non-SPL member state. Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License.",
+      "note": "Active IMLC non-SPL member state. Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License. Initial state license fee via IMLC: $650 (MD, VERMONT BOARD OF MEDICAL PRACTICE) / $450 (DO, VERMONT BOARD OF OSTEOPATHIC PHYSICIANS), in addition to the $700 IMLC application fee. Official map legislation: S 253; official map date: 2017-12-21.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"VT\":{\"url\":\"https:\\/\\/legislature.vermont.gov\\/bill\\/status\\/2018\\/S.253\",\"name\":\"VT S 253\",\"colorkey\":\"issuing\",\"description\":\"Status: <font color=\\\"#3398cc\\\"><strong>IMLC Member State Issuing Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/21\\/17<br\\/>Click for bill language\",\"color\":\"#3398cc\",\"hover_color\":\"#3398cc\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "VERMONT BOARD OF MEDICAL PRACTICE",
+          "credential": "MD",
+          "fee_usd": 650
+        },
+        {
+          "board": "VERMONT BOARD OF OSTEOPATHIC PHYSICIANS",
+          "credential": "DO",
+          "fee_usd": 450
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "VERMONT BOARD OF MEDICAL PRACTICE\n$650.00\nVERMONT M.D.\nVERMONT BOARD OF OSTEOPATHIC PHYSICIANS\n$450.00\nVERMONT D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "S 253",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"VT\":{\"url\":\"https:\\/\\/legislature.vermont.gov\\/bill\\/status\\/2018\\/S.253\",\"name\":\"VT S 253\",\"colorkey\":\"issuing\",\"description\":\"Status: <font color=\\\"#3398cc\\\"><strong>IMLC Member State Issuing Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/21\\/17<br\\/>Click for bill language\",\"color\":\"#3398cc\",\"hover_color\":\"#3398cc\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2017-12-21"
     },
     {
       "compact_slug": "imlc",
@@ -6095,14 +7077,42 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $511 (MD, WASHINGTON MEDICAL COMMISSION) / $411 (DO, WASHINGTON BOARD OF OSTEOPATHIC MEDICINE AND SURGERY), in addition to the $700 IMLC application fee. Official map legislation: SB 5221; official map date: 2017-01-17.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"WA\":{\"url\":\"http:\\/\\/app.leg.wa.gov\\/billsummary?BillNumber=1337&Year=2017\",\"name\":\"Washington SB5221\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/17\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "WASHINGTON MEDICAL COMMISSION",
+          "credential": "MD",
+          "fee_usd": 511
+        },
+        {
+          "board": "WASHINGTON BOARD OF OSTEOPATHIC MEDICINE AND SURGERY",
+          "credential": "DO",
+          "fee_usd": 411
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "WASHINGTON MEDICAL COMMISSION\n$511.00\nWASHINGTON M.D.\nWASHINGTON BOARD OF OSTEOPATHIC MEDICINE AND SURGERY\n$411.00\nWASHINGTON D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "SB 5221",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"WA\":{\"url\":\"http:\\/\\/app.leg.wa.gov\\/billsummary?BillNumber=1337&Year=2017\",\"name\":\"Washington SB5221\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/17\\/17<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2017-01-17"
     },
     {
       "compact_slug": "imlc",
@@ -6113,15 +7123,43 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 400,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $400 (MD, WEST VIRGINIA BOARD OF MEDICINE; DO, WEST VIRGINIA BOARD OF OSTEOPATHIC MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: HB 2496; official map date: 2015-03-31.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"WV\":{\"url\":\"http:\\/\\/www.legis.state.wv.us\\/Bill_Status\\/bills_history.cfm?INPUT=2496&year=2015&sessiontype=RS\",\"name\":\"West Virginia HB2496\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/31\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "WEST VIRGINIA BOARD OF MEDICINE",
+          "credential": "MD",
+          "fee_usd": 400
+        },
+        {
+          "board": "WEST VIRGINIA BOARD OF OSTEOPATHIC MEDICINE",
+          "credential": "DO",
+          "fee_usd": 400
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "WEST VIRGINIA BOARD OF MEDICINE\n$400.00\nWEST VIRGINIA M.D.\nWEST VIRGINIA BOARD OF OSTEOPATHIC MEDICINE\n$400.00\nWEST VIRGINIA D.O.",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 2496",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"WV\":{\"url\":\"http:\\/\\/www.legis.state.wv.us\\/Bill_Status\\/bills_history.cfm?INPUT=2496&year=2015&sessiontype=RS\",\"name\":\"West Virginia HB2496\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 3\\/31\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-03-31"
     },
     {
       "compact_slug": "imlc",
@@ -6132,15 +7170,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 120,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $120 (MD/DO, WISCONSIN MEDICAL EXAMINING BOARD), in addition to the $700 IMLC application fee. Official map legislation: AB 253; official map date: 2015-12-14.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"WI\":{\"url\":\"http:\\/\\/docs.legis.wisconsin.gov\\/2015\\/related\\/acts\\/116\",\"name\":\"Wisconsin AB253\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/14\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "WISCONSIN MEDICAL EXAMINING BOARD",
+          "credential": "MD/DO",
+          "fee_usd": 120
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "WISCONSIN MEDICAL EXAMINING BOARD\n$120.00\nWISCONSIN",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "AB 253",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"WI\":{\"url\":\"http:\\/\\/docs.legis.wisconsin.gov\\/2015\\/related\\/acts\\/116\",\"name\":\"Wisconsin AB253\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 12\\/14\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-12-14"
     },
     {
       "compact_slug": "imlc",
@@ -6151,15 +7212,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 325,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $325 (MD/DO, WYOMING BOARD OF MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: HB 0107; official map date: 2015-02-27.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"WY\":{\"url\":\"http:\\/\\/legisweb.state.wy.us\\/2015\\/Introduced\\/HB0107.pdf\",\"name\":\"Wyoming HB0107\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 2\\/27\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "WYOMING BOARD OF MEDICINE",
+          "credential": "MD/DO",
+          "fee_usd": 325
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "WYOMING BOARD OF MEDICINE\n$325.00\nWYOMING",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "HB 0107",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"WY\":{\"url\":\"http:\\/\\/legisweb.state.wy.us\\/2015\\/Introduced\\/HB0107.pdf\",\"name\":\"Wyoming HB0107\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 2\\/27\\/2015<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2015-02-27"
     },
     {
       "compact_slug": "imlc",
@@ -6170,15 +7254,38 @@
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
-      "state_fee_usd": null,
-      "note": "Active IMLC member state issuing licenses through the expedited compact pathway.",
+      "state_fee_usd": 805,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. Initial state license fee via IMLC: $805 (MD/DO, DC BOARD OF MEDICINE), in addition to the $700 IMLC application fee. Official map legislation: D.C. B 177; official map date: 2023-06-12.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
         "verbatim_quote": "\"DC\":{\"url\":\"http:\\/\\/lims.dccouncil.us\\/Legislation\\/B22-0177?FromSearchResults=true\",\"name\":\"D.C. B 177\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/12\\/23<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
         "checked_at": "2026-12-15"
-      }
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "DC BOARD OF MEDICINE",
+          "credential": "MD/DO",
+          "fee_usd": 805
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "DC BOARD OF MEDICINE\n$805.00\nDISTRICT OF COLUMBIA",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2026-12-15"
+      },
+      "bill_number": "D.C. B 177",
+      "date_evidence": {
+        "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
+        "raw_file": "imlc_map_js.txt",
+        "verbatim_quote": "\"DC\":{\"url\":\"http:\\/\\/lims.dccouncil.us\\/Legislation\\/B22-0177?FromSearchResults=true\",\"name\":\"D.C. B 177\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 6\\/12\\/23<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2026-12-15"
+      },
+      "official_map_date": "2023-06-12"
     }
   ]
 }

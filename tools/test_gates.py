@@ -3213,6 +3213,152 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("source={source}", src_text)
 
 
+    # 34. Sprint 1B-1: IMLC/SW official-source enrichment and zero <font> markup
+    def test_34_sprint_1b1_imlc_sw_enrichment_and_zero_font_markup(self) -> None:
+        # 1) Zero <font> / &lt;font markup remnants in every public text artifact.
+        font_hits: list[tuple[str, int]] = []
+        scanned = 0
+        for path in sorted(DIST.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in {".html", ".csv", ".jsonl", ".txt", ".json"}:
+                continue
+            raw = path.read_text(encoding="utf-8", errors="replace")
+            count = len(re.findall(r"<font|&lt;font", raw, flags=re.I))
+            if count:
+                font_hits.append((str(path.relative_to(DIST)).replace("\\", "/"), count))
+            scanned += 1
+        self.assertGreater(scanned, 380, "expected to scan the full public output set")
+        self.assertEqual(font_hits, [], f"font markup remnants present: {font_hits[:8]}")
+
+        # 2) Data contract: IMLC 42 active fee evidence/breakdown; 32 single + 10 dual.
+        matrix = json.loads((DATA_DIR / "compact-states.json").read_text(encoding="utf-8"))
+        records = matrix["records"]
+        imlc_active = [r for r in records if r["compact_slug"] == "imlc" and r["status"] == "active"]
+        self.assertEqual(len(imlc_active), 42)
+        for r in imlc_active:
+            ctx = f"imlc/{r['state_code']}"
+            fe = r.get("fee_evidence")
+            self.assertIsInstance(fe, dict, f"{ctx}: missing fee_evidence")
+            self.assertEqual(fe.get("source_url"), "https://imlcc.com/what-does-it-cost/", ctx)
+            self.assertEqual(fe.get("raw_file"), "imlc_cost.txt", ctx)
+            self.assertEqual(fe.get("checked_at"), "2026-12-15", ctx)
+            self.assertTrue(isinstance(fe.get("verbatim_quote"), str) and fe["verbatim_quote"].strip(), ctx)
+            breakdown = r.get("state_fee_breakdown")
+            self.assertIsInstance(breakdown, list, f"{ctx}: missing state_fee_breakdown")
+            self.assertTrue(breakdown, f"{ctx}: empty state_fee_breakdown")
+            for part in breakdown:
+                self.assertEqual(set(part), {"board", "credential", "fee_usd"}, ctx)
+                self.assertIn(part["credential"], {"MD", "DO", "MD/DO"}, ctx)
+                self.assertTrue(isinstance(part["fee_usd"], (int, float)) and part["fee_usd"] > 0, ctx)
+        single_fee = [
+            r for r in imlc_active
+            if isinstance(r.get("state_fee_usd"), (int, float)) and not isinstance(r.get("state_fee_usd"), bool)
+        ]
+        dual_fee = [r for r in imlc_active if r.get("state_fee_usd") is None]
+        self.assertEqual(len(single_fee), 32, "expected 32 single-amount IMLC states")
+        self.assertEqual(len(dual_fee), 10, "expected 10 MD/DO dual-fee IMLC states")
+        self.assertEqual({r["state_code"] for r in dual_fee},
+                         {"AZ", "FL", "HI", "ME", "NV", "OK", "PA", "TN", "VT", "WA"})
+        for r in dual_fee:
+            self.assertEqual(len(r["state_fee_breakdown"]), 2, r["state_code"])
+            self.assertEqual({p["credential"] for p in r["state_fee_breakdown"]}, {"MD", "DO"}, r["state_code"])
+        imlc_bills = [r for r in records if r["compact_slug"] == "imlc" and r.get("bill_number")]
+        self.assertEqual(len(imlc_bills), 45, "IMLC official bill numbers must cover 45 states")
+        imlc_dates = [
+            r for r in records
+            if r["compact_slug"] == "imlc"
+            and (r.get("official_map_date") or r["state_code"] in {"AK", "NM", "RI"})
+        ]
+        self.assertEqual(len(imlc_dates), 46, "IMLC official map dates must cover 46 states")
+        for r in records:
+            if r["compact_slug"] != "imlc":
+                continue
+            if r["state_code"] in {"AK", "NM", "RI"}:
+                self.assertRegex(r.get("enacted_date") or "", r"^\d{4}-\d{2}-\d{2}$", r["state_code"])
+                self.assertIsNone(r.get("official_map_date"), r["state_code"])
+                self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt", r["state_code"])
+            elif r["state_code"] == "NY":
+                self.assertIsNone(r.get("enacted_date"), "NY introduced legislation must not set enacted_date")
+                self.assertEqual(r.get("official_map_date"), "2026-03-04")
+                self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt")
+            elif r["status"] == "active":
+                self.assertRegex(r.get("official_map_date") or "", r"^\d{4}-\d{2}-\d{2}$", r["state_code"])
+                self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt", r["state_code"])
+        sw_bills = [r for r in records if r["compact_slug"] == "social-work" and r.get("bill_number")]
+        self.assertEqual(len(sw_bills), 44, "Social Work official bill numbers must cover 44 states")
+        self.assertEqual(sum(1 for r in sw_bills if r["status"] == "not_member"), 5)
+        for r in records:
+            if r["compact_slug"] == "social-work" and r["status"] == "not_member" and r.get("bill_number"):
+                self.assertIn("Prior legislation listed on official map", r["note"])
+                self.assertIn("not a member", r["note"])
+
+        # 3) Detail pages render official fee breakdowns, bill numbers and map dates.
+        state_slug = {s["code"]: s["slug"] for s in STATES}
+
+        def detail(slug: str, code: str) -> str:
+            return (DIST / "compacts" / slug / state_slug[code] / "index.html").read_text(encoding="utf-8")
+
+        al = detail("imlc", "AL")
+        for token in ("$75", "ALABAMA MEDICAL LICENSURE COMMISSION", "https://imlcc.com/what-does-it-cost/",
+                      "Official legislation", "SB 125", "Official map date", "2015-05-19"):
+            self.assertIn(token, al, f"imlc/AL missing {token!r}")
+        az = detail("imlc", "AZ")
+        for token in ("MD $500 / DO $400", "ARIZONA MEDICAL BOARD", "ARIZONA BOARD OF OSTEOPATHIC EXAMINERS",
+                      "https://imlcc.com/what-does-it-cost/", "Official legislation", "HB 2502", "2016-05-11"):
+            self.assertIn(token, az, f"imlc/AZ missing {token!r}")
+        az_table = re.search(r'<table class="data-table pathway-compare-table">(.*?)</table>', az, re.S)
+        self.assertIsNotNone(az_table, "imlc/AZ pathway comparison table missing")
+        az_table_text = html_unescape(az_table.group(1))
+        for token in ("ARIZONA MEDICAL BOARD", "ARIZONA BOARD OF OSTEOPATHIC EXAMINERS",
+                      "$500", "$400", "https://imlcc.com/what-does-it-cost/"):
+            self.assertIn(token, az_table_text, f"imlc/AZ fee comparison missing {token!r}")
+        for code, tokens in {
+            "FL": ("FLORIDA BOARD OF MEDICINE", "FLORIDA BOARD OF OSTEOPATHIC MEDICINE"),
+            "HI": ("HAWAII MEDICAL BOARD - M.D.", "HAWAII MEDICAL BOARD - D.O.", "$392", "$384", "Official legislation", "SB 674"),
+            "TX": ("TEXAS MEDICAL BOARD", "$895", "Official legislation", "HB 1616"),
+            "AK": ("Official legislation", "House Bill 352", "Feb 23, 2026"),
+            "NM": ("Official legislation", "SB 67", "Jan 22, 2026"),
+        }.items():
+            raw = detail("imlc", code)
+            for token in tokens:
+                self.assertIn(token, raw, f"imlc/{code} missing {token!r}")
+        ny = detail("imlc", "NY")
+        self.assertIn("Official map date", ny)
+        self.assertIn("2026-03-04", ny)
+        self.assertNotIn("Official legislation", ny)
+        for code, tokens in {
+            "AL": ("Official legislation", "HB 318 / SB 208"),
+            "GA": ("Official legislation", "SB 195"),
+            "OH": ("Official legislation", "SB90"),
+            "NY": ("Not a Member",),
+            "FL": ("Official legislation", "HB 13 / SB 74"),
+        }.items():
+            raw = detail("social-work", code)
+            for token in tokens:
+                self.assertIn(token, raw, f"social-work/{code} missing {token!r}")
+        allowed_external_hosts = PUBLIC_EXTERNAL_HOSTS | configured_external_hosts() | {"compactindex.com", "creem.io"}
+        for st in STATES:
+            raw = detail("social-work", st["code"])
+            main_html = re.search(r'<main id="main-content">(.*?)</main>', raw, re.S).group(1)
+            for href in re.findall(r'href="(https?://[^"]+)"', main_html):
+                host = normalize_host(urlparse(href).hostname or "")
+                self.assertIn(host, allowed_external_hosts,
+                              f"social-work/{st['code']} leaked external bill URL: {href}")
+
+        # 4) Thin detail records (no dates, no fee, no endorsement record, no bill number) <= 61 (< 20%).
+        endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+        endorsed = {(e["compact_slug"], e["state_code"]) for e in endorsements}
+        thin = []
+        for r in records:
+            has_date = any(r.get(k) for k in ("enacted_date", "effective_date", "official_map_date"))
+            has_fee = (r.get("state_fee_usd") is not None) or bool(r.get("state_fee_breakdown"))
+            has_endorsement = (r["compact_slug"], r["state_code"]) in endorsed
+            has_bill = bool(r.get("bill_number"))
+            if not (has_date or has_fee or has_endorsement or has_bill):
+                thin.append(r)
+        self.assertLessEqual(len(thin), 61, f"thin records {len(thin)} > 61: {[(r['compact_slug'], r['state_code']) for r in thin[:10]]}")
+        self.assertLess(len(thin) / len(records), 0.20, f"thin share {len(thin)}/{len(records)} is not under 20%")
+
+
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")
     unittest.main(verbosity=2)
