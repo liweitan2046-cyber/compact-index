@@ -1389,7 +1389,7 @@ NAV_ITEMS = [
     ("compacts", "Compacts", "/compacts/"),
     ("states", "States", "/states/"),
     ("changes", "Updates", "/changes/"),
-    ("guides", "Guides", "/guides/california-rn-endorsement/"),
+    ("guides", "Guides", "/guides/"),
     ("pricing", "Pricing", "/pricing/"),
 ]
 
@@ -1463,7 +1463,7 @@ def site_footer() -> str:
         <a href="/compacts/">Explore compacts</a>
         <a href="/states/">States</a>
         <a href="/changes/">Updates</a>
-        <a href="/guides/california-rn-endorsement/">Guides</a>{job_link}
+        <a href="/guides/">Guides</a>{job_link}
       </div>
       <div class="footer-col">
         <h3>Reference</h3>
@@ -1496,7 +1496,6 @@ def site_footer() -> str:
       <span>&copy; {data_year()} Compact Index. Licensure data verified {fmt_date_long()}.</span>
       <span>Independent research reference. Confirm final licensure decisions with the official state board or commission.</span>
       <span>Questions? <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a></span>
-      <span class="footer-featured">Featured on <a href="https://twelve.tools" target="_blank" rel="noopener">Twelve Tools</a> &middot; <a href="https://findly.tools/compactindex" target="_blank" rel="noopener">Findly</a></span>
     </div>
   </div>
 </footer>"""
@@ -2446,6 +2445,21 @@ def page_compact(slug: str) -> str:
   </div>
 </section>"""
 
+    compact_guides_html = ""
+    if slug == "nlc":
+        compact_guides_html = """
+    <div class="panel content-block" style="margin-bottom:16px;">
+      <span class="eyebrow">Free licensing guides</span>
+      <h2>State RN endorsement guides</h2>
+      <p>Step-by-step official-source guides for the large non-NLC and newly enacted states: <a href="/guides/">all six Compact Index guides</a> &middot; <a href="/guides/california-rn-endorsement/">California RN endorsement checklist</a> &middot; <a href="/guides/new-york-rn-endorsement/">New York RN Form 1 guide</a> &middot; <a href="/guides/illinois-rn-license-endorsement/">Illinois RN endorsement guide</a> &middot; <a href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN reciprocity guide</a>.</p>
+    </div>"""
+    elif slug == "counseling":
+        compact_guides_html = """
+    <div class="panel content-block" style="margin-bottom:16px;">
+      <span class="eyebrow">Free licensing guide</span>
+      <h2>Texas LPC license requirements</h2>
+      <p>Texas does not offer licensure by endorsement for LPCs. Read the free <a href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements guide</a> for the BHEC independent application steps, or browse <a href="/guides/">all six Compact Index guides</a>.</p>
+    </div>"""
     video_html = video_embed_html(url_path)
     toc_items = [("map", "Map")]
     if video_html:
@@ -2579,6 +2593,7 @@ def page_compact(slug: str) -> str:
 
 <section class="section section-rule" id="next-steps">
   <div class="wrap">
+    {compact_guides_html}
     <div class="cta-band">
       <div>
         <h2>Need the state-to-state steps?</h2>
@@ -3602,6 +3617,43 @@ def page_detail(comp: dict, state: dict) -> str:
         guide_chip = (
             '<a class="chip-link" href="/guides/new-york-rn-endorsement/">New York RN endorsement Form 1 guide &rarr;</a>'
         )
+    if slug == "nlc" and code == "IL":
+        il_end_for_guide = ENDORSEMENT_BY.get(("nlc", "IL"))
+        il_fee = fmt_fee(il_end_for_guide.get("application_fee_usd") if il_end_for_guide else None)
+        guide_callout = (
+            '<article class="panel detail-card" id="il-rn-guide">'
+            '<h2>Applying for an Illinois RN license by endorsement?</h2>'
+            f'<p style="margin-bottom:0;">Illinois is not an NLC member state. The free <a href="/guides/illinois-rn-license-endorsement/">Illinois RN license by endorsement guide</a> '
+            f'walks through the IDFPR Board of Nursing application, the {esc(il_fee)} endorsement fee, the optional temporary permit and the Live Scan TCN fingerprint steps.</p>'
+            '</article>'
+        )
+        guide_chip = (
+            '<a class="chip-link" href="/guides/illinois-rn-license-endorsement/">Illinois RN endorsement guide &rarr;</a>'
+        )
+    if slug == "nlc" and code == "MA":
+        ma_end_for_guide = ENDORSEMENT_BY.get(("nlc", "MA"))
+        ma_fee = fmt_fee(ma_end_for_guide.get("application_fee_usd") if ma_end_for_guide else None)
+        guide_callout = (
+            '<article class="panel detail-card" id="ma-rn-guide">'
+            '<h2>Applying for a Massachusetts RN license by reciprocity?</h2>'
+            f'<p style="margin-bottom:0;">Massachusetts has enacted the NLC but is not yet issuing multistate licenses. The free <a href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN license by reciprocity and endorsement guide</a> '
+            f'walks through the Board of Registration in Nursing application, the {esc(ma_fee)} application fee, the $30 per-license verification fee and the background-check checklist.</p>'
+            '</article>'
+        )
+        guide_chip = (
+            '<a class="chip-link" href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN reciprocity guide &rarr;</a>'
+        )
+    if slug == "counseling" and code == "TX":
+        guide_callout = (
+            '<article class="panel detail-card" id="tx-lpc-guide">'
+            '<h2>Applying for a Texas LPC license from another jurisdiction?</h2>'
+            '<p style="margin-bottom:0;">Texas does not offer licensure by endorsement for LPCs. The free <a href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements guide</a> '
+            'walks through the BHEC independent application, fingerprint instructions after application, the NPDB self-query report and official transcripts, with the published fee shown as Not published.</p>'
+            '</article>'
+        )
+        guide_chip = (
+            '<a class="chip-link" href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements guide &rarr;</a>'
+        )
     other_cards = []
     for oslug in COMPACT_ORDER:
         if oslug == slug:
@@ -4539,9 +4591,13 @@ def page_pricing() -> str:
           <li>Verified changes timeline and free Atom feed</li>
           <li>Open dataset downloads under CC BY 4.0</li>
           <li>Free 1-row executable checklist sample below</li>
+          <li><a href="/guides/">All six free official-source guides</a></li>
           <li><a href="/guides/california-rn-endorsement/">Free California RN endorsement checklist</a></li>
           <li><a href="/guides/new-york-rn-endorsement/">Free New York RN endorsement Form 1 guide</a></li>
           <li><a href="/guides/social-work-compact-2027-timeline/">Free Social Work Compact 2027 timeline and state routes</a></li>
+          <li><a href="/guides/texas-lpc-license-requirements/">Free Texas LPC license requirements guide (no endorsement route)</a></li>
+          <li><a href="/guides/illinois-rn-license-endorsement/">Free Illinois RN license by endorsement guide</a></li>
+          <li><a href="/guides/massachusetts-rn-license-endorsement/">Free Massachusetts RN license by reciprocity and endorsement guide</a></li>
         </ul>
         <div class="price-action"><a class="btn btn-ghost" href="/tools/checker/">Open the free checker &rarr;</a></div>
       </article>
@@ -5569,7 +5625,7 @@ def page_guide_ca_rn() -> str:
     hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
-    {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('California RN endorsement', None)])}
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/'), ('California RN endorsement', None)])}
     <span class="eyebrow">Free checklist &middot; official sources &middot; checked {fmt_date_long()}</span>
     <h1>California RN License by Endorsement Checklist</h1>
     <p class="lead">This free checklist explains how to get a California RN license by endorsement for registered nurses who completed their nursing education in the United States and already hold an active RN license in another state, district or U.S. territory, and want to apply to the California Board of Registered Nursing (BRN). It does not cover international nursing education, first-time exam candidates, LVNs or APRNs. California is not an NLC state, so the compact pathway does not apply.</p>
@@ -5735,7 +5791,7 @@ def page_guide_ca_rn() -> str:
     body = hero_html + toc_shell(guide_toc, content)
     nodes = [
         webpage_node(url_path, title, desc),
-        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("California RN endorsement", url_path)]),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/"), ("California RN endorsement", url_path)]),
     ]
     _vn = video_embed_node(url_path)
     if _vn:
@@ -5857,7 +5913,7 @@ def page_guide_ny_rn_endorsement() -> str:
     hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
-    {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('New York RN endorsement', None)])}
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/'), ('New York RN endorsement', None)])}
     <span class="eyebrow">Free checklist &middot; official sources &middot; checked {fmt_date_short(ev['checked_at'])}</span>
     <h1>New York RN License by Endorsement: Form 1 Guide</h1>
     <p class="lead">This free guide explains how to apply to the {esc(e['board_name'])}, NYSED Office of the Professions, for New York RN licensure by endorsement when you already hold an active RN license in another state. New York is not an NLC member state, so an out-of-state NLC multistate license cannot be used to practice in New York. This guide covers Form 1, official NYSED fees, verification and coursework requirements; it does not cover first-time exam candidates, LVNs or APRNs.</p>
@@ -6005,7 +6061,7 @@ def page_guide_ny_rn_endorsement() -> str:
     body = hero_html + toc_shell(guide_toc, content)
     nodes = [
         webpage_node(url_path, title, desc),
-        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("New York RN endorsement", url_path)]),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/"), ("New York RN endorsement", url_path)]),
     ]
     return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
 
@@ -6098,7 +6154,7 @@ def page_guide_social_work_2027_timeline() -> str:
     hero_html = f"""
 <section class="page-hero compact-tone">
   <div class="wrap">
-    {breadcrumbs([('Home', '/'), ('Guides', '/guides/california-rn-endorsement/'), ('Social Work Compact 2027 timeline', None)])}
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/'), ('Social Work Compact 2027 timeline', None)])}
     <span class="eyebrow">Free official-source guide &middot; checked {fmt_date_short(comp['checked_at'])}</span>
     <h1>Social Work Compact 2027 Timeline &amp; State Routes</h1>
     <p class="lead">Legislation is not a license. {ctr['implementing']} states have enacted the Social Work Licensure Compact, but {ctr['active']} states are issuing multistate licenses and no multistate fee schedule has been published. The Commission reports its data system is estimated for completion in Spring 2027. This guide turns the official timeline into a practical checklist and lists five verified state licensing routes you can use now.</p>
@@ -6295,7 +6351,871 @@ def page_guide_social_work_2027_timeline() -> str:
     body = hero_html + toc_shell(guide_toc, content)
     nodes = [
         webpage_node(url_path, title, desc),
-        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/california-rn-endorsement/"), ("Social Work Compact 2027 timeline", url_path)]),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/"), ("Social Work Compact 2027 timeline", url_path)]),
+    ]
+    return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
+
+
+def _guide_hub_card(href: str, eyebrow: str, title: str, profession: str, scope: str,
+                    fee_label: str, fee: str, verified: str, use: str) -> str:
+    return f"""
+      <article class="guide-card">
+        <span class="eyebrow">{esc(eyebrow)}</span>
+        <h2><a href="{href}">{esc(title)}</a></h2>
+        <p><b>Profession:</b> {esc(profession)}<br><b>State / scope:</b> {esc(scope)}<br><b>{esc(fee_label)}:</b> {esc(fee)} <span class="small muted">(verified {fmt_date_short(verified)})</span></p>
+        <p>{esc(use)}</p>
+        <p class="guide-link"><a href="{href}">Open guide &rarr;</a></p>
+      </article>"""
+
+
+def page_guides_index() -> str:
+    """Guide hub: all six free official-source guides in one overview page."""
+    url_path = "/guides/"
+    title = "Licensure Compact & State Endorsement Guides | Compact Index"
+    desc = (
+        "Six free official-source guides: California, New York, Illinois and Massachusetts RN "
+        "endorsement, Texas LPC license requirements and the Social Work Compact 2027 timeline."
+    )
+    ca = ENDORSEMENT_BY[("nlc", "CA")]
+    ny = ENDORSEMENT_BY[("nlc", "NY")]
+    tx = ENDORSEMENT_BY[("counseling", "TX")]
+    il = ENDORSEMENT_BY[("nlc", "IL")]
+    ma = ENDORSEMENT_BY[("nlc", "MA")]
+    sw = COMPACT_BY_SLUG["social-work"]
+    cards = [
+        _guide_hub_card(
+            "/guides/california-rn-endorsement/", "Nursing &middot; California",
+            "California RN License by Endorsement Checklist", "Registered Nurse (RN)",
+            "California &mdash; NLC non-member state; BRN endorsement required",
+            "Official BRN application fee", fmt_fee(ca.get("application_fee_usd")),
+            _endorsement_checked(ca) or DATA_AS_OF,
+            "For U.S.-trained RNs licensed in another state who need the BRN application, the $350 fee and Live Scan or $49 fingerprint card steps.",
+        ),
+        _guide_hub_card(
+            "/guides/new-york-rn-endorsement/", "Nursing &middot; New York",
+            "New York RN License by Endorsement: Form 1 Guide", "Registered Nurse (RN)",
+            "New York &mdash; NLC non-member state; NYSED Form 1",
+            "Official Form 1 application fee", fmt_fee(ny.get("application_fee_usd")),
+            _endorsement_checked(ny) or DATA_AS_OF,
+            "For out-of-state RNs applying to NYSED with Form 1, the optional Limited Permit and verification and coursework requirements.",
+        ),
+        _guide_hub_card(
+            "/guides/social-work-compact-2027-timeline/", "Social Work &middot; Compact timeline",
+            "Social Work Compact 2027 Timeline & State Routes", "Licensed Social Worker",
+            "Social Work Compact &mdash; 35 states enacted, 0 states issuing multistate licenses",
+            "Published multistate license fee", "Not published",
+            sw.get("checked_at") or DATA_AS_OF,
+            "For social workers comparing enacted status with actual availability, the Spring 2027 data-system estimate and five verified state licensing routes.",
+        ),
+        _guide_hub_card(
+            "/guides/texas-lpc-license-requirements/", "Counseling &middot; Texas",
+            "Texas LPC License Requirements", "Licensed Professional Counselor (LPC)",
+            "Texas &mdash; Counseling Compact non-member state; no endorsement route",
+            "Published BHEC application fee", fmt_fee(tx.get("application_fee_usd")),
+            _endorsement_checked(tx) or DATA_AS_OF,
+            "For counselors licensed in another jurisdiction: Texas does not offer licensure by endorsement for LPCs; follow the BHEC independent application requirements.",
+        ),
+        _guide_hub_card(
+            "/guides/illinois-rn-license-endorsement/", "Nursing &middot; Illinois",
+            "Illinois RN License by Endorsement Guide", "Registered Nurse (RN)",
+            "Illinois &mdash; NLC non-member state; IDFPR Board of Nursing",
+            "Official endorsement application fee", fmt_fee(il.get("application_fee_usd")),
+            _endorsement_checked(il) or DATA_AS_OF,
+            "For out-of-state RNs applying to IDFPR: the $50 endorsement fee, optional $25 temporary permit and 16-character Live Scan TCN fingerprint steps.",
+        ),
+        _guide_hub_card(
+            "/guides/massachusetts-rn-license-endorsement/", "Nursing &middot; Massachusetts",
+            "Massachusetts RN License by Reciprocity & Endorsement", "Registered Nurse (RN)",
+            "Massachusetts &mdash; NLC enacted, not yet issuing; Board of Registration in Nursing",
+            "Official application fee per application", fmt_fee(ma.get("application_fee_usd")),
+            _endorsement_checked(ma) or DATA_AS_OF,
+            "For out-of-state RNs applying to the Massachusetts Board of Registration in Nursing: the $275 application fee, $30 per-license verification fee and background-check checklist.",
+        ),
+    ]
+    collection_node = {
+        "@type": "CollectionPage",
+        "@id": SITE_URL + url_path + "#collection",
+        "url": SITE_URL + url_path,
+        "name": title,
+        "description": desc,
+        "inLanguage": "en-US",
+        "isPartOf": {"@id": SITE_URL + "/#website"},
+        "publisher": {"@id": SITE_URL + "/#organization"},
+        "hasPart": [
+            {"@type": "WebPage", "name": "California RN License by Endorsement Checklist", "url": SITE_URL + "/guides/california-rn-endorsement/"},
+            {"@type": "WebPage", "name": "New York RN License by Endorsement: Form 1 Guide", "url": SITE_URL + "/guides/new-york-rn-endorsement/"},
+            {"@type": "WebPage", "name": "Social Work Compact 2027 Timeline & State Routes", "url": SITE_URL + "/guides/social-work-compact-2027-timeline/"},
+            {"@type": "WebPage", "name": "Texas LPC License Requirements", "url": SITE_URL + "/guides/texas-lpc-license-requirements/"},
+            {"@type": "WebPage", "name": "Illinois RN License by Endorsement Guide", "url": SITE_URL + "/guides/illinois-rn-license-endorsement/"},
+            {"@type": "WebPage", "name": "Massachusetts RN License by Reciprocity & Endorsement", "url": SITE_URL + "/guides/massachusetts-rn-license-endorsement/"},
+        ],
+    }
+    body = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Guides', None)])}
+    <span class="eyebrow">Free guides &middot; official sources &middot; checked {fmt_date_long()}</span>
+    <h1>Licensure Compact &amp; State Endorsement Guides</h1>
+    <p class="lead">Six free, official-source guides for nurses, professional counselors and social workers moving a license between states. Each guide lists the official application route, the published fee or &ldquo;Not published&rdquo;, the records to keep and the exact official excerpt behind the facts.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>6</b> free guides</span>
+      <span class="meta-pill"><b>4</b> states covered in depth</span>
+      <span class="meta-pill"><b>1</b> compact timeline</span>
+      <span class="meta-pill">Checked <b>{fmt_date_long()}</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">All guides</span>
+        <h2>Choose the guide for your profession and state</h2>
+        <p>Every card shows the profession, state or scope, the official verified fee or &ldquo;Not published&rdquo;, and who the guide is for.</p>
+      </div>
+    </div>
+    <div class="cards-3">{''.join(cards)}</div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Before you pay</span>
+      <h2>Check the pathway, then confirm the official page</h2>
+      <p>Use the free checker to see whether a compact pathway exists for a state pair, then open the guide for the state where you plan to practice. State board fees are paid to the official board or its vendor, not to Compact Index. This hub does not assess eligibility or estimate processing times.</p>
+      <div class="btn-row">
+        <a class="btn btn-teal" href="/tools/checker/">Open the free checker &rarr;</a>
+        <a class="btn btn-ghost" href="/pricing/">Pricing &amp; Playbook</a>
+      </div>
+      <p class="small muted" style="margin:12px 0 0;">{correction_hint()}</p>
+    </div>
+  </div>
+</section>
+"""
+    nodes = [
+        webpage_node(url_path, title, desc),
+        collection_node,
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", url_path)]),
+    ]
+    return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
+
+
+def page_guide_texas_lpc_license_requirements() -> str:
+    """Free Texas LPC guide: independent BHEC application, no endorsement route."""
+    url_path = "/guides/texas-lpc-license-requirements/"
+    e = ENDORSEMENT_BY[("counseling", "TX")]
+    rec = RECORD_BY[("counseling", "TX")]
+    ev = e["evidence"]
+    rec_ev = rec["evidence"]
+    fee_display = fmt_fee(e.get("application_fee_usd"))
+    title = "Texas LPC License Requirements: No Endorsement Route | Compact Index"
+    desc = (
+        "Free Texas LPC license guide: Texas does not offer licensure by endorsement for LPCs. "
+        "BHEC independent application steps, Not published fee, fingerprint, NPDB self-query and official excerpts."
+    )
+    checklist_rows = [
+        (
+            "Confirm Texas does not offer licensure by endorsement for LPCs",
+            "You",
+            "Active LPC license in another state, district or U.S. territory",
+            "Checker result for the counseling compact pair and the official BHEC Licensed in Another Jurisdiction page",
+            "Official BHEC statement that Texas does not offer reciprocity, licensure-by-endorsement, or temporary licensure",
+        ),
+        (
+            "Review the BHEC Licensed in Another Jurisdiction requirements and submit the online application",
+            "You",
+            "Completed BHEC online application for an LPC licensed in another jurisdiction",
+            "BHEC online application confirmation",
+            "Current BHEC application instructions and any fee shown on the official page before paying",
+        ),
+        (
+            "Arrange official transcripts and the NPDB self-query report",
+            "You with your school and NPDB",
+            "BHEC application submitted",
+            "Official transcripts sent directly to the board and the NPDB self-query report",
+            "BHEC instructions for transcripts, education review and the NPDB self-query report",
+        ),
+        (
+            "Complete fingerprinting after BHEC emails the instructions",
+            "You",
+            "Online application submitted to BHEC",
+            "Fingerprint completion record from a nationwide location",
+            "Fee paid directly to the fingerprinting facility; confirm the current amount with the facility",
+        ),
+        (
+            "Confirm the Texas LPC license before providing counseling services",
+            "You",
+            "All BHEC application items submitted and processed",
+            "Texas LPC license issued by BHEC",
+            "Official BHEC license record before starting work",
+        ),
+    ]
+    rows_html = "".join(
+        "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
+        for row in checklist_rows
+    )
+    qas = [
+        (
+            "Does Texas offer LPC licensure by endorsement or reciprocity?",
+            "No. Texas does not offer licensure by endorsement for LPCs, and it does not offer reciprocity or temporary licensure. The official Texas State Board of Examiners of Professional Counselors (BHEC) page states: &ldquo;Texas does not offer reciprocity, licensure-by-endorsement, or temporary licensure.&rdquo; A counselor licensed in another jurisdiction must use the BHEC independent application process for applicants licensed in another jurisdiction.",
+        ),
+        (
+            "How much does the Texas LPC application cost?",
+            f"The official BHEC Licensed in Another Jurisdiction page does not publish a single application fee ({fee_display}). After the online application is submitted, fingerprinting instructions are sent by email and the fingerprint fee is paid directly to the fingerprinting facility. Confirm current fees with BHEC before applying; board fees are paid to BHEC or its vendor, not to Compact Index.",
+        ),
+        (
+            "What does BHEC require from an LPC licensed in another jurisdiction?",
+            esc(e["summary"]) + " " + esc(e["fingerprint_or_background_note"]) + " This guide does not estimate or guarantee a processing time; confirm the current BHEC checklist before paying.",
+        ),
+    ]
+    qa_html = "".join(
+        f'<div class="faq-item"><h3>{esc(q)}</h3><p>{a}</p></div>' for q, a in qas
+    )
+    guide_toc = [
+        ("direct-answer", "Direct answer"),
+        ("questions", "Common questions"),
+        ("checklist", "5-step checklist"),
+        ("official-sources", "Official BHEC sources"),
+        ("scope", "Scope limits"),
+        ("related-guides", "Related guides"),
+    ]
+    hero_html = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/'), ('Texas LPC license requirements', None)])}
+    <span class="eyebrow">Free guide &middot; official sources &middot; checked {fmt_date_short(ev['checked_at'])}</span>
+    <h1>Texas LPC License Requirements</h1>
+    <p class="lead">Texas does not offer licensure by endorsement for LPCs. This free guide explains the independent application route for professional counselors licensed in another jurisdiction who apply to the Texas State Board of Examiners of Professional Counselors (BHEC). It covers the official requirements, the &ldquo;{esc(fee_display)}&rdquo; application fee status, fingerprint instructions, the NPDB self-query report and official transcripts. It does not cover first-time license applicants, students or counselors seeking a temporary license, because Texas does not offer temporary licensure.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>No endorsement</b> Texas does not offer LPC licensure by endorsement</span>
+      <span class="meta-pill"><b>{esc(fee_display)}</b> published BHEC application fee</span>
+      <span class="meta-pill"><b>BHEC</b> independent application route</span>
+      <span class="meta-pill"><b>Not a member</b> Texas Counseling Compact status</span>
+    </div>
+  </div>
+</section>"""
+    content = f"""
+<section class="section section-tight" id="direct-answer">
+  <div class="wrap">
+    <div class="panel content-block">
+      <h2>Direct answer</h2>
+      <p><strong>Texas does not offer licensure by endorsement for LPCs.</strong> The official BHEC page states that Texas does not offer reciprocity, licensure-by-endorsement, or temporary licensure. Texas is also not a member of the Counseling Compact, so a compact privilege cannot be used to practice there. A counselor licensed in another state, district or U.S. territory must apply to BHEC through the independent application process for applicants licensed in another jurisdiction.</p>
+      <p style="margin-bottom:0;">The official page does not publish a single application fee ({esc(fee_display)}). After the online application is submitted, BHEC emails fingerprinting instructions and the fingerprint fee is paid directly to the fingerprinting facility. Applicants also submit an NPDB self-query report and official transcripts sent directly to the board.</p>
+    </div>
+    <div class="evidence-metrics" style="margin-top:16px;">
+      <div class="evidence-metric"><b>No endorsement</b><span>Texas does not offer licensure by endorsement for LPCs</span></div>
+      <div class="evidence-metric"><b>{esc(fee_display)}</b><span>Published BHEC application fee</span></div>
+      <div class="evidence-metric"><b>Not a member</b><span>Texas Counseling Compact status</span></div>
+      <div class="evidence-metric"><b>{fmt_date_short(ev['checked_at'])}</b><span>Official BHEC source checked</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="questions">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Common questions</span>
+        <h2>Texas LPC licensure: route, cost and requirements</h2>
+        <p>Direct answers from the official BHEC and Counseling Compact pages cited below. No processing time is estimated or guaranteed.</p>
+      </div>
+    </div>
+    <div class="faq-list" style="max-width:860px;">{qa_html}</div>
+  </div>
+</section>
+
+<section class="section section-rule" id="checklist">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Executable action checklist</span>
+        <h2>Five steps for an out-of-state LPC applying to BHEC</h2>
+        <p>Each row lists the task, who owns it, the prerequisite, the proof to keep, and what to verify before paying.</p>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">Texas LPC independent application checklist</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
+        <span class="table-count"><b>5</b> rows</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checklist-table">
+          <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee note:</strong> the official BHEC Licensed in Another Jurisdiction page does not publish a single application fee ({esc(fee_display)}). Fingerprint instructions are emailed after the online application is submitted and the fingerprint fee is paid directly to the fingerprinting facility. Confirm current fees with BHEC before applying. Board fees are paid to BHEC or its vendor, not to Compact Index. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="official-sources">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Official sources</span>
+        <h2>What BHEC and the Counseling Compact publish</h2>
+        <p>Exact excerpts below are copied from the official pages archived when this record was checked on {fmt_date_short(ev['checked_at'])} ({esc(ev['checked_at'])}).</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <h3>No endorsement, reciprocity or temporary licensure in Texas</h3>
+      {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official Texas BHEC excerpt', small=True)}
+      <h3 style="margin-top:18px;">Texas Counseling Compact status</h3>
+      {quote_block(rec_ev['verbatim_quote'], rec_ev['source_url'], rec_ev['checked_at'], 'Official Counseling Compact map excerpt', small=True)}
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">BHEC Licensed in Another Jurisdiction &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">Texas State Board of Examiners of Professional Counselors &nearr;</a> &middot; <a href="{esc(rec_ev['source_url'])}" target="_blank" rel="noopener">Official Counseling Compact map &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. {esc(e['fingerprint_or_background_note'])} {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="scope">
+  <div class="wrap">
+    <div class="panel content-block scope-panel">
+      <span class="eyebrow">Scope and limits</span>
+      <h2>What this guide does not cover</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>This guide is for</h3>
+          <ul>
+            <li>Professional counselors who already hold an active LPC license in another U.S. state, district or territory and want to apply to BHEC.</li>
+            <li>Readers who need the official Texas position that licensure by endorsement is not offered, plus the independent application steps and records to keep.</li>
+            <li>Practitioners checking whether a compact privilege or endorsement route exists for Texas LPCs (it does not).</li>
+          </ul>
+        </div>
+        <div>
+          <h3>This guide does not</h3>
+          <ul>
+            <li>Cover first-time applicants, students or anyone seeking a temporary Texas license; Texas does not offer temporary licensure.</li>
+            <li>Submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>Collect identity documents, license records, transcripts or personal application files.</li>
+            <li>Replace official BHEC instructions or fee information; board fees are paid directly to BHEC or its vendor.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="related-guides">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Related guides</span>
+      <h2>Other official-source next-step guides</h2>
+      <ul>
+        <li><a href="/guides/">All Compact Index guides</a> &mdash; hub for all six free official-source guides.</li>
+        <li><a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> &mdash; California BRN application, $350 fee and Live Scan or $49 fingerprint card options.</li>
+        <li><a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> &mdash; NYSED Form 1 fee, verification and coursework requirements.</li>
+        <li><a href="/guides/illinois-rn-license-endorsement/">Illinois RN license by endorsement guide</a> &mdash; IDFPR $50 fee, optional temporary permit and Live Scan TCN steps.</li>
+        <li><a href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN license by reciprocity and endorsement</a> &mdash; Board of Registration in Nursing fees and verification.</li>
+        <li><a href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline and state routes</a> &mdash; what to do while the data system is still being built.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Check the Texas pathway and confirm the BHEC page</h2>
+        <p>Texas does not offer licensure by endorsement for LPCs, so the BHEC independent application route controls. Use the free checker for the counseling compact status of a state pair and open the Texas Counseling Compact record for the official excerpt. The optional $39 State-to-State Licensure Playbook packages general state licensing worksheets; it does not include a Texas LPC endorsement route, because Texas does not offer licensure by endorsement for LPCs. Board fees are separate. See <a href="/pricing/" style="color:#fff;">pricing and refund terms</a>.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-light" href="/tools/checker/?compact=counseling">Check the counseling compact &rarr;</a>
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/counseling/texas/">Texas Counseling Compact record</a>
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-ghost")}
+        {purchase_disclaimer_html(dark=True, link_terms=False)}
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    body = hero_html + toc_shell(guide_toc, content)
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/"), ("Texas LPC license requirements", url_path)]),
+    ]
+    return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
+
+
+def page_guide_illinois_rn_license_endorsement() -> str:
+    """Free Illinois RN endorsement guide: IDFPR $50 fee, optional $25 permit, Live Scan TCN."""
+    url_path = "/guides/illinois-rn-license-endorsement/"
+    e = ENDORSEMENT_BY[("nlc", "IL")]
+    rec = RECORD_BY[("nlc", "IL")]
+    ev = e["evidence"]
+    rec_ev = rec["evidence"]
+    fee_display = fmt_fee(e.get("application_fee_usd"))
+    permit_match = re.search(r"additional \$(\d+)", e.get("fee_note", ""), re.I)
+    permit_display = f"${int(permit_match.group(1)):,}" if permit_match else "Not published"
+    if permit_match and isinstance(e.get("application_fee_usd"), (int, float)):
+        total_display = f"${int(e['application_fee_usd']) + int(permit_match.group(1)):,}"
+    else:
+        total_display = "Not published"
+    title = "Illinois RN License by Endorsement: IDFPR Guide & Fees | Compact Index"
+    desc = (
+        "Free Illinois RN endorsement guide: Illinois Board of Nursing (IDFPR) $50 application fee, "
+        "$25 optional temporary permit, Live Scan TCN fingerprint steps and official excerpts."
+    )
+    checklist_rows = [
+        (
+            "Confirm Illinois is not an NLC member state and choose the IDFPR endorsement route",
+            "You",
+            "Active RN license in another state, district or U.S. territory",
+            "Checker result showing Illinois is not an NLC state, plus the IDFPR Board of Nursing instructions",
+            "Current Illinois NLC status on the official map and the IDFPR Registered Nurse user guide",
+        ),
+        (
+            "Submit the online endorsement application to the Illinois Board of Nursing (IDFPR) with the application fee",
+            "You",
+            "Completed IDFPR online application for licensure by endorsement",
+            "IDFPR online application confirmation and payment record",
+            f"Current endorsement fee on the official IDFPR user guide ({fee_display} at last check)",
+        ),
+        (
+            "Request a temporary nursing permit only if you need one",
+            "You",
+            "Endorsement application submitted to IDFPR",
+            "Temporary permit request confirmation, if requested",
+            f"Optional temporary permit fee ({permit_display} at last check; {total_display} total when requested with the endorsement application)",
+        ),
+        (
+            "Arrange license verification, nursing education documentation and the fingerprint TCN",
+            "You with your prior board and school",
+            "IDFPR endorsement application in progress",
+            "Verification and education records submitted as directed, plus the 16-character Transaction Control Number (TCN) from an Illinois licensed Live Scan vendor or the out-of-state fingerprint process",
+            "IDFPR instructions for license verification, education documentation and fingerprint options before paying",
+        ),
+        (
+            "Confirm the Illinois RN license before practicing",
+            "You",
+            "All IDFPR application items submitted and processed",
+            "Illinois RN license issued by IDFPR",
+            "Official IDFPR license record before starting work",
+        ),
+    ]
+    rows_html = "".join(
+        "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
+        for row in checklist_rows
+    )
+    qas = [
+        (
+            "Can I use an NLC multistate license to practice nursing in Illinois?",
+            "No. Illinois is " + STATUS_SHORT[rec["status"]] + " under the Nurse Licensure Compact. " + esc(rec["note"]) + " An out-of-state RN must apply to the Illinois Board of Nursing through IDFPR for licensure by endorsement. The official NLC map excerpt checked on " + fmt_date_short(rec_ev["checked_at"]) + " states: " + esc(rec_ev["verbatim_quote"]),
+        ),
+        (
+            "How much does Illinois RN licensure by endorsement cost?",
+            f"The official IDFPR Registered Nurse user guide lists a {fee_display} endorsement application fee. A temporary nursing permit is optional and costs an additional {permit_display}, for a {total_display} total only when requested with the endorsement application. Confirm current amounts on the official IDFPR user guide before paying; board fees are paid to IDFPR, not to Compact Index.",
+        ),
+        (
+            "What fingerprints and documents does Illinois require?",
+            esc(e["fingerprint_or_background_note"]) + " " + esc(e["fee_note"]) + " Check the official IDFPR user guide for the current document checklist before paying; this guide does not estimate or guarantee a processing time.",
+        ),
+    ]
+    qa_html = "".join(
+        f'<div class="faq-item"><h3>{esc(q)}</h3><p>{a}</p></div>' for q, a in qas
+    )
+    guide_toc = [
+        ("direct-answer", "Direct answer"),
+        ("questions", "Common questions"),
+        ("checklist", "5-step checklist"),
+        ("official-sources", "Official IDFPR sources"),
+        ("scope", "Scope limits"),
+        ("related-guides", "Related guides"),
+    ]
+    hero_html = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/'), ('Illinois RN endorsement', None)])}
+    <span class="eyebrow">Free checklist &middot; official sources &middot; checked {fmt_date_short(ev['checked_at'])}</span>
+    <h1>Illinois RN License by Endorsement Guide</h1>
+    <p class="lead">This free guide explains how a registered nurse licensed in another state applies to the Illinois Board of Nursing (IDFPR) for licensure by endorsement. Illinois is not an NLC member state, so an out-of-state multistate license cannot be used to practice there. The guide covers the {esc(fee_display)} endorsement application fee, the optional {esc(permit_display)} temporary permit, the 16-character Live Scan Transaction Control Number (TCN) fingerprint requirement and the official excerpts behind them. It does not cover first-time exam candidates, LPNs or APRNs.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>{esc(fee_display)}</b> endorsement application fee</span>
+      <span class="meta-pill"><b>{esc(permit_display)}</b> optional temporary permit</span>
+      <span class="meta-pill"><b>Not a member</b> Illinois NLC status</span>
+      <span class="meta-pill"><b>Live Scan TCN</b> 16-character fingerprint control number</span>
+    </div>
+  </div>
+</section>"""
+    content = f"""
+<section class="section section-tight" id="direct-answer">
+  <div class="wrap">
+    <div class="panel content-block">
+      <h2>Direct answer</h2>
+      <p>Illinois is not an NLC member state. A nurse licensed in another state cannot use an NLC multistate license to practice in Illinois and must apply to the Illinois Board of Nursing (IDFPR) for licensure by endorsement. The official IDFPR Registered Nurse user guide lists a {esc(fee_display)} endorsement application fee. A temporary nursing permit is optional and costs an additional {esc(permit_display)}, for a {esc(total_display)} total when requested with the endorsement application.</p>
+      <p style="margin-bottom:0;">Applicants must submit fingerprint information with the 16-character Transaction Control Number (TCN) from an Illinois licensed Live Scan fingerprint vendor, or complete the out-of-state fingerprint process described in the Board instructions. The application also requires license verification and nursing education documentation as directed by IDFPR.</p>
+    </div>
+    <div class="evidence-metrics" style="margin-top:16px;">
+      <div class="evidence-metric"><b>{esc(fee_display)}</b><span>Endorsement application fee</span></div>
+      <div class="evidence-metric"><b>{esc(permit_display)}</b><span>Optional temporary permit fee</span></div>
+      <div class="evidence-metric"><b>Not a member</b><span>Illinois NLC status</span></div>
+      <div class="evidence-metric"><b>{fmt_date_short(ev['checked_at'])}</b><span>Official IDFPR source checked</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="questions">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Common questions</span>
+        <h2>Illinois RN endorsement: status, cost and fingerprint steps</h2>
+        <p>Direct answers from the official IDFPR and NLC map pages cited below. No processing time is estimated or guaranteed.</p>
+      </div>
+    </div>
+    <div class="faq-list" style="max-width:860px;">{qa_html}</div>
+  </div>
+</section>
+
+<section class="section section-rule" id="checklist">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Executable action checklist</span>
+        <h2>Five steps from out-of-state RN license to Illinois endorsement</h2>
+        <p>Each row lists the task, who owns it, the prerequisite, the proof to keep, and what to verify before paying.</p>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">Illinois RN endorsement checklist</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
+        <span class="table-count"><b>5</b> rows</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checklist-table">
+          <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee note:</strong> the official IDFPR Registered Nurse user guide lists a {esc(fee_display)} endorsement application fee. A temporary nursing permit is an additional {esc(permit_display)}, for a {esc(total_display)} total when requested with the endorsement application. Board fees are paid to IDFPR, not to Compact Index. Verify current amounts on the official IDFPR user guide before paying. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="official-sources">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Official sources</span>
+        <h2>What IDFPR and the NLC map publish</h2>
+        <p>Exact excerpts below are copied from the official pages archived when this record was checked on {fmt_date_short(ev['checked_at'])} ({esc(ev['checked_at'])}).</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <h3>IDFPR Registered Nurse user guide</h3>
+      {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official IDFPR Registered Nurse user guide excerpt', small=True)}
+      <h3 style="margin-top:18px;">Illinois NLC status</h3>
+      {quote_block(rec_ev['verbatim_quote'], rec_ev['source_url'], rec_ev['checked_at'], 'Official NLC map excerpt', small=True)}
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">IDFPR Registered Nurse user guide &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">Illinois Board of Nursing &nearr;</a> &middot; <a href="{esc(rec_ev['source_url'])}" target="_blank" rel="noopener">Official NLC map &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. {esc(e['fingerprint_or_background_note'])} {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="scope">
+  <div class="wrap">
+    <div class="panel content-block scope-panel">
+      <span class="eyebrow">Scope and limits</span>
+      <h2>What this guide does not cover</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>This guide is for</h3>
+          <ul>
+            <li>Registered nurses who already hold an active license in another U.S. state, district or territory and want to apply to IDFPR for Illinois licensure by endorsement.</li>
+            <li>Readers who want the official {esc(fee_display)} endorsement fee, the optional {esc(permit_display)} temporary permit, the fingerprint TCN requirement and the records to keep before paying.</li>
+            <li>Practitioners checking whether an out-of-state NLC multistate license works in Illinois (it does not).</li>
+          </ul>
+        </div>
+        <div>
+          <h3>This guide does not</h3>
+          <ul>
+            <li>Cover first-time exam candidates, LPNs, APRNs or international nursing education; those applicants must use the corresponding IDFPR application route.</li>
+            <li>Submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>Collect identity documents, license records, transcripts or personal application files.</li>
+            <li>Replace the official IDFPR instructions or fee list; state board fees are paid directly to IDFPR or its vendor.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="related-guides">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Related guides</span>
+      <h2>Other official-source next-step guides</h2>
+      <ul>
+        <li><a href="/guides/">All Compact Index guides</a> &mdash; hub for all six free official-source guides.</li>
+        <li><a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> &mdash; BRN application, $350 fee and Live Scan or $49 fingerprint card options.</li>
+        <li><a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> &mdash; NYSED Form 1 fee, verification and coursework requirements.</li>
+        <li><a href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN license by reciprocity and endorsement</a> &mdash; Board of Registration in Nursing fees and verification.</li>
+        <li><a href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements</a> &mdash; BHEC independent application; Texas does not offer licensure by endorsement for LPCs.</li>
+        <li><a href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline and state routes</a> &mdash; what to do while the data system is still being built.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Want the same checklist as an offline, printable workbook?</h2>
+        <p>The free five-step Illinois checklist above stays on this page. The optional $39 one-time State-to-State Licensure Playbook packages an offline printable HTML manual, fill-in state application worksheets for 25 verified state licensing routes, the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns and a pre-application verification checklist. Public facts stay free, board fees are separate, and <a href="/pricing/" style="color:#fff;">pricing</a> lists the 14-day refund policy before purchase.</p>
+      </div>
+      <div class="cta-actions">
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/nlc/illinois/">Illinois NLC record</a>
+        {purchase_disclaimer_html(dark=True, link_terms=False)}
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    body = hero_html + toc_shell(guide_toc, content)
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/"), ("Illinois RN endorsement", url_path)]),
+    ]
+    return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
+
+
+def page_guide_massachusetts_rn_license_endorsement() -> str:
+    """Free Massachusetts RN reciprocity/endorsement guide: $275 fee, $30 verification."""
+    url_path = "/guides/massachusetts-rn-license-endorsement/"
+    e = ENDORSEMENT_BY[("nlc", "MA")]
+    rec = RECORD_BY[("nlc", "MA")]
+    ev = e["evidence"]
+    rec_ev = rec["evidence"]
+    fee_display = fmt_fee(e.get("application_fee_usd"))
+    title = "Massachusetts RN License by Reciprocity & Endorsement | Compact Index"
+    desc = (
+        "Free Massachusetts RN licensure guide: Board of Registration in Nursing reciprocity application, "
+        "$275 application fee, $30 per-license verification, NLC enacted but not yet issuing and official excerpts."
+    )
+    checklist_rows = [
+        (
+            "Confirm Massachusetts NLC status and choose the Board of Registration in Nursing reciprocity route",
+            "You",
+            "Active RN license in another state, district or U.S. territory",
+            "Checker result showing Massachusetts is not yet issuing NLC multistate licenses, plus the official reciprocity page",
+            "Current Massachusetts NLC status on the official map and the Board of Registration in Nursing reciprocity page",
+        ),
+        (
+            "Submit the online Massachusetts licensure by reciprocity application with the application fee",
+            "You",
+            "Completed online application for licensure by reciprocity",
+            "Massachusetts online application confirmation and payment record",
+            f"Current application fee on the official mass.gov reciprocity page ({fee_display} per application at last check)",
+        ),
+        (
+            "Arrange license verification for every license held",
+            "You with Nursys or your prior licensing board",
+            "Massachusetts reciprocity application submitted",
+            "License verification records submitted as directed",
+            "Current license verification fee on the official mass.gov page ($30 per license at last check)",
+        ),
+        (
+            "Check the official background-check and document checklist before submitting",
+            "You",
+            "Massachusetts reciprocity application in progress",
+            "Any records requested by the Board of Registration in Nursing under the current checklist",
+            "Official Board of Registration in Nursing checklist for current background-check requirements",
+        ),
+        (
+            "Confirm the Massachusetts RN license before practicing",
+            "You",
+            "All application items submitted and processed",
+            "Massachusetts RN license issued by the Board of Registration in Nursing",
+            "Official license record before starting work",
+        ),
+    ]
+    rows_html = "".join(
+        "<tr>" + "".join(f"<td>{esc(cell)}</td>" for cell in row) + "</tr>"
+        for row in checklist_rows
+    )
+    qas = [
+        (
+            "Can I use an NLC multistate license to practice nursing in Massachusetts?",
+            "Not yet. Massachusetts is " + STATUS_SHORT[rec["status"]] + " under the Nurse Licensure Compact: " + esc(rec["note"]) + " The official NLC map excerpt checked on " + fmt_date_short(rec_ev["checked_at"]) + " states: " + esc(rec_ev["verbatim_quote"]) + " Until Massachusetts issues and accepts NLC multistate licenses, an out-of-state RN applies to the Massachusetts Board of Registration in Nursing for licensure by reciprocity.",
+        ),
+        (
+            "How much does Massachusetts RN licensure by reciprocity cost?",
+            f"The official mass.gov reciprocity page lists a {fee_display} application fee per application and a $30 license verification fee per license. Confirm current amounts on the official page before paying; board fees are paid to the Commonwealth of Massachusetts or its vendor, not to Compact Index.",
+        ),
+        (
+            "What does the Massachusetts Board of Registration in Nursing require?",
+            esc(e["summary"]) + " " + esc(e["fingerprint_or_background_note"]) + " Confirm the current official checklist before paying; this guide does not estimate or guarantee a processing time.",
+        ),
+    ]
+    qa_html = "".join(
+        f'<div class="faq-item"><h3>{esc(q)}</h3><p>{a}</p></div>' for q, a in qas
+    )
+    guide_toc = [
+        ("direct-answer", "Direct answer"),
+        ("questions", "Common questions"),
+        ("checklist", "5-step checklist"),
+        ("official-sources", "Official mass.gov sources"),
+        ("scope", "Scope limits"),
+        ("related-guides", "Related guides"),
+    ]
+    hero_html = f"""
+<section class="page-hero">
+  <div class="wrap">
+    {breadcrumbs([('Home', '/'), ('Guides', '/guides/'), ('Massachusetts RN endorsement', None)])}
+    <span class="eyebrow">Free checklist &middot; official sources &middot; checked {fmt_date_short(ev['checked_at'])}</span>
+    <h1>Massachusetts RN License by Reciprocity &amp; Endorsement</h1>
+    <p class="lead">This free guide explains how a registered nurse licensed in another state applies to the Massachusetts Board of Registration in Nursing (mass.gov) for licensure by reciprocity, the route Massachusetts also describes as licensure by endorsement. Massachusetts has enacted the NLC but is not yet issuing or accepting NLC multistate licenses, so out-of-state RNs apply through the Board's reciprocity process. The guide covers the {esc(fee_display)} application fee, the $30 per-license verification fee, the official background-check checklist and the official excerpts behind them. It does not cover first-time exam candidates, LPNs, APRNs or international nursing education.</p>
+    <div class="hero-meta">
+      <span class="meta-pill"><b>{esc(fee_display)}</b> application fee per application</span>
+      <span class="meta-pill"><b>$30</b> license verification per license</span>
+      <span class="meta-pill"><b>Not yet issuing</b> Massachusetts NLC status</span>
+      <span class="meta-pill"><b>mass.gov</b> Board of Registration in Nursing</span>
+    </div>
+  </div>
+</section>"""
+    content = f"""
+<section class="section section-tight" id="direct-answer">
+  <div class="wrap">
+    <div class="panel content-block">
+      <h2>Direct answer</h2>
+      <p>Massachusetts has enacted the Nurse Licensure Compact but is not yet issuing or accepting NLC multistate licenses ({STATUS_SHORT[rec['status']]}). An out-of-state RN cannot rely on an NLC multistate license to practice in Massachusetts and must apply to the Massachusetts Board of Registration in Nursing for licensure by reciprocity (endorsement). The official mass.gov reciprocity page lists a {esc(fee_display)} application fee per application and a $30 license verification fee per license.</p>
+      <p style="margin-bottom:0;">Applicants submit the online application, arrange license verification through Nursys or the licensing board, and should check the official board checklist for current background-check requirements. The official map excerpt checked on {fmt_date_short(rec_ev['checked_at'])} states: &ldquo;{esc(rec_ev['verbatim_quote'])}&rdquo;</p>
+    </div>
+    <div class="evidence-metrics" style="margin-top:16px;">
+      <div class="evidence-metric"><b>{esc(fee_display)}</b><span>Application fee per application</span></div>
+      <div class="evidence-metric"><b>$30</b><span>License verification fee per license</span></div>
+      <div class="evidence-metric"><b>Not yet issuing</b><span>Massachusetts NLC status</span></div>
+      <div class="evidence-metric"><b>{fmt_date_short(ev['checked_at'])}</b><span>Official mass.gov source checked</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="questions">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Common questions</span>
+        <h2>Massachusetts RN reciprocity: status, cost and checklist</h2>
+        <p>Direct answers from the official mass.gov and NLC map pages cited below. No processing time is estimated or guaranteed.</p>
+      </div>
+    </div>
+    <div class="faq-list" style="max-width:860px;">{qa_html}</div>
+  </div>
+</section>
+
+<section class="section section-rule" id="checklist">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Executable action checklist</span>
+        <h2>Five steps from out-of-state RN license to Massachusetts reciprocity</h2>
+        <p>Each row lists the task, who owns it, the prerequisite, the proof to keep, and what to verify before paying.</p>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-wrap-head">
+        <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">Massachusetts RN reciprocity checklist</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
+        <span class="table-count"><b>5</b> rows</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table checklist-table">
+          <thead><tr><th>Task</th><th>Owner</th><th>Prerequisite</th><th>Proof of Completion</th><th>Verify Before Paying</th></tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>Fee note:</strong> the official mass.gov reciprocity page lists a {esc(fee_display)} application fee per application and a $30 license verification fee per license. Board fees are paid to the Commonwealth of Massachusetts or its vendor, not to Compact Index. Verify current amounts on the official mass.gov page before paying. {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="official-sources">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Official sources</span>
+        <h2>What mass.gov and the NLC map publish</h2>
+        <p>Exact excerpts below are copied from the official pages archived when this record was checked on {fmt_date_short(ev['checked_at'])} ({esc(ev['checked_at'])}).</p>
+      </div>
+    </div>
+    <div class="panel content-block">
+      <h3>mass.gov licensure by reciprocity fees</h3>
+      {quote_block(ev['verbatim_quote'], ev['source_url'], ev['checked_at'], 'Official mass.gov reciprocity page excerpt', small=True)}
+      <h3 style="margin-top:18px;">Massachusetts NLC status</h3>
+      {quote_block(rec_ev['verbatim_quote'], rec_ev['source_url'], rec_ev['checked_at'], 'Official NLC map excerpt', small=True)}
+      <p class="small muted" style="margin:12px 0 0;">Official pages: <a href="{esc(e['endorsement_url'])}" target="_blank" rel="noopener">mass.gov apply for a nursing license by reciprocity &nearr;</a> &middot; <a href="{esc(e['board_url'])}" target="_blank" rel="noopener">Massachusetts Board of Registration in Nursing &nearr;</a> &middot; <a href="{esc(rec_ev['source_url'])}" target="_blank" rel="noopener">Official NLC map &nearr;</a>. Checked {fmt_date(ev['checked_at'])}. {esc(e['fingerprint_or_background_note'])} {correction_hint()}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="scope">
+  <div class="wrap">
+    <div class="panel content-block scope-panel">
+      <span class="eyebrow">Scope and limits</span>
+      <h2>What this guide does not cover</h2>
+      <div class="scope-grid">
+        <div>
+          <h3>This guide is for</h3>
+          <ul>
+            <li>Registered nurses who already hold an active license in another U.S. state, district or territory and want to apply to the Massachusetts Board of Registration in Nursing by reciprocity.</li>
+            <li>Readers who want the official {esc(fee_display)} application fee, the $30 per-license verification fee, the background-check checklist and the records to keep before paying.</li>
+            <li>Practitioners checking whether Massachusetts currently issues NLC multistate licenses (it does not yet).</li>
+          </ul>
+        </div>
+        <div>
+          <h3>This guide does not</h3>
+          <ul>
+            <li>Cover first-time exam candidates, LPNs, APRNs or international nursing education; those applicants must use the corresponding Board application route.</li>
+            <li>Submit applications, assess individual eligibility, or promise approval, approval rates or processing times.</li>
+            <li>Collect identity documents, license records, transcripts or personal application files.</li>
+            <li>Replace the official mass.gov instructions or fee list; state board fees are paid directly to the Commonwealth or its vendor.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule" id="related-guides">
+  <div class="wrap">
+    <div class="panel content-block">
+      <span class="eyebrow">Related guides</span>
+      <h2>Other official-source next-step guides</h2>
+      <ul>
+        <li><a href="/guides/">All Compact Index guides</a> &mdash; hub for all six free official-source guides.</li>
+        <li><a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> &mdash; BRN application, $350 fee and Live Scan or $49 fingerprint card options.</li>
+        <li><a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> &mdash; NYSED Form 1 fee, verification and coursework requirements.</li>
+        <li><a href="/guides/illinois-rn-license-endorsement/">Illinois RN license by endorsement guide</a> &mdash; IDFPR $50 fee, optional temporary permit and Live Scan TCN steps.</li>
+        <li><a href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements</a> &mdash; BHEC independent application; Texas does not offer licensure by endorsement for LPCs.</li>
+        <li><a href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline and state routes</a> &mdash; what to do while the data system is still being built.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section-rule">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Want the same checklist as an offline, printable workbook?</h2>
+        <p>The free five-step Massachusetts checklist above stays on this page. The optional $39 one-time State-to-State Licensure Playbook packages an offline printable HTML manual, fill-in state application worksheets for 25 verified state licensing routes, the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns and a pre-application verification checklist. Public facts stay free, board fees are separate, and <a href="/pricing/" style="color:#fff;">pricing</a> lists the 14-day refund policy before purchase.</p>
+      </div>
+      <div class="cta-actions">
+        {cta_link("playbook", "Get the Playbook — $39", "See pricing", "btn btn-light")}
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.35);" href="/compacts/nlc/massachusetts/">Massachusetts NLC record</a>
+        {purchase_disclaimer_html(dark=True, link_terms=False)}
+      </div>
+    </div>
+  </div>
+</section>
+"""
+    body = hero_html + toc_shell(guide_toc, content)
+    nodes = [
+        webpage_node(url_path, title, desc),
+        breadcrumb_node(url_path, [("Home", "/"), ("Guides", "/guides/"), ("Massachusetts RN endorsement", url_path)]),
     ]
     return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
 
@@ -6668,6 +7588,17 @@ def build_llms() -> str:
         else:
             note = f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member in the 51-jurisdiction matrix; official total is {c['official_member_total']}."
         lines.append(f"- [{c['name']} ({c['short_name']})](https://compactindex.com/compacts/{c['slug']}/): {note}")
+    lines += [
+        "",
+        "## Guides",
+        "- [All guides](https://compactindex.com/guides/): Hub for six free official-source guides with profession, scope, verified fee or Not published, and intended use.",
+        "- [California RN license by endorsement checklist](https://compactindex.com/guides/california-rn-endorsement/): California BRN endorsement application, $350 fee, Live Scan or $49 fingerprint card options.",
+        "- [New York RN license by endorsement: Form 1 guide](https://compactindex.com/guides/new-york-rn-endorsement/): NYSED Form 1 application, $143 fee, optional Limited Permit and verification requirements.",
+        "- [Social Work Compact 2027 timeline and state routes](https://compactindex.com/guides/social-work-compact-2027-timeline/): 35 enacted states, 0 issuing multistate licenses, Spring 2027 data-system estimate and five verified state routes.",
+        "- [Texas LPC license requirements](https://compactindex.com/guides/texas-lpc-license-requirements/): Texas does not offer licensure by endorsement for LPCs; BHEC independent application steps, fingerprint instructions and Not published fee.",
+        "- [Illinois RN license by endorsement guide](https://compactindex.com/guides/illinois-rn-license-endorsement/): IDFPR Board of Nursing $50 endorsement fee, $25 optional temporary permit and Live Scan TCN fingerprint steps.",
+        "- [Massachusetts RN license by reciprocity and endorsement](https://compactindex.com/guides/massachusetts-rn-license-endorsement/): Board of Registration in Nursing $275 application fee, $30 per-license verification and background-check checklist.",
+    ]
     jobs_mode_now = jobs_mode()
     if jobs_mode_now != "off":
         if jobs_mode_now == "sample":
@@ -6675,12 +7606,12 @@ def build_llms() -> str:
             _sample_day = _rn_fmt_day(_meta.get("sample_date") or "")
             jobs_line = (
                 f"- [RN Job Examples](https://compactindex.com/jobs/remote-rn/): dated historical research examples from official employer postings "
-                f"(checked {_sample_day}); not live openings. A noindex page, separate from the compact policy records."
+                f"(checked {_sample_day}); not live openings. Separate from the compact policy records."
             )
         else:
             jobs_line = (
                 "- [Remote RN Jobs](https://compactindex.com/jobs/remote-rn/): remote RN job summaries from official employer postings, "
-                "re-checked against the employer's posting and application link, and removed when expired or closed. A noindex page, separate from the compact policy records."
+                "re-checked against the employer's posting and application link, and removed when expired or closed. Separate from the compact policy records."
             )
         lines += [
             "",
@@ -6692,6 +7623,7 @@ def build_llms() -> str:
     lines += [
         "",
         "## Data downloads",
+        "- [llms-full.txt](https://compactindex.com/llms-full.txt): complete pure-policy library with all six compact profiles, the 306-record status matrix, 26 state board licensing records and 14 verified official milestones.",
         "- [compact-states.csv](https://compactindex.com/assets/data/compact-states.csv): 306 state-compact records in CSV.",
         "- [compact-states.jsonl](https://compactindex.com/assets/data/compact-states.jsonl): 306 records as newline-delimited JSON.",
         "- [compacts.json](https://compactindex.com/assets/data/compacts.json): six compact profiles with counts, fees, requirements, and official quotes.",
@@ -6715,6 +7647,107 @@ def build_llms() -> str:
         "## Reuse",
         "License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
         f"Citation: Compact Index. ({data_year()}). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. https://compactindex.com/dataset/",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def build_llms_full() -> str:
+    """Pure policy reference library. No jobs data and never listed in sitemap.xml."""
+    lines = [
+        "# Compact Index — Full Policy Library",
+        "",
+        f"Canonical definition: {CANONICAL_DEFINITION}",
+        "",
+        f"Data verified: {fmt_date_long()} ({DATA_AS_OF}).",
+        "",
+        "This file is a pure policy reference. It contains compact status records, official requirements, verified state board licensing records and verified official policy milestones. It does not include job listings or employment data.",
+        "",
+        "## Four status definitions",
+        f"- active: {STATUS_DEFINITION['active']}",
+        f"- implementing: {STATUS_DEFINITION['implementing']}",
+        f"- pending_legislation: {STATUS_DEFINITION['pending_legislation']}",
+        f"- not_member: {STATUS_DEFINITION['not_member']}",
+        "- The values an official source does not publish are shown as Not published or null rather than estimated.",
+        "- IMLC official domain: the only official IMLC website is imlcc.com. The Interstate Medical Licensure Compact Commission states it is not affiliated with imlcc.org.",
+        "",
+        "## Compact profiles",
+    ]
+    for comp in COMPACTS:
+        ctr = counts_for(comp["slug"])
+        cf = comp["commission_fees"]
+        reqs = "; ".join(req["summary"] for req in comp.get("core_requirements", []))
+        territories = comp.get("territories_note") or ""
+        lines += [
+            "",
+            f"### {comp['name']} ({comp['short_name']})",
+            f"- Profession: {comp['profession']}",
+            f"- Official commission: {comp['official_commission_name']}",
+            f"- Official website: {comp['official_home_url']}",
+            f"- Official map: {comp['official_map_url']}",
+            f"- Four-state matrix counts (50 states and the District of Columbia): {ctr['active']} active, {ctr['implementing']} implementing (enacted, not yet issuing), {ctr['pending_legislation']} pending legislation, {ctr['not_member']} not a member.",
+            f"- Official member total: {comp['official_member_total']} jurisdictions. {territories}",
+            f"- Fee summary: {cf['note']} Official excerpt: \"{cf['verbatim_quote']}\" (source: {cf['source_url']}, checked {cf['checked_at']}).",
+            f"- Core requirements summary: {reqs}",
+        ]
+    lines += [
+        "",
+        "## State-compact status matrix (306 records, grouped by compact)",
+        "",
+        "Each row shows the jurisdiction code, jurisdiction name, status label, special role if any, the Compact Index record page and the official source URL. Status values follow the four definitions above.",
+    ]
+    for comp in COMPACTS:
+        slug = comp["slug"]
+        rows = [r for r in RECORDS if r["compact_slug"] == slug]
+        lines += [
+            "",
+            f"### {comp['name']} ({comp['short_name']}) — {len(rows)} records",
+            "| State code | State | Status | Special role | Compact Index record | Official source |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        for r in rows:
+            role = ROLE_LABELS.get(r.get("special_role") or "", "") or "Standard"
+            record_url = f"{SITE_URL}/compacts/{slug}/{r['state_slug']}/"
+            source_url = (r.get("evidence") or {}).get("source_url", "")
+            lines.append(
+                f"| {r['state_code']} | {r['state_name']} | {STATUS_LABEL[r['status']]} | {role} | {record_url} | {source_url} |"
+            )
+    lines += [
+        "",
+        "## Verified state board licensing records (26)",
+        "",
+        "Official state board routes for applicants licensed in another jurisdiction. Published application fees are shown in U.S. dollars or as Not published. Board fees are paid to the official board or its vendor, not to Compact Index.",
+    ]
+    for e in ENDORSEMENTS:
+        comp = COMPACT_BY_SLUG[e["compact_slug"]]
+        ev = e["evidence"]
+        lines += [
+            "",
+            f"### {e['state_name']} ({e['state_code']}) — {comp['name']}",
+            f"- Route type: {ROUTE_TYPE_LABELS[e['route_type']]}",
+            f"- State board: {e['board_name']} — {e['board_url']}",
+            f"- Official entry: {e['endorsement_url']}",
+            f"- Published application fee: {fmt_fee(e.get('application_fee_usd'))}",
+            f"- Fee details: {e['fee_note']}",
+            f"- Fingerprint or background notes: {e['fingerprint_or_background_note']}",
+            f"- Summary: {e['summary']}",
+            f"- Official excerpt: \"{ev['verbatim_quote']}\" (source: {ev['source_url']}, checked {ev['checked_at']}).",
+        ]
+    lines += [
+        "",
+        f"## Verified official policy milestones ({len(CHANGES)})",
+    ]
+    for ch in sorted(CHANGES, key=lambda x: x["date"], reverse=True):
+        comp = COMPACT_BY_SLUG[ch["compact_slug"]]
+        lines.append(
+            f"- {ch['date']} — {comp['short_name']}: {ch['title']}. {ch['summary']} Official excerpt: \"{ch['verbatim_quote']}\" (source: {ch['source_url']}, checked {ch['checked_at']})."
+        )
+    lines += [
+        "",
+        "## Copyright and reuse boundary",
+        "Compact Index's original compilation, status classifications and editorial annotations are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/",
+        "Third-party official excerpts and marks remain the property of their respective official commissions or state agencies and are not licensed under Compact Index's CC BY 4.0 license. When reusing an official excerpt, keep the original official source attribution and link.",
+        "Citation: Compact Index. " + f"({data_year()}). Compact Index open dataset: U.S. interstate health-profession licensure compacts (v0.1.0) [Data set]. {SITE_URL}/dataset/",
         "",
     ]
     return "\n".join(lines)
@@ -6825,6 +7858,21 @@ def page_lastmod_dates() -> dict[str, str]:
     dates["/guides/new-york-rn-endorsement/"] = (_endorsement_checked(ny_end) if ny_end else None) or DATA_AS_OF
     sw_comp = COMPACT_BY_SLUG.get("social-work")
     dates["/guides/social-work-compact-2027-timeline/"] = (sw_comp.get("checked_at") if sw_comp else None) or DATA_AS_OF
+    tx_end = ENDORSEMENT_BY.get(("counseling", "TX"))
+    dates["/guides/texas-lpc-license-requirements/"] = (_endorsement_checked(tx_end) if tx_end else None) or DATA_AS_OF
+    il_end = ENDORSEMENT_BY.get(("nlc", "IL"))
+    dates["/guides/illinois-rn-license-endorsement/"] = (_endorsement_checked(il_end) if il_end else None) or DATA_AS_OF
+    ma_end = ENDORSEMENT_BY.get(("nlc", "MA"))
+    dates["/guides/massachusetts-rn-license-endorsement/"] = (_endorsement_checked(ma_end) if ma_end else None) or DATA_AS_OF
+    guide_date_keys = (
+        "/guides/california-rn-endorsement/",
+        "/guides/new-york-rn-endorsement/",
+        "/guides/social-work-compact-2027-timeline/",
+        "/guides/texas-lpc-license-requirements/",
+        "/guides/illinois-rn-license-endorsement/",
+        "/guides/massachusetts-rn-license-endorsement/",
+    )
+    dates["/guides/"] = _max_date([dates[k] for k in guide_date_keys]) or DATA_AS_OF
     # Pages whose rendered content was substantively edited after the data release
     # carry the actual edit date; untouched pages keep their data-derived lastmod.
     for path, updated in PAGE_CONTENT_UPDATES.items():
@@ -6866,6 +7914,13 @@ def build() -> dict:
     write_page(ny_guide_path, page_guide_ny_rn_endorsement(), priority="0.7", changefreq="weekly", lastmod=lastmods[ny_guide_path])
     sw_guide_path = "/guides/social-work-compact-2027-timeline/"
     write_page(sw_guide_path, page_guide_social_work_2027_timeline(), priority="0.7", changefreq="weekly", lastmod=lastmods[sw_guide_path])
+    write_page("/guides/", page_guides_index(), priority="0.7", changefreq="weekly", lastmod=lastmods["/guides/"])
+    tx_guide_path = "/guides/texas-lpc-license-requirements/"
+    write_page(tx_guide_path, page_guide_texas_lpc_license_requirements(), priority="0.7", changefreq="weekly", lastmod=lastmods[tx_guide_path])
+    il_guide_path = "/guides/illinois-rn-license-endorsement/"
+    write_page(il_guide_path, page_guide_illinois_rn_license_endorsement(), priority="0.7", changefreq="weekly", lastmod=lastmods[il_guide_path])
+    ma_guide_path = "/guides/massachusetts-rn-license-endorsement/"
+    write_page(ma_guide_path, page_guide_massachusetts_rn_license_endorsement(), priority="0.7", changefreq="weekly", lastmod=lastmods[ma_guide_path])
     write_page("/dataset/", page_dataset(), priority="0.6", lastmod=lastmods["/dataset/"])
     write_page("/method/", page_method(), priority="0.4", lastmod=lastmods["/method/"])
     write_page("/brandpack/", page_brandpack(), priority="0.3", lastmod=lastmods["/brandpack/"])
@@ -6885,6 +7940,7 @@ def build() -> dict:
     (DIST / "_routes.json").write_text(json.dumps(build_routes(), ensure_ascii=False, indent=1) + "\n",
                                       encoding="utf-8", newline="\n")
     (DIST / "llms.txt").write_text(build_llms(), encoding="utf-8", newline="\n")
+    (DIST / "llms-full.txt").write_text(build_llms_full(), encoding="utf-8", newline="\n")
     # IndexNow ownership proof: plain-text key file at the root (public by design).
     (DIST / "488156f249584bc58f30da2368bcb2d9.txt").write_text("488156f249584bc58f30da2368bcb2d9", encoding="utf-8", newline="\n")
 
@@ -6933,7 +7989,7 @@ def main() -> int:
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
     jobs_extra = ", jobs page 1" if jobs_mode() != "off" else ""
-    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guide 1, dataset 1, method 1, brandpack 1, terms 1{jobs_extra}, 404 1)")
+    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guides 4, dataset 1, method 1, brandpack 1, terms 1{jobs_extra}, 404 1)")
     print(f"Sitemap URLs: {stats['sitemap_urls']}")
     print(f"Atom feed entries: {stats['feed_entries']}")
     print("Assets: " + ", ".join(stats["assets"]))

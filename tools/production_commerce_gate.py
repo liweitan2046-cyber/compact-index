@@ -288,7 +288,7 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
         return ["build output missing sitemap.xml or index.html"]
     sitemap = sitemap_path.read_text(encoding="utf-8")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-    expected_locs = 376 if mode == "off" else 377
+    expected_locs = 380 if mode == "off" else 381
     if len(locs) != expected_locs:
         errors.append(f"sitemap must contain {expected_locs} URLs, found {len(locs)}")
     if mode == "off" and any("/jobs/" in loc for loc in locs):

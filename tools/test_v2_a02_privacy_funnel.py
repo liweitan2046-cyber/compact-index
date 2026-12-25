@@ -134,24 +134,31 @@ console.log(JSON.stringify({ calls: calls, dataLayer: ctx.dataLayer || [] }));
         self.assertEqual(dl[1], {"event": "checker_result", "page": "/pricing/"})
         self.assertEqual(dl[3], {"event": "pricing_click", "page": "/pricing/"})
 
-    # 2) Footer: no Findly hotlinked image, plain text link without tracking params
+    # 2) Footer: zero twelve.tools / findly.tools links, no Findly image badge or UTM
     def test_footer_has_no_findly_image_hotlink_or_utm(self):
+        banned = ("twelve.tools", "findly.tools", "findly-tools-badge", "utm_source")
         footer = self.build.site_footer()
         self.assertNotIn("<img", footer)
-        self.assertNotIn("findly-tools-badge", footer)
-        self.assertNotIn("utm_source", footer)
-        self.assertIn('href="https://findly.tools/compactindex"', footer)
-        self.assertIn('rel="noopener">Findly</a>', footer)
-        self.assertIn('href="https://twelve.tools"', footer)
+        for token in banned:
+            self.assertNotIn(token, footer, f"footer must not contain {token!r}")
         src = BUILD_PATH.read_text(encoding="utf-8")
-        self.assertNotIn("findly-tools-badge", src)
+        for token in banned:
+            self.assertNotIn(token, src, f"build.py must not contain {token!r}")
+        brandpack = self.build.page_brandpack()
+        for token in banned:
+            self.assertNotIn(token, brandpack, f"/brandpack/ must not contain {token!r}")
+        if "twelve.tools" in brandpack or "findly.tools" in brandpack:
+            for tag in re.findall(r'<a[^>]+(?:twelve\.tools|findly\.tools)[^>]*>', brandpack):
+                self.assertIn('rel="nofollow noopener"', tag, f"directory link missing rel: {tag}")
         if (DIST_PATH / "index.html").is_file():
             hits = []
             for p in sorted(DIST_PATH.rglob("*.html")):
                 raw = p.read_text(encoding="utf-8")
-                if "findly-tools-badge" in raw or re.search(r'<img[^>]+findly\.tools', raw):
+                footer_start = raw.find('<footer class="site-footer">')
+                foot = raw[footer_start:] if footer_start >= 0 else raw
+                if any(token in foot for token in banned) or "<img" in foot or re.search(r'<img[^>]+findly\.tools', raw):
                     hits.append(str(p.relative_to(DIST_PATH)))
-            self.assertEqual(hits, [], f"findly image hotlink still present in dist: {hits[:5]}")
+            self.assertEqual(hits, [], f"directory links or Findly badge still present in dist footers: {hits[:5]}")
 
     # 3) Four video pages: click-to-load placeholder, no initial iframe, gate tokens intact
     def test_video_pages_click_to_load_placeholder(self):
