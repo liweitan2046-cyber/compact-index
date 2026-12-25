@@ -213,8 +213,8 @@ class V2NextStepGuidesCtaTest(unittest.TestCase):
 
     def test_off_mode_zero_jobs_links_and_incremental_internal_links(self):
         all_html = sorted(self.dist.rglob("*.html"))
-        # 377 canonical HTML pages + noindex /thanks/index.html
-        self.assertEqual(len(all_html), 378)
+        # 381 canonical HTML pages + noindex /thanks/index.html
+        self.assertEqual(len(all_html), 382)
         self.assertTrue((self.dist / "thanks" / "index.html").is_file())
         jobs_hits = [
             str(p.relative_to(self.dist))
@@ -243,7 +243,7 @@ class V2NextStepGuidesCtaTest(unittest.TestCase):
             (el.find("s:loc", ns).text or ""): (el.find("s:lastmod", ns).text or "")
             for el in tree.findall(".//s:url", ns)
         }
-        self.assertEqual(len(entries), 376)
+        self.assertEqual(len(entries), 380)
         ny_end = next(e for e in self.data_endorsements if e["compact_slug"] == "nlc" and e["state_code"] == "NY")
         sw_comp = next(c for c in self.data_compacts if c["slug"] == "social-work")
         site_url = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["site_url"].rstrip("/")

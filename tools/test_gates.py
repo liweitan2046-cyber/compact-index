@@ -542,6 +542,10 @@ def expected_rels() -> set[str]:
         "guides/california-rn-endorsement/index.html",
         "guides/new-york-rn-endorsement/index.html",
         "guides/social-work-compact-2027-timeline/index.html",
+        "guides/index.html",
+        "guides/texas-lpc-license-requirements/index.html",
+        "guides/illinois-rn-license-endorsement/index.html",
+        "guides/massachusetts-rn-license-endorsement/index.html",
         "dataset/index.html",
         "method/index.html",
         "terms/index.html",
@@ -657,9 +661,9 @@ class SiteGateTests(unittest.TestCase):
 
     # 1. Routes, counts, files
     def test_01_route_matrix_and_required_files(self) -> None:
-        self.assertEqual(len(self.rels), 377)
-        # 377 canonical pages; a sample/live build adds exactly one optional jobs page.
-        self.assertEqual(len(self.actual_html) - len(self.extra_html), 377)
+        self.assertEqual(len(self.rels), 381)
+        # 381 canonical pages; a sample/live build adds exactly one optional jobs page.
+        self.assertEqual(len(self.actual_html) - len(self.extra_html), 381)
         self.assertEqual(set(self.actual_html) - set(self.extra_html), self.rels)
         self.assertTrue(set(self.extra_html) <= {JOBS_REL, THANKS_REL})
         # exact component counts
@@ -667,7 +671,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(sum(1 for r in self.actual_html if r.startswith("states/") and r.count("/") == 2), 51)
         self.assertEqual(sum(1 for r in self.actual_html if r.startswith("compacts/") and r.count("/") == 2), 6)
         for rel in (
-            "sitemap.xml", "changes/feed.xml", "robots.txt", "llms.txt", "_headers",
+            "sitemap.xml", "changes/feed.xml", "robots.txt", "llms.txt", "llms-full.txt", "_headers",
             "assets/site.css", "assets/checker.js", "assets/favicon.svg",
             "assets/data/compact-states.csv", "assets/data/compact-states.jsonl",
             "assets/data/compacts.json", "assets/data/checker.json", "assets/data/datapackage.json",
@@ -678,6 +682,8 @@ class SiteGateTests(unittest.TestCase):
             self.assertGreater(path.stat().st_size, 0, f"empty {rel}")
         self.assertGreater((DIST / "assets/site.css").stat().st_size, 5000)
         self.assertGreater((DIST / "assets/checker.js").stat().st_size, 5000)
+        self.assertGreater((DIST / "llms-full.txt").stat().st_size, 5000)
+        self.assertNotIn("llms-full.txt", (DIST / "sitemap.xml").read_text(encoding="utf-8"))
 
     @property
     def acts(self):  # tiny helper for readability
@@ -710,8 +716,8 @@ class SiteGateTests(unittest.TestCase):
                 url_match = re.match(r"^compacts/([^/]+)/([^/]+)/index\.html$", rel)
                 if url_match and url_match.group(2) not in COMPACT_BY_SLUG and url_match.group(2) != "index.html":
                     pass
-        self.assertEqual(len(set(titles)), 377, "all HTML titles must be unique")
-        self.assertEqual(len(set(descs)), 377, "all meta descriptions must be unique")
+        self.assertEqual(len(set(titles)), 381, "all HTML titles must be unique")
+        self.assertEqual(len(set(descs)), 381, "all meta descriptions must be unique")
         self.assertEqual(len(self.actual_html) - len(self.extra_html), len(self.pages))
         # Required schema page types
         self.assertTrue({"WebSite", "Organization", "FAQPage"} <= type_map["index.html"])
@@ -924,7 +930,7 @@ class SiteGateTests(unittest.TestCase):
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text or "" for el in tree.findall(".//s:url/s:loc", ns)]
         jobs_in_sitemap = (DIST / JOBS_REL).exists()
-        expected_count = 377 if jobs_in_sitemap else 376
+        expected_count = 381 if jobs_in_sitemap else 380
         self.assertEqual(len(locs), expected_count)
         self.assertEqual(len(set(locs)), expected_count)
         canonical_rels = self.rels - {"404.html"}
@@ -2931,7 +2937,7 @@ class SiteGateTests(unittest.TestCase):
         # 5) Repeated <main> /terms/ links removed from data pages: <=15 sitemap pages
         # still link to /terms/ inside <main>, while every page keeps the footer link.
         sitemap_rels = sorted(self.rels - {"404.html"})
-        self.assertEqual(len(sitemap_rels), 376)
+        self.assertEqual(len(sitemap_rels), 380)
         terms_in_main_pages: list[str] = []
         for rel in sitemap_rels:
             raw = (DIST / rel).read_text(encoding="utf-8")
@@ -2976,6 +2982,235 @@ class SiteGateTests(unittest.TestCase):
         llms = (DIST / "llms.txt").read_text(encoding="utf-8")
         self.assertIn("## When to use", llms)
         self.assertLess(llms.index("## When to use"), llms.index("## Core pages"))
+
+
+    # 33. Sprint 1A: guides hub, three new guides, pure-policy llms-full.txt, footer hygiene and local-first IndexNow
+    def test_33_sprint_1a_guides_hub_llms_full_and_footer_hygiene(self) -> None:
+        import importlib.util
+
+        hub_rel = "guides/index.html"
+        new_guide_rels = (
+            "guides/texas-lpc-license-requirements/index.html",
+            "guides/illinois-rn-license-endorsement/index.html",
+            "guides/massachusetts-rn-license-endorsement/index.html",
+        )
+        all_guides = (
+            "/guides/california-rn-endorsement/",
+            "/guides/new-york-rn-endorsement/",
+            "/guides/social-work-compact-2027-timeline/",
+            "/guides/texas-lpc-license-requirements/",
+            "/guides/illinois-rn-license-endorsement/",
+            "/guides/massachusetts-rn-license-endorsement/",
+        )
+
+        # 1) Footer hygiene: zero twelve.tools / findly.tools links across every built page.
+        for rel in self.actual_html:
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            footer_start = raw.find('<footer class="site-footer">')
+            self.assertGreaterEqual(footer_start, 0, f"{rel}: footer missing")
+            footer = raw[footer_start:]
+            for banned in ("twelve.tools", "findly.tools", "findly-tools-badge", "utm_source"):
+                self.assertNotIn(banned, footer, f"{rel}: footer still contains {banned}")
+            self.assertNotIn("<img", footer, f"{rel}: footer contains an image")
+        brandpack = (DIST / "brandpack/index.html").read_text(encoding="utf-8")
+        for tag in re.findall(r'<a[^>]+(?:twelve\.tools|findly\.tools)[^>]*>', brandpack):
+            self.assertIn('rel="nofollow noopener"', tag, f"/brandpack/ directory link missing rel: {tag}")
+
+        # 2) /guides/ hub: metadata, JSON-LD, all six cards, compliant CTAs, no /terms/ link in <main>.
+        hub_page = parse_page(DIST / hub_rel)
+        validate_page_contract(hub_page, hub_rel)
+        hub = (DIST / hub_rel).read_text(encoding="utf-8")
+        self.assertEqual(hub.count("<h1>"), 1)
+        hub_types = {n.get("@type") for block in hub_page.jsonld for n in block.get("@graph", [])}
+        self.assertTrue({"WebPage", "CollectionPage", "BreadcrumbList"} <= hub_types)
+        self.assertTrue(
+            hub_types <= {"Organization", "WebSite", "WebPage", "CollectionPage", "BreadcrumbList"},
+            f"/guides/ unexpected JSON-LD types: {sorted(hub_types)}",
+        )
+        self.assertNotIn("FAQPage", hub)
+        for path in all_guides:
+            self.assertIn(f'href="{path}"', hub, f"/guides/ missing card link {path}")
+        for token in (
+            "Profession:", "State / scope:", "Not published", "$350", "$143", "$50", "$275",
+            "California RN License by Endorsement Checklist",
+            "New York RN License by Endorsement: Form 1 Guide",
+            "Social Work Compact 2027 Timeline &amp; State Routes",
+            "Texas LPC License Requirements",
+            "Illinois RN License by Endorsement Guide",
+            "Massachusetts RN License by Reciprocity &amp; Endorsement",
+            'href="/tools/checker/"', 'href="/pricing/"',
+            "To report a data error, use the correction link in the footer.",
+        ):
+            self.assertIn(token, hub, f"/guides/ missing token: {token}")
+        hub_main = re.search(r'<main id="main-content">(.*?)</main>', hub, re.S).group(1)
+        self.assertNotIn('href="/terms/', hub_main, "/guides/ main must not link /terms/")
+        hub_nodes = [n for block in hub_page.jsonld for n in block.get("@graph", [])]
+        hub_crumbs = next(n for n in hub_nodes if n.get("@type") == "BreadcrumbList")
+        self.assertEqual([i["item"] for i in hub_crumbs["itemListElement"]],
+                         ["https://compactindex.com/", "https://compactindex.com/guides/"])
+
+        # 3) Three new guides: structure, official data, no FAQPage, plain-text correction hint.
+        endorsements = { (e["compact_slug"], e["state_code"]): e
+                         for e in json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"] }
+        records = { (r["compact_slug"], r["state_code"]): r
+                    for r in json.loads((DATA_DIR / "compact-states.json").read_text(encoding="utf-8"))["records"] }
+        changes = json.loads((DATA_DIR / "changes.json").read_text(encoding="utf-8"))["changes"]
+        compacts = json.loads((DATA_DIR / "compacts.json").read_text(encoding="utf-8"))["compacts"]
+        for rel in new_guide_rels:
+            page = parse_page(DIST / rel)
+            validate_page_contract(page, rel)
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            self.assertEqual(raw.count("<h1>"), 1, rel)
+            types = {n.get("@type") for block in page.jsonld for n in block.get("@graph", [])}
+            self.assertTrue({"WebPage", "BreadcrumbList"} <= types, rel)
+            self.assertTrue(
+                types <= {"Organization", "WebSite", "WebPage", "BreadcrumbList"},
+                f"{rel}: unexpected JSON-LD types {sorted(types)}",
+            )
+            self.assertNotIn("FAQPage", raw, rel)
+            for needle in (
+                'class="wrap page-toc-shell"', 'class="page-toc-rail"',
+                '<details class="page-toc-mobile">', "/assets/explore.js",
+                'class="data-table checklist-table"', '<div class="table-scroll">',
+                "Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying",
+                "To report a data error, use the correction link in the footer.",
+                'href="/guides/"',
+            ):
+                self.assertIn(needle, raw, f"{rel}: missing {needle}")
+            # 5-column checklist: 1 header row + 5 task rows.
+            self.assertEqual(raw.count("<tr>"), 6, rel)
+            for col in ("Task", "Owner", "Prerequisite", "Proof of Completion", "Verify Before Paying"):
+                self.assertIn(f"<th>{col}</th>", raw, f"{rel}: missing column {col}")
+            main = re.search(r'<main id="main-content">(.*?)</main>', raw, re.S).group(1)
+            self.assertNotIn('href="/terms/', main, f"{rel}: /terms/ link inside <main>")
+            self.assertIn('href="/pricing/"', main, f"{rel}: missing /pricing/ link")
+            for path in all_guides:
+                if path == "/" + rel.replace("index.html", ""):
+                    continue
+                self.assertIn(f'href="{path}"', raw, f"{rel}: missing related guide link {path}")
+            nodes = [n for block in page.jsonld for n in block.get("@graph", [])]
+            crumbs = next(n for n in nodes if n.get("@type") == "BreadcrumbList")
+            self.assertEqual(
+                [i["item"] for i in crumbs["itemListElement"]][:2],
+                ["https://compactindex.com/", "https://compactindex.com/guides/"],
+                f"{rel}: Guides breadcrumb must point to /guides/",
+            )
+
+        tx_e = endorsements[("counseling", "TX")]
+        tx_r = records[("counseling", "TX")]
+        tx = (DIST / new_guide_rels[0]).read_text(encoding="utf-8")
+        self.assertIn("Texas does not offer licensure by endorsement for LPCs", tx)
+        self.assertNotIn("License by Endorsement Path", tx)
+        self.assertNotIn("by endorsement instead", tx)
+        self.assertIn(tx_e["evidence"]["verbatim_quote"], html_unescape(tx))
+        self.assertIn(tx_r["evidence"]["verbatim_quote"], html_unescape(tx))
+        self.assertIn("Not published", tx)
+        self.assertIn("NPDB self-query", tx)
+        self.assertIn("fingerprint", tx.lower())
+        self.assertIn(tx_e["endorsement_url"], tx)
+        self.assertIn(tx_e["board_url"], tx)
+        self.assertIn("/tools/checker/?compact=counseling", tx)
+        self.assertIn('href="/compacts/counseling/texas/"', tx)
+        self.assertNotIn("includes a Texas LPC endorsement route", tx)
+
+        il_e = endorsements[("nlc", "IL")]
+        il = (DIST / new_guide_rels[1]).read_text(encoding="utf-8")
+        self.assertIn("$50", il)
+        self.assertIn("$25", il)
+        self.assertIn("$75", il)
+        self.assertIn("16-character", il)
+        self.assertIn("Transaction Control Number", il)
+        self.assertIn("Live Scan", il)
+        self.assertIn(il_e["evidence"]["verbatim_quote"], html_unescape(il))
+        self.assertIn(records[("nlc", "IL")]["evidence"]["verbatim_quote"], html_unescape(il))
+        self.assertIn(il_e["endorsement_url"], il)
+        self.assertIn("14-day refund policy", il)
+        self.assertIn("board fees are separate", il)
+
+        ma_e = endorsements[("nlc", "MA")]
+        ma = (DIST / new_guide_rels[2]).read_text(encoding="utf-8")
+        self.assertIn("$275", ma)
+        self.assertIn("$30", ma)
+        self.assertIn("Board of Registration in Nursing", ma)
+        self.assertIn(ma_e["evidence"]["verbatim_quote"], html_unescape(ma))
+        self.assertIn(records[("nlc", "MA")]["evidence"]["verbatim_quote"], html_unescape(ma))
+        self.assertIn(ma_e["endorsement_url"], ma)
+        self.assertIn("14-day refund policy", ma)
+        self.assertIn("board fees are separate", ma)
+        # Detail pages carry contextual guide links.
+        self.assertIn('href="/guides/texas-lpc-license-requirements/"',
+                      (DIST / "compacts/counseling/texas/index.html").read_text(encoding="utf-8"))
+        self.assertIn('href="/guides/illinois-rn-license-endorsement/"',
+                      (DIST / "compacts/nlc/illinois/index.html").read_text(encoding="utf-8"))
+        self.assertIn('href="/guides/massachusetts-rn-license-endorsement/"',
+                      (DIST / "compacts/nlc/massachusetts/index.html").read_text(encoding="utf-8"))
+
+        # 4) /llms-full.txt: pure policy library, hygiene, not in sitemap.
+        full = (DIST / "llms-full.txt").read_text(encoding="utf-8")
+        self.assertGreater(len(full.encode("utf-8")), 5000)
+        sitemap_text = (DIST / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertNotIn("llms-full.txt", sitemap_text)
+        self.assertNotIn("/jobs/", full)
+        validate_content_text(full, "llms-full.txt")
+        self.assertNotRegex(full, r"\b[Aa]\s+(?:NLC|IMLC)\b")
+        self.assertNotIn("$99", full)
+        self.assertNotIn("Wave 1", full)
+        self.assertNotRegex(full, r"(?i)most requested")
+        self.assertNotIn("https://imlcc.org", full)
+        self.assertNotIn("http://imlcc.org", full)
+        for field_name in ("application_fee_usd", "state_fee_usd", "compact_slug", "state_code",
+                           "special_role", "route_type", "raw_file", "verbatim_quote", "evidence_kind"):
+            self.assertNotIn(field_name, full, f"/llms-full.txt leaks raw schema name {field_name}")
+        site_meta = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
+        self.assertIn(site_meta["canonical_definition"], full)
+        for token in ("Four status definitions", "active:", "implementing:", "pending_legislation:",
+                      "not_member:", "imlcc.com", "CC BY 4.0", "Third-party official excerpts and marks",
+                      "State-compact status matrix (306 records", "Verified state board licensing records (26)",
+                      "Verified official policy milestones (14)", "Texas does not offer licensure by endorsement for LPCs"):
+            self.assertIn(token, full, f"/llms-full.txt missing {token}")
+        for comp in compacts:
+            self.assertIn(comp["name"], full)
+            self.assertIn(comp["official_home_url"], full)
+        self.assertIn(tx_e["board_name"], full)
+        self.assertIn(il_e["board_name"], full)
+        self.assertIn(ma_e["board_name"], full)
+        for ch in changes:
+            self.assertIn(ch["title"], full)
+        # 306 matrix data rows (state code in first column).
+        matrix_rows = re.findall(r"^\| [A-Z]{2} \|", full, re.M)
+        self.assertEqual(len(matrix_rows), 306, "/llms-full.txt matrix must list 306 records")
+
+        # 5) /llms.txt: Guides section, llms-full entry and no stale noindex wording.
+        llms = (DIST / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn("## Guides", llms)
+        self.assertIn("https://compactindex.com/llms-full.txt", llms)
+        for path in all_guides:
+            self.assertIn("https://compactindex.com" + path, llms, f"/llms.txt missing {path}")
+        self.assertNotIn("A noindex page", llms)
+        self.assertNotIn("a noindex page", llms)
+
+        # 6) tools/indexnow.py reads site/dist/sitemap.xml locally first (pure offline checks).
+        spec = importlib.util.spec_from_file_location("compact_indexnow_test", ROOT / "tools" / "indexnow.py")
+        indexnow = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(indexnow)
+        self.assertEqual(indexnow.sitemap_source(DIST / "sitemap.xml"), ("local", str(DIST / "sitemap.xml")))
+        missing = ROOT / ".tmp" / "never-created-sitemap-for-test.xml"
+        self.assertEqual(indexnow.sitemap_source(missing), ("remote", "https://compactindex.com/sitemap.xml"))
+        locs = re.findall(r"<loc>([^<]+)</loc>", sitemap_text)
+        self.assertEqual(indexnow.parse_sitemap_urls(sitemap_text, 1000), locs)
+        with tempfile.TemporaryDirectory() as td:
+            local = Path(td) / "sitemap.xml"
+            local.write_text(
+                '<?xml version="1.0"?><urlset><url><loc>https://compactindex.com/a/</loc></url>'
+                '<url><loc>https://compactindex.com/b/</loc></url></urlset>',
+                encoding="utf-8",
+            )
+            urls, source = indexnow.load_urls(1, local)
+            self.assertEqual(source, "local")
+            self.assertEqual(urls, ["https://compactindex.com/a/"])
+        src_text = (ROOT / "tools" / "indexnow.py").read_text(encoding="utf-8")
+        self.assertIn('"site" / "dist" / "sitemap.xml"', src_text)
+        self.assertIn("source={source}", src_text)
 
 
 if __name__ == "__main__":

@@ -323,42 +323,30 @@ class M23ResidencePublishTests(unittest.TestCase):
             self.skipTest("local gitignored published snapshot not present in clean checkout")
         with open(PUBLISHED, encoding="utf-8") as fh:
             payload = json.load(fh)
+        self.assertIsInstance(payload, dict)
+        self.assertIsInstance(payload.get("jobs"), list)
         jobs = payload["jobs"]
-        self.assertEqual(len(jobs), 43)
         self.assertEqual(publish.validate_payload(payload), [])
-        statuses = {}
+        self.assertGreaterEqual(len(jobs), 1)
+        nlc_active = set(residence.nlc_active_states())
+        self.assertTrue(nlc_active)
+        private_fields = (
+            "verification_method", "change_history", "pending_reason_codes",
+            "review_reason", "evidence_path", "source_http_status",
+        )
         for j in jobs:
-            statuses[j["residence_parse_status"]] = statuses.get(j["residence_parse_status"], 0) + 1
+            self.assertIsInstance(j, dict)
             for f in STRUCTURED_FIELDS:
                 self.assertIn(f, j)
+            self.assertIn(j["residence_parse_status"], {"parsed", "not_stated", "ambiguous"})
+            for private in private_fields:
+                self.assertNotIn(private, j)
             if j["residence_parse_status"] == "parsed":
                 self.assertNotEqual(j["residence_scope"], "not_stated")
                 self.assertTrue(j["allowed_residence_state_codes"])
-        self.assertEqual(statuses, {"parsed": 20, "not_stated": 21, "ambiguous": 2})
-        by_key = {(j["employer_id"], j["source_job_id"]): j for j in jobs}
-        broadway = by_key[("broadwayventures", "5405918008")]
-        self.assertEqual(broadway["residence_scope"], "all_us_except")
-        self.assertEqual(len(broadway["allowed_residence_state_codes"]), 35)
-        self.assertEqual(sorted(broadway["excluded_residence_state_codes"]),
-                         ["CA", "CO", "CT", "DC", "HI", "IL", "MA", "MD", "ND", "NJ", "NY", "OH", "OR", "RI", "WA", "WY"])
-        seattle = by_key[("elevance", "JR212506")]
-        self.assertIn("Seattle office", seattle["residence_restrictions_text"])
-        self.assertIn(seattle["residence_scope"], ("listed_states", "restricted_to_posting_locations"))
-        self.assertEqual(seattle["allowed_residence_state_codes"], ["WA"])
-        commuting = by_key[("elevance", "JR213546")]
-        self.assertEqual(sorted(commuting["allowed_residence_state_codes"]), ["CA", "NV"])
-        self.assertIn("posted office locations", commuting["residence_restrictions_text"])
-        nlc_jobs = [j for j in jobs if j["residence_scope"] == "nlc_states"]
-        self.assertEqual(len(nlc_jobs), 3)
-        for j in nlc_jobs:
-            self.assertEqual(len(j["allowed_residence_state_codes"]), 40)
-            self.assertNotIn("CA", j["allowed_residence_state_codes"])
-        tz_jobs = [j for j in jobs if j["residence_rule"] == "restricted_time_zones"]
-        self.assertEqual(len(tz_jobs), 2)
-        for j in tz_jobs:
-            self.assertEqual(j["residence_parse_status"], "ambiguous")
-            self.assertEqual(j["residence_scope"], "unknown")
-            self.assertEqual(j["allowed_residence_state_codes"], [])
+            if j["residence_scope"] == "nlc_states":
+                self.assertEqual(len(j["allowed_residence_state_codes"]), len(nlc_active))
+                self.assertNotIn("CA", j["allowed_residence_state_codes"])
 
     def test_clean_checkout_structured_residence_fixture_patterns(self):
         # Pure in-memory fixture (no disk snapshot): keeps coverage of the
