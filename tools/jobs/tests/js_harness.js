@@ -773,6 +773,48 @@ async function run() {
     add("J39", "compare_summary_fields_dates_and_preferred_note", ok, JSON.stringify(by.dates) + " keys=" + keys.join(","));
   }
 
+  // ---- Sprint 2B: role-lock prefilter + hidden duplicate Role filter ----
+  // J40: valid role locks are recognized; invalid/empty values are ignored
+  {
+    const vals = RN.ROLE_LOCKS.slice().sort().join(",");
+    const ok = vals === "case_management,telephone_triage,utilization_review" &&
+      RN.normalizeRoleLock("utilization_review") === "utilization_review" &&
+      RN.normalizeRoleLock("telephone_triage") === "telephone_triage" &&
+      RN.normalizeRoleLock("case_management") === "case_management" &&
+      RN.normalizeRoleLock("bogus") === "" && RN.normalizeRoleLock("") === "" &&
+      RN.normalizeRoleLock(null) === "";
+    add("J40", "role_lock_valid_values_normalized", ok,
+      `locks=${vals} bad=${JSON.stringify(RN.normalizeRoleLock("bogus"))}`);
+  }
+  // J41: filterByRoleLock keeps only the locked role_family (others untouched)
+  {
+    const list = [
+      rnJob("U1", { employer_id: "a", role_family: "utilization_review" }),
+      rnJob("C1", { employer_id: "b", role_family: "case_management" }),
+      rnJob("T1", { employer_id: "c", role_family: "telephone_triage" }),
+      rnJob("U2", { employer_id: "d", role_family: "utilization_review" })
+    ];
+    const u = RN.filterByRoleLock(list, "utilization_review").map((j) => j.source_job_id);
+    const t = RN.filterByRoleLock(list, "telephone_triage").map((j) => j.source_job_id);
+    const all = RN.filterByRoleLock(list, "").map((j) => j.source_job_id);
+    const ok = u.join(",") === "U1,U2" && t.join(",") === "T1" &&
+      all.join(",") === "U1,C1,T1,U2" && list.length === 4;
+    add("J41", "role_lock_prefilters_valid_jobs_by_role_family", ok,
+      `u=${u.join(",")} t=${t.join(",")} all=${all.join(",")}`);
+  }
+  // J42: browser boot reads data-jobs-role-lock and hides the duplicate Role filter
+  {
+    const src = fs.readFileSync(RN_PATH, "utf8");
+    const ok = src.indexOf('getAttribute("data-jobs-role-lock")') !== -1 &&
+      src.indexOf("filterByRoleLock(jobs, roleLock)") !== -1 &&
+      src.indexOf("roleLock ? null : fieldset(\"role\"") !== -1 &&
+      src.indexOf('sp.group !== "role"') !== -1 &&
+      src.indexOf("ssrCardsPresent") !== -1 &&
+      src.indexOf('[data-ssr="1"]') !== -1;
+    add("J42", "role_lock_boot_and_ssr_hydration_wiring", ok,
+      `roleAttr=${src.indexOf('getAttribute("data-jobs-role-lock")') !== -1} hiddenRole=${src.indexOf('sp.group !== "role"') !== -1}`);
+  }
+
   const passed = results.filter((r) => r.pass).length;
   console.log(JSON.stringify({ suite: "M5.1.1 frontend JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, cases: results }, null, 1));
   process.exit(passed === results.length ? 0 : 1);

@@ -127,12 +127,31 @@ def main() -> int:
     # 5d. M5.2: production channel (COMPACT_PRODUCTION_RELEASE=1) accepts live
     # with the exact _routes.json contract, and rejects tampered/over-broad output.
     live_routes = json.loads((rel_live / "_routes.json").read_text(encoding="utf-8"))
-    check("release_live_routes_exact", live_routes == {"version": 1, "include": ["/api/jobs/remote-rn"], "exclude": []}, live_routes)
+    expected_live_routes = {
+        "version": 1,
+        "include": [
+            "/api/jobs/remote-rn",
+            "/jobs/remote-rn/",
+            "/jobs/remote-rn/utilization-review/",
+            "/jobs/remote-rn/case-management/",
+            "/jobs/remote-rn/triage/",
+        ],
+        "exclude": [],
+    }
+    check("release_live_routes_exact", live_routes == expected_live_routes, live_routes)
     off_routes = json.loads((rel / "_routes.json").read_text(encoding="utf-8"))
     sample_routes = json.loads((rel_sample / "_routes.json").read_text(encoding="utf-8"))
     check("release_off_routes_disabled", off_routes == routes_config("off") and "/api/jobs/remote-rn" not in off_routes["include"], off_routes)
     check("release_sample_routes_disabled", sample_routes == routes_config("sample") and "/api/jobs/remote-rn" not in sample_routes["include"], sample_routes)
     check("release_live_function_present", (ROOT / "functions" / "api" / "jobs" / "remote-rn.js").is_file())
+    check(
+        "release_live_role_pages_and_routes_present",
+        all(
+            (rel_live / "jobs" / "remote-rn" / slug / "index.html").is_file()
+            for slug in ("", "utilization-review", "case-management", "triage")
+        )
+        and len((json.loads((rel_live / "_routes.json").read_text(encoding="utf-8")).get("include") or [])) == 5,
+    )
     check("release_live_prod_flag_allowed",
           resolve_production_jobs_mode("live") == ("live", None)
           and resolve_production_jobs_mode("examples")[0] is None and "alias" in resolve_production_jobs_mode("examples")[1].lower()
@@ -179,10 +198,19 @@ def main() -> int:
     neg = tamper_copy("neg-live-sitemap", rel_live_prod)
     sm = neg / "sitemap.xml"
     text = sm.read_text(encoding="utf-8")
-    text = re.sub(r"<loc>[^<]+</loc>", "<loc>https://compactindex.com/jobs/remote-rn/</loc>", text, count=1)
+    text = re.sub(
+        r"<loc>https://compactindex\.com/jobs/remote-rn/triage/</loc>",
+        "<loc>https://compactindex.com/</loc>",
+        text,
+        count=1,
+    )
     sm.write_text(text, encoding="utf-8")
     errs = check_release_mode(neg, "live", prod_env)
-    check("release_live_jobs_in_sitemap_rejected", any("sitemap must not include /jobs/" in e for e in errs), errs)
+    check(
+        "release_live_jobs_in_sitemap_rejected",
+        any("sitemap must include /jobs/remote-rn/triage/" in e for e in errs),
+        errs,
+    )
 
     neg = tamper_copy("neg-live-preview-headers", rel_live_prod)
     hp = neg / "_headers"

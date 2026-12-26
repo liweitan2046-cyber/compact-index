@@ -1720,3 +1720,18 @@ main [id] { scroll-margin-top: 84px; }
   .toolbar-select { flex: 1 1 100%; justify-content: space-between; }
   .toolbar-select select { flex: 1 1 auto; }
 }
+
+/* Sprint 2B: role subpage navigation and edge SSR cards */
+.jobs-role-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--m1-muted); }
+.jobs-role-nav-label { font-weight: 700; color: var(--m1-ink-2); }
+.jobs-role-nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 10px; border: 1px solid var(--m1-line); border-radius: 999px; color: var(--m1-accent-dark); font-weight: 650; text-decoration: none; }
+.jobs-role-nav a:hover { border-color: var(--m1-accent); background: var(--m1-accent-wash); }
+.jobs-role-nav a.is-current { border-color: var(--m1-accent); background: var(--m1-accent-wash); color: var(--m1-ink); }
+.rn-job[data-ssr="1"] .rn-job-foot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rn-job-link { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 12px; border: 1px solid var(--m1-line); border-radius: 6px; background: #fff; color: var(--m1-ink-2); font-size: 12.5px; font-weight: 650; line-height: 1.2; text-decoration: none; }
+.rn-job-link:hover { border-color: var(--m1-accent); background: var(--m1-accent-wash); color: var(--m1-accent-dark); }
+.jobs-role-guide { margin: 20px 0; padding: 16px 18px; border: 1px solid var(--m1-line); border-radius: 6px; background: #fff; }
+.jobs-role-guide h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.2; }
+.jobs-role-guide p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.6; color: var(--m1-ink-2); }
+.jobs-role-guide p:last-child { margin-bottom: 0; }
+.jobs-role-guide a { color: var(--m1-accent-dark); font-weight: 650; }
