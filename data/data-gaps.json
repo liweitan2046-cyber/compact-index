@@ -75,7 +75,7 @@
         "https://imlcc.com/what-does-it-cost/",
         "https://imlcc.com/apply/"
       ],
-      "resolution": "The $700 Compact application fee is recorded; state_fee_usd is null for IMLC rows to avoid collapsing separate board fees."
+      "resolution": "Initial state license fees from the official IMLC cost page are now recorded: 32 states with a single published amount or equal MD/DO amounts carry a numeric state_fee_usd plus board-level state_fee_breakdown, while 10 states with different MD and DO amounts keep state_fee_usd null and record both boards in state_fee_breakdown. The $700 Compact application fee is recorded separately and remains additional to each state license fee."
     },
     {
       "id": "gap-007",
@@ -139,7 +139,7 @@
         "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv",
         "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/"
       ],
-      "resolution": "Only the three explicit 2026 enactment dates are recorded; all other enactment and effective dates are null."
+      "resolution": "Official map legislation numbers are recorded for all 44 states that list legislation; only the three explicit 2026 enactment dates are recorded as enacted_date, and all other enactment and effective dates are null."
     },
     {
       "id": "gap-012",

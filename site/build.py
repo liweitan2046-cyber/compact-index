@@ -3054,11 +3054,13 @@ def page_state(state: dict) -> str:
 # Detail pages: /compacts/<slug>/<state>/
 # ---------------------------------------------------------------------------
 def _strip_source_markup(desc: str) -> str:
-    text = desc.replace("\\/", "/").replace('\\"', '"')
-    text = text.replace("<br/>", " ").replace("<br />", " ")
-    text = str(text)
-    import re as _re
-    text = _re.sub(r"<[^>]+>", " ", text)
+    """Remove archived source HTML markup and decode escaped JSON punctuation."""
+    text = str(desc or "")
+    text = text.replace("\\/", "/").replace('\\"', '"')
+    text = re.sub(r"</?font[^>]*>", " ", text, flags=re.I)
+    text = re.sub(r"</?strong[^>]*>", " ", text, flags=re.I)
+    text = re.sub(r"<br\s*/?>", " ", text, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
     text = html.unescape(text)
     text = " ".join(text.split())
     text = text.replace("Click for bill language", "").strip()
@@ -3083,21 +3085,20 @@ def display_quote_for_record(rec: dict) -> tuple[str, str | None, str]:
             parts = [f"Official Compact Map record — {name}: {status}."]
             if leg:
                 parts.append(f"Legislation listed: {leg}.")
-            return " ".join(parts), q, "Official Compact Map record (formatted from the published map data)"
+            return " ".join(parts), None, "Official Compact Map record (formatted from the published map data)"
         except Exception:
-            return q, q, "Official Compact Map data"
+            return q, None, "Official Compact Map data"
     if slug == "imlc":
         if q.startswith("state_description"):
             return (
                 "Official map data default: No Status. The state is not listed in the map's state-status data.",
-                q,
+                None,
                 "Official IMLC map data (formatted)",
             )
-        import re as _re
-        m = _re.search(r'"description":"(.*?)","color"', q)
+        m = re.search(r'"description":"(.*?)","color"', q)
         if m:
-            return _strip_source_markup(m.group(1)), q, "Official IMLC map data excerpt (formatting simplified)"
-        return _strip_source_markup(q), q, "Official IMLC map data excerpt (formatting simplified)"
+            return _strip_source_markup(m.group(1)), None, "Official IMLC map data excerpt (formatting simplified)"
+        return _strip_source_markup(q), None, "Official IMLC map data excerpt (formatting simplified)"
     return q, None, "Official source excerpt"
 
 
@@ -3106,10 +3107,91 @@ def quote_for_record_html(rec: dict) -> str:
     evd = rec["evidence"]
     html_parts = [quote_block(display, evd["source_url"], evd["checked_at"], label=label, small=False)]
     if exact is not None and exact != display:
-        html_parts.append(
-            f'<details class="exact-source"><summary>View exact official data excerpt</summary><code>{esc(exact)}</code></details>'
-        )
+        clean_exact = _strip_source_markup(exact)
+        if clean_exact and clean_exact != display and "<font" not in clean_exact.lower():
+            html_parts.append(
+                f'<details class="exact-source"><summary>View exact official data excerpt</summary><code>{esc(clean_exact)}</code></details>'
+            )
     return "".join(html_parts)
+
+
+IMLC_FEE_SOURCE_URL = "https://imlcc.com/what-does-it-cost/"
+
+
+def _imlc_fee_breakdown_sorted(rec: dict) -> list[dict]:
+    breakdown = rec.get("state_fee_breakdown") or []
+    order = {"MD": 0, "DO": 1, "MD/DO": 2}
+    return sorted(breakdown, key=lambda part: (order.get(part.get("credential", ""), 9), part.get("board", "")))
+
+
+def imlc_fee_state_display(rec: dict) -> str | None:
+    """Fact-card state fee text: single amount, or MD/DO amounts for dual-fee states."""
+    if rec.get("compact_slug") != "imlc":
+        return None
+    breakdown = _imlc_fee_breakdown_sorted(rec)
+    if not breakdown:
+        return None
+    fees = {part.get("fee_usd") for part in breakdown}
+    if len(fees) == 1 and rec.get("state_fee_usd") is not None:
+        return fmt_fee(rec["state_fee_usd"])
+    return " / ".join(f"{part['credential']} {fmt_fee(part['fee_usd'])}" for part in breakdown)
+
+
+def imlc_fee_breakdown_text(rec: dict) -> str:
+    """Compact plain-text breakdown with board names for tables and llms-full."""
+    breakdown = _imlc_fee_breakdown_sorted(rec)
+    if not breakdown:
+        return ""
+    fees = {part.get("fee_usd") for part in breakdown}
+    if len(breakdown) == 1:
+        part = breakdown[0]
+        return f"{fmt_fee(part['fee_usd'])} ({part['credential']}, {part['board']})"
+    if len(fees) == 1:
+        inner = "; ".join(f"{part['credential']}, {part['board']}" for part in breakdown)
+        return f"{fmt_fee(breakdown[0]['fee_usd'])} ({inner})"
+    return " / ".join(
+        f"{fmt_fee(part['fee_usd'])} ({part['credential']}, {part['board']})"
+        for part in breakdown
+    )
+
+
+def imlc_fee_detail_html(rec: dict) -> str:
+    if rec.get("compact_slug") != "imlc":
+        return ""
+    breakdown = _imlc_fee_breakdown_sorted(rec)
+    if not breakdown:
+        return ""
+    items = "".join(
+        f'<li><b>{esc(part["credential"])}</b> &mdash; {esc(fmt_fee(part["fee_usd"]))} &mdash; {esc(part["board"])}</li>'
+        for part in breakdown
+    )
+    return f"""
+          <div class="imlc-fee-detail" id="imlc-state-fees">
+            <h3>Official state license fees via IMLC</h3>
+            <p class="small muted" style="margin:0 0 6px;">Initial state license fee published on the official IMLC fee table, in addition to the $700 IMLC application fee. Renewal fees are set separately by each state board.</p>
+            <ul style="margin:0 0 6px;padding-left:18px;">{items}</ul>
+            <p class="small muted" style="margin:0;">Official fee source: <a href="{IMLC_FEE_SOURCE_URL}" target="_blank" rel="noopener">IMLC What Does It Cost? &nearr;</a></p>
+          </div>"""
+
+
+def record_fact_extra_rows(rec: dict) -> str:
+    """Extra fact-list rows: IMLC board fees, official bill number and map date."""
+    rows: list[str] = []
+    if rec.get("compact_slug") == "imlc" and rec.get("state_fee_breakdown"):
+        rows.append(
+            '<div><dt>IMLC fee breakdown</dt>'
+            f'<dd>{esc(imlc_fee_breakdown_text(rec))} &middot; '
+            f'<a href="{IMLC_FEE_SOURCE_URL}" target="_blank" rel="noopener">Official fee table &nearr;</a></dd></div>'
+        )
+    if rec.get("bill_number"):
+        rows.append(f'<div><dt>Official legislation</dt><dd>{esc(rec["bill_number"])}</dd></div>')
+    if rec.get("official_map_date") and not rec.get("enacted_date") and not rec.get("effective_date"):
+        iso = rec["official_map_date"]
+        rows.append(
+            f'<div><dt>Official map date</dt><dd>{esc(fmt_date(iso))} '
+            f'<span class="small muted">({esc(iso)})</span></dd></div>'
+        )
+    return "\n            ".join(rows)
 
 
 def detail_what_it_means(comp: dict, rec: dict, state: dict) -> str:
@@ -3429,7 +3511,12 @@ def compact_pathway_fee_text(comp: dict, rec: dict) -> str:
         parts.append(f"Privilege fee {fmt_fee(cf['privilege_fee_usd'])}")
     if cf.get("annual_renewal_usd") is not None:
         parts.append(f"Annual renewal {fmt_fee(cf['annual_renewal_usd'])}")
-    if status == "active" and rec.get("state_fee_usd") is not None:
+    if status == "active" and comp["slug"] == "imlc" and rec.get("state_fee_breakdown"):
+        if rec.get("state_fee_usd") is not None:
+            parts.append(f"{comp['short_name']} state fee {fmt_fee(rec['state_fee_usd'])}")
+        parts.append(f"IMLC state license fee by board: {imlc_fee_breakdown_text(rec)}")
+        parts.append(f"Official fee source: {IMLC_FEE_SOURCE_URL}")
+    elif status == "active" and rec.get("state_fee_usd") is not None:
         parts.append(f"{comp['short_name']} state fee {fmt_fee(rec['state_fee_usd'])}")
     if parts:
         return "; ".join(parts)
@@ -3586,7 +3673,9 @@ def page_detail(comp: dict, state: dict) -> str:
         fee_value = "Not applicable"
     else:
         fee_label = "State fee"
-        fee_value = fmt_fee(rec["state_fee_usd"])
+        fee_value = imlc_fee_state_display(rec) or fmt_fee(rec["state_fee_usd"])
+    fact_extra_rows = record_fact_extra_rows(rec)
+    imlc_fee_html = imlc_fee_detail_html(rec)
     quote_html = quote_for_record_html(rec)
     evd = rec["evidence"]
 
@@ -3717,6 +3806,7 @@ def page_detail(comp: dict, state: dict) -> str:
           {detail_what_it_means(comp, rec, state)}
           <h3>Official source excerpt</h3>
           {quote_html}
+          {imlc_fee_html}
           <p class="small muted" style="margin:12px 0 0;">Official source checked {fmt_date(evd['checked_at'])}. Status reflects the official participant list as of {fmt_date_long()}. {correction_hint()}</p>
         </article>
 
@@ -3753,6 +3843,7 @@ def page_detail(comp: dict, state: dict) -> str:
             <div><dt>Enacted</dt><dd>{fmt_date(rec['enacted_date'])}</dd></div>
             <div><dt>Effective</dt><dd>{fmt_date(rec['effective_date'])}</dd></div>
             <div><dt>{esc(fee_label)}</dt><dd>{esc(fee_value)}</dd></div>
+            {fact_extra_rows}
             <div><dt>Official total</dt><dd>{comp['official_member_total']} jurisdictions</dd></div>
           </dl>
         </div>
@@ -4878,7 +4969,7 @@ def public_record(rec: dict) -> dict:
         "state_fee_usd": rec.get("state_fee_usd"),
         "note": rec["note"],
         "source_url": rec["evidence"]["source_url"],
-        "official_quote": rec["evidence"]["verbatim_quote"],
+        "official_quote": display_quote_for_record(rec)[0],
         "checked_at": rec["evidence"]["checked_at"],
     }
 
@@ -7652,6 +7743,16 @@ def build_llms() -> str:
     return "\n".join(lines)
 
 
+def _llms_fee_summary(rec: dict) -> str:
+    if rec.get("compact_slug") == "imlc" and rec.get("state_fee_breakdown"):
+        return imlc_fee_breakdown_text(rec)
+    if rec.get("state_fee_usd") is not None:
+        return fmt_fee(rec["state_fee_usd"])
+    if rec.get("status") == "not_member":
+        return "Not applicable"
+    return "Not published"
+
+
 def build_llms_full() -> str:
     """Pure policy reference library. No jobs data and never listed in sitemap.xml."""
     lines = [
@@ -7694,7 +7795,7 @@ def build_llms_full() -> str:
         "",
         "## State-compact status matrix (306 records, grouped by compact)",
         "",
-        "Each row shows the jurisdiction code, jurisdiction name, status label, special role if any, the Compact Index record page and the official source URL. Status values follow the four definitions above.",
+        "Each row shows the jurisdiction code, jurisdiction name, status label, special role if any, the published state fee summary, the official legislation number when listed by the official map, the Compact Index record page and the official source URL. Status values follow the four definitions above.",
     ]
     for comp in COMPACTS:
         slug = comp["slug"]
@@ -7702,15 +7803,17 @@ def build_llms_full() -> str:
         lines += [
             "",
             f"### {comp['name']} ({comp['short_name']}) — {len(rows)} records",
-            "| State code | State | Status | Special role | Compact Index record | Official source |",
-            "| --- | --- | --- | --- | --- | --- |",
+            "| State code | State | Status | Special role | Published state fee | Official legislation | Compact Index record | Official source |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for r in rows:
             role = ROLE_LABELS.get(r.get("special_role") or "", "") or "Standard"
             record_url = f"{SITE_URL}/compacts/{slug}/{r['state_slug']}/"
             source_url = (r.get("evidence") or {}).get("source_url", "")
+            fee_summary = _llms_fee_summary(r)
+            legislation = r.get("bill_number") or "Not published"
             lines.append(
-                f"| {r['state_code']} | {r['state_name']} | {STATUS_LABEL[r['status']]} | {role} | {record_url} | {source_url} |"
+                f"| {r['state_code']} | {r['state_name']} | {STATUS_LABEL[r['status']]} | {role} | {fee_summary} | {legislation} | {record_url} | {source_url} |"
             )
     lines += [
         "",
@@ -7989,7 +8092,7 @@ def main() -> int:
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
     jobs_extra = ", jobs page 1" if jobs_mode() != "off" else ""
-    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guides 4, dataset 1, method 1, brandpack 1, terms 1{jobs_extra}, 404 1)")
+    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guides hub 1, guides 6, dataset 1, method 1, brandpack 1, terms 1{jobs_extra}, 404 1)")
     print(f"Sitemap URLs: {stats['sitemap_urls']}")
     print(f"Atom feed entries: {stats['feed_entries']}")
     print("Assets: " + ", ".join(stats["assets"]))
