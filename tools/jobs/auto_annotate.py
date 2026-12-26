@@ -115,9 +115,37 @@ OFFSHORE_RE = re.compile(
 DRIVING_TRAVEL_RE = re.compile(
     r"\btravel[^.]{0,50}(?:up\s+to\s+)?(?:25|30|40|50|60|75|80|100)\s*%|"
     r"\btravel[^.]{0,40}\bof\s+the\s+day\b", re.I)
-DRIVER_LICENSE_RE = re.compile(r"\bdriver'?s?\s+licen[sc]e\b|\bvalid\s+state\s+driver\b", re.I)
+DRIVER_LICENSE_RE = re.compile(
+    r"\bdriver['\u2019]?s?\s+licen[sc]e\b|\bvalid\s+state\s+driver\b", re.I)
 PERSONAL_VEHICLE_RE = re.compile(
     r"\bpersonal\s+vehicle\b|\bauto\s+insurance\b|\bvehicle\s+liability\s+insurance\b", re.I)
+# Sprint 2A VPS hotfix: field / face-to-face / TB-screening / MVR driving guards.
+FIELD_TITLE_EXEMPT_RE = re.compile(r"\b(?:in\s+the\s+field\s+of|related\s+field|field\s+of\s+study)\b", re.I)
+DRIVING_EXTRA_RE = re.compile(
+    r"\bmotor\s+vehicle\s+record\b|\bmvr\b|\bfrequent\s+travel\b|"
+    r"\bface[\s-]*to[\s-]*face\b", re.I)
+FACE_TO_FACE_OR_TB_RE = re.compile(
+    r"\bperforms?\s+(?:telephonic\s+and\s+)?face[\s-]*to[\s-]*face\s+"
+    r"(?:assessments?|visits?|interactions?|evaluations?)\b|"
+    r"\bface[\s-]*to[\s-]*face\s+(?:interactions?|assessments?|visits?|meetings?)\s+"
+    r"(?:with\s+)?(?:injured\s+workers?|members?|patients?|enrollees?|clients?)\b|"
+    r"\brole\s+is\s+considered\s+member[\s-]*facing\b|"
+    r"\b(?:tuberculosis|tb)\s*(?:\(\s*tb\s*\))?\s*screening\s+program\b|"
+    r"\brequired\s+to\s+be\s+screened\s+for\s+(?:tb|tuberculosis)\b", re.I)
+# Sprint 2A VPS hotfix: generic "Office-Based or Remote Position" template wording.
+GENERIC_OFFICE_REMOTE_TEMPLATE_RE = re.compile(
+    r"\boffice[\s-]*based\s+or\s+remote\b", re.I)
+# Sprint 2A VPS hotfix: RN only mentioned as preferred / desired / a plus.
+RN_PREF_AFTER_RE = re.compile(
+    r"\b(?:registered\s+nurse(?:\s*\(\s*rn\s*\))?|rn)\b([^.;]{0,60}?)"
+    r"\b(?:preferred|desired|a\s+plus|nice\s+to\s+have|bonus)\b", re.I)
+RN_PREF_BEFORE_RE = re.compile(
+    r"\b(?:preferred|desired|a\s+plus)\b[^.;]{0,25}?\b(?:registered\s+nurse|rn)\b", re.I)
+RN_REQ_BETWEEN_RE = re.compile(
+    r"\b(?:required|requires?|must|shall|need(?:s|ed)?|hold|holds|active|current|"
+    r"unrestricted|licensed)\b", re.I)
+RN_OTHER_PREF_TARGET_RE = re.compile(
+    r"\b(?:compact|multistate|multi-state|\bnlc\b|\benlc\b|state\s+licen[sc]e)\b", re.I)
 REMOTE_BANNED_RE = re.compile(
     r"\b(?:salary|salaries|pay\s+range|base\s+pay|pay\s+transparency|compensation|wages?|"
     r"stipend|reimbursement|allowance)\b|"
@@ -338,11 +366,35 @@ def _hybrid_hit(clauses):
     return ""
 
 
+def _title_field_hit(title):
+    t = FIELD_TITLE_EXEMPT_RE.sub(" ", title or "")
+    return bool(FIELD_RE.search(t))
+
+
 def _field_driving_hit(text):
     t = text or ""
-    if not DRIVING_TRAVEL_RE.search(t):
+    if FACE_TO_FACE_OR_TB_RE.search(t):
+        return True
+    if not DRIVER_LICENSE_RE.search(t):
         return False
-    return bool(DRIVER_LICENSE_RE.search(t) and PERSONAL_VEHICLE_RE.search(t))
+    if DRIVING_EXTRA_RE.search(t):
+        return True
+    return bool(DRIVING_TRAVEL_RE.search(t) and PERSONAL_VEHICLE_RE.search(t))
+
+
+def _rn_preferred_only_clause(s):
+    """True when a clause only mentions RN as preferred / desired / a plus."""
+    t = verify.norm(s or "")
+    for m in RN_PREF_AFTER_RE.finditer(t):
+        between = m.group(1) or ""
+        if RN_REQ_BETWEEN_RE.search(between):
+            continue
+        if RN_OTHER_PREF_TARGET_RE.search(between):
+            continue
+        return True
+    if RN_PREF_BEFORE_RE.search(t):
+        return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -358,11 +410,15 @@ def classify_candidate(rec, src=None):
     remote = bool(REMOTE_SIGNAL_RE.search(raw))
     if NON_RN_CREDENTIAL_RE.search(title) and not RN_TITLE_RE.search(title):
         return "auto_exclude", "non_rn_primary_credential"
+    # Field / home-health / hospice titles are field roles regardless of a
+    # Remote / Telecommuter location label ("RN Field Case Manager").
+    if _title_field_hit(title):
+        return "auto_exclude", "field_role_not_fully_remote"
+    if HOME_CARE_RE.search(title):
+        return "auto_exclude", "home_health_or_hospice_no_remote_signal"
     if not remote:
-        if FIELD_RE.search(title) or FIELD_RE.search(loc):
+        if FIELD_RE.search(loc):
             return "auto_exclude", "field_role_not_fully_remote"
-        if HOME_CARE_RE.search(title):
-            return "auto_exclude", "home_health_or_hospice_no_remote_signal"
         if ONSITE_ADDR_RE.search(loc):
             return "auto_exclude", "onsite_address_no_remote_signal"
         return "human_review", "multi_location_no_remote_signal"
@@ -403,6 +459,27 @@ def infer_role_family(title, text=""):
     return "case_management"
 
 
+def _clip_remote_evidence(ev, limit=CLAUSE_MAX_LEN):
+    """Keep structured remote evidence quotes (e.g. Workday multi-location) <= limit."""
+    ev = str(ev or "")
+    if len(ev) <= limit:
+        return ev
+    prefix = "Official Workday location '"
+    if ev.startswith(prefix):
+        inner = ev[len(prefix):]
+        if inner.endswith("'"):
+            inner = inner[:-1]
+        first = inner.split(";")[0].strip()
+        cand = f"{prefix}{first}'"
+        if len(cand) <= limit:
+            return cand
+    cut = ev[:limit]
+    idx = max(cut.rfind("; "), cut.rfind(", "), cut.rfind(" "))
+    if idx > 60:
+        cut = cut[:idx]
+    return cut.rstrip(" ;,")
+
+
 def pick_remote_quote(clauses, current_text, structured, site):
     """Return a verbatim remote arrangement clause (<=450 chars) or structured field.
 
@@ -415,6 +492,8 @@ def pick_remote_quote(clauses, current_text, structured, site):
         if not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
             continue
         if REMOTE_BANNED_RE.search(s):
+            continue
+        if GENERIC_OFFICE_REMOTE_TEMPLATE_RE.search(s):
             continue
         if not verify.REMOTE_RE.search(s):
             continue
@@ -436,7 +515,7 @@ def pick_remote_quote(clauses, current_text, structured, site):
         return cands[0][2]
     ok, ev, _note = verify.remote_semantic_ok("", current_text, structured, site)
     if ok and ev:
-        return ev
+        return _clip_remote_evidence(ev)
     return ""
 
 
@@ -452,6 +531,8 @@ def pick_license_quotes(clauses, current_text):
         s = c.get("text") if isinstance(c, dict) else str(c or "")
         sec = c.get("section") if isinstance(c, dict) else "required"
         if sec == "preferred":
+            continue
+        if _rn_preferred_only_clause(s):
             continue
         if not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
             continue
@@ -835,6 +916,55 @@ def _ev_meta(evd, current_text):
     }
 
 
+def _is_workday_cxs_gone(http_status, body):
+    """True only for deterministic Workday CXS gone responses (404/410 or 403 S22)."""
+    if http_status in (404, 410):
+        return True
+    if http_status == 403:
+        try:
+            d = json.loads(body or "")
+        except Exception:  # noqa: BLE001
+            return False
+        return isinstance(d, dict) and str(d.get("errorCode") or "") == "S22"
+    return False
+
+
+def merge_allowed_hosts(existing, computed):
+    """Ordered deduplicated union of allowed_hosts maps per key (official/apply/...)."""
+    existing = existing if isinstance(existing, dict) else {}
+    computed = computed if isinstance(computed, dict) else {}
+    out = {}
+    keys = list(existing.keys()) + [k for k in computed.keys() if k not in existing]
+    for k in keys:
+        vals = []
+        for src_map in (existing, computed):
+            v = src_map.get(k)
+            if isinstance(v, str):
+                v = [v]
+            for h in (v or []):
+                if h and h not in vals:
+                    vals.append(h)
+        out[k] = vals
+    return out
+
+
+def _record_closed(rec, now_s, code, evd):
+    """Mark a pending record closed on conclusive Workday CXS gone evidence."""
+    before = rec.get("status")
+    off = (evd or {}).get("official") or {}
+    rec["status"] = "closed"
+    rec["review_reason"] = code
+    rec["pending_reason_codes"] = []
+    rec["verification_errors"] = [code]
+    rec["last_seen_at"] = now_s
+    rec["source_http_status"] = off.get("http_status")
+    if off.get("evidence_file"):
+        rec["evidence_path"] = off.get("evidence_file")
+    rec.setdefault("change_history", []).append(
+        {"at": now_s, "type": "status_change", "from": before, "to": "closed",
+         "reason": code, "source_http_status": off.get("http_status")})
+
+
 def _record_pending_attempt(rec, now_s, ev, evd):
     rec["pending_reason_codes"] = list(ev.get("reasons") or [])
     rec["verification_errors"] = list(ev.get("reasons") or [])
@@ -872,6 +1002,14 @@ def evaluate_and_apply(rec, src, evd, now_s, cfg=None):
     """
     cfg = cfg or config.load_config()
     site = rec.get("source_site_key") or rec.get("employer_id") or ""
+    official = (evd or {}).get("official") or {}
+    if official.get("kind") == "workday_cxs_record":
+        off_status = official.get("http_status")
+        if _is_workday_cxs_gone(off_status, official.get("body")):
+            code = ("workday_cxs_permission_denied_s22" if off_status == 403
+                    else f"workday_cxs_http_{off_status}")
+            _record_closed(rec, now_s, code, evd)
+            return {"status": "closed", "reason": code, "ann": None, "ev": {}}
     current_text = evd.get("current_text") or ""
     structured = evd.get("structured") or {}
     built = build_annotations(rec, src, evd, now_s)
@@ -883,8 +1021,10 @@ def evaluate_and_apply(rec, src, evd, now_s, cfg=None):
     rec_eval = dict(rec)
     rec_eval["current_text"] = current_text
     rec_eval["structured"] = structured
-    rec_eval["allowed_hosts"] = rec.get("allowed_hosts") or src_mod.allowed_hosts_for_source(
-        src or {}, rec.get("source_job_id") or "")
+    merged_hosts = merge_allowed_hosts(
+        rec.get("allowed_hosts"),
+        src_mod.allowed_hosts_for_source(src or {}, rec.get("source_job_id") or ""))
+    rec_eval["allowed_hosts"] = merged_hosts
     ann_eval = ann if ann is not None else {
         "role_family": "", "remote_quote": "", "license_quote": "", "rn_quote": "",
         "compact_rule": "", "compact_preferred": False, "residence_rule": "",
@@ -906,6 +1046,7 @@ def evaluate_and_apply(rec, src, evd, now_s, cfg=None):
     meta = _ev_meta(evd, current_text)
     status = ev.get("status")
     if status == "verified" and ann is not None:
+        rec["allowed_hosts"] = merged_hosts
         rec["annotations"] = dict(ann)
         store_mod.apply_evaluation(rec, ev, now_s, meta, cfg,
                                    verification_method="live_web", annotations=ann)

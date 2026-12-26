@@ -1036,5 +1036,306 @@ class Sprint2AFixRegressionTests(unittest.TestCase):
         self.assertIs(rv_lock, aa_lock, "reverify and auto_annotate must share the same lock")
 
 
+class Sprint2AHotfixRegressionTests(unittest.TestCase):
+    """Sprint 2A VPS hotfix: field/face-to-face guards, RN-preferred-only,
+    Highmark office/remote template avoidance, Workday CXS gone auto-close,
+    and stored allowed_hosts union refresh."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = self._td.name
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _wd_case(self, desc_html, title="Utilization Review Nurse", jid="R-70001",
+                 emp="humana", host="humana.wd5.myworkdayjobs.com", tenant="humana",
+                 site_name="Humana_External_Career_Site", location="Remote - US"):
+        canon = f"https://{host}/{site_name}/job/{location.replace(' ', '-')}_{jid}"
+        apply_url = canon + "/apply"
+        cxs = {
+            "jobPostingInfo": {
+                "jobReqId": jid, "title": title, "canApply": True,
+                "externalUrl": canon, "location": location,
+                "jobDescription": desc_html,
+            }
+        }
+        cxs_body = json.dumps(cxs)
+        off = {"_site": "workday", "kind": "workday_cxs_record", "http_status": 200,
+               "final_url": canon, "body": cxs_body, "error": None,
+               "fetched_at": T0, "evidence_file": ""}
+        ap = {"kind": "workday_apply_page", "http_status": 200, "final_url": apply_url,
+              "body": f"<html><head><title>{title}</title></head><body><form>"
+                      f"<input type='file' name='resume'></form><p>{jid}</p></body></html>",
+              "error": None, "fetched_at": T0, "evidence_file": ""}
+        fb = {"kind": "workday_cxs_job_detail", "http_status": 200, "final_url": canon,
+              "body": cxs_body, "error": None, "fetched_at": T0, "evidence_file": ""}
+        p1 = _write(self.root, f"wd_{emp}_{jid}_official.json", cxs_body)
+        p2 = _write(self.root, f"wd_{emp}_{jid}_apply.html", ap["body"])
+        off["evidence_file"] = p1
+        ap["evidence_file"] = p2
+        fb["evidence_file"] = p1
+        evd = _evd(off, ap, fb, [p1, p2])
+        src = {"employer_id": emp, "status": "active",
+               "fetch": {"mode": "workday_native",
+                         "workday": {"host": host, "tenant": tenant, "site": site_name}}}
+        return {
+            "employer_id": emp, "employer_name": emp.title(), "source_job_id": jid,
+            "site": "workday", "canonical_url": canon, "apply_url": apply_url, "title": title,
+            "allowed_hosts": sources.allowed_hosts_for_source(src, jid),
+            "src": src, "evd": evd,
+        }
+
+    def _cxs_resp(self, status, body="", url="https://example.invalid/cxs"):
+        return {"requested_url": url, "url": url, "final_url": url, "redirects": [],
+                "http_status": status, "body": body, "body_bytes": len(body or ""),
+                "error": None, "fetched_at": T0, "rate_limited": False, "elapsed_ms": 1,
+                "attempts": [{"http_status": status}]}
+
+    # 1) Sedgwick R62650: field title with Telecommuter location is auto_excluded;
+    #    curly driver's license + MVR / frequent travel is rejected without network.
+    def test_09_sedgwick_field_title_auto_exclude_and_curly_driver_mvr_rejected(self):
+        rec = {"title": "RN Field Case Manager", "location_label": "US Telecommuter"}
+        self.assertEqual(auto_annotate.classify_candidate(rec, {"status": "active"}),
+                         ("auto_exclude", "field_role_not_fully_remote"))
+        self.assertTrue(auto_annotate._title_field_hit("RN Field Case Manager"))
+        self.assertFalse(auto_annotate._title_field_hit("RN Care Manager - related field"))
+        self.assertFalse(auto_annotate._title_field_hit("RN Care Manager - in the field of oncology"))
+        self.assertFalse(auto_annotate._field_driving_hit(
+            "While this is a remote position, occasional travel to our offices for training or meetings may be required."))
+
+        desc = (
+            "<p>This is a fully remote position working from home. "
+            "Active unrestricted Registered Nurse (RN) license required. "
+            "Compact state license accepted or an active RN license in the state of residence. "
+            "Must hold a valid driver\u2019s license, pass a motor vehicle record (MVR) check, "
+            "and be available for frequent travel.</p>")
+        case = self._wd_case(desc, title="RN Field Case Manager", jid="R62650", emp="sedgwick",
+                             host="sedgwick.wd1.myworkdayjobs.com", tenant="sedgwick",
+                             site_name="Sedgewick_Careers", location="US Telecommuter")
+        rec2 = make_pending(case)
+        built = auto_annotate.build_annotations(rec2, case["src"], case["evd"], T0)
+        self.assertIsNone(built["ann"])
+        self.assertEqual(built["reason"], "field_driving_travel_required")
+        self.assertTrue(built.get("reject"))
+        self.assertTrue(auto_annotate._field_driving_hit(
+            "Valid driver\u2019s license and motor vehicle record required."))
+        res = auto_annotate.evaluate_and_apply(rec2, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "rejected")
+        self.assertEqual(rec2["status"], "rejected")
+        self.assertEqual(rec2["review_reason"], "field_driving_travel_required")
+
+    # 2) Humana R-440427: face-to-face assessments + member facing + TB screening.
+    def test_10_humana_440427_face_to_face_member_facing_tb_rejected(self):
+        desc = (
+            "<p>This is a fully remote position working from home. "
+            "Active unrestricted Registered Nurse (RN) license required. "
+            "Compact state license accepted or an active RN license in the state of residence.</p>"
+            "<p>Performs telephonic and face-to-face assessments with members. "
+            "This role is considered member facing and requires face-to-face meetings with injured workers.</p>"
+            "<p>This role is required to be screened for TB and participates in the "
+            "tuberculosis (TB) screening program.</p>")
+        case = self._wd_case(desc, title="Mom's First Maternity, Telephonic Nurse",
+                             jid="R-440427", emp="humana", location="Remote - US")
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "rejected", msg=res)
+        self.assertEqual(res["reason"], "field_driving_travel_required")
+        self.assertEqual(rec["status"], "rejected")
+        self.assertEqual(rec["review_reason"], "field_driving_travel_required")
+
+    # 3) Humana R-435778: occasional office travel for training/meetings must NOT be killed.
+    def test_11_humana_435778_occasional_office_training_travel_verified(self):
+        desc = (
+            _descr_html() +
+            "<p>Travel: While this is a remote position, occasional travel to Humana's offices "
+            "for training or meetings may be required.</p>")
+        case = self._wd_case(desc, title="LTSS Utilization Management Nurse",
+                             jid="R-435778", emp="humana", location="Remote - US")
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "verified", msg=res)
+        self.assertEqual(rec["status"], "verified")
+        self.assertTrue(all(res["ev"]["checks"].values()), msg=res["ev"]["checks"])
+
+    # 4) Centene 1651697: RN only preferred (CCDS required) must stay pending.
+    def test_12_centene_1651697_rn_preferred_only_stays_pending(self):
+        desc = (
+            "<p>This is a fully remote position working from home.</p>"
+            "<p>Required Qualifications: CCDS (Certified Clinical Documentation Specialist) "
+            "required or: RN (Registered Nurse) license preferred.</p>"
+            "<p>Compact state license preferred.</p>")
+        case = self._wd_case(desc, title="DRG Reviewer", jid="1651697", emp="centene",
+                             host="centene.wd5.myworkdayjobs.com", tenant="centene",
+                             site_name="Centene_External", location="Remote - US")
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "pending", msg=res)
+        self.assertEqual(res["reason"], "rn_evidence_insufficient")
+        self.assertEqual(rec["status"], "pending")
+        self.assertNotIn("annotations", rec)
+        self.assertNotIn(rec.get("compact_rule") or "", ("required", "accepted"))
+        self.assertTrue(auto_annotate._rn_preferred_only_clause(
+            "CCDS required or: RN (Registered Nurse) license preferred."))
+        self.assertFalse(auto_annotate._rn_preferred_only_clause(
+            "Active unrestricted Registered Nurse (RN) license required."))
+
+    # 5) Highmark J286264: "Office-Based or Remote Position" template avoided -> structured.
+    def test_13_highmark_office_based_or_remote_template_avoided(self):
+        desc = (
+            "<p>This is an Office-Based or Remote Position.</p>"
+            "<p>Active unrestricted Registered Nurse (RN) license required. "
+            "Compact state license accepted or an active RN license in the state of residence.</p>")
+        case = self._wd_case(desc, title="Senior Case Manager RN - Oncology (Remote)",
+                             jid="J286264", emp="highmark",
+                             host="highmarkhealth.wd1.myworkdayjobs.com", tenant="highmarkhealth",
+                             site_name="Highmark_Health_Careers", location="PA, Working at Home")
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "verified", msg=res)
+        rq = rec["annotations"]["remote_quote"]
+        self.assertNotIn("office-based or remote", rq.lower())
+        self.assertIn("working at home", rq.lower())
+        self.assertLessEqual(len(rq), 450)
+        self.assertEqual(rec["status"], "verified")
+
+    # 5b) Long Workday multi-location structured remote evidence is clipped to <=450.
+    def test_18_long_structured_remote_quote_clipped_to_450(self):
+        desc = (
+            "<p>Active unrestricted Registered Nurse (RN) license required. "
+            "Compact state license accepted or an active RN license in the state of residence.</p>")
+        case = self._wd_case(desc, title="Senior Case Manager RN - Remote",
+                             jid="J291817", emp="highmark",
+                             host="highmarkhealth.wd1.myworkdayjobs.com", tenant="highmarkhealth",
+                             site_name="Highmark_Health_Careers", location="PA, Working at Home - Pennsylvania")
+        raw = json.loads(case["evd"]["official"]["body"])
+        raw["jobPostingInfo"]["additionalLocations"] = [
+            f"{st}, Working at Home - State {i}" for i, st in enumerate(
+                ["MD", "WA", "NC", "LA", "KY", "KS", "IN", "IL", "GA", "IA", "FL", "CO",
+                 "CA", "DE", "CT", "AR", "AZ", "AL", "AK", "NV", "VT", "TN", "ID", "OK",
+                 "HI", "MS", "UT", "NH", "NM", "WY", "ND", "SD", "RI", "WV", "TX", "DC",
+                 "OH", "NJ", "OR", "SC", "MO", "VA", "MA", "NE", "MN", "MI", "WI", "NY", "ME"])]
+        body = json.dumps(raw)
+        with open(case["evd"]["official"]["evidence_file"], "w", encoding="utf-8") as fh:
+            fh.write(body)
+        case["evd"]["official"]["body"] = body
+        case["evd"]["fallback"]["body"] = body
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], "workday")
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], "workday")
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "verified", msg=res)
+        rq = rec["annotations"]["remote_quote"]
+        self.assertLessEqual(len(rq), 450)
+        self.assertIn("working at home", rq.lower())
+        self.assertNotIn("office-based or remote", rq.lower())
+
+    # 6) Workday CXS 404: skip apply request and close via evaluate_and_apply.
+    def test_14_workday_cxs_404_skips_apply_and_closes(self):
+        case = self._wd_case(_descr_html(), jid="R-441001", emp="centene",
+                             host="centene.wd5.myworkdayjobs.com", tenant="centene",
+                             site_name="Centene_External")
+        rec = make_pending(case)
+        cxs = self._cxs_resp(404, json.dumps({"errorCode": "NOT_FOUND"}))
+        with mock.patch.object(sources, "fetch_cxs_detail", return_value=cxs), \
+             mock.patch.object(sources, "save_evidence", return_value="tmp/wd_cxs_gone.json"), \
+             mock.patch.object(collect.http_client, "fetch_once") as fo:
+            evd = collect.fetch_job_evidence(rec, case["src"], tempfile.mkdtemp(dir=self.root),
+                                             http_client.Stats(), T0, sleep_ok=False)
+        self.assertFalse(fo.called, "apply request must be skipped on CXS 404")
+        self.assertIn("skipped_apply_on_workday_cxs_gone", evd["errors"])
+        self.assertEqual(evd["official"]["http_status"], 404)
+        self.assertEqual(evd.get("apply"), {})
+        self.assertTrue(auto_annotate._is_workday_cxs_gone(404, ""))
+        self.assertTrue(auto_annotate._is_workday_cxs_gone(410, "<html>gone</html>"))
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], evd, T0)
+        self.assertEqual(res["status"], "closed", msg=res)
+        self.assertEqual(rec["status"], "closed")
+        self.assertEqual(rec["pending_reason_codes"], [])
+        self.assertEqual(rec["source_http_status"], 404)
+        self.assertTrue(rec["verification_errors"])
+        self.assertEqual(rec["change_history"][-1]["to"], "closed")
+
+    # 7) Workday CXS 403 with JSON errorCode=S22: skip apply and close; HTML 403 stays pending.
+    def test_15_workday_cxs_403_s22_closes_but_html_403_stays_pending(self):
+        case = self._wd_case(_descr_html(), jid="R-441002", emp="centene",
+                             host="centene.wd5.myworkdayjobs.com", tenant="centene",
+                             site_name="Centene_External")
+        rec = make_pending(case)
+        body = json.dumps({"errorCode": "S22", "message": "permission denied"})
+        cxs = self._cxs_resp(403, body)
+        with mock.patch.object(sources, "fetch_cxs_detail", return_value=cxs), \
+             mock.patch.object(sources, "save_evidence", return_value="tmp/wd_cxs_gone.json"), \
+             mock.patch.object(collect.http_client, "fetch_once") as fo:
+            evd = collect.fetch_job_evidence(rec, case["src"], tempfile.mkdtemp(dir=self.root),
+                                             http_client.Stats(), T0, sleep_ok=False)
+        self.assertFalse(fo.called, "apply request must be skipped on CXS 403/S22")
+        self.assertIn("skipped_apply_on_workday_cxs_gone", evd["errors"])
+        self.assertTrue(auto_annotate._is_workday_cxs_gone(403, body))
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], evd, T0)
+        self.assertEqual(res["status"], "closed", msg=res)
+        self.assertEqual(rec["status"], "closed")
+        self.assertEqual(rec["source_http_status"], 403)
+        self.assertEqual(rec["pending_reason_codes"], [])
+
+        # plain HTML 403 (WAF) must never be mistaken for a closed posting
+        self.assertFalse(auto_annotate._is_workday_cxs_gone(403, "<html>403 Forbidden</html>"))
+        self.assertFalse(collect._is_workday_cxs_gone(403, "<html>403 Forbidden</html>"))
+        case2 = self._wd_case(_descr_html(), jid="R-441003", emp="centene",
+                              host="centene.wd5.myworkdayjobs.com", tenant="centene",
+                              site_name="Centene_External")
+        case2["evd"]["official"]["http_status"] = 403
+        case2["evd"]["official"]["body"] = "<html><body><h1>403 Forbidden</h1></body></html>"
+        rec2 = make_pending(case2)
+        res2 = auto_annotate.evaluate_and_apply(rec2, case2["src"], case2["evd"], T0)
+        self.assertEqual(res2["status"], "pending", msg=res2)
+        self.assertEqual(rec2["status"], "pending")
+        self.assertNotEqual(rec2["status"], "closed")
+
+    # 8) Legacy stored allowed_hosts only jobs.centene.com / jobs.cvshealth.com must be unioned
+    #    with sources.json hosts and persisted when auto-annotate verifies.
+    def test_16_allowed_hosts_legacy_union_fixes_existing_records(self):
+        self.assertEqual(
+            auto_annotate.merge_allowed_hosts(
+                {"official": ["jobs.centene.com"], "apply": ["jobs.centene.com"]},
+                {"official": ["centene.wd5.myworkdayjobs.com", "jobs.centene.com"],
+                 "apply": ["centene.wd5.myworkdayjobs.com"]}),
+            {"official": ["jobs.centene.com", "centene.wd5.myworkdayjobs.com"],
+             "apply": ["jobs.centene.com", "centene.wd5.myworkdayjobs.com"]})
+        case = self._wd_case(_descr_html(), jid="1652001", emp="centene",
+                             host="centene.wd5.myworkdayjobs.com", tenant="centene",
+                             site_name="Centene_External")
+        rec = make_pending(case)
+        rec["allowed_hosts"] = {"official": ["jobs.centene.com"], "apply": ["jobs.centene.com"]}
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "verified", msg=res)
+        self.assertIn("centene.wd5.myworkdayjobs.com", rec["allowed_hosts"]["official"])
+        self.assertIn("jobs.centene.com", rec["allowed_hosts"]["official"])
+        self.assertIn("centene.wd5.myworkdayjobs.com", rec["allowed_hosts"]["apply"])
+        self.assertIn("jobs.centene.com", rec["allowed_hosts"]["apply"])
+
+    # 9) collect.reverify uses the same union and refreshes stored allowed_hosts.
+    def test_17_reverify_union_allows_host_and_refreshes_record(self):
+        case = self._wd_case(_descr_html(), jid="1121998", emp="cvs",
+                             host="cvshealth.wd1.myworkdayjobs.com", tenant="cvshealth",
+                             site_name="CVS_Health_Careers")
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "verified", msg=res)
+        rec["allowed_hosts"] = {"official": ["jobs.cvshealth.com"], "apply": ["jobs.cvshealth.com"]}
+        store = {"schema_version": "m5.1", "records": {rec_key(rec): rec}, "meta": {}}
+        with mock.patch.object(collect, "fetch_job_evidence",
+                               return_value=copy.deepcopy(case["evd"])):
+            rows = collect.reverify(store, {"cvs": case["src"]}, tempfile.mkdtemp(dir=self.root),
+                                    http_client.Stats(), models.parse_utc(T0),
+                                    sleep_ok=False, fixed_now=True)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "verified", msg=rows[0])
+        self.assertEqual(rec["status"], "verified")
+        self.assertIn("cvshealth.wd1.myworkdayjobs.com", rec["allowed_hosts"]["official"])
+        self.assertIn("jobs.cvshealth.com", rec["allowed_hosts"]["official"])
+        self.assertIn("cvshealth.wd1.myworkdayjobs.com", rec["allowed_hosts"]["apply"])
+
+
 if __name__ == "__main__":
     unittest.main()
