@@ -26,6 +26,7 @@ import json
 import os
 import socket
 import sys
+import threading
 import time
 import uuid
 
@@ -194,6 +195,8 @@ def run_cycle(argv=None, preacquired_lock=None):
     ap.add_argument("--timeout", type=float, default=0.0)
     ap.add_argument("--skip-discover", action="store_true")
     ap.add_argument("--skip-reverify", action="store_true")
+    ap.add_argument("--skip-auto-annotate", action="store_true")
+    ap.add_argument("--auto-max-per-run", type=int, default=None)
     ap.add_argument("--fresh-store", action="store_true")
     args = ap.parse_args(argv)
     cfg = config.load_config()
@@ -235,6 +238,11 @@ def run_cycle(argv=None, preacquired_lock=None):
     stats = http_client.Stats()
     discovery_counts, per_source = {}, {}
     verify_results = []
+    auto_counts = {}
+    # One shared board-list cache per cycle: reverify and auto_annotate re-use
+    # the same per-employer list fetches instead of re-requesting.
+    list_cache = {}
+    list_cache_lock = threading.Lock()
     summary_now = now_dt
     publish_res = {"attempted": False, "ok": False}
     quality_report = {}
@@ -294,10 +302,23 @@ def run_cycle(argv=None, preacquired_lock=None):
                 nonlocal verify_results
                 verify_results = collect_mod.reverify(store, sources_map, run_dir, stats, now_dt,
                                                       log=log_lines, sleep_ok=not args.no_sleep,
-                                                      fixed_now=bool(args.now))
+                                                      fixed_now=bool(args.now),
+                                                      list_cache=list_cache, list_cache_lock=list_cache_lock)
                 return {"checked": len(verify_results)}
             step("reverify", do_reverify)
             reverify_status = steps[-1]["status"]
+
+        if not args.skip_auto_annotate:
+            def do_auto_annotate():
+                nonlocal auto_counts
+                auto_counts = collect_mod.auto_annotate(
+                    store, sources_map, run_dir, stats, now_dt, log=log_lines,
+                    sleep_ok=not args.no_sleep, max_per_run=args.auto_max_per_run,
+                    fixed_now=bool(args.now), list_cache=list_cache, list_cache_lock=list_cache_lock)
+                return {"verified": auto_counts.get("verified", 0),
+                        "excluded": auto_counts.get("auto_excluded", 0),
+                        "selected": auto_counts.get("selected", 0)}
+            step("auto_annotate", do_auto_annotate)
 
         # wall clock for status accounting (fixed --now stays fixed)
         summary_now = models.parse_utc(args.now) if args.now else models.utc_now()
@@ -387,6 +408,7 @@ def run_cycle(argv=None, preacquired_lock=None):
             "requests": stats.as_dict(),
             "discovery": discovery_counts, "discovery_by_source": per_source,
             "verification": verify_results, "verification_counts": vcounts,
+            "auto_annotation": auto_counts,
             "store_statuses": statuses, "store_total_records": len(store.get("records", {})),
             "publish": publish_res,
             "quality": {"critical_issue_count": quality_report.get("critical_issue_count"),

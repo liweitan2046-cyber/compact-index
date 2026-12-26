@@ -197,6 +197,10 @@ def allowed_hosts_for_source(src, jid=""):
             off = [host] if host else []
             if host.startswith("www."):
                 off.append(host[4:])
+            # Newly discovered Workday postings on the CXS host must pass the
+            # official-source whitelist while legacy Phenom URLs stay allowed.
+            if wd.get("host"):
+                off.append(wd["host"])
     elif mode == "official_taleo":
         off = ["careers.unitedhealthgroup.com"]
         app = ["uhg.taleo.net"]
@@ -210,6 +214,9 @@ def allowed_hosts_for_source(src, jid=""):
     elif mode == "lever":
         off = ["api.lever.co", "jobs.lever.co"]
         app = ["jobs.lever.co"]
+    elif mode == "ashby":
+        off = ["api.ashbyhq.com", "jobs.ashbyhq.com"]
+        app = ["jobs.ashbyhq.com"]
     elif mode == "direct_official":
         off = [host] if host else []
         app = [host] if host else []

@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-20T10:28:48Z",
-  "source_count": 38,
+  "source_count": 43,
   "sources": [
     {
       "employer_id": "acentra",
@@ -29,15 +29,14 @@
       "official_careers_url": "https://jobs.lever.co/aledade",
       "ats_platform": "Lever",
       "discovery_channel": "ATS board API probe",
-      "access_notes": "Single matched role is primarily remote with in-person check-ins.",
+      "access_notes": "Public official Lever postings API verified HTTP 200 on 2026-12-26; activated from discovery_only for Sprint 2A.",
       "official_entry_verified": "yes",
       "fetch": {
         "mode": "lever",
-        "lever_slug": "aledade",
-        "discovery_only": true
+        "lever_slug": "aledade"
       },
       "automatable": true,
-      "status": "discovery_only",
+      "status": "active",
       "last_success_at": null,
       "last_failure_at": null,
       "consecutive_failures": 0,
@@ -133,6 +132,32 @@
       "consecutive_failures": 0,
       "last_error": null,
       "verified_jobs": 16
+    },
+    {
+      "employer_id": "cigna",
+      "employer_name": "Cigna",
+      "official_careers_url": "https://cigna.wd5.myworkdayjobs.com/cignacareers",
+      "ats_platform": "Workday (cigna.wd5.myworkdayjobs.com/cignacareers)",
+      "discovery_channel": "Workday CXS job records",
+      "access_notes": "Public official Workday CXS verified HTTP 200 on 2026-12-26 (20 postings for the remote utilization review term); work-at-home nurse review and case-management roles.",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "workday_native",
+        "workday": {
+          "host": "cigna.wd5.myworkdayjobs.com",
+          "tenant": "cigna",
+          "site": "cignacareers"
+        },
+        "official_page": false,
+        "apply_via_cxs": true
+      },
+      "automatable": true,
+      "status": "active",
+      "last_success_at": null,
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 0
     },
     {
       "employer_id": "circlemedical",
@@ -340,6 +365,32 @@
       "verified_jobs": 0
     },
     {
+      "employer_id": "healthfirst",
+      "employer_name": "Healthfirst",
+      "official_careers_url": "https://healthfirst.wd1.myworkdayjobs.com/Healthfirst",
+      "ats_platform": "Workday (healthfirst.wd1.myworkdayjobs.com/Healthfirst)",
+      "discovery_channel": "Workday CXS job records",
+      "access_notes": "Public official Workday CXS verified HTTP 200 on 2026-12-26 (zero postings for the remote utilization review term at check time).",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "workday_native",
+        "workday": {
+          "host": "healthfirst.wd1.myworkdayjobs.com",
+          "tenant": "healthfirst",
+          "site": "Healthfirst"
+        },
+        "official_page": false,
+        "apply_via_cxs": true
+      },
+      "automatable": true,
+      "status": "active",
+      "last_success_at": null,
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 0
+    },
+    {
       "employer_id": "highmark",
       "employer_name": "Highmark Health",
       "official_careers_url": "https://careers.highmarkhealth.org",
@@ -364,6 +415,32 @@
       "consecutive_failures": 0,
       "last_error": null,
       "verified_jobs": 1
+    },
+    {
+      "employer_id": "humana",
+      "employer_name": "Humana",
+      "official_careers_url": "https://humana.wd5.myworkdayjobs.com/Humana_External_Career_Site",
+      "ats_platform": "Workday (humana.wd5.myworkdayjobs.com/Humana_External_Career_Site)",
+      "discovery_channel": "Workday CXS job records",
+      "access_notes": "Public official Workday CXS verified HTTP 200 on 2026-12-26 (174 postings for the remote utilization review term); remote nationwide nurse review and care-management roles.",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "workday_native",
+        "workday": {
+          "host": "humana.wd5.myworkdayjobs.com",
+          "tenant": "humana",
+          "site": "Humana_External_Career_Site"
+        },
+        "official_page": false,
+        "apply_via_cxs": true
+      },
+      "automatable": true,
+      "status": "active",
+      "last_success_at": null,
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 0
     },
     {
       "employer_id": "imagine360",
@@ -533,6 +610,28 @@
       },
       "automatable": true,
       "status": "discovery_only",
+      "last_success_at": null,
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 0
+    },
+    {
+      "employer_id": "ophelia",
+      "employer_name": "Ophelia",
+      "official_careers_url": "https://job-boards.greenhouse.io/ophelia",
+      "ats_platform": "Greenhouse",
+      "discovery_channel": "Official Greenhouse job board API",
+      "access_notes": "Public official Greenhouse board verified HTTP 200 on 2026-12-26 (14 open postings).",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "greenhouse",
+        "greenhouse_slug": "ophelia",
+        "official_page": true,
+        "apply_via_cxs": false
+      },
+      "automatable": true,
+      "status": "active",
       "last_success_at": null,
       "last_failure_at": null,
       "consecutive_failures": 0,
@@ -711,6 +810,32 @@
       },
       "automatable": false,
       "status": "discovery_only",
+      "last_success_at": null,
+      "last_failure_at": null,
+      "consecutive_failures": 0,
+      "last_error": null,
+      "verified_jobs": 0
+    },
+    {
+      "employer_id": "thehartford",
+      "employer_name": "The Hartford",
+      "official_careers_url": "https://thehartford.wd5.myworkdayjobs.com/Careers_External",
+      "ats_platform": "Workday (thehartford.wd5.myworkdayjobs.com/Careers_External)",
+      "discovery_channel": "Workday CXS job records",
+      "access_notes": "Public official Workday CXS verified HTTP 200 on 2026-12-26; small remote/hybrid listing at check time.",
+      "official_entry_verified": "yes",
+      "fetch": {
+        "mode": "workday_native",
+        "workday": {
+          "host": "thehartford.wd5.myworkdayjobs.com",
+          "tenant": "thehartford",
+          "site": "Careers_External"
+        },
+        "official_page": false,
+        "apply_via_cxs": true
+      },
+      "automatable": true,
+      "status": "active",
       "last_success_at": null,
       "last_failure_at": null,
       "consecutive_failures": 0,

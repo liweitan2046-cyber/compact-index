@@ -1,0 +1,1040 @@
+# -*- coding: utf-8 -*-
+"""Sprint 2A offline tests: deterministic auto-annotator, fail-closed gate,
+per-host concurrency, list_cache reuse, concentration guard."""
+import copy
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+import unittest
+from unittest import mock
+
+from tools.jobs import (auto_annotate, build_public, collect, config, http_client,
+                        models, publish, quality_check, residence, run_cycle,
+                        sources, store as store_mod, verify)
+from tools.jobs.tests.helpers import T0 as _T0
+
+T0 = "2026-12-26T02:00:00Z"
+
+REMOTE_SENT = "This is a fully remote position working from home."
+RN_SENT = "Active unrestricted Registered Nurse (RN) license required."
+COMPACT_SENT = "Compact state license accepted or an active RN license in the state of residence."
+
+
+def _write(root, name, body):
+    p = os.path.join(root, name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(body)
+    return p
+
+
+def _descr_html(extra=""):
+    return f"<p>{REMOTE_SENT} {RN_SENT} {COMPACT_SENT} {extra}</p>"
+
+
+def _evd(official, apply, fallback, paths):
+    site = official.get("_site") or ""
+    return {
+        "official": {k: v for k, v in official.items() if not k.startswith("_")},
+        "apply": dict(apply),
+        "fallback": dict(fallback) if fallback else {},
+        "probes": {},
+        "paths": paths,
+        "current_text": verify.text_from_official(
+            {k: v for k, v in official.items() if not k.startswith("_")}, site),
+        "structured": verify.structured_from_official(
+            {k: v for k, v in official.items() if not k.startswith("_")}, site),
+        "resolved_apply_url": "",
+        "errors": [],
+    }
+
+
+def workday_native_case(root, jid="R-70001", title="Utilization Review Nurse"):
+    host = "humana.wd5.myworkdayjobs.com"
+    canon = f"https://{host}/Humana_External_Career_Site/job/Remote-US/Utilization-Review-Nurse_{jid}"
+    apply_url = canon + "/apply"
+    cxs = {
+        "jobPostingInfo": {
+            "jobReqId": jid, "title": title, "canApply": True,
+            "externalUrl": canon, "location": "Remote - US",
+            "jobDescription": _descr_html("This role performs concurrent review."),
+        }
+    }
+    cxs_body = json.dumps(cxs)
+    off = {"_site": "workday", "kind": "workday_cxs_record", "http_status": 200, "final_url": canon,
+           "body": cxs_body, "error": None, "fetched_at": T0, "evidence_file": ""}
+    ap = {"kind": "workday_apply_page", "http_status": 200, "final_url": apply_url,
+          "body": "<html><body>Application</body></html>", "error": None, "fetched_at": T0,
+          "evidence_file": ""}
+    fb = {"kind": "workday_cxs_job_detail", "http_status": 200, "final_url": canon,
+          "body": cxs_body, "error": None, "fetched_at": T0, "evidence_file": ""}
+    p1 = _write(root, "wd_official.json", cxs_body)
+    p2 = _write(root, "wd_apply.html", ap["body"])
+    off["evidence_file"] = p1
+    ap["evidence_file"] = p2
+    fb["evidence_file"] = p1
+    evd = _evd(off, ap, fb, [p1, p2])
+    return {
+        "employer_id": "humana", "employer_name": "Humana", "source_job_id": jid,
+        "site": "workday", "canonical_url": canon, "apply_url": apply_url, "title": title,
+        "allowed_hosts": {"official": [host], "apply": [host]},
+        "src": {"employer_id": "humana", "status": "active",
+                "fetch": {"mode": "workday_native",
+                          "workday": {"host": host, "tenant": "humana", "site": "Humana_External_Career_Site"}}},
+        "evd": evd,
+    }
+
+
+def greenhouse_case(root, jid="9200001", title="RN Reviewer - Remote"):
+    slug = "ophelia"
+    host = "boards-api.greenhouse.io"
+    canon = f"https://job-boards.greenhouse.io/{slug}/jobs/{jid}"
+    job = {
+        "id": int(jid), "title": title, "location": {"name": "Remote"},
+        "content": _descr_html(),
+        "absolute_url": canon, "updated_at": T0,
+    }
+    body = json.dumps(job)
+    off = {"_site": f"greenhouse-{slug}", "kind": "ats_api", "http_status": 200,
+           "final_url": f"https://{host}/v1/boards/{slug}/jobs?content=true",
+           "body": body, "error": None, "fetched_at": T0, "evidence_file": ""}
+    apply_html = (f"<html><head><title>{title}</title></head><body>"
+                  f"<form><input type='file' name='resume'><input name='email'></form>"
+                  f"<p>{jid}</p></body></html>")
+    ap = {"kind": "apply_entry", "http_status": 200, "final_url": canon, "body": apply_html,
+          "error": None, "fetched_at": T0, "evidence_file": ""}
+    p1 = _write(root, "gh_official.json", body)
+    p2 = _write(root, "gh_apply.html", apply_html)
+    off["evidence_file"] = p1
+    ap["evidence_file"] = p2
+    evd = _evd(off, ap, {}, [p1, p2])
+    return {
+        "employer_id": slug, "employer_name": "Ophelia", "source_job_id": jid,
+        "site": f"greenhouse-{slug}", "canonical_url": canon, "apply_url": canon, "title": title,
+        "allowed_hosts": {"official": ["boards-api.greenhouse.io", "job-boards.greenhouse.io"],
+                          "apply": ["job-boards.greenhouse.io"]},
+        "src": {"employer_id": slug, "status": "active",
+                "fetch": {"mode": "greenhouse", "greenhouse_slug": slug}},
+        "evd": evd,
+    }
+
+
+def lever_case(root, jid="aabbccdd-1111-2222-3333-445566778899", title="Telephonic Triage RN"):
+    slug = "includedhealth"
+    canon = f"https://jobs.lever.co/{slug}/{jid}"
+    apply_url = canon + "/apply"
+    job = {
+        "id": jid, "text": title, "workplaceType": "remote",
+        "categories": {"location": "Remote", "allLocations": ["Remote"]},
+        "description": _descr_html(),
+        "lists": [], "additionalPlain": "", "hostedUrl": canon,
+    }
+    body = json.dumps(job)
+    off = {"_site": "lever", "kind": "ats_api", "http_status": 200,
+           "final_url": f"https://api.lever.co/v0/postings/{slug}?mode=json",
+           "body": body, "error": None, "fetched_at": T0, "evidence_file": ""}
+    apply_html = (f"<html><head><title>{title}</title></head><body>"
+                  f"<form><input type='file' name='resume'><input name='email'></form>"
+                  f"<p>{jid}</p></body></html>")
+    ap = {"kind": "apply_entry", "http_status": 200, "final_url": apply_url, "body": apply_html,
+          "error": None, "fetched_at": T0, "evidence_file": ""}
+    p1 = _write(root, "lever_official.json", body)
+    p2 = _write(root, "lever_apply.html", apply_html)
+    off["evidence_file"] = p1
+    ap["evidence_file"] = p2
+    evd = _evd(off, ap, {}, [p1, p2])
+    return {
+        "employer_id": slug, "employer_name": "Included Health", "source_job_id": jid,
+        "site": "lever", "canonical_url": canon, "apply_url": apply_url, "title": title,
+        "allowed_hosts": {"official": ["api.lever.co", "jobs.lever.co"],
+                          "apply": ["jobs.lever.co"]},
+        "src": {"employer_id": slug, "status": "active",
+                "fetch": {"mode": "lever", "lever_slug": slug}},
+        "evd": evd,
+    }
+
+
+def ashby_case(root, jid="ashby-1234", title="RN Care Manager (Remote)"):
+    slug = "demohealth"
+    canon = f"https://jobs.ashbyhq.com/{slug}/{jid}"
+    apply_url = canon + "/application"
+    job = {
+        "id": jid, "title": title, "location": "Remote", "isRemote": True,
+        "employmentType": "FullTime", "publishedAt": T0,
+        "jobUrl": canon, "applyUrl": apply_url,
+        "descriptionHtml": _descr_html(),
+        "descriptionPlain": f"{REMOTE_SENT} {RN_SENT} {COMPACT_SENT}",
+    }
+    body = json.dumps(job)
+    off = {"_site": f"ashby-{slug}", "kind": "ats_api", "http_status": 200,
+           "final_url": f"https://api.ashbyhq.com/posting-api/job-board/{slug}",
+           "body": body, "error": None, "fetched_at": T0, "evidence_file": ""}
+    apply_html = (f"<html><head><title>{title}</title></head><body>"
+                  f"<form><input type='file' name='resume'><input name='email'></form>"
+                  f"<p>{jid}</p></body></html>")
+    ap = {"kind": "apply_entry", "http_status": 200, "final_url": apply_url, "body": apply_html,
+          "error": None, "fetched_at": T0, "evidence_file": ""}
+    p1 = _write(root, "ashby_official.json", body)
+    p2 = _write(root, "ashby_apply.html", apply_html)
+    off["evidence_file"] = p1
+    ap["evidence_file"] = p2
+    evd = _evd(off, ap, {}, [p1, p2])
+    return {
+        "employer_id": slug, "employer_name": "Demo Health", "source_job_id": jid,
+        "site": f"ashby-{slug}", "canonical_url": canon, "apply_url": apply_url, "title": title,
+        "allowed_hosts": {"official": ["api.ashbyhq.com", "jobs.ashbyhq.com"],
+                          "apply": ["jobs.ashbyhq.com"]},
+        "src": {"employer_id": slug, "status": "active",
+                "fetch": {"mode": "ashby", "ashby_slug": slug}},
+        "evd": evd,
+    }
+
+
+def make_pending(case, jid=None, title=None, location="Remote"):
+    rec = models.new_record(
+        employer_id=case["employer_id"], employer_name=case["employer_name"],
+        source_job_id=jid or case["source_job_id"], title=title or case["title"],
+        canonical_url=case["canonical_url"], apply_url=case["apply_url"],
+        role_family="utilization_review", source_site_key=case["site"],
+        now_iso=T0, posted_at="2026-12-20", location_label=location, raw_location=location)
+    rec["status"] = "pending"
+    rec["pending_reason_codes"] = ["new_discovery_requires_manual_annotation"]
+    rec["allowed_hosts"] = case["allowed_hosts"]
+    rec["evidence_path"] = case["evd"]["paths"][0]
+    return rec
+
+
+class PositiveAnnotationTests(unittest.TestCase):
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = self._td.name
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _run_case(self, case):
+        rec = make_pending(case)
+        store = {"schema_version": "m5.1", "records": {rec_key(rec): rec}, "meta": {}}
+        result = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        return rec, result
+
+    def test_workday_native_verified_12_of_12(self):
+        case = workday_native_case(self.root)
+        rec, result = self._run_case(case)
+        self.assertEqual(result["status"], "verified", msg=result)
+        self.assertEqual(rec["status"], "verified")
+        self.assertTrue(rec["annotations"]["license_quote"])
+        self.assertEqual(rec["annotations"]["license_quote"], rec["license_text"])
+        self.assertTrue(all(result["ev"]["checks"].values()), msg=result["ev"]["checks"])
+        self.assertEqual(rec["review_reason"], "deterministic_auto_annotation_v1")
+        self.assertEqual(rec["compact_rule"], result["ev"]["derived"]["compact_rule"])
+        self.assertEqual(rec["residence_rule"], "not_stated")
+        self.assertEqual(rec["allowed_residence_states"], "")
+        self.assertEqual(rec["role_family"], "utilization_review")
+        self.assertEqual(rec["remote_type"], "fully_remote")
+        self.assertEqual(rec["verification_method"], "live_web")
+        self.assertTrue(models.field_compliance(rec) == [], msg=models.field_compliance(rec))
+
+    def test_greenhouse_verified_12_of_12(self):
+        case = greenhouse_case(self.root)
+        rec, result = self._run_case(case)
+        self.assertEqual(result["status"], "verified", msg=result)
+        self.assertEqual(rec["status"], "verified")
+        self.assertEqual(rec["role_family"], "utilization_review")
+        self.assertEqual(rec["compact_rule"], result["ev"]["derived"]["compact_rule"])
+        self.assertEqual(rec["annotations"]["license_quote"], rec["license_text"])
+        self.assertTrue(all(result["ev"]["checks"].values()), msg=result["ev"]["checks"])
+
+    def test_lever_verified_12_of_12_and_triage_family(self):
+        case = lever_case(self.root)
+        rec, result = self._run_case(case)
+        self.assertEqual(result["status"], "verified", msg=result)
+        self.assertEqual(rec["role_family"], "telephone_triage")
+        self.assertTrue(all(result["ev"]["checks"].values()), msg=result["ev"]["checks"])
+
+    def test_ashby_verified_12_of_12(self):
+        case = ashby_case(self.root)
+        rec, result = self._run_case(case)
+        self.assertEqual(result["status"], "verified", msg=result)
+        self.assertEqual(rec["status"], "verified")
+        self.assertEqual(rec["role_family"], "case_management")
+        self.assertTrue(all(result["ev"]["checks"].values()), msg=result["ev"]["checks"])
+        self.assertIn("remote", rec["remote_evidence"].lower())
+        ok, ev, hybrid = verify.structured_remote_evidence(
+            "ashby-demohealth", {"ashby": {"isRemote": True, "location": "Remote", "title": rec["title"]}})
+        self.assertTrue(ok)
+        self.assertIn("isRemote=True", ev)
+        self.assertFalse(hybrid)
+
+    def test_long_bullet_block_with_rn_clause_still_verified(self):
+        case = greenhouse_case(self.root, jid="9200099")
+        block = ("Requirements: strong clinical judgment and clear communication with members and providers " * 10 +
+                 "Active unrestricted Registered Nurse (RN) license required; a compact state license accepted.")
+        job = json.loads(case["evd"]["official"]["body"])
+        job["content"] = f"<p>{REMOTE_SENT}</p><p>{block}</p>"
+        body = json.dumps(job)
+        p = _write(self.root, "gh_long.json", body)
+        case["evd"]["official"]["body"] = body
+        case["evd"]["paths"][0] = p
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], case["site"])
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], case["site"])
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertLessEqual(len(res.get("ann", {}).get("license_quote") or ""), 450)
+        self.assertEqual(res["status"], "verified", msg=res)
+        self.assertEqual(rec["status"], "verified")
+        self.assertTrue(all(res["ev"]["checks"].values()), msg=res["ev"]["checks"])
+
+    def test_runner_end_to_end_all_four_ats(self):
+        cases = [workday_native_case(self.root), greenhouse_case(self.root),
+                 lever_case(self.root), ashby_case(self.root)]
+        store = {"schema_version": "m5.1", "records": {}, "meta": {}}
+        sources_map = {}
+        evd_by_key = {}
+        for c in cases:
+            rec = make_pending(c)
+            key = rec_key(rec)
+            store["records"][key] = rec
+            sources_map[c["employer_id"]] = c["src"]
+            evd_by_key[key] = c["evd"]
+
+        def fake_fetch(rec, src, run_dir, stats, now_s, sleep_ok=True):
+            return copy.deepcopy(evd_by_key[rec_key(rec)])
+
+        log = []
+        res = auto_annotate.auto_annotate(store, sources_map, self.root, http_client.Stats(),
+                                          models.parse_utc(T0), log=log, sleep_ok=False,
+                                          max_per_run=10, fetch_fn=fake_fetch, fixed_now=True)
+        self.assertEqual(res["selected"], 4)
+        self.assertEqual(res["attempted"], 4)
+        self.assertEqual(res["verified"], 4, msg=log)
+        self.assertEqual(res["pending"], 0)
+        self.assertEqual(res["errors"], 0)
+        for key, rec in store["records"].items():
+            self.assertEqual(rec["status"], "verified", msg=key)
+            self.assertEqual(rec["review_reason"], "deterministic_auto_annotation_v1")
+            self.assertTrue(rec["annotations"]["license_quote"])
+            self.assertTrue(rec["annotations"]["remote_quote"])
+
+
+def rec_key(rec):
+    return models.job_key(rec["employer_id"], rec["source_job_id"])
+
+
+class NegativeFailClosedTests(unittest.TestCase):
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = self._td.name
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def test_hybrid_structured_conflict_rejected(self):
+        case = greenhouse_case(self.root)
+        job = json.loads(case["evd"]["official"]["body"])
+        job["location"] = {"name": "Hybrid - New York Office"}
+        body = json.dumps(job)
+        p = _write(self.root, "gh_hybrid.json", body)
+        case["evd"]["official"]["body"] = body
+        case["evd"]["official"]["evidence_file"] = p
+        case["evd"]["paths"][0] = p
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], case["site"])
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], case["site"])
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "rejected")
+        self.assertEqual(rec["status"], "rejected")
+        self.assertNotIn("annotations", rec)
+        self.assertEqual(rec["review_reason"], "remote_hybrid_or_onsite_conflict")
+
+    def test_compact_preferred_only_never_required_or_accepted(self):
+        case = greenhouse_case(self.root, jid="9200002")
+        text = ("This is a fully remote position working from home. "
+                "Active Registered Nurse (RN) license required. "
+                "A compact state license is preferred.")
+        job = json.loads(case["evd"]["official"]["body"])
+        job["content"] = f"<p>{text}</p>"
+        body = json.dumps(job)
+        p = _write(self.root, "gh_pref.json", body)
+        case["evd"]["official"]["body"] = body
+        case["evd"]["paths"][0] = p
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], case["site"])
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], case["site"])
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        if res["status"] == "verified":
+            derived = res["ev"]["derived"]
+            self.assertNotIn(res["ann"]["compact_rule"], ("required", "accepted"))
+            self.assertEqual(res["ann"]["compact_rule"], derived["compact_rule"])
+            self.assertEqual(bool(res["ann"]["compact_preferred"]), bool(derived["compact_preferred"]))
+            self.assertNotIn(rec["compact_rule"], ("required", "accepted"))
+            self.assertEqual(rec["compact_rule"], derived["compact_rule"])
+        else:
+            self.assertEqual(res["status"], "pending")
+            self.assertEqual(rec["status"], "pending")
+            self.assertNotIn("annotations", rec)
+            self.assertNotIn(rec.get("compact_rule") or "", ("required", "accepted"))
+
+    def test_missing_rn_quote_stays_pending(self):
+        case = greenhouse_case(self.root, jid="9200003")
+        job = json.loads(case["evd"]["official"]["body"])
+        job["content"] = "<p>This is a fully remote position. Join our team and grow your career.</p>"
+        body = json.dumps(job)
+        p = _write(self.root, "gh_norn.json", body)
+        case["evd"]["official"]["body"] = body
+        case["evd"]["paths"][0] = p
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], case["site"])
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], case["site"])
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "pending")
+        self.assertEqual(rec["status"], "pending")
+        self.assertNotIn("annotations", rec)
+        self.assertTrue(rec["pending_reason_codes"])
+        self.assertIn("missing_rn_evidence", rec["pending_reason_codes"])
+
+    def test_apply_404_lands_closed(self):
+        case = greenhouse_case(self.root, jid="9200004")
+        case["evd"]["apply"]["http_status"] = 404
+        case["evd"]["apply"]["body"] = "<html><title>404 Not Found</title></html>"
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "closed")
+        self.assertEqual(rec["status"], "closed")
+        self.assertNotIn("annotations", rec)
+
+    def test_ambiguous_residence_never_writes_allowed_states(self):
+        case = greenhouse_case(self.root, jid="9200005")
+        text = (REMOTE_SENT + " " + RN_SENT + " " +
+                "Candidates must reside in one of the states where we currently operate or adjacent areas.")
+        job = json.loads(case["evd"]["official"]["body"])
+        job["content"] = f"<p>{text}</p>"
+        body = json.dumps(job)
+        p = _write(self.root, "gh_res.json", body)
+        case["evd"]["official"]["body"] = body
+        case["evd"]["paths"][0] = p
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], case["site"])
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], case["site"])
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "pending")
+        self.assertEqual(rec["status"], "pending")
+        self.assertNotIn("annotations", rec)
+        self.assertEqual(rec.get("allowed_residence_states") or "", "")
+
+    def test_auto_exclude_rules(self):
+        cases = [
+            ("Field RN Care Manager", "Dallas, TX", "auto_exclude", "field_role_not_fully_remote"),
+            ("RN Care Manager - Field", "Texas", "auto_exclude", "field_role_not_fully_remote"),
+            ("RN Case Manager", "Field - Dallas, TX", "auto_exclude", "field_role_not_fully_remote"),
+            ("Home Health RN Reviewer", "Dallas, TX", "auto_exclude", "home_health_or_hospice_no_remote_signal"),
+            ("Hospice RN Care Manager", "Austin, TX", "auto_exclude", "home_health_or_hospice_no_remote_signal"),
+            ("RN Care Manager", "1234 Main Street, Suite 500, Austin, TX", "auto_exclude", "onsite_address_no_remote_signal"),
+            ("Psychiatric Nurse Practitioner - Remote", "Remote", "auto_exclude", "non_rn_primary_credential"),
+            ("LPN - Remote Care Manager", "Remote", "auto_exclude", "non_rn_primary_credential"),
+            ("Remote Sales Representative", "Remote", "auto_exclude", "non_rn_primary_credential"),
+            ("LCSW Remote Care Manager", "Remote", "auto_exclude", "non_rn_primary_credential"),
+            ("RN Care Manager", "New York, NY", "human_review", "multi_location_no_remote_signal"),
+        ]
+        for title, loc, cat, code in cases:
+            rec = {"title": title, "location_label": loc}
+            got = auto_annotate.classify_candidate(rec, {"status": "active"})
+            self.assertEqual(got, (cat, code), msg=f"{title} / {loc}")
+
+    def test_auto_exclude_writes_rejected_without_network(self):
+        store = {"schema_version": "m5.1", "records": {}, "meta": {}}
+        for i, title in enumerate(["RN Care Manager - Field", "Remote LPN Care Manager",
+                                   "Remote RN Care Manager"]):
+            rec = models.new_record(
+                employer_id="x", employer_name="X", source_job_id=str(i), title=title,
+                canonical_url=f"https://jobs.example.com/{i}", apply_url=f"https://jobs.example.com/{i}/apply",
+                role_family="case_management", source_site_key="x", now_iso=T0,
+                posted_at="2026-12-20", location_label="Remote" if i else "Field - Dallas, TX")
+            rec["status"] = "pending"
+            rec["pending_reason_codes"] = ["new_discovery_requires_manual_annotation"]
+            store["records"][rec_key(rec)] = rec
+        called = []
+        res = auto_annotate.auto_annotate(
+            store, {}, self.root, http_client.Stats(), models.parse_utc(T0),
+            max_per_run=10, fixed_now=True,
+            fetch_fn=lambda *a, **k: called.append(a) or {})
+        self.assertEqual(res["auto_excluded"], 2)
+        self.assertEqual(store["records"]["x:0"]["status"], "rejected")
+        self.assertEqual(store["records"]["x:1"]["status"], "rejected")
+        self.assertEqual(store["records"]["x:2"]["status"], "pending")
+        self.assertEqual(len(called), 1, "only the auto_enrich candidate may be fetched")
+
+
+class ConcurrencyAndCacheTests(unittest.TestCase):
+    def test_stats_thread_safe(self):
+        stats = http_client.Stats()
+        u = "https://a.example.com/x"
+
+        def w(i):
+            for _ in range(50):
+                stats.record({"requested_url": u, "http_status": 200 if i % 2 else 429})
+        threads = [threading.Thread(target=w, args=(i,)) for i in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        d = stats.as_dict()
+        self.assertEqual(d["requests"], 400)
+        self.assertEqual(d["http_429"], 200)
+        self.assertEqual(d["by_host"]["a.example.com"]["requests"], 400)
+
+    def test_run_bucketed_serial_within_host_concurrent_across_hosts(self):
+        active = {}
+        max_active = {}
+        lock = threading.Lock()
+        items = [(f"h{i % 4}", i) for i in range(8)]
+
+        def worker(it):
+            host = it[0]
+            with lock:
+                active[host] = active.get(host, 0) + 1
+                max_active[host] = max(max_active.get(host, 0), active[host])
+            time.sleep(0.05)
+            with lock:
+                active[host] -= 1
+
+        collect.run_bucketed(items, lambda it: it[0], worker, workers=4)
+        self.assertTrue(all(v == 1 for v in max_active.values()), msg=max_active)
+        self.assertEqual(len(max_active), 4)
+
+    def _fetch_cache_case(self, mode, key, extra_jobs, jid_list):
+        run_dir = tempfile.mkdtemp()
+        src = {"employer_id": key, "status": "active", "fetch": {"mode": mode, mode + "_slug": "acme"}}
+        recs = []
+        for jid in jid_list:
+            recs.append({"employer_id": key, "source_job_id": jid, "title": "RN Care Manager",
+                         "canonical_url": f"https://jobs.example.com/{jid}",
+                         "apply_url": f"https://jobs.example.com/{jid}/apply",
+                         "source_site_key": extra_jobs[0],
+                         "allowed_hosts": extra_jobs[1]})
+        stats = http_client.Stats()
+        cache = {}
+        lock = threading.Lock()
+        apply_resp = {
+            "requested_url": "https://jobs.example.com/x/apply",
+            "url": "https://jobs.example.com/x/apply",
+            "final_url": "https://jobs.example.com/x/apply",
+            "redirects": [], "http_status": 200,
+            "body": "<html><title>RN Care Manager</title><form><input type='file' name='resume'></form></html>",
+            "body_bytes": 90, "error": None, "fetched_at": T0, "rate_limited": False, "elapsed_ms": 1,
+        }
+        with mock.patch.object(sources, "fetch_page", return_value=apply_resp), \
+             mock.patch.object(sources, "save_evidence",
+                               side_effect=lambda rd, sub, k, ext, body: os.path.join(rd, sub, f"{k}.{ext}")):
+            for rec in recs:
+                collect.fetch_job_evidence(rec, src, run_dir, stats, T0, sleep_ok=False,
+                                           list_cache=cache, list_cache_lock=lock)
+        return stats
+
+    def test_greenhouse_list_cache_single_request(self):
+        job = {"id": 101, "title": "RN Care Manager", "location": {"name": "Remote"},
+               "content": "Remote", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/101"}
+        job2 = dict(job, id=102, absolute_url="https://job-boards.greenhouse.io/acme/jobs/102")
+        resp = {"http_status": 200, "json": {"jobs": [job, job2]}, "body": json.dumps({"jobs": [job, job2]}),
+                "final_url": "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true",
+                "fetched_at": T0, "url": "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true"}
+        with mock.patch.object(sources, "fetch_greenhouse", return_value=resp) as fg:
+            self._fetch_cache_case("greenhouse", "acme", ("greenhouse-acme",
+                                                          {"official": ["boards-api.greenhouse.io"], "apply": ["job-boards.greenhouse.io"]}),
+                                   ["101", "102"])
+            self.assertEqual(fg.call_count, 1)
+
+    def test_lever_list_cache_single_request(self):
+        job = {"id": "abc-1", "text": "RN Care Manager", "description": "Remote",
+               "categories": {"location": "Remote"}, "hostedUrl": "https://jobs.lever.co/acme/abc-1"}
+        job2 = dict(job, id="abc-2", hostedUrl="https://jobs.lever.co/acme/abc-2")
+        resp = {"http_status": 200, "json": [job, job2], "body": json.dumps([job, job2]),
+                "final_url": "https://api.lever.co/v0/postings/acme?mode=json", "fetched_at": T0,
+                "url": "https://api.lever.co/v0/postings/acme?mode=json"}
+        with mock.patch.object(sources, "fetch_lever", return_value=resp) as fl:
+            self._fetch_cache_case("lever", "acme", ("lever", {"official": ["api.lever.co"], "apply": ["jobs.lever.co"]}),
+                                   ["abc-1", "abc-2"])
+            self.assertEqual(fl.call_count, 1)
+
+    def test_ashby_list_cache_single_request(self):
+        job = {"id": "az-1", "title": "RN Care Manager", "location": "Remote", "isRemote": True,
+               "descriptionHtml": "<p>Remote</p>", "jobUrl": "https://jobs.ashbyhq.com/acme/az-1",
+               "applyUrl": "https://jobs.ashbyhq.com/acme/az-1/application"}
+        job2 = dict(job, id="az-2", jobUrl="https://jobs.ashbyhq.com/acme/az-2",
+                    applyUrl="https://jobs.ashbyhq.com/acme/az-2/application")
+        resp = {"http_status": 200, "json": {"jobs": [job, job2]}, "body": json.dumps({"jobs": [job, job2]}),
+                "final_url": "https://api.ashbyhq.com/posting-api/job-board/acme", "fetched_at": T0,
+                "url": "https://api.ashbyhq.com/posting-api/job-board/acme"}
+        with mock.patch.object(sources, "fetch_ashby", return_value=resp) as fa:
+            self._fetch_cache_case("ashby", "acme", ("ashby-acme",
+                                                     {"official": ["api.ashbyhq.com"], "apply": ["jobs.ashbyhq.com"]}),
+                                   ["az-1", "az-2"])
+            self.assertEqual(fa.call_count, 1)
+
+    def test_reverify_concurrent_buckets_keep_per_host_serial(self):
+        records = {}
+        sources_map = {}
+        for i in range(6):
+            emp = f"emp{i % 3}"
+            rec = models.new_record(
+                employer_id=emp, employer_name=emp, source_job_id=str(100 + i),
+                title="RN Care Manager", canonical_url=f"https://{emp}.example.com/{i}",
+                apply_url=f"https://{emp}.example.com/{i}/apply", role_family="case_management",
+                source_site_key=emp, now_iso=T0, posted_at="2026-12-20", location_label="Remote")
+            rec["status"] = "verified"
+            rec["annotations"] = {"license_quote": "Active RN license required."}
+            records[rec_key(rec)] = rec
+            sources_map[emp] = {"employer_id": emp, "status": "active",
+                                "fetch": {"mode": "direct_official", "official_entry_url": f"https://{emp}.example.com"}}
+        store = {"schema_version": "m5.1", "records": records, "meta": {}}
+        active, max_active = {}, {}
+        lock = threading.Lock()
+
+        def fake_fetch(rec, src, run_dir, stats, now_s, sleep_ok=True, **kw):
+            emp = rec["employer_id"]
+            with lock:
+                active[emp] = active.get(emp, 0) + 1
+                max_active[emp] = max(max_active.get(emp, 0), active[emp])
+            time.sleep(0.05)
+            with lock:
+                active[emp] -= 1
+            return {"official": {}, "apply": {}, "fallback": {}, "probes": {}, "paths": [],
+                    "current_text": "", "structured": {}, "errors": []}
+
+        with mock.patch.object(collect, "fetch_job_evidence", side_effect=fake_fetch):
+            res = collect.reverify(store, sources_map, tempfile.mkdtemp(), http_client.Stats(),
+                                   models.parse_utc(T0), sleep_ok=False, fixed_now=True)
+        self.assertEqual(len(res), 6)
+        self.assertTrue(all(v == 1 for v in max_active.values()), msg=max_active)
+        self.assertEqual(len(max_active), 3)
+
+
+class ConcentrationGuardTests(unittest.TestCase):
+    def test_blocked_when_at_least_ten_and_share_exceeds_cap(self):
+        self.assertTrue(auto_annotate.concentration_blocked(16, 43))   # 17/44 = 38.6%
+        self.assertFalse(auto_annotate.concentration_blocked(9, 10))   # below 10 floor
+        self.assertFalse(auto_annotate.concentration_blocked(10, 30))  # 11/31 = 35.5%
+        self.assertTrue(auto_annotate.concentration_blocked(10, 26))   # 11/27 = 40.7%
+
+    def test_round_robin_pauses_concentrated_employer_and_serves_others(self):
+        items = []
+        for i in range(5):
+            items.append({"job_key": f"centene:{i}", "employer_id": "centene",
+                          "role_family": "utilization_review"})
+        for i in range(4):
+            items.append({"job_key": f"cvs:{i}", "employer_id": "cvs",
+                          "role_family": "case_management"})
+        for i in range(3):
+            items.append({"job_key": f"newemp:{i}", "employer_id": "newemp",
+                          "role_family": "telephone_triage"})
+        counts = {"centene": 16, "cvs": 2, "newemp": 0}
+        counts["other"] = 25  # real baseline total 43: 17/44 = 38.6% > 38% cap
+        selected, info = auto_annotate.select_candidates(items, counts, max_per_run=6)
+        self.assertIn("centene", info["paused_employers"])
+        self.assertEqual(len(selected), 6)
+        self.assertFalse(any(it["employer_id"] == "centene" for it in selected),
+                         "concentrated employer must be paused for the run")
+        # low-volume employers are served first and triage roles preferred within an employer
+        employers = [it["employer_id"] for it in selected]
+        self.assertEqual(employers.count("newemp"), 3)
+        self.assertEqual(employers.count("cvs"), 3)
+        self.assertEqual(selected[0]["role_family"], "telephone_triage")
+        # baseline 43 (centene 16/43) must pause centene even though 40+ candidates exist
+        many = [{"job_key": f"o{i}:{j}", "employer_id": f"o{i}", "role_family": "case_management"}
+                for i in range(20) for j in range(3)]
+        counts43 = {"centene": 16, "cvs": 2, "other": 25}
+        sel2, info2 = auto_annotate.select_candidates(many + items[:5], counts43, max_per_run=40)
+        self.assertIn("centene", info2["paused_employers"])
+        self.assertFalse(any(it["employer_id"] == "centene" for it in sel2))
+        self.assertEqual(len(sel2), 40)
+
+    def test_max_per_run_zero_disables(self):
+        store = {"schema_version": "m5.1", "records": {}, "meta": {}}
+        res = auto_annotate.auto_annotate(store, {}, tempfile.mkdtemp(), http_client.Stats(),
+                                          models.parse_utc(T0), max_per_run=0, fixed_now=True)
+        self.assertFalse(res["enabled"])
+        self.assertEqual(res["attempted"], 0)
+
+
+class Sprint2AFixRegressionTests(unittest.TestCase):
+    """Sprint 2A-fix: clause-level extraction and full-text conflict guards."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = self._td.name
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _run(self, case):
+        rec = make_pending(case)
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        return rec, res
+
+    def _workday_desc(self, desc_html, title=None, jid="R-70001", name="wd_desc.json", location="Remote - US"):
+        case = workday_native_case(self.root, jid=jid, title=title or "Utilization Review Nurse")
+        body = json.loads(case["evd"]["official"]["body"])
+        info = body["jobPostingInfo"]
+        info["jobDescription"] = desc_html
+        info["location"] = location
+        raw = json.dumps(body)
+        p = _write(self.root, name, raw)
+        case["evd"]["official"]["body"] = raw
+        case["evd"]["official"]["evidence_file"] = p
+        case["evd"]["paths"][0] = p
+        case["evd"]["fallback"]["body"] = raw
+        case["evd"]["fallback"]["evidence_file"] = p
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], case["site"])
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], case["site"])
+        return case
+
+    def _greenhouse_html(self, html_body, title="RN Reviewer - Remote", jid="9200010",
+                         slug="coherehealth", name="gh_custom.json"):
+        case = greenhouse_case(self.root, jid=jid, title=title)
+        case["site"] = f"greenhouse-{slug}"
+        case["employer_id"] = slug
+        case["employer_name"] = slug.title()
+        case["allowed_hosts"] = {"official": ["boards-api.greenhouse.io", "job-boards.greenhouse.io"],
+                                 "apply": ["job-boards.greenhouse.io"]}
+        src = dict(case["src"])
+        src["employer_id"] = slug
+        src["fetch"] = {"mode": "greenhouse", "greenhouse_slug": slug}
+        case["src"] = src
+        job = json.loads(case["evd"]["official"]["body"])
+        job["content"] = html_body
+        body = json.dumps(job)
+        p = _write(self.root, name, body)
+        case["evd"]["official"]["body"] = body
+        case["evd"]["official"]["evidence_file"] = p
+        case["evd"]["paths"][0] = p
+        case["evd"]["official"]["final_url"] = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
+        case["canonical_url"] = f"https://job-boards.greenhouse.io/{slug}/jobs/{jid}"
+        if slug == "oscar":
+            case["apply_url"] = f"https://job-boards.greenhouse.io/embed/job_app?for=oscar&token={jid}"
+        else:
+            case["apply_url"] = case["canonical_url"]
+        case["evd"]["apply"]["final_url"] = case["apply_url"]
+        case["evd"]["current_text"] = verify.text_from_official(case["evd"]["official"], case["site"])
+        case["evd"]["structured"] = verify.structured_from_official(case["evd"]["official"], case["site"])
+        return case
+
+    # 1) elevance: hybrid / commuting / "working in person or virtually" salary disclaimer
+    def test_01_hybrid_commute_salary_disclaimer_rejected(self):
+        desc = (
+            "<p>This role enables associates to work virtually full-time, with the exception of "
+            "required in-person training sessions.</p>"
+            "<p>Alternate locations may be considered if candidates reside within a commuting "
+            "distance from an office.</p>"
+            "<p>Please note that per our policy on hybrid/virtual work, candidates not within a "
+            "reasonable commuting distance from the posting location(s) will not be considered for "
+            "employment, unless an accommodation is granted as required by law.</p>"
+            "<p>Elevance Health operates in a Hybrid Workforce Strategy.</p>"
+            "<p>Current, unrestricted RN license in applicable state required. Multi-state licensure "
+            "is required if this individual is providing services in multiple states.</p>"
+            "<p>For candidates working in person or virtually in the below locations, the salary* "
+            "range for this specific position is $75,680 to $119,196.</p>")
+        case = self._workday_desc(desc, title="Telephonic Nurse Case Manager II", name="wd_elevance.json")
+        rec, res = self._run(case)
+        self.assertEqual(res["status"], "rejected", msg=res)
+        self.assertEqual(rec["status"], "rejected")
+        self.assertEqual(rec["review_reason"], "remote_hybrid_or_onsite_conflict")
+
+    # 2) coherehealth: offshore role rejected; US places / tribal terms not misflagged
+    def test_02_offshore_role_rejected_without_us_false_positives(self):
+        offshore_html = (
+            "<p>This is a remote position.</p>"
+            "<p>Must-haves: Registered Indian Nurse with active NCLEX US RN license. Minimum of 3 "
+            "years of US RN clinical experience.</p>"
+            "<p>Nurses opting to work out of office would work from Nacharam office in Hyderabad, India.</p>"
+            "<p>Active unrestricted Registered Nurse (RN) license required.</p>")
+        case = self._greenhouse_html(offshore_html, title="RN Reviewer - Prior Auth",
+                                     jid="7984206003", slug="coherehealth", name="gh_offshore.json")
+        rec, res = self._run(case)
+        self.assertEqual(res["status"], "rejected", msg=res)
+        self.assertEqual(rec["review_reason"], "non_us_offshore_role")
+
+        safe_html = (
+            f"<p>{REMOTE_SENT}</p><p>{RN_SENT} {COMPACT_SENT}</p>"
+            "<p>Indianapolis, Indiana. Indian Health Service experience preferred. "
+            "American Indian community outreach.</p>")
+        case2 = self._greenhouse_html(safe_html, title="RN Care Manager - Remote",
+                                      jid="9200011", slug="ophelia", name="gh_us_safe.json")
+        rec2, res2 = self._run(case2)
+        self.assertNotEqual(rec2.get("review_reason"), "non_us_offshore_role")
+        self.assertEqual(res2["status"], "verified", msg=res2)
+
+    # 3) humana: HTML <ul><li> blocks, Preferred Compact must not become required
+    def test_03_humana_html_lists_section_isolation(self):
+        desc = (
+            "<h1><b>Use your skills to make an impact</b></h1>"
+            "<p><b>Required Qualifications </b></p><ul>"
+            "<li>Must reside in Louisiana</li>"
+            "<li>Licensed Registered Nurse (RN) in the state of Louisiana with no disciplinary action "
+            "with the ability to be licensed in multiple states</li>"
+            "<li>3&#43; years of varied RN nursing experience</li>"
+            "<li>Ability to work independently under general instructions and with a team</li></ul>"
+            "<p><b>Preferred Qualifications</b></p><ul>"
+            "<li>Education: BSN or Bachelor&#39;s degree in a related field</li>"
+            "<li>Experience in Utilization Management Review and/or Prior Authorization</li>"
+            "<li>Experience with MCG guidelines</li>"
+            "<li>Compact Nursing License</li></ul>"
+            "<p><b>Additional Information</b></p>"
+            "<p><b>Workstyle: </b>Remote work at home</p>"
+            "<p><b>Location: </b>Must reside in and perform work in the state of Louisiana</p>"
+            "<p><b>Schedule: </b>S<b>unday-Thursday 8:00 AM to 5:00 PM Central Time</b> in most time "
+            "zones, with ability to work over-time, weekends as needed to support business needs.</p>"
+            "<p><b>Travel: </b>While this is a remote position, occasional travel to Humana's offices "
+            "for training or meetings may be required.</p>"
+            "<p><b>Work at Home Requirements: </b>To ensure Home or Hybrid Home/Office employees' "
+            "ability to work effectively, the self-provided internet service of Home or Hybrid "
+            "Home/Office employees must meet the following criteria: At minimum, a download speed of "
+            "25 Mbps and an upload speed of 10 Mbps is required.</p>")
+        case = self._workday_desc(desc, title="Utilization Management Nurse (Sunday - Thursday)",
+                                  jid="R-440014", name="wd_humana.json")
+        rec, res = self._run(case)
+        self.assertEqual(res["status"], "verified", msg=res)
+        self.assertTrue(all(res["ev"]["checks"].values()), msg=res["ev"]["checks"])
+        ann = rec["annotations"]
+        self.assertEqual(ann["compact_rule"], "unclear")
+        self.assertNotIn(ann["compact_rule"], ("required", "accepted"))
+        self.assertIsInstance(ann["compact_preferred"], bool)
+        self.assertEqual(ann["residence_rule"], "required_in_state")
+        self.assertEqual(ann["allowed_residence_states"], "Louisiana")
+        self.assertEqual(ann["weekend_rule"], "required")
+        self.assertLessEqual(len(ann["license_quote"]), 450)
+        self.assertLessEqual(len(ann["remote_quote"]), 450)
+        self.assertEqual(rec["compact_rule"], "unclear")
+
+    # 4) ophelia: "can't live in NY; must reside in a compact state" + weekend schedule
+    def test_04_ophelia_compact_state_residence_and_weekend(self):
+        html_body = (
+            "<p>Ophelia's Telehealth Triage RN are the primary point of contact for active Ophelia "
+            "patients with clinical questions or needing additional support.</p>"
+            "<p><strong>Training, Schedule, and License Requirements:</strong></p><ul>"
+            "<li>Part-time availability at 20 hours; required consistent Saturday + Sunday availability</li>"
+            "<li>Registered Nurse</li>"
+            "<li>Active License in Compact State; Active NY License (can't live in NY); must reside "
+            "in a compact state</li>"
+            "<li>Rotating availability to support flexible scheduling needs</li></ul>"
+            "<p><strong>Our Benefits For Full-Time Employees Include:</strong></p><ul>"
+            "<li>Remote work in the United States</li>"
+            "<li>Work From Home Stipend</li></ul>")
+        case = self._greenhouse_html(
+            html_body,
+            title="Weekend Part-Time Telehealth Triage Registered Nurse (New York + Compact State "
+                  "RN License Required) - 20 hours",
+            jid="4813741008", slug="ophelia", name="gh_ophelia.json")
+        rec, res = self._run(case)
+        self.assertEqual(res["status"], "verified", msg=res)
+        ann = rec["annotations"]
+        self.assertEqual(ann["residence_rule"], "restricted_states")
+        self.assertTrue(str(ann["allowed_residence_states"] or "").strip())
+        self.assertNotEqual(ann["residence_rule"], "not_stated")
+        parsed = residence.parse_residence(ann["allowed_residence_states"], ann["residence_rule"])
+        self.assertEqual(parsed.get("residence_parse_status"), "parsed")
+        self.assertEqual(ann["weekend_rule"], "required")
+        self.assertLessEqual(len(ann["license_quote"]), 450)
+        self.assertLessEqual(len(ann["remote_quote"]), 450)
+        self.assertIn("remote work in the united states", ann["remote_quote"].lower())
+
+    # 5) oscar: open to candidates who reside in: A; B; C...
+    def test_05_oscar_residence_state_list_parsed(self):
+        html_body = (
+            "<p>Work Location: This is a remote position, open to candidates who reside in: "
+            "Arizona; Arkansas; California; Colorado; District of Columbia.</p>"
+            "<p>Requirements: Active, unrestricted Licensed Registered Nurse (RN) in the states of "
+            "TX, GA, FL or a compact license covering all 3 states, with no disciplinary action.</p>"
+            "<p>Working Shift: Monday through Friday, 10:00 a.m. to 7:00 p.m. ET.</p>")
+        case = self._greenhouse_html(html_body, title="Bilingual Registered Nurse - Oscar Virtual Care",
+                                     jid="8471265", slug="oscar", name="gh_oscar.json")
+        rec, res = self._run(case)
+        self.assertEqual(res["status"], "verified", msg=res)
+        ann = rec["annotations"]
+        self.assertEqual(ann["residence_rule"], "restricted_states")
+        self.assertNotEqual(ann["residence_rule"], "not_stated")
+        self.assertTrue(str(ann["allowed_residence_states"] or "").strip())
+        parsed = residence.parse_residence(ann["allowed_residence_states"], ann["residence_rule"])
+        self.assertEqual(parsed.get("residence_parse_status"), "parsed")
+        self.assertIn("AZ", parsed.get("allowed_residence_state_codes") or [])
+        self.assertIn("DC", parsed.get("allowed_residence_state_codes") or [])
+
+    # 6) driving travel rejection + Highmark office template not killed
+    def test_06_field_driving_travel_rejected_highmark_safe(self):
+        drive_desc = (
+            "<p><b>Workstyle: </b>Remote work at home</p>"
+            "<p><b>Required Qualifications</b></p><ul>"
+            "<li>Licensed Registered Nurse (RN) in the (appropriate state) with no disciplinary action "
+            "and the ability to obtain an Illinois RN License</li></ul>"
+            "<p><b>Preferred Qualifications</b></p><ul>"
+            "<li>The potential to travel with this role up to 25% of the day.</li></ul>"
+            "<p><b>Additional Information</b></p>"
+            "<p>This role is part of Humana's driver safety program and therefore requires an "
+            "individual to have a valid state driver's license and are expected to maintain "
+            "personal vehicle liability insurance.</p>"
+            "<p><b>Work at Home Requirements: </b>To ensure Home or Hybrid Home/Office employees' "
+            "ability to work effectively, the self-provided internet service of Home or Hybrid "
+            "Home/Office employees must meet the following criteria.</p>")
+        case = self._workday_desc(drive_desc, title="Care Manager, Telephonic Nurse",
+                                  jid="R-441175", name="wd_drive.json")
+        rec, res = self._run(case)
+        self.assertEqual(res["status"], "rejected", msg=res)
+        self.assertEqual(rec["review_reason"], "field_driving_travel_required")
+
+        hm_desc = (
+            "<p>Working at Home - Pennsylvania</p>"
+            "<p><b>LICENSES or CERTIFICATIONS</b></p><p><b>Required</b></p><ul>"
+            "<li>Current State RN licensure OR Current multi-state licensure through the enhanced "
+            "Nurse Licensure Compact (eNLC)</li></ul>"
+            "<p><b>Travel Required:</b></p><ul><li>Less than 25%</li></ul>")
+        case2 = self._workday_desc(hm_desc, title="Senior Case Manager RN (Remote)",
+                                   jid="J292329", name="wd_highmark.json", location="PA, Working at Home")
+        rec2, res2 = self._run(case2)
+        self.assertEqual(res2["status"], "verified", msg=res2)
+        self.assertNotEqual(rec2.get("review_reason"), "field_driving_travel_required")
+        self.assertEqual(rec2["travel"], "required")
+
+    # 7) workday_phenom: new canonical_url on Workday host uses CXS; legacy stays Phenom
+    def test_07_workday_phenom_new_canonical_cxs_and_legacy_phenom(self):
+        host = "cvshealth.wd1.myworkdayjobs.com"
+        jid = "R1121198"
+        canon = f"https://{host}/CVS_Health_Careers/job/Work-at-Home-TX/{jid}"
+        apply_url = canon + "/apply"
+        title = "Case Manager Registered Nurse - Work At Home"
+        desc = ("<p>This is a fully remote position working from home.</p>"
+                "<p>Active, unrestricted multi-state RN license in the state of residence is required.</p>")
+        cxs_body = json.dumps({"jobPostingInfo": {
+            "jobReqId": jid, "title": title, "canApply": True, "externalUrl": canon,
+            "location": "Work at Home, Texas", "jobDescription": desc}})
+        src = {"employer_id": "cvs", "employer_name": "CVS Health", "status": "active",
+               "official_careers_url": "https://jobs.cvshealth.com",
+               "fetch": {"mode": "workday_phenom",
+                         "workday": {"host": host, "tenant": "cvshealth", "site": "CVS_Health_Careers"}}}
+        rec = models.new_record(
+            employer_id="cvs", employer_name="CVS Health", source_job_id=jid, title=title,
+            canonical_url=canon, apply_url=apply_url, role_family="case_management",
+            source_site_key="cvs", now_iso=T0, posted_at="2026-12-20",
+            location_label="Work at Home, Texas", raw_location="Work at Home, Texas")
+        rec["status"] = "pending"
+        rec["pending_reason_codes"] = ["new_discovery_requires_manual_annotation"]
+        allowed = sources.allowed_hosts_for_source(src, jid)
+        self.assertIn(host, allowed["official"])
+        rec["allowed_hosts"] = allowed
+        apply_html = (f"<html><head><title>{title}</title></head><body><form>"
+                      f"<input type='file' name='resume'><input name='email'></form>"
+                      f"<p>{jid}</p></body></html>")
+        ap_resp = {"requested_url": apply_url, "url": apply_url, "final_url": apply_url,
+                   "redirects": [], "http_status": 200, "body": apply_html,
+                   "body_bytes": len(apply_html), "error": None, "fetched_at": T0,
+                   "rate_limited": False, "elapsed_ms": 1}
+        cxs_resp = {"requested_url": canon, "url": canon, "final_url": canon, "redirects": [],
+                    "http_status": 200, "body": cxs_body, "body_bytes": len(cxs_body),
+                    "error": None, "fetched_at": T0, "rate_limited": False, "elapsed_ms": 1}
+        stats = http_client.Stats()
+
+        def _fake_save(run_dir, subdir, key, ext, body):
+            d = os.path.join(run_dir, subdir)
+            os.makedirs(d, exist_ok=True)
+            safe = re.sub(r"[^A-Za-z0-9._-]+", "__", key)
+            p = os.path.join(d, f"{safe}.{ext}")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(body or "")
+            return p
+
+        with mock.patch.object(sources, "fetch_page") as fp, \
+             mock.patch.object(sources, "save_evidence", side_effect=_fake_save), \
+             mock.patch.object(sources, "fetch_cxs_detail", return_value=cxs_resp) as fc, \
+             mock.patch.object(collect.http_client, "fetch_once", return_value=ap_resp):
+            evd = collect.fetch_job_evidence(rec, src, tempfile.mkdtemp(dir=self.root), stats, T0,
+                                             sleep_ok=False)
+        self.assertEqual(evd["official"].get("kind"), "workday_cxs_record")
+        self.assertFalse(fp.called, "new Workday canonical must not fetch the SPA HTML page")
+        self.assertTrue(fc.called)
+        self.assertEqual(evd["fallback"].get("kind"), "workday_cxs_job_detail")
+        res = auto_annotate.evaluate_and_apply(rec, src, evd, T0)
+        self.assertEqual(res["status"], "verified", msg=res)
+        self.assertEqual(rec["status"], "verified")
+        self.assertTrue(all(res["ev"]["checks"].values()), msg=res["ev"]["checks"])
+
+        # legacy Phenom URL keeps the original official_page path
+        legacy = dict(rec)
+        legacy_canon = "https://jobs.cvshealth.com/us/en/job/R1120993/Utilization-Management-Nurse"
+        legacy["canonical_url"] = legacy_canon
+        legacy["apply_url"] = legacy_canon
+        legacy["allowed_hosts"] = allowed
+        legacy["status"] = "pending"
+        page_html = ("<html><head><title>Utilization Management Nurse</title></head><body>"
+                     "Application</body></html>")
+        page_resp = {"requested_url": legacy_canon, "url": legacy_canon, "final_url": legacy_canon,
+                     "redirects": [], "http_status": 200, "body": page_html,
+                     "body_bytes": len(page_html), "error": None, "fetched_at": T0,
+                     "rate_limited": False, "elapsed_ms": 1}
+        with mock.patch.object(sources, "fetch_page", return_value=page_resp) as fp2, \
+             mock.patch.object(sources, "save_evidence", side_effect=_fake_save), \
+             mock.patch.object(sources, "fetch_cxs_detail", return_value=cxs_resp), \
+             mock.patch.object(collect.http_client, "fetch_once", return_value=ap_resp):
+            evd2 = collect.fetch_job_evidence(legacy, src, tempfile.mkdtemp(dir=self.root), stats, T0,
+                                              sleep_ok=False)
+        self.assertTrue(fp2.called)
+        self.assertEqual(fp2.call_args[0][0], legacy_canon)
+        self.assertEqual(evd2["official"].get("kind"), "official_page")
+
+    # 8) run_cycle shares one list_cache/lock between reverify and auto_annotate
+    def test_08_run_cycle_shared_list_cache(self):
+        root = self.root
+        store_path = os.path.join(root, "store", "jobs.json")
+        sources_path = os.path.join(root, "sources.json")
+        logs_dir = os.path.join(root, "logs")
+        evidence_dir = os.path.join(root, "evidence")
+        pub_dir = os.path.join(root, "published")
+        lock_path = os.path.join(root, "locks", "run.lock")
+        for d in (os.path.dirname(store_path), logs_dir, evidence_dir, pub_dir, os.path.dirname(lock_path)):
+            os.makedirs(d, exist_ok=True)
+        store = {"schema_version": "m5.1", "records": {}, "meta": {}}
+        sources_map = {"acme": {"employer_id": "acme", "status": "active",
+                                "fetch": {"mode": "greenhouse", "greenhouse_slug": "acme"}}}
+        captured = {}
+
+        def fake_reverify(store_, sources_, run_dir, stats, now_dt, **kw):
+            captured["reverify"] = (kw.get("list_cache"), kw.get("list_cache_lock"))
+            return []
+
+        def fake_auto(store_, sources_, run_dir, stats, now_dt, **kw):
+            captured["auto"] = (kw.get("list_cache"), kw.get("list_cache_lock"))
+            return {"verified": 0, "auto_excluded": 0, "selected": 0}
+
+        quality = {"critical_issue_count": 0, "issues": [], "source_degraded": [],
+                   "verified_count": 0, "verified_employers": 0}
+        with mock.patch.object(config, "STORE_PATH", store_path), \
+             mock.patch.object(config, "SOURCES_PATH", sources_path), \
+             mock.patch.object(config, "LOGS_DIR", logs_dir), \
+             mock.patch.object(config, "M51_EVIDENCE", evidence_dir), \
+             mock.patch.object(config, "PUBLISHED_DIR", pub_dir), \
+             mock.patch.object(run_cycle, "LOCK_PATH", lock_path), \
+             mock.patch.object(store_mod, "load_store", return_value=store), \
+             mock.patch.object(store_mod, "save_store", return_value=None), \
+             mock.patch.object(store_mod, "snapshot_store", return_value=store_path), \
+             mock.patch.object(config, "load_sources", return_value=(sources_map, {})), \
+             mock.patch.object(config, "save_sources", return_value=None), \
+             mock.patch.object(collect, "discover", return_value=({}, {})), \
+             mock.patch.object(collect, "reverify", side_effect=fake_reverify), \
+             mock.patch.object(collect, "auto_annotate", side_effect=fake_auto), \
+             mock.patch.object(publish, "update_revocations", return_value=({"version": 1}, [])), \
+             mock.patch.object(quality_check, "run_check", return_value=quality), \
+             mock.patch.object(build_public, "build_bundle",
+                               return_value={"ok": True, "manifest": {"total": 0, "employer_count": 0}}):
+            rc = run_cycle.run_cycle(["--now", T0, "--run-id", "t-share-cache", "--no-sleep"])
+        self.assertEqual(rc, 0)
+        self.assertIn("reverify", captured)
+        self.assertIn("auto", captured)
+        rv_cache, rv_lock = captured["reverify"]
+        aa_cache, aa_lock = captured["auto"]
+        self.assertIsInstance(rv_cache, dict)
+        self.assertIs(rv_cache, aa_cache, "reverify and auto_annotate must share the same list_cache")
+        self.assertIs(rv_lock, aa_lock, "reverify and auto_annotate must share the same lock")
+
+
+if __name__ == "__main__":
+    unittest.main()

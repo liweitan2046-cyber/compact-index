@@ -235,6 +235,12 @@ def official_hosts(site, jid, employer_id, rec=None):
         return rec["allowed_hosts"].get("official") or []
     if site == "workday":
         return OFFICIAL_HOSTS["workday"]
+    if site.startswith("greenhouse-"):
+        return ["boards-api.greenhouse.io", "job-boards.greenhouse.io"]
+    if site.startswith("ashby-"):
+        return ["api.ashbyhq.com", "jobs.ashbyhq.com"]
+    if site == "lever":
+        return ["api.lever.co", "jobs.lever.co"]
     if site == "direct":
         if jid.startswith("imagine360"):
             return ["imagine360.isolvedhire.com"]
@@ -251,6 +257,12 @@ def apply_hosts(site, jid, employer_id, rec=None):
         return rec["allowed_hosts"].get("apply") or []
     if site == "workday":
         return OFFICIAL_HOSTS["workday"]
+    if site.startswith("greenhouse-"):
+        return ["job-boards.greenhouse.io"]
+    if site.startswith("ashby-"):
+        return ["jobs.ashbyhq.com"]
+    if site == "lever":
+        return ["jobs.lever.co"]
     if site == "direct":
         if jid.startswith("imagine360"):
             return ["imagine360.isolvedhire.com"]
@@ -335,6 +347,11 @@ def text_from_ats_job(site, j):
         lists = " ".join(html_to_text(l.get("content", "")) for l in (j.get("lists") or []))
         return norm(html_to_text(j.get("description") or "") + " " + lists + " " +
                     html_to_text(j.get("additionalPlain") or ""))
+    if "ashby" in site:
+        parts = [j.get("title") or "", j.get("location") or "",
+                 html_to_text(j.get("descriptionHtml") or ""),
+                 j.get("descriptionPlain") or ""]
+        return norm(" ".join(str(x) for x in parts if x))
     return ""
 
 
@@ -359,6 +376,14 @@ def structured_from_official(official, site):
                            "location": (j.get("categories") or {}).get("location"),
                            "allLocations": (j.get("categories") or {}).get("allLocations"),
                            "createdAt": j.get("createdAt"), "hostedUrl": j.get("hostedUrl"),
+                           "id": str(j.get("id") or "")}
+        elif "ashby" in site:
+            st["ashby"] = {"title": j.get("title"), "location": j.get("location"),
+                           "secondaryLocations": j.get("secondaryLocations"),
+                           "isRemote": j.get("isRemote"),
+                           "employmentType": j.get("employmentType"),
+                           "publishedAt": j.get("publishedAt"),
+                           "jobUrl": j.get("jobUrl"), "applyUrl": j.get("applyUrl"),
                            "id": str(j.get("id") or "")}
         return st
     if kind == "workday_cxs_record":
@@ -422,6 +447,17 @@ def structured_remote_evidence(site, structured):
             return False, "", True
         if re.search(r"remote", loc, re.I):
             return True, f"Official Greenhouse location '{loc}'", False
+        return False, "", False
+    if "ashby" in st:
+        az = st["ashby"]
+        loc = str(az.get("location") or "")
+        title = str(az.get("title") or "")
+        if HYBRID_RE.search(loc + " " + title):
+            return False, "", True
+        if az.get("isRemote") is True:
+            return True, f"Official Ashby isRemote={az.get('isRemote')} / location '{loc}'", False
+        if re.search(r"remote", loc, re.I):
+            return True, f"Official Ashby location '{loc}'", False
         return False, "", False
     jps = st.get("jobpostings") or []
     for j in jps:
@@ -725,6 +761,8 @@ def evaluate_bundle(b):
                 jp_title = st_off["greenhouse"].get("title") or ""
             elif "lever" in st_off:
                 jp_title = st_off["lever"].get("title") or ""
+            elif "ashby" in st_off:
+                jp_title = st_off["ashby"].get("title") or ""
         jp_ids = identifier_values(chosen or {})
         jp_url = (chosen or {}).get("url") or ""
         jp_valid = (chosen or {}).get("validThrough")

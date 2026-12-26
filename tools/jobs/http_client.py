@@ -9,6 +9,7 @@ Rules (M5.1 section 7.2):
 """
 import http.cookiejar
 import json
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -47,7 +48,10 @@ def headers_for(url, accept="html", extra=None):
 
 
 class Stats:
+    """Thread-safe request counters (Sprint 2A per-host concurrency)."""
+
     def __init__(self):
+        self._lock = threading.Lock()
         self.requests = 0
         self.http_429 = 0
         self.http_403 = 0
@@ -55,24 +59,26 @@ class Stats:
         self.by_host = {}
 
     def record(self, res):
-        self.requests += 1
         host = urllib.parse.urlparse(res.get("requested_url") or "").netloc.lower()
-        b = self.by_host.setdefault(host, {"requests": 0, "429": 0, "network_errors": 0})
-        b["requests"] += 1
         st = res.get("http_status")
-        if st == 429:
-            self.http_429 += 1
-            b["429"] += 1
-        if st == 403:
-            self.http_403 += 1
-        if st is None:
-            self.network_errors += 1
-            b["network_errors"] += 1
+        with self._lock:
+            self.requests += 1
+            b = self.by_host.setdefault(host, {"requests": 0, "429": 0, "network_errors": 0})
+            b["requests"] += 1
+            if st == 429:
+                self.http_429 += 1
+                b["429"] += 1
+            if st == 403:
+                self.http_403 += 1
+            if st is None:
+                self.network_errors += 1
+                b["network_errors"] += 1
 
     def as_dict(self):
-        return {"requests": self.requests, "http_429": self.http_429,
-                "http_403": self.http_403, "network_errors": self.network_errors,
-                "by_host": self.by_host}
+        with self._lock:
+            return {"requests": self.requests, "http_429": self.http_429,
+                    "http_403": self.http_403, "network_errors": self.network_errors,
+                    "by_host": {k: dict(v) for k, v in self.by_host.items()}}
 
 
 def fetch_once(url, accept="html", method="GET", data=None, timeout=30,

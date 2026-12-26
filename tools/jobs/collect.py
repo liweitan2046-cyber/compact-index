@@ -14,9 +14,17 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 
+from . import auto_annotate as auto_annotate_mod
 from . import config, http_client, models, sources as src_mod, store as store_mod, verify
+
+DEFAULT_WORKDAY_DISCOVERY_TERMS = "remote utilization review,remote case manager,remote triage,remote registered nurse"
+DEFAULT_WORKDAY_DISCOVERY_PAGES = 2
+_NULL_LOCK = threading.Lock()
 
 ROLE_PATTERNS = [
     ("utilization_review", r"utilization review|utilization management|clinical review|review nurse|prior authorization|concurrent review|medical review"),
@@ -32,6 +40,70 @@ TITLE_EXCLUDE_RE = re.compile(
     r"pharmacist|therapist|social worker", re.I)
 ROLE_TITLE_RE = re.compile(r"utilization|review|case manager|case mgr|care manager|care mgr|triage", re.I)
 REMOTE_HINT_RE = re.compile(r"remote|virtual|work from home|work at home|telecommut|telehealth", re.I)
+
+
+def max_workers():
+    """Per-host concurrency limit (JOBS_MAX_WORKERS, default 5)."""
+    try:
+        return max(1, int(os.environ.get("JOBS_MAX_WORKERS", "5")))
+    except Exception:  # noqa: BLE001
+        return 5
+
+
+def source_host(src):
+    """Target host used for strict per-host serial buckets."""
+    fetch = (src or {}).get("fetch") or {}
+    wd = fetch.get("workday") or {}
+    if wd.get("host"):
+        return str(wd["host"]).lower()
+    mode = fetch.get("mode")
+    if mode == "greenhouse":
+        return "boards-api.greenhouse.io"
+    if mode == "lever":
+        return "api.lever.co"
+    if mode == "ashby":
+        return "api.ashbyhq.com"
+    url = fetch.get("official_entry_url") or (src or {}).get("official_careers_url") or ""
+    host = urllib.parse.urlparse(url).netloc.lower()
+    return host or (src or {}).get("employer_id") or "unknown"
+
+
+def source_bucket(rec, src):
+    """Bucket key for a job record: one bucket == one serial request lane."""
+    return source_host(src or {})
+
+
+def run_bucketed(items, bucket_fn, worker, workers=None):
+    """Run worker(item) with per-bucket serial execution and cross-bucket concurrency."""
+    items = list(items)
+    if not items:
+        return []
+    buckets = {}
+    order = []
+    for it in items:
+        b = bucket_fn(it)
+        if b not in buckets:
+            buckets[b] = []
+            order.append(b)
+        buckets[b].append(it)
+    if len(buckets) == 1:
+        # single bucket: strict serial, keep original order
+        for it in buckets[order[0]]:
+            worker(it)
+        return [order[0]]
+    maxw = workers if workers is not None else max_workers()
+    maxw = max(1, min(int(maxw), len(buckets)))
+
+    def run_one(bucket_items):
+        for it in bucket_items:
+            worker(it)
+        return True
+
+    with ThreadPoolExecutor(max_workers=maxw) as pool:
+        futs = [pool.submit(run_one, buckets[b]) for b in order]
+        for f in futs:
+            f.result()
+    return order
 
 
 def discovery_in_scope(title, location=""):
@@ -89,8 +161,9 @@ def load_list_cache(run_dir, emp, fetch, stats):
     elif mode in ("workday_phenom", "workday_native"):
         wd = fetch.get("workday") or {}
         gap = float(os.environ.get("WORKDAY_GAP", "4"))
-        max_pages = int(os.environ.get("WORKDAY_DISCOVERY_PAGES", "2"))
-        terms = [t for t in os.environ.get("WORKDAY_DISCOVERY_TERMS", "nurse,RN").split(",") if t.strip()]
+        max_pages = int(os.environ.get("WORKDAY_DISCOVERY_PAGES", str(DEFAULT_WORKDAY_DISCOVERY_PAGES)))
+        terms = [t.strip() for t in os.environ.get(
+            "WORKDAY_DISCOVERY_TERMS", DEFAULT_WORKDAY_DISCOVERY_TERMS).split(",") if t.strip()]
         merged, seen, pages_info, ev_files = [], set(), [], []
         first_path, first_url, first_at = "", "", ""
         last_status, last_error, last_url = None, None, None
@@ -173,9 +246,12 @@ def board_job_to_fields(emp, fetch, job):
 
 
 def discover(store, sources_map, run_dir, stats, now_s, log):
+    """Incremental discovery: per-host strict serial lanes, cross-host concurrent."""
     counts = {"sources": 0, "fetched": 0, "new": 0, "new_pending": 0, "new_rejected": 0,
               "existing": 0, "errors": 0}
     per_source = {}
+    lock = threading.Lock()
+    tasks = []
     for emp, src in sorted(sources_map.items()):
         if src.get("status") != "active":
             continue
@@ -184,24 +260,32 @@ def discover(store, sources_map, run_dir, stats, now_s, log):
         if mode in ("manual_only", "direct_official", "official_taleo", "official_icims"):
             per_source[emp] = {"discovery": "manual_only", "new": 0, "existing": 0}
             continue
-        counts["sources"] += 1
+        tasks.append((emp, src))
+
+    def process(task):
+        emp, src = task
+        fetch = src.get("fetch") or {}
+        with lock:
+            counts["sources"] += 1
         try:
             cache = load_list_cache(run_dir, emp, fetch, stats)
         except Exception as e:  # noqa: BLE001 - one source failure must not stop the run
-            counts["errors"] += 1
-            per_source[emp] = {"discovery": "error", "exception": f"{type(e).__name__}"}
-            src["last_failure_at"] = now_s
-            src["consecutive_failures"] = int(src.get("consecutive_failures") or 0) + 1
-            src["last_error"] = f"exception:{type(e).__name__}"
-            log.append(f"DISCOVER {emp}: error {type(e).__name__}")
-            continue
+            with lock:
+                counts["errors"] += 1
+                per_source[emp] = {"discovery": "error", "exception": f"{type(e).__name__}"}
+                src["last_failure_at"] = now_s
+                src["consecutive_failures"] = int(src.get("consecutive_failures") or 0) + 1
+                src["last_error"] = f"exception:{type(e).__name__}"
+                log.append(f"DISCOVER {emp}: error {type(e).__name__}")
+            return
         if cache.get("status") != 200 or cache.get("json") is None:
-            counts["errors"] += 1
-            per_source[emp] = {"discovery": "error", "status": cache.get("status")}
-            src["last_failure_at"] = now_s
-            src["consecutive_failures"] = int(src.get("consecutive_failures") or 0) + 1
-            src["last_error"] = f"list_http_{cache.get('status')}"
-            continue
+            with lock:
+                counts["errors"] += 1
+                per_source[emp] = {"discovery": "error", "status": cache.get("status")}
+                src["last_failure_at"] = now_s
+                src["consecutive_failures"] = int(src.get("consecutive_failures") or 0) + 1
+                src["last_error"] = f"list_http_{cache.get('status')}"
+            return
         jobs = []
         if cache["kind"] == "greenhouse":
             jobs = cache["json"].get("jobs") or []
@@ -211,16 +295,18 @@ def discover(store, sources_map, run_dir, stats, now_s, log):
             jobs = cache["json"].get("jobs") or []
         elif cache["kind"] == "workday":
             jobs = (cache["json"].get("jobPostings") or [])
-        new_n = exist_n = 0
+        prepared = []
+        exist_n = 0
         for job in jobs:
             jid, title, canon, apply, loc, posted = board_job_to_fields(emp, fetch, job)
             if not jid:
                 continue
             key = models.job_key(emp, jid)
-            if key in store["records"]:
-                store["records"][key]["last_seen_at"] = now_s
-                exist_n += 1
-                continue
+            with lock:
+                if key in store["records"]:
+                    store["records"][key]["last_seen_at"] = now_s
+                    exist_n += 1
+                    continue
             rec = models.new_record(
                 employer_id=emp, employer_name=src.get("employer_name") or emp, source_job_id=jid,
                 title=title, canonical_url=canon, apply_url=apply,
@@ -230,36 +316,51 @@ def discover(store, sources_map, run_dir, stats, now_s, log):
             rec["evidence_path"] = cache["evidence_file"]
             rec["content_hash"] = sha256_text(json.dumps(job, ensure_ascii=False, sort_keys=True))
             rec["verification_method"] = "discovery_list"
-            text_hint = f"{title} {loc}"
-            in_scope = discovery_in_scope(title, loc)
-            if in_scope:
-                rec["status"] = "pending"
-                rec["pending_reason_codes"] = ["new_discovery_requires_manual_annotation"]
-                rec["review_reason"] = "Newly discovered by scheduled source scan; awaiting evidence annotation and verification."
-                counts["new_pending"] += 1
-            else:
-                rec["status"] = "rejected"
-                rec["verification_errors"] = ["discovery_title_not_in_scope"]
-                rec["review_reason"] = "Discovered posting title is outside the RN remote scope."
-                counts["new_rejected"] += 1
-            rec["change_history"].append({"at": now_s, "type": "discovered", "from": None, "to": rec["status"],
+            rec["change_history"].append({"at": now_s, "type": "discovered", "from": None,
+                                          "to": rec["status"],
                                           "reason": f"Source list scan ({cache['kind']})"})
-            store["records"][key] = rec
-            os.makedirs(config.CANDIDATES_DIR, exist_ok=True)
-            with open(os.path.join(config.CANDIDATES_DIR, re.sub(r"[^A-Za-z0-9._-]+", "__", key) + ".json"),
-                      "w", encoding="utf-8") as fh:
-                json.dump({"job_key": key, "source": cache["kind"], "raw": job,
-                           "evidence_file": cache["evidence_file"]}, fh, ensure_ascii=False, indent=1)
-            new_n += 1
-        counts["fetched"] += len(jobs)
-        counts["new"] += new_n
-        counts["existing"] += exist_n
-        src["last_success_at"] = now_s
-        src["consecutive_failures"] = 0
-        src["last_error"] = None
-        per_source[emp] = {"discovery": cache["kind"], "listed": len(jobs), "new": new_n,
-                           "existing": exist_n, "status": cache["status"]}
-        log.append(f"DISCOVER {emp}: listed={len(jobs)} new={new_n} existing={exist_n}")
+            in_scope = discovery_in_scope(title, loc)
+            prepared.append((key, rec, job, in_scope))
+        with lock:
+            new_n = 0
+            new_pending = 0
+            new_rejected = 0
+            for key, rec, job, in_scope in prepared:
+                if key in store["records"]:
+                    exist_n += 1
+                    continue
+                if in_scope:
+                    rec["status"] = "pending"
+                    rec["pending_reason_codes"] = ["new_discovery_requires_manual_annotation"]
+                    rec["review_reason"] = ("Newly discovered by scheduled source scan; awaiting "
+                                            "evidence annotation and verification.")
+                    new_pending += 1
+                else:
+                    rec["status"] = "rejected"
+                    rec["verification_errors"] = ["discovery_title_not_in_scope"]
+                    rec["review_reason"] = "Discovered posting title is outside the RN remote scope."
+                    new_rejected += 1
+                rec["change_history"][-1]["to"] = rec["status"]
+                store["records"][key] = rec
+                os.makedirs(config.CANDIDATES_DIR, exist_ok=True)
+                with open(os.path.join(config.CANDIDATES_DIR, re.sub(r"[^A-Za-z0-9._-]+", "__", key) + ".json"),
+                          "w", encoding="utf-8") as fh:
+                    json.dump({"job_key": key, "source": cache["kind"], "raw": job,
+                               "evidence_file": cache["evidence_file"]}, fh, ensure_ascii=False, indent=1)
+                new_n += 1
+            counts["fetched"] += len(jobs)
+            counts["new"] += new_n
+            counts["new_pending"] += new_pending
+            counts["new_rejected"] += new_rejected
+            counts["existing"] += exist_n
+            src["last_success_at"] = now_s
+            src["consecutive_failures"] = 0
+            src["last_error"] = None
+            per_source[emp] = {"discovery": cache["kind"], "listed": len(jobs), "new": new_n,
+                               "existing": exist_n, "status": cache["status"]}
+            log.append(f"DISCOVER {emp}: listed={len(jobs)} new={new_n} existing={exist_n}")
+
+    run_bucketed(tasks, lambda t: source_host(t[1]), process)
     return counts, per_source
 
 
@@ -272,6 +373,8 @@ def rec_emp_to_site(emp, src):
         return f"greenhouse-{fetch.get('greenhouse_slug')}"
     if mode == "lever":
         return "lever"
+    if mode == "ashby":
+        return f"ashby-{fetch.get('ashby_slug')}"
     if mode == "official_taleo":
         return "uhg"
     if mode == "official_icims":
@@ -279,8 +382,25 @@ def rec_emp_to_site(emp, src):
     return emp
 
 
-def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True):
-    """Fetch fresh official/apply/fallback evidence for one record."""
+def _list_cache_key(emp, fetch):
+    mode = fetch.get("mode")
+    if mode == "greenhouse":
+        return (emp, "greenhouse", str(fetch.get("greenhouse_slug") or ""))
+    if mode == "lever":
+        return (emp, "lever", str(fetch.get("lever_slug") or ""))
+    if mode == "ashby":
+        return (emp, "ashby", str(fetch.get("ashby_slug") or ""))
+    return None
+
+
+def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True,
+                       list_cache=None, list_cache_lock=None):
+    """Fetch fresh official/apply/fallback evidence for one record.
+
+    Greenhouse / Lever / Ashby board lists are fetched once per run via the
+    shared ``list_cache`` dict (per-employer key); repeated calls for different
+    jobs of the same employer never re-request the list.
+    """
     emp = rec["employer_id"]
     jid = str(rec["source_job_id"])
     site = rec.get("source_site_key") or emp
@@ -295,7 +415,15 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True):
         if p:
             out["paths"].append(p)
 
-    if mode == "workday_phenom":
+    wd = fetch.get("workday") or {}
+    canon_host = urllib.parse.urlparse(rec.get("canonical_url") or "").netloc.lower()
+    wd_host = str(wd.get("host") or "").lower()
+    # Newly discovered Workday-hosted postings (canonical_url on *.myworkdayjobs.com)
+    # are fetched from the CXS JSON record, never the SPA HTML page. Legacy Phenom
+    # URLs (jobs.cvshealth.com / jobs.centene.com / careers.magellanhealth.com)
+    # keep the original Phenom path.
+    phenom_new_workday = bool(mode == "workday_phenom" and wd_host and canon_host == wd_host)
+    if mode == "workday_phenom" and not phenom_new_workday:
         # official career page
         off = src_mod.fetch_page(rec.get("canonical_url"), stats, retries=2, delays=(4, 8))
         off_path = src_mod.save_evidence(run_dir, "official", key, "html", off.get("body") or "")
@@ -339,7 +467,7 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True):
                                    "body": cxs.get("body") or "", "evidence_file": fb_path}
             else:
                 out["errors"].append("workday_cxs_url_unavailable")
-    elif mode == "workday_native":
+    elif mode == "workday_native" or phenom_new_workday:
         wd = fetch.get("workday") or {}
         api, tenant, wsite, ext = src_mod.workday_cxs_url(rec.get("canonical_url") or rec.get("apply_url")) or (None, None, None, None)
         if api:
@@ -415,8 +543,19 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True):
                         "error": ap.get("error"), "body_bytes": ap.get("body_bytes"),
                         "fetched_at": ap.get("fetched_at"), "body": ap.get("body") or "",
                         "evidence_file": ap_path}
-    elif mode in ("greenhouse", "lever"):
-        cache = load_list_cache(run_dir, emp, fetch, stats)
+    elif mode in ("greenhouse", "lever", "ashby"):
+        ckey = _list_cache_key(emp, fetch)
+        cache = None
+        if list_cache is not None and ckey is not None:
+            lock = list_cache_lock or _NULL_LOCK
+            with lock:
+                cache = list_cache.get(ckey)
+            if cache is None:
+                fetched = load_list_cache(run_dir, emp, fetch, stats)
+                with lock:
+                    cache = list_cache.setdefault(ckey, fetched)
+        else:
+            cache = load_list_cache(run_dir, emp, fetch, stats)
         job_obj = None
         if cache.get("json") is not None:
             if cache["kind"] == "greenhouse":
@@ -428,6 +567,12 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True):
                 lst = cache["json"] if isinstance(cache["json"], list) else (cache["json"].get("postings") or [])
                 for j in lst:
                     if str(j.get("id")) == jid:
+                        job_obj = j
+                        break
+            elif cache["kind"] == "ashby":
+                for j in cache["json"].get("jobs") or []:
+                    jid_candidates = {str(j.get("id") or ""), str(j.get("jobUrl") or "")}
+                    if jid in jid_candidates or (j.get("jobUrl") or "").rstrip("/").endswith("/" + jid):
                         job_obj = j
                         break
         if job_obj is None:
@@ -523,20 +668,18 @@ def record_source_outcome(src, http_status, now_s):
 
 
 def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sleep_ok=True,
-             fixed_now=False, include_closed=False):
+             fixed_now=False, include_closed=False, list_cache=None, list_cache_lock=None):
+    """Re-verify annotated records: per-host strict serial lanes, cross-host concurrent."""
+    log = log if log is not None else []
     now_s = models.iso(now_dt)
     cfg = config.load_config()
-    results = []
+    pre_results = []
+    fetch_keys = []
     keys = [k for k in sorted(store["records"]) if not only or k in only]
     # only records that carry annotations (curated / manually annotated) are re-verified here;
     # new discoveries stay pending until annotated.
     targets = [k for k in keys if (store["records"][k].get("annotations") or {}).get("license_quote")]
-    for idx, key in enumerate(targets, 1):
-        if not fixed_now:
-            # live runs can take several minutes; evaluate each job against the real
-            # wall clock at fetch time instead of the run start time
-            now_dt = models.utc_now()
-            now_s = models.iso(now_dt)
+    for key in targets:
         rec = store["records"][key]
         if not only and not include_closed:
             # Routine full reverify: terminal records and records whose explicit
@@ -544,28 +687,39 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
             # and leave status/last_verified_at untouched (no resurrection).
             cur_status = rec.get("status")
             if cur_status in ("closed", "rejected"):
-                if log is not None:
-                    log.append(f"REVERIFY {key}: skipped (terminal status={cur_status})")
+                log.append(f"REVERIFY {key}: skipped (terminal status={cur_status})")
                 continue
             if cur_status == "expired":
                 exp_dt = models.parse_utc(rec.get("expires_at"))
                 if exp_dt is not None and exp_dt <= now_dt:
-                    if log is not None:
-                        log.append(f"REVERIFY {key}: skipped (expired: employer deadline "
-                                   f"{rec.get('expires_at')} passed)")
+                    log.append(f"REVERIFY {key}: skipped (expired: employer deadline "
+                               f"{rec.get('expires_at')} passed)")
                     continue
         src = sources_map.get(rec["employer_id"]) or {}
         if src.get("status") == "manual_only":
             # degraded source: no automated fetch (captcha/TLS blocked); human verification only
-            results.append({"job_key": key, "status": "pending", "reasons": ["manual_only_source"],
-                            "official_http": None, "apply_http": None, "fallback_http": None,
-                            "duration_ms": 0, "checks": {}, "details": {"skipped": "manual_only_source"}})
-            if log is not None:
-                log.append(f"REVERIFY {key}: skipped (manual_only source)")
+            pre_results.append({"job_key": key, "status": "pending", "reasons": ["manual_only_source"],
+                                "official_http": None, "apply_http": None, "fallback_http": None,
+                                "duration_ms": 0, "checks": {}, "details": {"skipped": "manual_only_source"}})
+            log.append(f"REVERIFY {key}: skipped (manual_only source)")
             continue
+        fetch_keys.append(key)
+
+    results = []
+    lock = threading.Lock()
+    seq = {"n": 0}
+    lc = list_cache if list_cache is not None else {}
+    lcl = list_cache_lock or threading.Lock()
+
+    def process(key):
+        rec = store["records"][key]
+        src = sources_map.get(rec["employer_id"]) or {}
+        rec_now = now_dt if fixed_now else models.utc_now()
+        rec_now_s = models.iso(rec_now)
         t0 = time.time()
         try:
-            evd = fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=sleep_ok)
+            evd = fetch_job_evidence(rec, src, run_dir, stats, rec_now_s, sleep_ok=sleep_ok,
+                                     list_cache=lc, list_cache_lock=lcl)
         except Exception as e:  # noqa: BLE001 - one source/job failure must not stop the run
             evd = {"official": {}, "apply": {}, "fallback": {}, "probes": {}, "paths": [],
                    "current_text": "", "structured": {}, "errors": [f"exception:{type(e).__name__}:{e}"]}
@@ -589,7 +743,7 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
             "rec": rec_eval, "ann": ann,
             "official": evd["official"], "apply": evd["apply"], "fallback": evd["fallback"],
             "probes": evd["probes"], "evidence_files": evidence_files,
-            "evidence_root": config.ROOT, "now": now_s, "last_verified_at": now_s,
+            "evidence_root": config.ROOT, "now": rec_now_s, "last_verified_at": rec_now_s,
             "require_last_verified": True, "config": cfg,
             "resolved_apply_url": evd.get("resolved_apply_url") or "",
         }
@@ -606,26 +760,45 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
         old_hash = rec.get("content_hash") or ""
         new_hash = ev_meta["official"]["content_hash"]
         if old_hash and new_hash and old_hash != new_hash:
-            store_mod.record_change(rec, {"at": now_s, "type": "official_content_changed",
+            store_mod.record_change(rec, {"at": rec_now_s, "type": "official_content_changed",
                                           "old_hash": old_hash, "new_hash": new_hash})
         rec["content_hash"] = new_hash
         if evd.get("resolved_apply_url"):
             rec["apply_url"] = evd["resolved_apply_url"]
-        store_mod.apply_evaluation(rec, ev, now_s, ev_meta, cfg, verification_method="live_web", annotations=ann)
+        store_mod.apply_evaluation(rec, ev, rec_now_s, ev_meta, cfg, verification_method="live_web", annotations=ann)
         dur = int((time.time() - t0) * 1000)
         row = {"job_key": key, "status": ev["status"], "reasons": ev["reasons"],
                "official_http": off.get("http_status"), "apply_http": ap.get("http_status"),
                "fallback_http": fb.get("http_status") if fb else None,
                "duration_ms": dur, "checks": ev["checks"], "errors": evd.get("errors")}
-        results.append(row)
-        if log is not None:
-            log.append(f"VERIFY [{idx}/{len(targets)}] {key}: {ev['status']} off={row['official_http']} "
-                       f"apply={row['apply_http']} fb={row['fallback_http']} reasons={','.join(ev['reasons'])}")
+        with lock:
+            results.append(row)
+            seq["n"] += 1
+            log.append(f"VERIFY [{seq['n']}/{len(targets)}] {key}: {ev['status']} "
+                       f"off={row['official_http']} apply={row['apply_http']} "
+                       f"fb={row['fallback_http']} reasons={','.join(ev['reasons'])}")
         # per-source bookkeeping
-        record_source_outcome(src, off.get("http_status"), now_s)
+        record_source_outcome(src, off.get("http_status"), rec_now_s)
         if sleep_ok and site in ("centene", "cvs", "magellan"):
             time.sleep(float(os.environ.get("WORKDAY_GAP", "4")))
-    return results
+
+    run_bucketed(fetch_keys,
+                 lambda k: source_bucket(store["records"][k],
+                                         sources_map.get(store["records"][k]["employer_id"]) or {}),
+                 process)
+    allrows = pre_results + results
+    allrows.sort(key=lambda r: r["job_key"])
+    return allrows
+
+
+def auto_annotate(store, sources_map, run_dir, stats, now_dt, log=None, sleep_ok=True,
+                  max_per_run=None, fixed_now=False, only=None, list_cache=None,
+                  list_cache_lock=None, fetch_fn=None):
+    """Wrapper delegating to the deterministic auto-annotator (Sprint 2A)."""
+    return auto_annotate_mod.auto_annotate(
+        store, sources_map, run_dir, stats, now_dt, log=log, sleep_ok=sleep_ok,
+        max_per_run=max_per_run, only=only, fetch_fn=fetch_fn, list_cache=list_cache,
+        list_cache_lock=list_cache_lock, fixed_now=fixed_now)
 
 
 def _relpath_safe(p):
@@ -637,12 +810,14 @@ def _relpath_safe(p):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["reverify", "discover", "all"], default="reverify")
+    ap.add_argument("--mode", choices=["reverify", "discover", "auto_annotate", "all"], default="reverify")
     ap.add_argument("--only", default="")
     ap.add_argument("--now", default="")
     ap.add_argument("--run-id", default="")
     ap.add_argument("--no-sleep", action="store_true")
     ap.add_argument("--fresh-store", action="store_true", help="bootstrap store from QA-01.1 first")
+    ap.add_argument("--auto-max-per-run", type=int, default=None,
+                    help="cap auto-annotated candidates per run (0 disables; default env AUTO_ANNOTATE_MAX_PER_RUN or 50)")
     args = ap.parse_args(argv)
     cfg = config.load_config()
     now_dt = models.parse_utc(args.now) if args.now else models.utc_now()
@@ -663,11 +838,20 @@ def main(argv=None):
     only = {k.strip() for k in args.only.split(",") if k.strip()}
     discovery_counts, per_source = {}, {}
     verify_results = []
+    auto_counts = {}
+    list_cache = {}
+    list_cache_lock = threading.Lock()
     if args.mode in ("discover", "all"):
         discovery_counts, per_source = discover(store, sources_map, run_dir, stats, now_s, log)
     if args.mode in ("reverify", "all"):
         verify_results = reverify(store, sources_map, run_dir, stats, now_dt, only=only or None,
-                                  log=log, sleep_ok=not args.no_sleep, fixed_now=bool(args.now))
+                                  log=log, sleep_ok=not args.no_sleep, fixed_now=bool(args.now),
+                                  list_cache=list_cache, list_cache_lock=list_cache_lock)
+    if args.mode in ("auto_annotate", "all"):
+        auto_counts = auto_annotate(store, sources_map, run_dir, stats, now_dt, log=log,
+                                    sleep_ok=not args.no_sleep, max_per_run=args.auto_max_per_run,
+                                    fixed_now=bool(args.now), only=only or None,
+                                    list_cache=list_cache, list_cache_lock=list_cache_lock)
     # summary is computed against the wall clock at completion (or the fixed --now)
     summary_now = models.parse_utc(args.now) if args.now else models.utc_now()
     for emp, src in sources_map.items():
@@ -694,6 +878,7 @@ def main(argv=None):
         "discovery": discovery_counts,
         "discovery_by_source": per_source,
         "verification": verify_results,
+        "auto_annotation": auto_counts,
         "verification_counts": {
             "checked": len(verify_results),
             "verified": sum(1 for r in verify_results if r["status"] == "verified"),
