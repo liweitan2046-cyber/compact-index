@@ -42,6 +42,19 @@ ROLE_TITLE_RE = re.compile(r"utilization|review|case manager|case mgr|care manag
 REMOTE_HINT_RE = re.compile(r"remote|virtual|work from home|work at home|telecommut|telehealth", re.I)
 
 
+def _is_workday_cxs_gone(http_status, body):
+    """True only for deterministic Workday CXS gone responses (404/410 or 403 S22)."""
+    if http_status in (404, 410):
+        return True
+    if http_status == 403:
+        try:
+            d = json.loads(body or "")
+        except Exception:  # noqa: BLE001
+            return False
+        return isinstance(d, dict) and str(d.get("errorCode") or "") == "S22"
+    return False
+
+
 def max_workers():
     """Per-host concurrency limit (JOBS_MAX_WORKERS, default 5)."""
     try:
@@ -470,6 +483,7 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True,
     elif mode == "workday_native" or phenom_new_workday:
         wd = fetch.get("workday") or {}
         api, tenant, wsite, ext = src_mod.workday_cxs_url(rec.get("canonical_url") or rec.get("apply_url")) or (None, None, None, None)
+        cxs_gone = False
         if api:
             cxs = src_mod.fetch_cxs_detail(wd["host"], wd["tenant"], wd["site"], ext, stats)
             off_path = src_mod.save_evidence(run_dir, "official", key, "json", cxs.get("body") or "")
@@ -485,17 +499,23 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True,
                                "fetched_at": cxs.get("fetched_at"), "body": cxs.get("body") or "",
                                "evidence_file": off_path}
             out["paths"] = [off_path]  # same evidence file once
-        if gap and sleep_ok:
-            time.sleep(gap)
-        ap = http_client.fetch_once(rec.get("apply_url"), accept="html", timeout=30)
-        stats.record(ap)
-        ap_path = src_mod.save_evidence(run_dir, "apply", key, "html", ap.get("body") or "")
-        add_path(ap_path)
-        out["apply"] = {"kind": "workday_apply_page", "url": rec.get("apply_url"),
-                        "final_url": ap.get("final_url"), "http_status": ap.get("http_status"),
-                        "error": ap.get("error"), "body_bytes": ap.get("body_bytes"),
-                        "fetched_at": ap.get("fetched_at"), "body": ap.get("body") or "",
-                        "evidence_file": ap_path}
+            cxs_gone = _is_workday_cxs_gone(cxs.get("http_status"), cxs.get("body"))
+            if cxs_gone:
+                # Deterministic CXS gone (404/410 or 403 errorCode=S22): skip the
+                # apply page request and gap sleep; no extra 403 traffic.
+                out["errors"].append("skipped_apply_on_workday_cxs_gone")
+        if not cxs_gone:
+            if gap and sleep_ok:
+                time.sleep(gap)
+            ap = http_client.fetch_once(rec.get("apply_url"), accept="html", timeout=30)
+            stats.record(ap)
+            ap_path = src_mod.save_evidence(run_dir, "apply", key, "html", ap.get("body") or "")
+            add_path(ap_path)
+            out["apply"] = {"kind": "workday_apply_page", "url": rec.get("apply_url"),
+                            "final_url": ap.get("final_url"), "http_status": ap.get("http_status"),
+                            "error": ap.get("error"), "body_bytes": ap.get("body_bytes"),
+                            "fetched_at": ap.get("fetched_at"), "body": ap.get("body") or "",
+                            "evidence_file": ap_path}
     elif mode == "official_taleo":
         off = src_mod.fetch_page(rec.get("canonical_url"), stats, retries=2, delays=(4, 8))
         off_path = src_mod.save_evidence(run_dir, "official", key, "html", off.get("body") or "")
@@ -736,7 +756,10 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
         rec_eval = dict(rec)
         rec_eval["current_text"] = evd["current_text"]
         rec_eval["structured"] = evd["structured"]
-        rec_eval["allowed_hosts"] = rec.get("allowed_hosts") or src_mod.allowed_hosts_for_source(src, rec["source_job_id"])
+        merged_hosts = auto_annotate_mod.merge_allowed_hosts(
+            rec.get("allowed_hosts"),
+            src_mod.allowed_hosts_for_source(src, rec["source_job_id"]))
+        rec_eval["allowed_hosts"] = merged_hosts
         evidence_files = list(evd["paths"])
         bundle = {
             "site": site, "jid": rec["source_job_id"], "employer_id": rec["employer_id"],
@@ -765,6 +788,8 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
         rec["content_hash"] = new_hash
         if evd.get("resolved_apply_url"):
             rec["apply_url"] = evd["resolved_apply_url"]
+        if ev["status"] == "verified":
+            rec["allowed_hosts"] = merged_hosts
         store_mod.apply_evaluation(rec, ev, rec_now_s, ev_meta, cfg, verification_method="live_web", annotations=ann)
         dur = int((time.time() - t0) * 1000)
         row = {"job_key": key, "status": ev["status"], "reasons": ev["reasons"],

@@ -53,7 +53,7 @@ ONSITE_ADDR_RE = re.compile(
     r"lane|ln|way|highway|hwy|parkway|pkwy|suite|ste)\b", re.I)
 
 RESIDENCE_STRONG_RE = re.compile(
-    r"\b(?:must|required\s+to|need\s+to|needs\s+to|have\s+to)\s+(?:reside|live|be\s+located|be\s+based)\s+in\b|"
+    r"\b(?:must|required\s+to|need\s+to|needs\s+to|have\s+to)\s+(?:reside|live|be\s+located|be\s+based)\s+(?:in|within)\b|"
     r"\b(?:reside|live)\s+in\s+(?:a\s+|an\s+|the\s+|one\s+of\s+the\s+)?(?:compact|nlc|enlc|multistate)\b|"
     r"\bresidents?\s+of\b[^.]{0,80}\b(?:only|required|must)\b|"
     r"\b(?:eligible|open)\s+to\s+residents?\s+of\b|"
@@ -64,7 +64,13 @@ RESIDENCE_STRONG_RE = re.compile(
     r"\bcandidates?\s+who\s+reside\s+in\b|"
     r"\brequired\s+to\s+reside\s+in\b|"
     r"\b(?:can'?t|cannot|can\u2019t|may\s+not)\s+(?:live|reside)\s+in\b|"
-    r"\breside\s+in\s+a\s+(?:nlc\s+|enlc\s+)?compact\s+state\b",
+    r"\breside\s+in\s+a\s+(?:nlc\s+|enlc\s+)?compact\s+state\b|"
+    r"\brequir(?:ing|es?)\s+(?:[a-z][a-z.]*\s+){0,2}residency\b|"
+    r"\brequir(?:ing|es?)\s+residency\s+in\b|"
+    r"\bresidency\s+in\s+(?:the\s+state\s+of\s+)?[a-z]|"
+    r"\bresidency\s+(?:is\s+)?required\b|"
+    r"\b(?:[a-z][a-z.]+\s+){1,2}residency\s+(?:is\s+)?required\b|"
+    r"\b(?:looking\s+for\s+)?applicants?\s+who\s+reside\s+in\b",
     re.I)
 RESIDENCE_SOFT_RE = re.compile(
     r"\b(?:prefer(?:red|s|ably)?|desired|bonus|nice\s+to\s+have|a\s+plus|encouraged|optional|may|might|ideally)\b"
@@ -115,9 +121,64 @@ OFFSHORE_RE = re.compile(
 DRIVING_TRAVEL_RE = re.compile(
     r"\btravel[^.]{0,50}(?:up\s+to\s+)?(?:25|30|40|50|60|75|80|100)\s*%|"
     r"\btravel[^.]{0,40}\bof\s+the\s+day\b", re.I)
-DRIVER_LICENSE_RE = re.compile(r"\bdriver'?s?\s+licen[sc]e\b|\bvalid\s+state\s+driver\b", re.I)
+# Sprint 2A-hotfix2: explicit field-responsibility / face-to-face / high-travel
+# hard guards (independent of driver's license wording).
+FIELD_TRAVEL_HARD_RE = re.compile(
+    r"\bwith\s+field\s+responsibilities\b|"
+    r"\bfield[\s-]*based\s+travel\b|"
+    r"\bfield\s+visits?\s+(?:may\s+)?take\s+place\b|"
+    r"\bface[\s-]*to[\s-]*face\s+(?:member|patient|enrollee|client)\s+(?:visits?|assessments?|meetings?)\b|"
+    r"\btravel\s+for\s+(?:face[\s-]*to[\s-]*face\s+)?(?:member|patient|enrollee|client)\s+visits?\b",
+    re.I)
+LOW_TRAVEL_PCT_RE = re.compile(
+    r"\bless\s+than\s+25\s*%|"
+    r"\bup\s+to\s+(?:10|15|20)\s*%|"
+    r"\b0\s*%\s*(?:-|to)\s*(?:10|15|20|24|25)\s*%", re.I)
+# Plan-specific conditional note lines, e.g. "For YouthCare Illinois plan only: ...".
+PLAN_CONDITIONAL_HEAD_RE = re.compile(r"^\s*For\s+.+?\s+(?:plan\s+)?only\s*:", re.I)
+# Generic bottom-of-posting license template that must not downgrade explicit
+# compact mandates or explicit single non-active-NLC state license requirements.
+GENERIC_STATE_LICENSE_TEMPLATE_RE = re.compile(
+    r"\bstate\s+licens(?:e|ure)\s+and/or\s+compact\s+state\s+licens(?:e|ure)\b", re.I)
+COMPACT_MANDATE_RE = re.compile(
+    r"\b(?:requires?|requiring|must\s+(?:have|hold|possess)|shall\s+(?:have|hold)|"
+    r"required\s+to\s+(?:have|hold)|needs?\s+to\s+(?:have|hold))\b[^.;]{0,60}"
+    r"\b(?:compact|multistate|multi-state|\bnlc\b|\benlc\b)\b[^.;]{0,45}"
+    r"\b(?:licen[sc]e|licensure)\b|"
+    r"\b(?:compact|multistate|multi-state|\bnlc\b|\benlc\b)\s+"
+    r"(?:registered\s+nurse\s*(?:\(\s*rn\s*\))?\s*|rn\s+|r\.n\.\s+|nursing\s+)?"
+    r"(?:licen[sc]e|licensure)\s+(?:is\s+)?required\b", re.I)
+DRIVER_LICENSE_RE = re.compile(
+    r"\bdriver['\u2019]?s?\s+licen[sc]e\b|\bvalid\s+state\s+driver\b", re.I)
 PERSONAL_VEHICLE_RE = re.compile(
     r"\bpersonal\s+vehicle\b|\bauto\s+insurance\b|\bvehicle\s+liability\s+insurance\b", re.I)
+# Sprint 2A VPS hotfix: field / face-to-face / TB-screening / MVR driving guards.
+FIELD_TITLE_EXEMPT_RE = re.compile(r"\b(?:in\s+the\s+field\s+of|related\s+field|field\s+of\s+study)\b", re.I)
+DRIVING_EXTRA_RE = re.compile(
+    r"\bmotor\s+vehicle\s+record\b|\bmvr\b|\bfrequent\s+travel\b|"
+    r"\bface[\s-]*to[\s-]*face\b", re.I)
+FACE_TO_FACE_OR_TB_RE = re.compile(
+    r"\bperforms?\s+(?:telephonic\s+and\s+)?face[\s-]*to[\s-]*face\s+"
+    r"(?:assessments?|visits?|interactions?|evaluations?)\b|"
+    r"\bface[\s-]*to[\s-]*face\s+(?:interactions?|assessments?|visits?|meetings?)\s+"
+    r"(?:with\s+)?(?:injured\s+workers?|members?|patients?|enrollees?|clients?)\b|"
+    r"\brole\s+is\s+considered\s+member[\s-]*facing\b|"
+    r"\b(?:tuberculosis|tb)\s*(?:\(\s*tb\s*\))?\s*screening\s+program\b|"
+    r"\brequired\s+to\s+be\s+screened\s+for\s+(?:tb|tuberculosis)\b", re.I)
+# Sprint 2A VPS hotfix: generic "Office-Based or Remote Position" template wording.
+GENERIC_OFFICE_REMOTE_TEMPLATE_RE = re.compile(
+    r"\boffice[\s-]*based\s+or\s+remote\b", re.I)
+# Sprint 2A VPS hotfix: RN only mentioned as preferred / desired / a plus.
+RN_PREF_AFTER_RE = re.compile(
+    r"\b(?:registered\s+nurse(?:\s*\(\s*rn\s*\))?|rn)\b([^.;]{0,60}?)"
+    r"\b(?:preferred|desired|a\s+plus|nice\s+to\s+have|bonus)\b", re.I)
+RN_PREF_BEFORE_RE = re.compile(
+    r"\b(?:preferred|desired|a\s+plus)\b[^.;]{0,25}?\b(?:registered\s+nurse|rn)\b", re.I)
+RN_REQ_BETWEEN_RE = re.compile(
+    r"\b(?:required|requires?|must|shall|need(?:s|ed)?|hold|holds|active|current|"
+    r"unrestricted|licensed)\b", re.I)
+RN_OTHER_PREF_TARGET_RE = re.compile(
+    r"\b(?:compact|multistate|multi-state|\bnlc\b|\benlc\b|state\s+licen[sc]e)\b", re.I)
 REMOTE_BANNED_RE = re.compile(
     r"\b(?:salary|salaries|pay\s+range|base\s+pay|pay\s+transparency|compensation|wages?|"
     r"stipend|reimbursement|allowance)\b|"
@@ -234,6 +295,55 @@ def _split_line_clauses(line, section):
     return out
 
 
+def _states_in_text(text):
+    """Return US state codes explicitly mentioned (full names, (XX), XX RN/license)."""
+    t = verify.norm(text or "")
+    codes = set()
+    for m in re.finditer(r"\(([A-Z]{2})\)", t):
+        if m.group(1) in residence_mod.STATE_NAMES:
+            codes.add(m.group(1))
+    for code, name in residence_mod.STATE_NAMES.items():
+        if re.search(r"\b" + re.escape(name) + r"\b", t, re.I):
+            codes.add(code)
+    for m in re.finditer(r"\b([A-Z]{2})\s+(?:RN\b|Registered\b|licen[sc]e\b|licensure\b)", t):
+        if m.group(1) in residence_mod.STATE_NAMES:
+            codes.add(m.group(1))
+    return codes
+
+
+def _location_states(loc):
+    """US state codes present in a job location label (e.g. 'Remote-WI')."""
+    t = verify.norm(loc or "")
+    codes = set()
+    for m in re.finditer(r"\b([A-Z]{2})\b", t):
+        if m.group(1) in residence_mod.STATE_NAMES:
+            codes.add(m.group(1))
+    for code, name in residence_mod.STATE_NAMES.items():
+        if re.search(r"\b" + re.escape(name) + r"\b", t, re.I):
+            codes.add(code)
+    return codes
+
+
+def _high_travel_hit(text):
+    """True when text states 25%-100% travel/field travel (low-frequency exempt)."""
+    t = text or ""
+    if not t:
+        return False
+    for seg in re.split(r"(?<=[.!?])\s+|\n+", t):
+        cleaned = LOW_TRAVEL_PCT_RE.sub(" ", seg)
+        for m in re.finditer(r"(?<![\d.])(\d{1,3})\s*%", cleaned):
+            try:
+                pct = int(m.group(1))
+            except ValueError:
+                continue
+            if pct < 25 or pct > 100:
+                continue
+            window = cleaned[max(0, m.start() - 70):min(len(cleaned), m.end() + 70)]
+            if re.search(r"\btravel|\bfield\b", window, re.I):
+                return True
+    return False
+
+
 def _official_raw_sources(official, site):
     """Extract raw HTML/text payloads from fresh official evidence."""
     kind = (official or {}).get("kind") or ""
@@ -279,28 +389,57 @@ def split_clauses(evd, rec=None):
     clauses = []
     seen = set()
     section = "required"
+    decoded_lines = []
     for raw in _official_raw_sources(official, site):
-        for line in _decode_block_html(raw):
-            for seg in [x.strip() for x in STRONG_HEAD_SPLIT_RE.split(line) if x.strip()]:
-                m = PREF_HEAD_RE.match(seg)
-                if m:
-                    section = "preferred"
-                    rem = (m.group(2) or "").strip()
-                else:
-                    m = EXIT_HEAD_RE.match(seg)
-                    if m:
-                        section = "required"
-                        rem = (m.group(2) or "").strip()
-                    else:
-                        rem = seg
-                if not rem:
-                    continue
-                for c in _split_line_clauses(rem, section):
-                    key = (c["text"], c["section"])
-                    if key in seen:
-                        continue
+        decoded_lines.extend(_decode_block_html(raw))
+    # Isolate multi-sub-plan conditional notes ("For <Plan> Only: ...") whose
+    # mentioned state(s) do not match this job's location (or when the posting
+    # carries conditional notes for several different states).
+    plan_conditional_lines = set()
+    cond_lines = [(i, _states_in_text(ln)) for i, ln in enumerate(decoded_lines)
+                  if PLAN_CONDITIONAL_HEAD_RE.match(ln)]
+    if cond_lines:
+        job_states = _location_states(
+            (rec or {}).get("location_label") or (rec or {}).get("raw_location") or "")
+        all_cond_states = set()
+        for _i, st in cond_lines:
+            all_cond_states |= st
+        multi_distinct = len(all_cond_states) > 1
+        for i, st in cond_lines:
+            if job_states:
+                mismatch = not bool(st & job_states)
+            else:
+                mismatch = multi_distinct or bool(st)
+            if mismatch:
+                plan_conditional_lines.add(i)
+    for line_idx, line in enumerate(decoded_lines):
+        if line_idx in plan_conditional_lines:
+            for c in _split_line_clauses(line, "plan_conditional"):
+                key = (c["text"], c["section"])
+                if key not in seen:
                     seen.add(key)
                     clauses.append(c)
+            continue
+        for seg in [x.strip() for x in STRONG_HEAD_SPLIT_RE.split(line) if x.strip()]:
+            m = PREF_HEAD_RE.match(seg)
+            if m:
+                section = "preferred"
+                rem = (m.group(2) or "").strip()
+            else:
+                m = EXIT_HEAD_RE.match(seg)
+                if m:
+                    section = "required"
+                    rem = (m.group(2) or "").strip()
+                else:
+                    rem = seg
+            if not rem:
+                continue
+            for c in _split_line_clauses(rem, section):
+                key = (c["text"], c["section"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                clauses.append(c)
     if not clauses:
         for s in sentences((evd or {}).get("current_text") or ""):
             for chunk in _chunk_long_text(s):
@@ -338,11 +477,39 @@ def _hybrid_hit(clauses):
     return ""
 
 
+def _title_field_hit(title):
+    t = FIELD_TITLE_EXEMPT_RE.sub(" ", title or "")
+    return bool(FIELD_RE.search(t))
+
+
 def _field_driving_hit(text):
     t = text or ""
-    if not DRIVING_TRAVEL_RE.search(t):
+    if FIELD_TRAVEL_HARD_RE.search(t):
+        return True
+    if _high_travel_hit(t):
+        return True
+    if FACE_TO_FACE_OR_TB_RE.search(t):
+        return True
+    if not DRIVER_LICENSE_RE.search(t):
         return False
-    return bool(DRIVER_LICENSE_RE.search(t) and PERSONAL_VEHICLE_RE.search(t))
+    if DRIVING_EXTRA_RE.search(t):
+        return True
+    return bool(DRIVING_TRAVEL_RE.search(t) and PERSONAL_VEHICLE_RE.search(t))
+
+
+def _rn_preferred_only_clause(s):
+    """True when a clause only mentions RN as preferred / desired / a plus."""
+    t = verify.norm(s or "")
+    for m in RN_PREF_AFTER_RE.finditer(t):
+        between = m.group(1) or ""
+        if RN_REQ_BETWEEN_RE.search(between):
+            continue
+        if RN_OTHER_PREF_TARGET_RE.search(between):
+            continue
+        return True
+    if RN_PREF_BEFORE_RE.search(t):
+        return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -358,11 +525,15 @@ def classify_candidate(rec, src=None):
     remote = bool(REMOTE_SIGNAL_RE.search(raw))
     if NON_RN_CREDENTIAL_RE.search(title) and not RN_TITLE_RE.search(title):
         return "auto_exclude", "non_rn_primary_credential"
+    # Field / home-health / hospice titles are field roles regardless of a
+    # Remote / Telecommuter location label ("RN Field Case Manager").
+    if _title_field_hit(title):
+        return "auto_exclude", "field_role_not_fully_remote"
+    if HOME_CARE_RE.search(title):
+        return "auto_exclude", "home_health_or_hospice_no_remote_signal"
     if not remote:
-        if FIELD_RE.search(title) or FIELD_RE.search(loc):
+        if FIELD_RE.search(loc):
             return "auto_exclude", "field_role_not_fully_remote"
-        if HOME_CARE_RE.search(title):
-            return "auto_exclude", "home_health_or_hospice_no_remote_signal"
         if ONSITE_ADDR_RE.search(loc):
             return "auto_exclude", "onsite_address_no_remote_signal"
         return "human_review", "multi_location_no_remote_signal"
@@ -403,6 +574,27 @@ def infer_role_family(title, text=""):
     return "case_management"
 
 
+def _clip_remote_evidence(ev, limit=CLAUSE_MAX_LEN):
+    """Keep structured remote evidence quotes (e.g. Workday multi-location) <= limit."""
+    ev = str(ev or "")
+    if len(ev) <= limit:
+        return ev
+    prefix = "Official Workday location '"
+    if ev.startswith(prefix):
+        inner = ev[len(prefix):]
+        if inner.endswith("'"):
+            inner = inner[:-1]
+        first = inner.split(";")[0].strip()
+        cand = f"{prefix}{first}'"
+        if len(cand) <= limit:
+            return cand
+    cut = ev[:limit]
+    idx = max(cut.rfind("; "), cut.rfind(", "), cut.rfind(" "))
+    if idx > 60:
+        cut = cut[:idx]
+    return cut.rstrip(" ;,")
+
+
 def pick_remote_quote(clauses, current_text, structured, site):
     """Return a verbatim remote arrangement clause (<=450 chars) or structured field.
 
@@ -415,6 +607,8 @@ def pick_remote_quote(clauses, current_text, structured, site):
         if not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
             continue
         if REMOTE_BANNED_RE.search(s):
+            continue
+        if GENERIC_OFFICE_REMOTE_TEMPLATE_RE.search(s):
             continue
         if not verify.REMOTE_RE.search(s):
             continue
@@ -436,26 +630,83 @@ def pick_remote_quote(clauses, current_text, structured, site):
         return cands[0][2]
     ok, ev, _note = verify.remote_semantic_ok("", current_text, structured, site)
     if ok and ev:
-        return ev
+        return _clip_remote_evidence(ev)
     return ""
+
+
+def _compact_mandate_clause(s):
+    """True for an explicit non-template mandate like 'requires a compact RN license'."""
+    t = verify.norm(s or "")
+    if GENERIC_STATE_LICENSE_TEMPLATE_RE.search(t):
+        return False
+    if not re.search(r"\b(?:compact|multistate|multi-state|\bnlc\b|\benlc\b)", t, re.I):
+        return False
+    if re.search(r"\b(?:preferred|desired|a\s+plus|nice\s+to\s+have|bonus)\b", t, re.I):
+        return False
+    if not COMPACT_MANDATE_RE.search(t):
+        return False
+    rule, _pref, conflict, _notes = verify.classify_compact(t)
+    return rule == "required" and not conflict
+
+
+def _non_active_single_state_clause(s):
+    """True for explicit single non-active-NLC state RN license requirement."""
+    t = verify.norm(s or "")
+    if re.search(r"compact|multistate|multi-state|\bnlc\b|\benlc\b", t, re.I):
+        return False
+    if not re.search(r"\brn\b|registered\s+nurse", t, re.I):
+        return False
+    if not re.search(r"licen[sc]e|licensure", t, re.I):
+        return False
+    if not re.search(r"\b(?:must|requires?|required|shall|hold|holds)\b", t, re.I):
+        return False
+    states = _states_in_text(t)
+    if not states:
+        return False
+    active = set(residence_mod.nlc_active_states())
+    non_active = {c for c in states if c not in active}
+    return bool(non_active) and non_active == set(states)
 
 
 def pick_license_quotes(clauses, current_text):
     """Return (license_quote, license_block_quote, combined, error).
 
-    Main quote must come from a non-Preferred clause; Preferred-area clauses may
-    only be added as a supporting block when classify_compact(combined) stays
-    ``unclear`` with ``preferred == True`` (never escalating to required/accepted).
+    Main quote must come from a non-Preferred / non-plan_conditional clause;
+    Preferred-area clauses may only be added as a supporting block when
+    classify_compact(combined) stays ``unclear`` with ``preferred == True``
+    (never escalating to required/accepted). Explicit compact mandates and
+    explicit single non-active-NLC state license requirements in the main text
+    take precedence over the generic bottom-of-posting license template.
     """
     main_cands = []
+    mandate_ok = []
+    mandate_bad = []
+    single_state_ok = []
+    single_state_bad = []
     for c in clauses or []:
         s = c.get("text") if isinstance(c, dict) else str(c or "")
         sec = c.get("section") if isinstance(c, dict) else "required"
-        if sec == "preferred":
+        if sec in ("preferred", "plan_conditional"):
+            continue
+        if _rn_preferred_only_clause(s):
             continue
         if not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
             continue
+        is_mandate = _compact_mandate_clause(s)
+        is_single = _non_active_single_state_clause(s)
         ok, _note = verify.rn_semantic_ok(s, current_text)
+        if is_mandate:
+            if ok:
+                mandate_ok.append(s)
+            else:
+                mandate_bad.append(s)
+            continue
+        if is_single:
+            if ok:
+                single_state_ok.append(s)
+            else:
+                single_state_bad.append(s)
+            continue
         if not ok:
             continue
         _rule, _pref, conflict, _notes = verify.classify_compact(s)
@@ -465,16 +716,27 @@ def pick_license_quotes(clauses, current_text):
         qualify = bool(re.search(r"\b(active|current|unrestricted|required|must|hold)\b", s, re.I))
         score = (4 if compact else 0) + (1 if qualify else 0)
         main_cands.append((score, -len(s), s))
-    if not main_cands:
+    if mandate_ok or mandate_bad:
+        if not mandate_ok:
+            return "", "", "", "compact_statement_conflict"
+        best = sorted(mandate_ok, key=lambda x: -len(x))[0]
+    elif single_state_ok or single_state_bad:
+        if not single_state_ok:
+            return "", "", "", "rn_evidence_insufficient"
+        best = sorted(single_state_ok, key=lambda x: -len(x))[0]
+    elif main_cands:
+        main_cands.sort(reverse=True)
+        best = main_cands[0][2]
+    else:
         return "", "", "", "rn_evidence_insufficient"
-    main_cands.sort(reverse=True)
-    best = main_cands[0][2]
     main_rule, _main_pref, _mc, _mn = verify.classify_compact(best)
     block = ""
     norm_current = verify.norm(current_text)
     for c in clauses or []:
         s = c.get("text") if isinstance(c, dict) else str(c or "")
         sec = c.get("section") if isinstance(c, dict) else "required"
+        if sec == "plan_conditional":
+            continue
         if s == best or not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
             continue
         if not re.search(r"compact|multistate|multi-state|\bnlc\b|\benlc\b", s, re.I):
@@ -488,8 +750,11 @@ def pick_license_quotes(clauses, current_text):
         if sec == "preferred":
             if not (crate == "unclear" and cpref):
                 continue
-        elif crate == "required" and main_rule != "required":
-            continue
+        else:
+            if crate == "required" and main_rule != "required":
+                continue
+            if main_rule == "unclear" and crate != "unclear":
+                continue
         block = s
         break
     combined = best + (" " + block if block else "")
@@ -497,7 +762,6 @@ def pick_license_quotes(clauses, current_text):
     if conflict:
         return "", "", "", "compact_statement_conflict"
     return best, block, combined, ""
-
 
 def _residence_phrases(s):
     """Candidate residence phrases (verbatim-derived) for residence.parse_residence()."""
@@ -514,9 +778,16 @@ def _residence_phrases(s):
 
     add(re.search(
         r"\b(?:must\s+reside|must\s+live|required\s+to\s+reside(?:\s+and\s+perform\s+work)?|required\s+to\s+live)"
-        r"\s+in\s+(?:and\s+perform\s+work\s+in\s+)?(?:the\s+state\s+of\s+)?(.+)$", s, re.I))
+        r"\s+(?:in|within)\s+(?:and\s+perform\s+work\s+in\s+)?(?:the\s+state\s+of\s+)?(.+)$", s, re.I))
     add(re.search(r"\b(?:open|eligible)\s+to\s+candidates?\s+who\s+reside\s+in\s*:?\s*(.+)$", s, re.I))
     add(re.search(r"\bcandidates?\s+who\s+reside\s+in\s*:?\s*(.+)$", s, re.I))
+    add(re.search(r"\b(?:looking\s+for\s+)?applicants?\s+who\s+reside\s+in\s*:?\s*(.+)$", s, re.I))
+    # "requiring <State> residency" / "requiring residency in <State>"
+    add(re.search(r"\brequir(?:ing|es?)\s+(?:an?\s+|the\s+)?(.+?)\s+residency\b", s, re.I))
+    add(re.search(r"\brequir(?:ing|es?)\s+residency\s+in\s+(.+)$", s, re.I))
+    add(re.search(r"\bresidency\s+in\s+(.+?)\s+(?:is\s+)?required\b", s, re.I))
+    add(re.search(r"\bresidency\s+in\s+(.+)$", s, re.I))
+    add(re.search(r"\b(.+?)\s+residency\s+(?:is\s+)?required\b", s, re.I))
     add(re.search(r"\bresidents?\s+of\s+(.+)$", s, re.I))
     m = re.search(r"\b(?:all\s+(?:u\.?s\.?\s+|united\s+states\s+)?states?|states?)\s+except\s+(.+)$", s, re.I)
     if m:
@@ -526,6 +797,12 @@ def _residence_phrases(s):
     for p in out:
         p = re.sub(r"\s+", " ", (p or "").replace(";", ",")).strip(" .;:,")
         p = re.sub(r"\s+(?:only|is\s+required|are\s+required)\b.*$", "", p, flags=re.I).strip(" .;:,")
+        p = re.sub(r"\s+or\s+(?:be\s+)?willing\s+to\s+relocate\b.*$", "", p, flags=re.I).strip(" .;:,")
+        p = re.sub(r"^(?:either|both)\s+", "", p, flags=re.I)
+        p = re.sub(r"^(?:the\s+)?state\s+of\s+", "", p, flags=re.I)
+        # normalize trailing duplicate state code in parentheses: "North Carolina (NC)"
+        p = re.sub(r"\s*\([A-Z]{2}\)\s*$", "", p).strip(" .;:,")
+        p = re.sub(r"\s+states?$", "", p, flags=re.I).strip(" .;:,")
         if len(p) >= 2:
             cleaned.append(p)
     return cleaned
@@ -538,6 +815,8 @@ def pick_residence(clauses):
     ``residence_ambiguous`` (record stays pending); never silently ``not_stated``.
     """
     parsed_hits = []
+    if clauses and isinstance(clauses[0], dict):
+        clauses = [c for c in clauses if c.get("section") != "plan_conditional"]
     for s in _clause_texts(clauses) or [text for text in (clauses or []) if isinstance(text, str)]:
         if not RESIDENCE_STRONG_RE.search(s):
             continue
@@ -571,7 +850,7 @@ def pick_residence(clauses):
     for s, used, parsed in parsed_hits:
         scope = parsed.get("residence_scope")
         codes = parsed.get("allowed_residence_state_codes") or []
-        if scope == "listed_states" and len(codes) == 1 and re.search(r"must\s+(?:live|reside)", s, re.I):
+        if scope == "listed_states" and len(codes) == 1:
             rule = "required_in_state"
         else:
             rule = "restricted_states"
@@ -682,23 +961,27 @@ def build_annotations(rec, src, evd, now_s):
     if not text:
         return {"ann": None, "reason": "official_text_empty"}
     clauses = split_clauses(evd, rec)
+    # Conditional sub-plan notes that do not apply to this job (e.g. another
+    # state's "For <Plan> Only:" block) never enter this job's guards/evidence.
+    main_clauses = [c for c in clauses if c.get("section") != "plan_conditional"]
+    main_text = " ".join(_clause_texts(main_clauses))
     # 1) deterministic full-text guards (offshore / hybrid-onsite / field driving)
     if _offshore_hit(rec, clauses):
         return {"ann": None, "reason": "non_us_offshore_role", "reject": True}
     if _hybrid_hit(clauses):
         return {"ann": None, "reason": "remote_hybrid_or_onsite_conflict", "reject": True}
-    if _field_driving_hit(text):
+    if _field_driving_hit(main_text):
         return {"ann": None, "reason": "field_driving_travel_required", "reject": True}
-    remote_quote = pick_remote_quote(clauses, text, structured, site)
+    remote_quote = pick_remote_quote(main_clauses, text, structured, site)
     if not remote_quote:
         return {"ann": None, "reason": "remote_evidence_insufficient"}
-    license_quote, license_block_quote, combined, err = pick_license_quotes(clauses, text)
+    license_quote, license_block_quote, combined, err = pick_license_quotes(main_clauses, text)
     if err:
         return {"ann": None, "reason": err}
     derived_rule, derived_pref, conflict, _notes = verify.classify_compact(combined)
     if conflict:
         return {"ann": None, "reason": "compact_statement_conflict"}
-    res = pick_residence(clauses)
+    res = pick_residence(main_clauses)
     if res.get("error"):
         return {"ann": None, "reason": res["error"]}
     req_exp, pref_exp = extract_experience(text)
@@ -772,6 +1055,7 @@ def select_candidates(items, verified_counts, max_per_run,
     order = sorted(buckets, key=lambda e: (counts.get(e, 0), e))
     selected = []
     paused = set()
+    picked_by_emp = {}
     progressed = True
     while len(selected) < max_per_run and progressed:
         progressed = False
@@ -780,13 +1064,17 @@ def select_candidates(items, verified_counts, max_per_run,
                 break
             if emp in paused or not buckets[emp]:
                 continue
-            # Concentration is judged against the actual verified baseline of
-            # this run (picked-but-unverified candidates must not dilute it).
-            cv = counts.get(emp, 0)
-            if concentration_blocked(cv, total, min_verified, cap_share):
+            # Pessimistic worst-case upper bound: assume every candidate already
+            # picked this round for this employer becomes verified and no other
+            # employer's picks verify. This guarantees the single-run share of
+            # any employer never crosses cap_share (0.38 < 0.40).
+            picked = picked_by_emp.get(emp, 0)
+            if concentration_blocked(counts.get(emp, 0) + picked,
+                                     total + picked, min_verified, cap_share):
                 paused.add(emp)
                 continue
             selected.append(buckets[emp].pop(0))
+            picked_by_emp[emp] = picked + 1
             progressed = True
     deferred_quota = sum(len(v) for e, v in buckets.items() if e not in paused)
     return selected, {
@@ -835,6 +1123,55 @@ def _ev_meta(evd, current_text):
     }
 
 
+def _is_workday_cxs_gone(http_status, body):
+    """True only for deterministic Workday CXS gone responses (404/410 or 403 S22)."""
+    if http_status in (404, 410):
+        return True
+    if http_status == 403:
+        try:
+            d = json.loads(body or "")
+        except Exception:  # noqa: BLE001
+            return False
+        return isinstance(d, dict) and str(d.get("errorCode") or "") == "S22"
+    return False
+
+
+def merge_allowed_hosts(existing, computed):
+    """Ordered deduplicated union of allowed_hosts maps per key (official/apply/...)."""
+    existing = existing if isinstance(existing, dict) else {}
+    computed = computed if isinstance(computed, dict) else {}
+    out = {}
+    keys = list(existing.keys()) + [k for k in computed.keys() if k not in existing]
+    for k in keys:
+        vals = []
+        for src_map in (existing, computed):
+            v = src_map.get(k)
+            if isinstance(v, str):
+                v = [v]
+            for h in (v or []):
+                if h and h not in vals:
+                    vals.append(h)
+        out[k] = vals
+    return out
+
+
+def _record_closed(rec, now_s, code, evd):
+    """Mark a pending record closed on conclusive Workday CXS gone evidence."""
+    before = rec.get("status")
+    off = (evd or {}).get("official") or {}
+    rec["status"] = "closed"
+    rec["review_reason"] = code
+    rec["pending_reason_codes"] = []
+    rec["verification_errors"] = [code]
+    rec["last_seen_at"] = now_s
+    rec["source_http_status"] = off.get("http_status")
+    if off.get("evidence_file"):
+        rec["evidence_path"] = off.get("evidence_file")
+    rec.setdefault("change_history", []).append(
+        {"at": now_s, "type": "status_change", "from": before, "to": "closed",
+         "reason": code, "source_http_status": off.get("http_status")})
+
+
 def _record_pending_attempt(rec, now_s, ev, evd):
     rec["pending_reason_codes"] = list(ev.get("reasons") or [])
     rec["verification_errors"] = list(ev.get("reasons") or [])
@@ -872,6 +1209,14 @@ def evaluate_and_apply(rec, src, evd, now_s, cfg=None):
     """
     cfg = cfg or config.load_config()
     site = rec.get("source_site_key") or rec.get("employer_id") or ""
+    official = (evd or {}).get("official") or {}
+    if official.get("kind") == "workday_cxs_record":
+        off_status = official.get("http_status")
+        if _is_workday_cxs_gone(off_status, official.get("body")):
+            code = ("workday_cxs_permission_denied_s22" if off_status == 403
+                    else f"workday_cxs_http_{off_status}")
+            _record_closed(rec, now_s, code, evd)
+            return {"status": "closed", "reason": code, "ann": None, "ev": {}}
     current_text = evd.get("current_text") or ""
     structured = evd.get("structured") or {}
     built = build_annotations(rec, src, evd, now_s)
@@ -883,8 +1228,10 @@ def evaluate_and_apply(rec, src, evd, now_s, cfg=None):
     rec_eval = dict(rec)
     rec_eval["current_text"] = current_text
     rec_eval["structured"] = structured
-    rec_eval["allowed_hosts"] = rec.get("allowed_hosts") or src_mod.allowed_hosts_for_source(
-        src or {}, rec.get("source_job_id") or "")
+    merged_hosts = merge_allowed_hosts(
+        rec.get("allowed_hosts"),
+        src_mod.allowed_hosts_for_source(src or {}, rec.get("source_job_id") or ""))
+    rec_eval["allowed_hosts"] = merged_hosts
     ann_eval = ann if ann is not None else {
         "role_family": "", "remote_quote": "", "license_quote": "", "rn_quote": "",
         "compact_rule": "", "compact_preferred": False, "residence_rule": "",
@@ -906,6 +1253,7 @@ def evaluate_and_apply(rec, src, evd, now_s, cfg=None):
     meta = _ev_meta(evd, current_text)
     status = ev.get("status")
     if status == "verified" and ann is not None:
+        rec["allowed_hosts"] = merged_hosts
         rec["annotations"] = dict(ann)
         store_mod.apply_evaluation(rec, ev, now_s, meta, cfg,
                                    verification_method="live_web", annotations=ann)
