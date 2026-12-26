@@ -30,6 +30,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent.parent
 SITE_CFG = ROOT / "data" / "site.json"
 
+SITE_URL = "https://compactindex.com"
 APPROVED_PLAYBOOK_URL = "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
 APPROVED_PLAYBOOK_PRODUCT_ID = "prod_5NCAGEFewuqcDvPIQoaggp"
 EXPECTED_PRICE_USD = 39
@@ -46,9 +47,26 @@ RELEASE_MODES = ("off", "sample", "live")
 # at least one include rule), so it includes a reserved placeholder path that
 # never matches the API: requests to /api/jobs/remote-rn fall through to static
 # assets and return the real 404 instead of invoking the Function (503).
-ROUTES_LIVE_INCLUDE = ["/api/jobs/remote-rn"]
+JOBS_ROLE_PATHS = (
+    "/jobs/remote-rn/utilization-review/",
+    "/jobs/remote-rn/case-management/",
+    "/jobs/remote-rn/triage/",
+)
+JOBS_PAGE_PATHS = ("/jobs/remote-rn/",) + JOBS_ROLE_PATHS
+ROUTES_LIVE_INCLUDE = ["/api/jobs/remote-rn", "/jobs/remote-rn/", *JOBS_ROLE_PATHS]
 ROUTES_DISABLED_INCLUDE = ["/__jobs-api-disabled__"]
 ROUTES_API_PATH = "/api/jobs/remote-rn"
+
+# Sprint 2B: functions/ may contain only these five explicit entry files (no
+# shared helper modules, no _middleware.* — Wrangler exposes every .js under
+# functions/ as a public route).
+EXPECTED_FUNCTIONS_JS = frozenset({
+    "api/jobs/remote-rn.js",
+    "jobs/remote-rn/index.js",
+    "jobs/remote-rn/utilization-review/index.js",
+    "jobs/remote-rn/case-management/index.js",
+    "jobs/remote-rn/triage/index.js",
+})
 
 
 def routes_config(mode: str) -> dict:
@@ -288,13 +306,19 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
         return ["build output missing sitemap.xml or index.html"]
     sitemap = sitemap_path.read_text(encoding="utf-8")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-    expected_locs = 380 if mode == "off" else 381
+    expected_locs = 380 if mode == "off" else 384
     if len(locs) != expected_locs:
         errors.append(f"sitemap must contain {expected_locs} URLs, found {len(locs)}")
+    if len(set(locs)) != len(locs):
+        errors.append("sitemap URLs must be unique")
     if mode == "off" and any("/jobs/" in loc for loc in locs):
         errors.append("sitemap must not include /jobs/ URLs in off mode")
     if mode != "off" and not any(loc.endswith("/jobs/remote-rn/") for loc in locs):
         errors.append("sitemap must include /jobs/remote-rn/ in sample/live mode")
+    if mode != "off":
+        for page_route in JOBS_PAGE_PATHS:
+            if SITE_URL + page_route not in locs:
+                errors.append(f"sitemap must include {page_route} in sample/live mode")
     home = home_path.read_text(encoding="utf-8")
     if re.search(r'<meta name="robots" content="[^"]*noindex', home):
         errors.append("index.html must not be noindex in a production release build")
@@ -331,20 +355,44 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
                 )
             else:
                 errors.append(f"_routes.json does not match the {mode} mode contract: expected {expected_routes!r}, got {routes!r}")
-    has_jobs = jobs_path.is_file()
     home_link = 'href="/jobs/remote-rn/"' in home
     if mode == "off":
-        if has_jobs:
-            errors.append("jobs.mode=off build must not contain /jobs/remote-rn/")
+        for page_route in JOBS_PAGE_PATHS:
+            if (dist / page_route.strip("/") / "index.html").is_file():
+                errors.append(f"jobs.mode=off build must not contain {page_route}")
         if home_link:
             errors.append("jobs.mode=off build must not link to /jobs/remote-rn/")
         return errors
-    if not has_jobs:
+    if not jobs_path.is_file():
         errors.append(f"jobs.mode={mode} build is missing /jobs/remote-rn/")
         return errors
-    jobs = jobs_path.read_text(encoding="utf-8")
-    if '<meta name="robots" content="noindex' in jobs:
-        errors.append("/jobs/remote-rn/ must be indexable (no meta robots noindex)")
+    # All four jobs pages (hub + three role subpages) must exist, be indexable
+    # and free of FAQPage schema in sample/live modes.
+    jobs_html = {}
+    for page_route in JOBS_PAGE_PATHS:
+        page_file = dist / page_route.strip("/") / "index.html"
+        if not page_file.is_file():
+            errors.append(f"jobs.mode={mode} build is missing {page_route}")
+            continue
+        page_html = page_file.read_text(encoding="utf-8")
+        jobs_html[page_route] = page_html
+        if '<meta name="robots" content="noindex' in page_html:
+            errors.append(f"{page_route} must be indexable (no meta robots noindex)")
+        if "FAQPage" in page_html:
+            errors.append(f"{page_route} must not contain FAQPage schema")
+        if page_route != "/jobs/remote-rn/":
+            role_slug = page_route.rstrip("/").rsplit("/", 1)[-1]
+            role_map = {
+                "utilization-review": "utilization_review",
+                "case-management": "case_management",
+                "triage": "telephone_triage",
+            }
+            role_family = role_map.get(role_slug, "")
+            if role_family and f'data-jobs-role-lock="{role_family}"' not in page_html:
+                errors.append(f"{page_route} missing data-jobs-role-lock={role_family}")
+    jobs = jobs_html.get("/jobs/remote-rn/", "")
+    if not jobs:
+        return errors
     if not home_link:
         errors.append("home page must include the /jobs/remote-rn/ entry for sample/live release builds")
     if mode == "sample":
@@ -355,21 +403,42 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
                 errors.append(f"sample jobs page missing required research-example phrase: {phrase!r}")
         if "/api/jobs/remote-rn" in jobs or "data-jobs-api" in jobs:
             errors.append("sample jobs page must not reference the live jobs API")
+        for jobs_path, page_html in jobs_html.items():
+            if "/api/jobs/remote-rn" in page_html or "data-jobs-api" in page_html:
+                errors.append(f"sample jobs page must not reference the live jobs API: {jobs_path}")
     elif mode == "live":
         if 'data-jobs-mode="live"' not in home:
             errors.append("live release build home page missing data-jobs-mode=live")
-        if "data-jobs-data" in jobs:
-            errors.append("live jobs page must not embed job data in static HTML")
-        if 'data-jobs-api="/api/jobs/remote-rn"' not in jobs:
-            errors.append("live jobs page missing live API container")
-        # The live Function itself must exist in the repo and no global
-        # middleware / catch-all may exist alongside it.
-        fn = ROOT / "functions" / "api" / "jobs" / "remote-rn.js"
-        if not fn.is_file():
-            errors.append("live release requires functions/api/jobs/remote-rn.js")
+        for jobs_path, page_html in jobs_html.items():
+            if "data-jobs-data" in page_html:
+                errors.append(f"live jobs page must not embed job data in static HTML: {jobs_path}")
+            if 'class="rn-job"' in page_html:
+                errors.append(f"live jobs page must not contain static rn-job cards: {jobs_path}")
+            if 'data-jobs-api="/api/jobs/remote-rn"' not in page_html:
+                errors.append(f"live jobs page missing live API container: {jobs_path}")
+        # The live Functions themselves must exist in the repo and no global
+        # middleware / extra helper module may exist alongside them.
         fn_dir = ROOT / "functions"
-        if fn_dir.is_dir() and any(fn_dir.rglob("_middleware.*")):
-            errors.append("functions/_middleware.* is forbidden: no global middleware may intercept all routes")
+        if fn_dir.is_dir():
+            if any(fn_dir.rglob("_middleware.*")):
+                errors.append("functions/_middleware.* is forbidden: no global middleware may intercept all routes")
+            actual_js = sorted(
+                p.relative_to(fn_dir).as_posix()
+                for p in fn_dir.rglob("*")
+                if p.is_file() and p.suffix.lower() in (".js", ".ts")
+            )
+            if set(actual_js) != set(EXPECTED_FUNCTIONS_JS) or len(actual_js) != len(EXPECTED_FUNCTIONS_JS):
+                errors.append(
+                    "functions/ must contain exactly the five approved .js entry files "
+                    f"(no _middleware, no shared helper modules); found {actual_js}"
+                )
+        else:
+            errors.append("functions/ directory missing")
+        edge_render = ROOT / "tools" / "jobs" / "edge_render.js"
+        if not edge_render.is_file():
+            errors.append("tools/jobs/edge_render.js missing (shared edge module must live outside functions/)")
+        if (fn_dir / "edge_render.js").exists() or (fn_dir / "jobs" / "edge_render.js").exists():
+            errors.append("edge_render.js must not live inside functions/")
     return errors
 
 

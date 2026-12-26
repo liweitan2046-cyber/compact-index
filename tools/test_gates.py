@@ -49,7 +49,13 @@ ALLOWED_BOTS = [
 ]
 BLOCKED_BOTS = ["Bytespider", "Diffbot", "Omgilibot"]
 
-JOBS_REL = "jobs/remote-rn/index.html"
+JOBS_RELS = (
+    "jobs/remote-rn/index.html",
+    "jobs/remote-rn/utilization-review/index.html",
+    "jobs/remote-rn/case-management/index.html",
+    "jobs/remote-rn/triage/index.html",
+)
+ROLE_JOB_RELS = JOBS_RELS[1:]
 THANKS_REL = "thanks/index.html"
 
 FORBIDDEN = re.compile(
@@ -655,17 +661,18 @@ class SiteGateTests(unittest.TestCase):
         cls.actual_html = sorted(str(p.relative_to(DIST)).replace("\\", "/") for p in DIST.rglob("*.html"))
         # Optional jobs page: present only in sample/live builds (indexable; in sitemap).
         cls.extra_html = [rel for rel in cls.actual_html if rel not in cls.rels]
-        if not set(cls.extra_html) <= {JOBS_REL, THANKS_REL} or THANKS_REL not in cls.extra_html:
+        allowed_extra = set(JOBS_RELS) | {THANKS_REL}
+        if not set(cls.extra_html) <= allowed_extra or THANKS_REL not in cls.extra_html:
             raise AssertionError(f"unexpected non-canonical HTML pages in dist: {cls.extra_html}")
         cls.pages: dict[str, PageParser] = {rel: parse_page(DIST / rel) for rel in sorted(cls.rels)}
 
     # 1. Routes, counts, files
     def test_01_route_matrix_and_required_files(self) -> None:
         self.assertEqual(len(self.rels), 381)
-        # 381 canonical pages; a sample/live build adds exactly one optional jobs page.
+        # 381 canonical pages; a sample/live build adds the 4 optional jobs pages.
         self.assertEqual(len(self.actual_html) - len(self.extra_html), 381)
         self.assertEqual(set(self.actual_html) - set(self.extra_html), self.rels)
-        self.assertTrue(set(self.extra_html) <= {JOBS_REL, THANKS_REL})
+        self.assertTrue(set(self.extra_html) <= (set(JOBS_RELS) | {THANKS_REL}))
         # exact component counts
         self.assertEqual(sum(1 for r in self.acts if r.startswith("compacts/") and r.count("/") == 3 and r.endswith("/index.html") and r.split("/")[1] in COMPACT_BY_SLUG), 306)
         self.assertEqual(sum(1 for r in self.actual_html if r.startswith("states/") and r.count("/") == 2), 51)
@@ -929,14 +936,15 @@ class SiteGateTests(unittest.TestCase):
         tree = ET.parse(DIST / "sitemap.xml")
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text or "" for el in tree.findall(".//s:url/s:loc", ns)]
-        jobs_in_sitemap = (DIST / JOBS_REL).exists()
-        expected_count = 381 if jobs_in_sitemap else 380
+        jobs_in_sitemap = any((DIST / rel).exists() for rel in JOBS_RELS)
+        expected_count = 384 if jobs_in_sitemap else 380
         self.assertEqual(len(locs), expected_count)
         self.assertEqual(len(set(locs)), expected_count)
         canonical_rels = self.rels - {"404.html"}
         expected_locs = {SITE_URL + "/" + ("" if rel == "index.html" else rel[:-len("index.html")]) for rel in canonical_rels}
         if jobs_in_sitemap:
-            expected_locs.add(SITE_URL + "/jobs/remote-rn/")
+            for rel in JOBS_RELS:
+                expected_locs.add(SITE_URL + "/" + rel[:-len("index.html")])
         self.assertEqual(set(locs), expected_locs)
         for loc in locs:
             self.assertTrue(loc.startswith(SITE_URL + "/"), loc)
@@ -3357,6 +3365,123 @@ class SiteGateTests(unittest.TestCase):
                 thin.append(r)
         self.assertLessEqual(len(thin), 61, f"thin records {len(thin)} > 61: {[(r['compact_slug'], r['state_code']) for r in thin[:10]]}")
         self.assertLess(len(thin) / len(records), 0.20, f"thin share {len(thin)}/{len(records)} is not under 20%")
+
+
+    # 35. Sprint 2B: 5-route edge SSR shells, 3 role subpages, functions purity
+    def test_35_sprint_2b_jobs_ssr_and_role_subpages(self) -> None:
+        tools_dir = str(ROOT / "tools")
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import production_commerce_gate as gate  # type: ignore
+
+        # functions/ must hold exactly the five explicit entry files: no
+        # _middleware.* and no shared helper modules exposed as public routes.
+        functions_dir = ROOT / "functions"
+        self.assertTrue(functions_dir.is_dir(), "functions/ directory missing")
+        js_files = sorted(
+            p.relative_to(functions_dir).as_posix()
+            for p in functions_dir.rglob("*")
+            if p.is_file() and p.suffix.lower() in (".js", ".ts")
+        )
+        self.assertEqual(
+            js_files,
+            [
+                "api/jobs/remote-rn.js",
+                "jobs/remote-rn/case-management/index.js",
+                "jobs/remote-rn/index.js",
+                "jobs/remote-rn/triage/index.js",
+                "jobs/remote-rn/utilization-review/index.js",
+            ],
+            f"functions/ must contain exactly 5 entry files, found {js_files}",
+        )
+        self.assertEqual([p for p in functions_dir.rglob("_middleware.*")], [])
+        edge_render = ROOT / "tools" / "jobs" / "edge_render.js"
+        self.assertTrue(edge_render.is_file(), "tools/jobs/edge_render.js missing")
+        self.assertNotIn("functions", edge_render.resolve().relative_to(ROOT.resolve()).parts,
+                         "edge_render.js must live outside functions/")
+        self.assertFalse(any(p.name == "edge_render.js" for p in functions_dir.rglob("*") if p.is_file()))
+        edge_src = edge_render.read_text(encoding="utf-8")
+        for needle in ("export function buildJobPostingJsonLd", "export async function handleSsrPageRequest",
+                       "export function evaluateSnapshot", "export async function handleApiRequest"):
+            self.assertIn(needle, edge_src, f"edge_render.js missing {needle}")
+        for api_rel in ("api/jobs/remote-rn.js", "jobs/remote-rn/index.js",
+                        "jobs/remote-rn/utilization-review/index.js",
+                        "jobs/remote-rn/case-management/index.js",
+                        "jobs/remote-rn/triage/index.js"):
+            api_src = (functions_dir / api_rel).read_text(encoding="utf-8")
+            self.assertIn("tools/jobs/edge_render.js", api_src, api_rel)
+            self.assertNotIn("_middleware", api_src, api_rel)
+
+        home = (DIST / "index.html").read_text(encoding="utf-8")
+        present_jobs = [rel for rel in JOBS_RELS if (DIST / rel).is_file()]
+        sitemap_text = (DIST / "sitemap.xml").read_text(encoding="utf-8")
+        sitemap_locs = re.findall(r"<loc>([^<]+)</loc>", sitemap_text)
+        routes = json.loads((DIST / "_routes.json").read_text(encoding="utf-8"))
+        if not present_jobs:
+            self.assertEqual(len(sitemap_locs), 380)
+            self.assertFalse(any("/jobs/" in loc for loc in sitemap_locs))
+            self.assertEqual(routes, gate.routes_config("off"))
+            return
+        self.assertEqual(len(present_jobs), 4, f"jobs build must contain all 4 jobs pages: {present_jobs}")
+        mode = "live" if 'data-jobs-mode="live"' in home else "sample"
+        self.assertEqual(len(sitemap_locs), 384)
+        self.assertEqual(routes, gate.routes_config(mode))
+        if mode == "live":
+            self.assertEqual(routes["include"], gate.ROUTES_LIVE_INCLUDE)
+            self.assertEqual(len(routes["include"]), 5)
+            self.assertEqual(routes["exclude"], [])
+        else:
+            self.assertEqual(routes["include"], ["/__jobs-api-disabled__"])
+
+        titles: list[str] = []
+        descs: list[str] = []
+        role_lock_map = {
+            "jobs/remote-rn/utilization-review/index.html": "utilization_review",
+            "jobs/remote-rn/case-management/index.html": "case_management",
+            "jobs/remote-rn/triage/index.html": "telephone_triage",
+        }
+        for rel in JOBS_RELS:
+            page = parse_page(DIST / rel)
+            validate_page_contract(page, rel)
+            self.assertNotIn("noindex", page.metas.get("robots", "").lower(), rel)
+            types = page_types(page)
+            self.assertIn("CollectionPage", types, rel)
+            self.assertIn("BreadcrumbList", types, rel)
+            self.assertNotIn("FAQPage", types, rel)
+            self.assertEqual(page.h1_count, 1, rel)
+            titles.append(page.head_title)
+            descs.append(page.metas.get("description", ""))
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            for marker in ("<!-- SSR_SUMMARY_START -->", "<!-- SSR_SUMMARY_END -->",
+                           "<!-- SSR_COUNT_START -->", "<!-- SSR_COUNT_END -->",
+                           "<!-- SSR_LIST_START -->", "<!-- SSR_LIST_END -->",
+                           "<!-- SSR_JSONLD_SLOT -->"):
+                self.assertIn(marker, raw, f"{rel}: missing SSR slot marker {marker}")
+            header_match = re.search(r'<header class="jobs-intro">(.*?)</header>', raw, re.S)
+            self.assertIsNotNone(header_match, f"{rel}: missing header.jobs-intro")
+            header = header_match.group(1)
+            self.assertIn("data-jobs-role-nav", header, f"{rel}: role nav must sit inside header.jobs-intro")
+            for role_rel in ROLE_JOB_RELS:
+                role_path = "/" + role_rel[:-len("index.html")]
+                self.assertIn(f'href="{role_path}"', header, f"{rel}: role nav missing {role_path}")
+            sitemap_url = SITE_URL + "/" + rel[:-len("index.html")]
+            self.assertIn(sitemap_url, sitemap_locs, f"{rel}: missing from sitemap")
+            if rel in role_lock_map:
+                self.assertIn(f'data-jobs-role-lock="{role_lock_map[rel]}"', raw, rel)
+                crumb = None
+                for block in page.jsonld:
+                    nodes = block.get("@graph") or [block]
+                    for node in nodes:
+                        if isinstance(node, dict) and node.get("@type") == "BreadcrumbList":
+                            crumb = node
+                self.assertIsNotNone(crumb, rel)
+                self.assertEqual(len(crumb.get("itemListElement", [])), 3, rel)
+            if mode == "live":
+                self.assertNotIn("data-jobs-data", raw, rel)
+                self.assertNotIn('class="rn-job"', raw, rel)
+                self.assertIn('data-jobs-api="/api/jobs/remote-rn"', raw, rel)
+        self.assertEqual(len(set(titles)), 4, "4 jobs pages must have unique titles")
+        self.assertEqual(len(set(descs)), 4, "4 jobs pages must have unique descriptions")
 
 
 if __name__ == "__main__":

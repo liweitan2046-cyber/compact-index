@@ -1246,6 +1246,152 @@ def _jobs_static_seo_sections(ttl: int, refresh: int) -> str:
   </section>"""
 
 
+JOBS_ROLE_PAGES = [
+    {
+        "role_family": "utilization_review",
+        "slug": "utilization-review",
+        "path": "/jobs/remote-rn/utilization-review/",
+        "label": "Utilization Review",
+        "h1": "Remote Utilization Review RN Jobs",
+        "title": "Remote Utilization Review RN Jobs: Requirements & Verification | Compact Index",
+        "description": (
+            "Compare remote utilization review RN job requirements: compact license wording, "
+            "residency limits, work time zones, weekend schedules and experience, verified against official postings."
+        ),
+        "subtitle": "Compare license, residency, time zone and schedule requirements for remote utilization review roles.",
+        "scope": (
+            "Scope: fully remote utilization review RN roles checked against the employer's official posting. "
+            "This is a focused role category, not every remote nursing job in the U.S."
+        ),
+        "guide_title": "What remote utilization review roles ask for",
+        "guide_html": (
+            "<p>Utilization review nurses at remote health plans and medical management companies compare "
+            "treatment requests with the employer&rsquo;s review criteria and the patient&rsquo;s active license. "
+            "Before applying, read the posting&rsquo;s license wording carefully. Some employers accept an active "
+            "multistate license issued through the Nurse Licensure Compact, some require a single-state license "
+            "where you live, and others say a compact license is preferred but not required. Each listing keeps "
+            "the employer&rsquo;s own wording separate from any conclusion so you can see what was actually written.</p>"
+            "<p>Residency conditions matter as much as licensure. An employer may limit hiring to people who live "
+            "in named states, exclude states for payroll or tax administration, or describe a group of time zones "
+            "without naming states. A role limited to time zones is not matched to a specific state on this page; "
+            "confirm the condition with the employer. Review the <a href=\"/compacts/nlc/\">NLC rules and state map</a> "
+            "and run the <a href=\"/tools/checker/?compact=nlc\">NLC license checker</a> to see how your home state "
+            "and license fit together.</p>"
+            "<p>Schedules for remote utilization review often follow a fixed time zone and may include weekend "
+            "shifts or holiday rotation. Each card lists the posting&rsquo;s stated time zone, weekend wording and "
+            "required experience. Use the <a href=\"/jobs/remote-rn/\">remote RN jobs hub</a> to compare every "
+            "category, or open the related pages for <a href=\"/jobs/remote-rn/case-management/\">case management</a> "
+            "and <a href=\"/jobs/remote-rn/triage/\">telephone triage</a>. Read "
+            "<a href=\"/method/#jobs-data\">how job listings are researched and verified</a>, and confirm every "
+            "requirement with the employer before you apply.</p>"
+        ),
+    },
+    {
+        "role_family": "case_management",
+        "slug": "case-management",
+        "path": "/jobs/remote-rn/case-management/",
+        "label": "Case Management",
+        "h1": "Remote Case Management RN Jobs",
+        "title": "Remote Case Management RN Jobs: License & Schedule Requirements | Compact Index",
+        "description": (
+            "Compare remote case management RN job requirements: compact license wording, residency limits, "
+            "work time zones, weekend schedules and experience, verified against official postings."
+        ),
+        "subtitle": "Compare license, residency, time zone and weekend requirements for remote case management roles.",
+        "scope": (
+            "Scope: fully remote case management RN roles checked against the employer's official posting. "
+            "This is a focused role category, not every remote nursing job in the U.S."
+        ),
+        "guide_title": "What remote case management roles ask for",
+        "guide_html": (
+            "<p>Remote case management nurses coordinate care plans, benefits and community resources for patients "
+            "across a health plan or provider network. Postings usually state a license condition, a resident-state "
+            "rule, a working time zone and an experience level. The summary cards on this page repeat the "
+            "employer&rsquo;s own words for those points instead of assuming that any multistate license satisfies "
+            "every employer. A compact license may be required, accepted, not accepted, preferred, or described "
+            "with conflicting terms that need a direct question to the hiring team.</p>"
+            "<p>Where you live can decide whether an application is considered. An employer may ask for residents "
+            "of listed states, exclude certain states for payroll or tax reasons, or limit hires to time zones "
+            "without naming states. Listings limited to time zones are never matched to a specific state here, so "
+            "confirm the rule with the employer. The <a href=\"/compacts/nlc/\">NLC rules and state map</a> and the "
+            "<a href=\"/tools/checker/?compact=nlc\">NLC license checker</a> help you check your home state and "
+            "license status before you spend time on an application.</p>"
+            "<p>Case management schedules often run on a fixed time zone and can include weekend or holiday "
+            "rotation. Each card shows the stated time zone, weekend wording, license wording and required "
+            "experience. Return to the <a href=\"/jobs/remote-rn/\">remote RN jobs hub</a> for every category, or "
+            "compare <a href=\"/jobs/remote-rn/utilization-review/\">utilization review</a> and "
+            "<a href=\"/jobs/remote-rn/triage/\">telephone triage</a> roles. Read "
+            "<a href=\"/method/#jobs-data\">how listings are researched and verified</a> and confirm all "
+            "requirements with the employer.</p>"
+        ),
+    },
+    {
+        "role_family": "telephone_triage",
+        "slug": "triage",
+        "path": "/jobs/remote-rn/triage/",
+        "label": "Telephone Triage",
+        "h1": "Remote Telephone Triage RN Jobs",
+        "title": "Remote Telephone Triage RN Jobs: License & Shift Requirements | Compact Index",
+        "description": (
+            "Compare remote telephone triage RN job requirements: compact license wording, residency limits, "
+            "work time zones, weekend schedules and experience, verified against official postings."
+        ),
+        "subtitle": "Compare license, residency, time zone and shift requirements for remote telephone triage roles.",
+        "scope": (
+            "Scope: fully remote telephone triage RN roles checked against the employer's official posting. "
+            "This is a focused role category, not every remote nursing job in the U.S."
+        ),
+        "guide_title": "What remote telephone triage roles ask for",
+        "guide_html": (
+            "<p>Telephone triage nurses assess symptoms by phone and guide callers to the right level of care under "
+            "written protocols. Remote triage postings often highlight shift hours, weekend expectations and the "
+            "states where the nurse may live or hold a license. Read each listing&rsquo;s license wording before "
+            "applying: an employer may require an active multistate license issued through the Nurse Licensure "
+            "Compact, accept a single-state license, state that a compact license is not accepted, or leave the "
+            "wording unclear. The cards repeat the employer&rsquo;s own terms without promising eligibility.</p>"
+            "<p>Residency limits are common in remote triage because schedules follow specific time zones. An "
+            "employer may require residence in listed states, exclude states for payroll or tax administration, "
+            "or limit hiring to a group of time zones without naming states. Time-zone-only roles are not matched "
+            "to any specific state on this page; confirm the condition with the employer. Check the "
+            "<a href=\"/compacts/nlc/\">NLC rules and state map</a> and the "
+            "<a href=\"/tools/checker/?compact=nlc\">NLC license checker</a> to review your home state and license.</p>"
+            "<p>Triage shifts may include evenings, weekends or rotating holidays, so each card lists the stated "
+            "time zone, weekend wording, license requirement and minimum experience. Browse the "
+            "<a href=\"/jobs/remote-rn/\">remote RN jobs hub</a> for all categories, or compare "
+            "<a href=\"/jobs/remote-rn/utilization-review/\">utilization review</a> and "
+            "<a href=\"/jobs/remote-rn/case-management/\">case management</a> roles. Read "
+            "<a href=\"/method/#jobs-data\">how listings are researched and verified</a> and confirm every "
+            "requirement directly with the employer before applying.</p>"
+        ),
+    },
+]
+JOBS_ROLE_BY_FAMILY = {r["role_family"]: r for r in JOBS_ROLE_PAGES}
+
+
+def _jobs_role_nav(current_role: str | None) -> str:
+    entries = [("All remote RN roles", JOBS_PAGE_PATH, None)] + [
+        (r["label"], r["path"], r["role_family"]) for r in JOBS_ROLE_PAGES
+    ]
+    items = []
+    for label, path, fam in entries:
+        is_current = (fam == current_role) if fam is not None else (current_role is None)
+        attrs = ' class="is-current" aria-current="page"' if is_current else ""
+        items.append(f'<a href="{path}"{attrs}>{esc(label)}</a>')
+    return (
+        '<nav class="jobs-role-nav" data-jobs-role-nav aria-label="RN role categories">'
+        '<span class="jobs-role-nav-label">Role category:</span>'
+        + "".join(items)
+        + "</nav>"
+    )
+
+
+def _jobs_role_guide(role: dict) -> str:
+    return f"""  <section class="jobs-role-guide" aria-labelledby="jobs-role-guide-title">
+    <h2 id="jobs-role-guide-title">{esc(role['guide_title'])}</h2>
+    {role['guide_html']}
+  </section>"""
+
+
 def page_remote_rn() -> str:
     """M2: the only new HTML route — /jobs/remote-rn/ (noindex, follow).
 
@@ -1322,11 +1468,12 @@ def page_remote_rn() -> str:
   <header class="jobs-intro">
     <h1>{esc(JOBS_PAGE_H1)}</h1>
     <p class="jobs-lede">{esc(JOBS_PAGE_SUBTITLE)}</p>
-    <p class="jobs-summary" {summary_attr} role="status" aria-live="polite">{summary_text}</p>
+    <p class="jobs-summary" {summary_attr} role="status" aria-live="polite"><!-- SSR_SUMMARY_START -->{summary_text}<!-- SSR_SUMMARY_END --></p>
     <div class="jobs-meta-row">
       <p class="jobs-scope">{esc(JOBS_COVERAGE_NOTE)}</p>
       <p class="jobs-intro-links"><a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a> &middot; <a href="/states/">State licensing profiles</a></p>
     </div>
+    {_jobs_role_nav(None)}
   </header>
 
   <section class="jobs-browser{' is-live-loading' if mode == 'live' else ''}" aria-label="Remote RN job listings" {browser_attrs}>
@@ -1337,7 +1484,7 @@ def page_remote_rn() -> str:
         <span class="jobs-search-label">Search</span>
         <input id="jobs-search" type="search" data-jobs-search placeholder="Job title or employer" autocomplete="off">
       </label>
-      <p class="jobs-count" data-jobs-count role="status" aria-live="polite">{count_text}</p>
+      <p class="jobs-count" data-jobs-count role="status" aria-live="polite"><!-- SSR_COUNT_START -->{count_text}<!-- SSR_COUNT_END --></p>
       <button type="button" class="jobs-clear-all" data-jobs-clear-all hidden>Clear all</button>
       <label class="jobs-sort" for="jobs-sort">Sort
         <select id="jobs-sort" data-jobs-sort>
@@ -1360,14 +1507,15 @@ def page_remote_rn() -> str:
     <div class="jobs-compare-status" data-jobs-compare-status role="status" aria-live="polite" hidden></div>
     <div class="jobs-compare-panel" id="jobs-compare-panel" data-jobs-compare-panel role="region" aria-label="Selected roles side by side" hidden></div>
     {state_html}
-    <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite">{static_cards}</div>
+    <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite"><!-- SSR_LIST_START -->{static_cards}<!-- SSR_LIST_END --></div>
   </section>
 
   {method_html}
   {_jobs_static_seo_sections(ttl, refresh)}
 </div>
 {embedded}
-<script type="application/json" data-jobs-config>{config_json}</script>"""
+<script type="application/json" data-jobs-config>{config_json}</script>
+<!-- SSR_JSONLD_SLOT -->"""
 
     nodes = [
         _breadcrumb_node([("Home", SITE_URL + "/"), (JOBS_PAGE_H1, SITE_URL + JOBS_PAGE_PATH)]),
@@ -1376,6 +1524,146 @@ def page_remote_rn() -> str:
     extra_scripts = ["/assets/jobs-validity.js", "/assets/remote-rn.js"] if mode == "live" else ["/assets/remote-rn.js"]
     return render_shell(
         JOBS_PAGE_PATH, JOBS_PAGE_TITLE, JOBS_PAGE_DESC, body,
+        current="jobs", jsonld_nodes=nodes, extra_scripts=extra_scripts,
+        body_class="page-jobs",
+    )
+
+
+def page_remote_rn_role(role: dict) -> str:
+    """Sprint 2B role-family subpage: static SEO shell + edge SSR slots."""
+    mode = jobs_mode()
+    if mode not in ("sample", "live"):
+        raise RuntimeError("page_remote_rn_role() requires jobs mode sample or live")
+    role_family = role["role_family"]
+    page_path = role["path"]
+    ttl = jobs_ttl_hours()
+    refresh = jobs_refresh_minutes()
+    timeout = jobs_timeout_ms()
+    config = {
+        "nlcActiveStates": jobs_nlc_active_states(),
+        "states": [{"code": s["code"], "name": s["name"], "slug": s["slug"]} for s in sorted(STATES, key=lambda x: x["name"])],
+        "ttlHours": ttl,
+        "refreshMinutes": refresh,
+        "timeoutMs": timeout,
+        "roleFamily": role_family,
+    }
+    config_json = _json_for_script(config)
+
+    if mode == "sample":
+        all_samples, meta = load_sample_jobs()
+        samples = [j for j in all_samples if j.get("role_family") == role_family]
+        sample_date = (_parse_utc(meta.get("sample_date") or "") or (_parse_utc(samples[0].get("last_verified_at")) if samples else None))
+        checked = f"{RN_MONTHS[sample_date.month - 1]} {sample_date.day}, {sample_date.year}" if sample_date else "Not stated"
+        employers = len({j.get("employer_id") or j.get("employer_name") for j in samples})
+        summary_text = (
+            f"{len(samples)} {role['label'].lower()} research examples from {employers} employers &middot; Checked {esc(checked)}. "
+            "Historical research examples, not live openings; roles may have closed."
+        )
+        static_cards = "".join(_rn_sample_card(j) for j in samples)
+        embedded = f'<script type="application/json" data-jobs-data>{_json_for_script(_sample_embedded_jobs(samples))}</script>'
+        state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
+        noscript_note = '<noscript><p class="jobs-footnote">Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.</p></noscript>'
+        count_text = f"Showing {len(samples)} of {len(samples)} research examples"
+        summary_attr = 'data-jobs-summary data-static="1"'
+    else:
+        summary_text = (
+            f"Verified {role['label'].lower()} openings load in your browser. "
+            "Each role is shown only after a current validity check."
+        )
+        static_cards = ""
+        embedded = ""
+        state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
+        noscript_note = (
+            '<noscript><div class="jobs-notice jobs-noscript"><strong>Live job listings need JavaScript.</strong> '
+            'Openings are shown only after a live validity check against the employer&rsquo;s official posting, so none are displayed here. '
+            'You can still read the <a href="/compacts/nlc/">NLC rules</a> or open the <a href="/tools/checker/?compact=nlc">license checker</a>.</div></noscript>'
+        )
+        count_text = "Verified openings load in your browser."
+        summary_attr = 'data-jobs-summary'
+
+    browser_attrs = f'data-jobs-browser data-jobs-mode="{mode}" data-jobs-role-lock="{role_family}"'
+    if mode == "live":
+        browser_attrs += (
+            f' data-jobs-api="/api/jobs/remote-rn" data-jobs-ttl-hours="{ttl}"'
+            f' data-jobs-refresh-minutes="{refresh}" data-jobs-timeout-ms="{timeout}"'
+        )
+    if mode == "sample":
+        method_html = f"""  <section class="jobs-method" aria-labelledby="jobs-method-title">
+    <h2 id="jobs-method-title">About these research examples</h2>
+    <p>These dated examples come from official employer postings and are kept to help you understand how employers describe license, residency, schedule and experience requirements for {esc(role['label'].lower())} roles. They are historical research examples, not live openings: a role may have closed since the date shown, and Compact Index does not guarantee that any listed position is still open.</p>
+    <p>Each example shows the date it was last checked. Compact Index does not accept applications on your behalf, does not collect r&eacute;sum&eacute;s or license numbers, and does not link to application pages for these historical examples. Confirm current requirements with the employer and the relevant state board before you apply for any role.</p>
+    <p>Compact wording reflects the employer&rsquo;s own words. &ldquo;Compact accepted&rdquo; does not confirm you qualify, and &ldquo;remote&rdquo; does not mean the employer accepts applicants from every state. Spot an error? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/#jobs-data">how job listings are researched and verified</a>.</p>
+  </section>"""
+    else:
+        method_html = f"""  <section class="jobs-method" aria-labelledby="jobs-method-title">
+    <h2 id="jobs-method-title">How these listings are checked</h2>
+    <p>We include fully remote {esc(role['label'].lower())} RN roles from employers&rsquo; official career sites and their authorized application systems. Each listing must state that the role is remote and accepts RN licensure, and must pass a check of the official posting and application link.</p>
+    <p>Each summary is re-checked against the employer&rsquo;s posting and removed automatically after {ttl} hours without re-verification, at any deadline the employer states, or when the employer closes the role. An open page refreshes every {refresh} minutes and re-checks when you return to the tab.</p>
+    <p>Compact wording reflects the employer&rsquo;s own words. &ldquo;Compact accepted&rdquo; does not confirm you qualify, and &ldquo;remote&rdquo; does not mean the employer accepts applicants from every state. Confirm requirements with the employer and the relevant state board before you apply.</p>
+    <p>Compact Index does not apply on your behalf, collect r&eacute;sum&eacute;s or license numbers, or require an account. Spot an error or a closed posting? Email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> or read <a href="/method/#jobs-data">how job listings are researched and verified</a>.</p>
+  </section>"""
+    body = f"""
+<div class="wrap jobs-wrap">
+  {breadcrumbs([("Home", "/"), (JOBS_PAGE_H1, JOBS_PAGE_PATH), (role['h1'], None)])}
+  <header class="jobs-intro">
+    <h1>{esc(role['h1'])}</h1>
+    <p class="jobs-lede">{esc(role['subtitle'])}</p>
+    <p class="jobs-summary" {summary_attr} role="status" aria-live="polite"><!-- SSR_SUMMARY_START -->{summary_text}<!-- SSR_SUMMARY_END --></p>
+    <div class="jobs-meta-row">
+      <p class="jobs-scope">{esc(role['scope'])}</p>
+      <p class="jobs-intro-links"><a href="/jobs/remote-rn/">All remote RN roles</a> &middot; <a href="/method/">How we verify listings</a> &middot; <a href="/compacts/nlc/">NLC rules</a> &middot; <a href="/tools/checker/?compact=nlc">Open the license checker</a></p>
+    </div>
+    {_jobs_role_nav(role_family)}
+  </header>
+
+  <section class="jobs-browser{' is-live-loading' if mode == 'live' else ''}" aria-label="{esc(role['label'])} remote RN job listings" {browser_attrs}>
+    {noscript_note}
+    <div class="jobs-toolbar">
+      <button type="button" class="btn btn-outline jobs-filter-toggle" data-jobs-filter-toggle aria-expanded="false" aria-controls="jobs-filters">All filters<span class="jobs-filter-badge" data-jobs-filter-badge hidden></span></button>
+      <label class="jobs-search" for="jobs-search">
+        <span class="jobs-search-label">Search</span>
+        <input id="jobs-search" type="search" data-jobs-search placeholder="Job title or employer" autocomplete="off">
+      </label>
+      <p class="jobs-count" data-jobs-count role="status" aria-live="polite"><!-- SSR_COUNT_START -->{count_text}<!-- SSR_COUNT_END --></p>
+      <button type="button" class="jobs-clear-all" data-jobs-clear-all hidden>Clear all</button>
+      <label class="jobs-sort" for="jobs-sort">Sort
+        <select id="jobs-sort" data-jobs-sort>
+          <option value="verified">Recently verified</option>
+          <option value="posted">Newest posted</option>
+        </select>
+      </label>
+    </div>
+    <div class="jobs-quick-filters" data-jobs-quick-filters role="group" aria-label="Quick filters"></div>
+    <form class="jobs-filters" id="jobs-filters" data-jobs-filters aria-label="Filter job listings" novalidate>
+      <div class="jobs-filters-body" data-jobs-filters-body>
+        <div class="jobs-filter-fields" data-jobs-filter-fields></div>
+        <div class="jobs-filter-actions">
+          <button type="button" class="btn btn-teal jobs-filter-done" data-jobs-filter-done>Show results</button>
+        </div>
+      </div>
+    </form>
+    <div class="jobs-active" data-jobs-active aria-label="Active filters" hidden></div>
+    <div class="jobs-compare-bar" data-jobs-compare-bar hidden></div>
+    <div class="jobs-compare-status" data-jobs-compare-status role="status" aria-live="polite" hidden></div>
+    <div class="jobs-compare-panel" id="jobs-compare-panel" data-jobs-compare-panel role="region" aria-label="Selected roles side by side" hidden></div>
+    {state_html}
+    <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite"><!-- SSR_LIST_START -->{static_cards}<!-- SSR_LIST_END --></div>
+  </section>
+
+  {_jobs_role_guide(role)}
+  {method_html}
+</div>
+{embedded}
+<script type="application/json" data-jobs-config>{config_json}</script>
+<!-- SSR_JSONLD_SLOT -->"""
+
+    nodes = [
+        breadcrumb_node(page_path, [("Home", "/"), (JOBS_PAGE_H1, JOBS_PAGE_PATH), (role["h1"], page_path)]),
+        webpage_node(page_path, role["title"], role["description"], page_type="CollectionPage"),
+    ]
+    extra_scripts = ["/assets/jobs-validity.js", "/assets/remote-rn.js"] if mode == "live" else ["/assets/remote-rn.js"]
+    return render_shell(
+        page_path, role["title"], role["description"], body,
         current="jobs", jsonld_nodes=nodes, extra_scripts=extra_scripts,
         body_class="page-jobs",
     )
@@ -7537,6 +7825,15 @@ def build_headers() -> str:
 /jobs/remote-rn/
   Cache-Control: public, max-age=0, must-revalidate
 
+/jobs/remote-rn/utilization-review/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/jobs/remote-rn/case-management/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/jobs/remote-rn/triage/
+  Cache-Control: public, max-age=0, must-revalidate
+
 /assets/favicon.svg
   Cache-Control: public, max-age=3600
 
@@ -8029,10 +8326,12 @@ def build() -> dict:
     write_page("/brandpack/", page_brandpack(), priority="0.3", lastmod=lastmods["/brandpack/"])
     write_page("/terms/", page_terms(), priority="0.3", lastmod=lastmods["/terms/"])
     write_page("/thanks/", page_thanks(), priority="0.1", indexable=False)
-    # M2: the only jobs HTML route. Built only in sample/live; indexable and
-    # included in the sitemap, so live is 377 URLs.
+    # M2 + Sprint 2B: jobs hub plus the three role-family subpages. Built only
+    # in sample/live; all four are indexable and included in the sitemap.
     if jobs_mode() != "off":
         write_page(JOBS_PAGE_PATH, page_remote_rn(), priority="0.5", changefreq="daily")
+        for role_page in JOBS_ROLE_PAGES:
+            write_page(role_page["path"], page_remote_rn_role(role_page), priority="0.4", changefreq="daily")
     write_page("/404.html", page_404(), indexable=False)
 
     # Machine-readable site files

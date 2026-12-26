@@ -1139,10 +1139,25 @@
     return value;
   }
 
+  var ROLE_LOCKS = ["utilization_review", "case_management", "telephone_triage"];
+
+  function normalizeRoleLock(value) {
+    var v = text(value);
+    return ROLE_LOCKS.indexOf(v) !== -1 ? v : "";
+  }
+
+  function filterByRoleLock(list, roleLock) {
+    var lock = normalizeRoleLock(roleLock);
+    var arr = Array.isArray(list) ? list : [];
+    if (!lock) return arr.slice();
+    return arr.filter(function (j) { return j && j.role_family === lock; });
+  }
+
   var api = {
     LICENSE_LABELS: LICENSE_LABELS, TIMEZONE_LABELS: TIMEZONE_LABELS, WEEKEND_LABELS: WEEKEND_LABELS,
     RESIDENCE_LABELS: RESIDENCE_LABELS, EXPERIENCE_LABELS: EXPERIENCE_LABELS, ROLE_LABELS: ROLE_LABELS,
     JOB_RULE_LABELS: JOB_RULE_LABELS, ALL_STATE_CODES: ALL_STATE_CODES,
+    ROLE_LOCKS: ROLE_LOCKS, normalizeRoleLock: normalizeRoleLock, filterByRoleLock: filterByRoleLock,
     isUnknown: isUnknown, jobValue: jobValue, formatDay: formatDay,
     formatTimestampUtc: formatTimestampUtc, formatDatePrecision: formatDatePrecision,
     quickFilterSpec: quickFilterSpec, quickStateOptions: quickStateOptions, compareSummary: compareSummary,
@@ -1179,6 +1194,7 @@
 
     var mode = browser.getAttribute("data-jobs-mode") || "live";
     var live = mode === "live";
+    var roleLock = normalizeRoleLock(browser.getAttribute("data-jobs-role-lock"));
     var core = root.CompactJobsValidity;
     var cfg = { nlcActiveStates: [], states: [] };
     var stateNames = {};
@@ -1213,6 +1229,7 @@
 
     var initialSearch = root.location ? root.location.search : "";
     var filterState = parseQuery(initialSearch);
+    if (roleLock) filterState.role = [];
     // Legacy ?q= links: apply the free-text search once, then immediately strip
     // q from the address bar (keeping controlled enum params) so the query never
     // lingers in the URL, browser history or same-origin Referer headers.
@@ -1245,6 +1262,9 @@
     var ttlMs = 48 * 3600 * 1000;
     var refreshMs = 5 * 60 * 1000;
     var timeoutMs = 10000;
+    // Edge SSR hydration: when the server already rendered [data-ssr="1"] cards,
+    // keep them visible during the first fetch instead of flashing an empty list.
+    var ssrCardsPresent = !!(els.list && typeof els.list.querySelector === "function" && els.list.querySelector('[data-ssr="1"]'));
 
     function nowMs() { return Date.now(); }
 
@@ -1424,6 +1444,7 @@
       var prevMore = els.fields.querySelector("[data-jobs-more]");
       var wasOpen = !!(prevMore && prevMore.open);
       els.fields.textContent = "";
+      var roleField = roleLock ? null : fieldset("role", GROUP_LABELS.role, options.role);
       var firstRow = h("div", { class: "rn-filter-row" }, [
         fieldset("license", GROUP_LABELS.license, options.license),
         fieldset("tz", GROUP_LABELS.tz, options.tz),
@@ -1443,14 +1464,16 @@
         h("p", { class: "rn-filter-hint", text: "Regional and commuting limits on a job still apply. This filter does not confirm your eligibility." })
       ]);
 
-      var moreGrid = h("div", { class: "rn-more-grid" }, [
-        fieldset("role", GROUP_LABELS.role, options.role),
+      var moreFields = [];
+      if (roleField) moreFields.push(roleField);
+      moreFields.push(
         fieldset("exp", GROUP_LABELS.exp, options.exp),
         fieldset("residence", GROUP_LABELS.residence, options.residence),
         stateField,
         fieldset("specialty", GROUP_LABELS.specialty, options.specialty),
         fieldset("employer", GROUP_LABELS.employer, options.employer)
-      ]);
+      );
+      var moreGrid = h("div", { class: "rn-more-grid" }, moreFields);
       var more = h("details", { class: "rn-more", "data-jobs-more": "" }, [
         h("summary", {}, ["More filters", h("span", { class: "rn-more-count", "data-jobs-more-count": "" })]),
         moreGrid
@@ -1480,6 +1503,7 @@
       if (!els.quick) return;
       els.quick.textContent = "";
       var specs = quickFilterSpec(options || {});
+      if (roleLock) specs = specs.filter(function (sp) { return sp.group !== "role"; });
       specs.forEach(function (sp) {
         els.quick.appendChild(h("button", {
           type: "button",
@@ -2000,12 +2024,14 @@
 
     // ---- main render ------------------------------------------------------
     function validJobs() {
-      if (!live) return jobs.slice();
+      if (!live) return roleLock ? filterByRoleLock(jobs, roleLock) : jobs.slice();
       // Same strict public-job rule as the homepage and checker
       // (jobs-validity.js): https source links, real identity fields,
       // non-future verification, plus the shared expiry/TTL bounds.
-      if (typeof core.validPublicJobs === "function") return core.validPublicJobs(jobs, nowMs(), ttlMs);
-      return core.validJobs(jobs, nowMs(), ttlMs);
+      var valid = typeof core.validPublicJobs === "function"
+        ? core.validPublicJobs(jobs, nowMs(), ttlMs)
+        : core.validJobs(jobs, nowMs(), ttlMs);
+      return roleLock ? filterByRoleLock(valid, roleLock) : valid;
     }
 
     function renderAll() {
@@ -2112,7 +2138,7 @@
       inflight = true;
       lastFetchAt = now;
       var mySeq = ++requestSeq;
-      if (!dataReady) {
+      if (!dataReady && !ssrCardsPresent) {
         setSupplyVisible(false);
         showState("loading", "Checking current listings\u2026", "Each role is shown only after a current validity check.");
       }
@@ -2466,9 +2492,10 @@
     });
 
     root.addEventListener("popstate", function (ev) {
-      var keepQ = filterState.q;
+      var prevQ = filterState.q;
       filterState = parseQuery(root.location.search);
-      if (!filterState.q) filterState.q = keepQ;
+      if (!filterState.q) filterState.q = prevQ;
+      if (roleLock) filterState.role = [];
       if (hasQParam(root.location.search)) {
         try {
           if (root.history && root.history.replaceState) {
