@@ -26,6 +26,7 @@ import json
 import os
 import socket
 import sys
+import threading
 import time
 import uuid
 
@@ -238,6 +239,10 @@ def run_cycle(argv=None, preacquired_lock=None):
     discovery_counts, per_source = {}, {}
     verify_results = []
     auto_counts = {}
+    # One shared board-list cache per cycle: reverify and auto_annotate re-use
+    # the same per-employer list fetches instead of re-requesting.
+    list_cache = {}
+    list_cache_lock = threading.Lock()
     summary_now = now_dt
     publish_res = {"attempted": False, "ok": False}
     quality_report = {}
@@ -297,7 +302,8 @@ def run_cycle(argv=None, preacquired_lock=None):
                 nonlocal verify_results
                 verify_results = collect_mod.reverify(store, sources_map, run_dir, stats, now_dt,
                                                       log=log_lines, sleep_ok=not args.no_sleep,
-                                                      fixed_now=bool(args.now))
+                                                      fixed_now=bool(args.now),
+                                                      list_cache=list_cache, list_cache_lock=list_cache_lock)
                 return {"checked": len(verify_results)}
             step("reverify", do_reverify)
             reverify_status = steps[-1]["status"]
@@ -308,7 +314,7 @@ def run_cycle(argv=None, preacquired_lock=None):
                 auto_counts = collect_mod.auto_annotate(
                     store, sources_map, run_dir, stats, now_dt, log=log_lines,
                     sleep_ok=not args.no_sleep, max_per_run=args.auto_max_per_run,
-                    fixed_now=bool(args.now))
+                    fixed_now=bool(args.now), list_cache=list_cache, list_cache_lock=list_cache_lock)
                 return {"verified": auto_counts.get("verified", 0),
                         "excluded": auto_counts.get("auto_excluded", 0),
                         "selected": auto_counts.get("selected", 0)}

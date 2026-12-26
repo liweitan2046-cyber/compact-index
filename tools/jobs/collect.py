@@ -415,7 +415,15 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True,
         if p:
             out["paths"].append(p)
 
-    if mode == "workday_phenom":
+    wd = fetch.get("workday") or {}
+    canon_host = urllib.parse.urlparse(rec.get("canonical_url") or "").netloc.lower()
+    wd_host = str(wd.get("host") or "").lower()
+    # Newly discovered Workday-hosted postings (canonical_url on *.myworkdayjobs.com)
+    # are fetched from the CXS JSON record, never the SPA HTML page. Legacy Phenom
+    # URLs (jobs.cvshealth.com / jobs.centene.com / careers.magellanhealth.com)
+    # keep the original Phenom path.
+    phenom_new_workday = bool(mode == "workday_phenom" and wd_host and canon_host == wd_host)
+    if mode == "workday_phenom" and not phenom_new_workday:
         # official career page
         off = src_mod.fetch_page(rec.get("canonical_url"), stats, retries=2, delays=(4, 8))
         off_path = src_mod.save_evidence(run_dir, "official", key, "html", off.get("body") or "")
@@ -459,7 +467,7 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True,
                                    "body": cxs.get("body") or "", "evidence_file": fb_path}
             else:
                 out["errors"].append("workday_cxs_url_unavailable")
-    elif mode == "workday_native":
+    elif mode == "workday_native" or phenom_new_workday:
         wd = fetch.get("workday") or {}
         api, tenant, wsite, ext = src_mod.workday_cxs_url(rec.get("canonical_url") or rec.get("apply_url")) or (None, None, None, None)
         if api:

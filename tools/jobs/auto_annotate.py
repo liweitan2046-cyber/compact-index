@@ -23,7 +23,9 @@ Design:
     that already has >= 10 verified roles once one more would push its share
     above 38% of all verified roles.
 """
+import html
 import inspect
+import json
 import os
 import re
 import threading
@@ -51,12 +53,85 @@ ONSITE_ADDR_RE = re.compile(
     r"lane|ln|way|highway|hwy|parkway|pkwy|suite|ste)\b", re.I)
 
 RESIDENCE_STRONG_RE = re.compile(
-    r"\b(?:must|required to|need to|needs to|have to)\s+(?:reside|live|be located|be based)\b|"
-    r"\b(?:reside|live)\s+in\s+(?:a\s+|an\s+|the\s+|one\s+of\s+the\s+)?(?:compact|nlc|multistate)\b|"
+    r"\b(?:must|required\s+to|need\s+to|needs\s+to|have\s+to)\s+(?:reside|live|be\s+located|be\s+based)\s+in\b|"
+    r"\b(?:reside|live)\s+in\s+(?:a\s+|an\s+|the\s+|one\s+of\s+the\s+)?(?:compact|nlc|enlc|multistate)\b|"
     r"\bresidents?\s+of\b[^.]{0,80}\b(?:only|required|must)\b|"
     r"\b(?:eligible|open)\s+to\s+residents?\s+of\b|"
     r"\ball\s+(?:u\.?s\.?\s+|united\s+states\s+)?states?\s+except\b|"
-    r"\bmust\s+live\s+in\b", re.I)
+    r"\bstates?\s+except\b|"
+    r"\bmust\s+live\s+in\b|"
+    r"\b(?:open|eligible)\s+to\s+candidates?\s+who\s+reside\s+in\b|"
+    r"\bcandidates?\s+who\s+reside\s+in\b|"
+    r"\brequired\s+to\s+reside\s+in\b|"
+    r"\b(?:can'?t|cannot|can\u2019t|may\s+not)\s+(?:live|reside)\s+in\b|"
+    r"\breside\s+in\s+a\s+(?:nlc\s+|enlc\s+)?compact\s+state\b",
+    re.I)
+RESIDENCE_SOFT_RE = re.compile(
+    r"\b(?:prefer(?:red|s|ably)?|desired|bonus|nice\s+to\s+have|a\s+plus|encouraged|optional|may|might|ideally)\b"
+    r"[^.]{0,40}\b(?:reside|residing|live|living|relocate)\b|"
+    r"\b(?:reside|residing|live|living)\b[^.]{0,40}\b(?:is|are)\s+(?:preferred|desired|a\s+plus)\b|"
+    r"\bability\s+to\s+relocate\b|\bpreferred\s+to\s+(?:reside|live)\b|"
+    r"\bprefer\s+candidates?\s+who\s+(?:reside|live)\b", re.I)
+COMPACT_STATE_CLAUSE_RE = re.compile(
+    r"\b(?:must\s+)?(?:reside|live)\s+in\s+(?:an?\s+)?(?:nlc\s+|enlc\s+)?compact\s+state\b", re.I)
+COMPACT_EXCLUDE_RE = re.compile(
+    r"\b(?:can'?t|cannot|can\u2019t|may\s+not|not\s+able\s+to)\s+(?:live|reside)\s+in\s+"
+    r"([A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b")
+
+# Block-level clause splitting / section isolation (Sprint 2A-fix)
+CLAUSE_MIN_LEN = 12
+CLAUSE_MAX_LEN = 450
+BLOCK_BREAK_RE = re.compile(
+    r"</?(?:p|div|li|ul|ol|h[1-6]|tr|td|th|br|hr|section|article|blockquote|table|thead|tbody)\b[^>]*>",
+    re.I)
+PREF_HEAD_RE = re.compile(
+    r"^\s*(?:[-*\u2022\d.)]+\s*)?"
+    r"(preferred\s+qualifications?|preferred|desired(?:\s+qualifications?)?|bonus\s+points?|nice\s+to\s+have)"
+    r"\s*:?\s*(.*)$", re.I)
+EXIT_HEAD_RE = re.compile(
+    r"^\s*(?:[-*\u2022\d.)]+\s*)?"
+    r"(required\s+qualifications?|required|minimum\s+qualifications?|minimum\s+requirements?|minimum|"
+    r"additional\s+information|"
+    r"location|schedule|duties|responsibilities|about|benefits|requirements|qualifications|"
+    r"workstyle|training|basic\s+qualifications|minimum)\s*:?\s*(.*)$", re.I)
+STRONG_HEAD_SPLIT_RE = re.compile(
+    r"(?=(?:Preferred\s+Qualifications|Required\s+Qualifications|Minimum\s+Qualifications|"
+    r"Minimum\s+Requirements|Additional\s+Information)\b)", re.I)
+
+# Full-text conflict guards
+HYBRID_BOILERPLATE_EXTRA_RE = re.compile(
+    r"to\s+ensure\s+home\s+or\s+hybrid\s+home/office\s+employees|"
+    r"self-provided\s+internet\s+service\s+of\s+home\s+or\s+hybrid\s+home/office\s+employees|"
+    r"home\s+or\s+hybrid\s+home/office\s+employees", re.I)
+HYBRID_PHRASE_RE = re.compile(
+    r"\bhybrid\s+workforce\s+strategy\b|\bpolicy\s+on\s+hybrid\s*/\s*virtual\s+work\b|"
+    r"\bcommuting\s+distance\s+from\s+an?\s+office\b|\breasonable\s+commuting\s+distance\b|"
+    r"\bexpectations?\s+for\s+time\s+onsite\b|\brequired\s+in[- ]person\s+training\b", re.I)
+OFFSHORE_RE = re.compile(
+    r"\bregistered\s+indian\s+nurse\b|\bhyderabad\b|\bbengaluru\b|\bbangalore\b|\bmumbai\b|"
+    r"\bpune\b|\bchennai\b|\bgurgaon\b|\bnoida\b|\boffice\s+in\s+india\b|\bbased\s+in\s+india\b|"
+    r"\blocated\s+in\s+india\b|\bphilippines\b|\bmanila\b|\bcebu\b|\boutside\s+the\s+united\s+states\b|"
+    r"\bcanada\s+only\b|\bunited\s+kingdom\s+only\b", re.I)
+DRIVING_TRAVEL_RE = re.compile(
+    r"\btravel[^.]{0,50}(?:up\s+to\s+)?(?:25|30|40|50|60|75|80|100)\s*%|"
+    r"\btravel[^.]{0,40}\bof\s+the\s+day\b", re.I)
+DRIVER_LICENSE_RE = re.compile(r"\bdriver'?s?\s+licen[sc]e\b|\bvalid\s+state\s+driver\b", re.I)
+PERSONAL_VEHICLE_RE = re.compile(
+    r"\bpersonal\s+vehicle\b|\bauto\s+insurance\b|\bvehicle\s+liability\s+insurance\b", re.I)
+REMOTE_BANNED_RE = re.compile(
+    r"\b(?:salary|salaries|pay\s+range|base\s+pay|pay\s+transparency|compensation|wages?|"
+    r"stipend|reimbursement|allowance)\b|"
+    r"\bworking\s+in\s+person\s+or\s+virtually\b|\bacross\s+remote\s+teams\b", re.I)
+REMOTE_EXPLICIT_RE = re.compile(
+    r"\b(?:fully\s+remote|100\s*%\s*remote|100\s+percent\s+remote|completely\s+remote|"
+    r"work\s+from\s+home|work\s+at\s+home|working\s+at\s+home|remote\s+position|remote\s+role|"
+    r"remote\s+work\s+in\s+the\s+united\s+states|this\s+is\s+a\s+remote\s+position)\b", re.I)
+WEEKEND_TITLE_RE = re.compile(
+    r"\bweekends?\b|\bsunday\s*(?:-|\u2013|\u2014|to|through)\s*thursday\b|"
+    r"\btuesday\s*(?:-|\u2013|\u2014|to|through)\s*saturday\b", re.I)
+WEEKEND_EXTRA_REQ_RE = re.compile(
+    r"\bweekends?\s+as\s+needed\b|\bweekends?\s+(?:required|may\s+be\s+required)\b|"
+    r"\bsaturday\b[^.]{0,45}\bsunday\b|\bsunday\b[^.]{0,45}\bsaturday\b", re.I)
 
 WEEKEND_FREE_RE = re.compile(
     r"\bno\s+(?:weekends?|evenings?)|weekends?\s+(?:off|not required)|"
@@ -89,6 +164,185 @@ def sentences(text):
         if 12 <= len(s) <= 3000 and s not in out:
             out.append(s)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Block-level clause extraction with Required / Preferred section isolation
+# ---------------------------------------------------------------------------
+def _decode_block_html(raw):
+    """HTML (or escaped JSON string) -> non-empty block-level text lines."""
+    b = re.sub(r"<style.*?</style>", " ", raw or "", flags=re.S | re.I)
+    b = re.sub(r"</?script[^>]*>", " ", b, flags=re.I)
+    b = verify.decode_escapes(b)
+    for _ in range(2):
+        b = html.unescape(b)
+    b = BLOCK_BREAK_RE.sub("\n", b)
+    b = re.sub(r"<[^>]+>", " ", b)
+    out = []
+    for ln in b.split("\n"):
+        n = verify.norm(ln)
+        if n:
+            out.append(n)
+    return out
+
+
+def _chunk_long_text(s, limit=CLAUSE_MAX_LEN):
+    """Split one clause into verbatim substrings each <= ``limit`` chars."""
+    s = (s or "").strip()
+    if not s:
+        return []
+    if len(s) <= limit:
+        return [s]
+    pieces = []
+    for seg in re.split(r"(?<=;)\s+", s):
+        seg = seg.strip()
+        if not seg:
+            continue
+        if len(seg) <= limit:
+            pieces.append(seg)
+            continue
+        for sub in re.split(r"(?<=[.!?])\s+", seg):
+            sub = sub.strip()
+            if not sub:
+                continue
+            if len(sub) <= limit:
+                pieces.append(sub)
+                continue
+            start = 0
+            while start < len(sub):
+                end = min(len(sub), start + limit)
+                if end < len(sub):
+                    cut = sub.rfind(" ", start + 40, end)
+                    if cut > start:
+                        end = cut
+                chunk = sub[start:end].strip(" ,;")
+                if len(chunk) >= CLAUSE_MIN_LEN:
+                    pieces.append(chunk)
+                start = end + 1 if end < len(sub) and sub[end] == " " else end
+    return pieces
+
+
+def _split_line_clauses(line, section):
+    out = []
+    for part in re.split(r"(?<=[.!?])\s+", line):
+        part = part.strip(" -;\u2022*")
+        if len(part) < CLAUSE_MIN_LEN:
+            continue
+        for chunk in _chunk_long_text(part):
+            if len(chunk) >= CLAUSE_MIN_LEN:
+                out.append({"text": chunk, "section": section})
+    return out
+
+
+def _official_raw_sources(official, site):
+    """Extract raw HTML/text payloads from fresh official evidence."""
+    kind = (official or {}).get("kind") or ""
+    body = (official or {}).get("body") or ""
+    if kind == "workday_cxs_record":
+        try:
+            j = (json.loads(body).get("jobPostingInfo") or {})
+        except Exception:  # noqa: BLE001
+            j = {}
+        return [str(j.get("jobDescription") or "")]
+    if kind == "ats_api":
+        try:
+            j = json.loads(body)
+        except Exception:  # noqa: BLE001
+            j = {}
+        if not isinstance(j, dict):
+            return []
+        site = site or ""
+        if "greenhouse" in site:
+            return [str(j.get("content") or "")]
+        if site == "lever":
+            parts = [str(j.get("description") or "")]
+            for lst in (j.get("lists") or []):
+                if isinstance(lst, dict):
+                    parts.append(str(lst.get("content") or ""))
+            parts.append(str(j.get("additionalPlain") or ""))
+            return parts
+        if "ashby" in site:
+            return [str(j.get("descriptionHtml") or ""), str(j.get("descriptionPlain") or "")]
+        return [str(j.get("content") or ""), str(j.get("description") or "")]
+    return [body]
+
+
+def split_clauses(evd, rec=None):
+    """Return ordered block-level clauses ``{"text", "section"}`` from fresh evidence.
+
+    Each clause is a verbatim substring of ``verify.norm(current_text)`` and is
+    at most ``CLAUSE_MAX_LEN`` chars. Section state tracks entry into Preferred /
+    Desired / Bonus points areas and exit back to Required / Additional info.
+    """
+    official = (evd or {}).get("official") or {}
+    site = (rec or {}).get("source_site_key") or (rec or {}).get("employer_id") or ""
+    clauses = []
+    seen = set()
+    section = "required"
+    for raw in _official_raw_sources(official, site):
+        for line in _decode_block_html(raw):
+            for seg in [x.strip() for x in STRONG_HEAD_SPLIT_RE.split(line) if x.strip()]:
+                m = PREF_HEAD_RE.match(seg)
+                if m:
+                    section = "preferred"
+                    rem = (m.group(2) or "").strip()
+                else:
+                    m = EXIT_HEAD_RE.match(seg)
+                    if m:
+                        section = "required"
+                        rem = (m.group(2) or "").strip()
+                    else:
+                        rem = seg
+                if not rem:
+                    continue
+                for c in _split_line_clauses(rem, section):
+                    key = (c["text"], c["section"])
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    clauses.append(c)
+    if not clauses:
+        for s in sentences((evd or {}).get("current_text") or ""):
+            for chunk in _chunk_long_text(s):
+                if len(chunk) >= CLAUSE_MIN_LEN:
+                    clauses.append({"text": chunk, "section": "required"})
+    return clauses
+
+
+def _clause_texts(clauses):
+    out = []
+    for c in clauses or []:
+        t = c.get("text") if isinstance(c, dict) else str(c or "")
+        if t:
+            out.append(t)
+    return out
+
+
+def _offshore_hit(rec, clauses):
+    hay = [rec.get("title") or "", rec.get("location_label") or "", rec.get("raw_location") or ""]
+    hay.extend(_clause_texts(clauses))
+    for h in hay:
+        if OFFSHORE_RE.search(h or ""):
+            return h
+    return ""
+
+
+def _hybrid_hit(clauses):
+    for s in _clause_texts(clauses):
+        if HYBRID_PHRASE_RE.search(s):
+            return s
+        if HYBRID_BOILERPLATE_EXTRA_RE.search(s) or verify.HYBRID_BOILERPLATE_RE.search(s):
+            continue
+        if verify.hybrid_matches(s):
+            return s
+    return ""
+
+
+def _field_driving_hit(text):
+    t = text or ""
+    if not DRIVING_TRAVEL_RE.search(t):
+        return False
+    return bool(DRIVER_LICENSE_RE.search(t) and PERSONAL_VEHICLE_RE.search(t))
 
 
 # ---------------------------------------------------------------------------
@@ -149,22 +403,34 @@ def infer_role_family(title, text=""):
     return "case_management"
 
 
-def pick_remote_quote(current_text, structured, site):
-    """Return a verbatim remote sentence or the structured remote field."""
+def pick_remote_quote(clauses, current_text, structured, site):
+    """Return a verbatim remote arrangement clause (<=450 chars) or structured field.
+
+    Salary / pay-transparency disclaimers, generic collaboration phrases and
+    "working in person or virtually" wording are never chosen as remote proof.
+    """
     cands = []
-    for s in sentences(current_text):
+    for c in clauses or []:
+        s = c.get("text") if isinstance(c, dict) else str(c or "")
+        if not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
+            continue
+        if REMOTE_BANNED_RE.search(s):
+            continue
         if not verify.REMOTE_RE.search(s):
             continue
         ok, ev, _note = verify.remote_semantic_ok(s, current_text, structured, site)
-        if ok and ev:
-            score = 0
-            if re.search(r"fully remote|100%\s*remote|100 percent remote|completely remote", s, re.I):
-                score += 3
-            elif re.search(r"remote", s, re.I):
-                score += 2
-            if verify.hybrid_matches(s):
-                score -= 5
-            cands.append((score, -len(s), s))
+        if not (ok and ev):
+            continue
+        score = 0
+        if REMOTE_EXPLICIT_RE.search(s):
+            score += 4
+        elif re.search(r"remote", s, re.I):
+            score += 2
+        if HYBRID_PHRASE_RE.search(s):
+            continue
+        if verify.hybrid_matches(s) and not HYBRID_BOILERPLATE_EXTRA_RE.search(s):
+            score -= 5
+        cands.append((score, -len(s), s))
     if cands:
         cands.sort(reverse=True)
         return cands[0][2]
@@ -174,35 +440,58 @@ def pick_remote_quote(current_text, structured, site):
     return ""
 
 
-def pick_license_quotes(current_text):
-    """Return (license_quote, license_block_quote, combined, error)."""
-    cands = []
-    for s in sentences(current_text):
+def pick_license_quotes(clauses, current_text):
+    """Return (license_quote, license_block_quote, combined, error).
+
+    Main quote must come from a non-Preferred clause; Preferred-area clauses may
+    only be added as a supporting block when classify_compact(combined) stays
+    ``unclear`` with ``preferred == True`` (never escalating to required/accepted).
+    """
+    main_cands = []
+    for c in clauses or []:
+        s = c.get("text") if isinstance(c, dict) else str(c or "")
+        sec = c.get("section") if isinstance(c, dict) else "required"
+        if sec == "preferred":
+            continue
+        if not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
+            continue
         ok, _note = verify.rn_semantic_ok(s, current_text)
         if not ok:
             continue
-        rule, pref, conflict, _notes = verify.classify_compact(s)
+        _rule, _pref, conflict, _notes = verify.classify_compact(s)
         if conflict:
             continue
         compact = bool(re.search(r"compact|multistate|multi-state|\bnlc\b|\benlc\b", s, re.I))
         qualify = bool(re.search(r"\b(active|current|unrestricted|required|must|hold)\b", s, re.I))
         score = (4 if compact else 0) + (1 if qualify else 0)
-        cands.append((score, -len(s), s))
-    if not cands:
+        main_cands.append((score, -len(s), s))
+    if not main_cands:
         return "", "", "", "rn_evidence_insufficient"
-    cands.sort(reverse=True)
-    best = cands[0][2]
+    main_cands.sort(reverse=True)
+    best = main_cands[0][2]
+    main_rule, _main_pref, _mc, _mn = verify.classify_compact(best)
     block = ""
-    for _score, _neg, s in cands[1:]:
-        if s == best:
+    norm_current = verify.norm(current_text)
+    for c in clauses or []:
+        s = c.get("text") if isinstance(c, dict) else str(c or "")
+        sec = c.get("section") if isinstance(c, dict) else "required"
+        if s == best or not (CLAUSE_MIN_LEN <= len(s) <= CLAUSE_MAX_LEN):
             continue
         if not re.search(r"compact|multistate|multi-state|\bnlc\b|\benlc\b", s, re.I):
             continue
+        if verify.norm(s) not in norm_current:
+            continue
         combo = best + " " + s
-        _rule, _pref, conflict, _notes = verify.classify_compact(combo)
-        if not conflict:
-            block = s
-            break
+        crate, cpref, conflict, _notes = verify.classify_compact(combo)
+        if conflict:
+            continue
+        if sec == "preferred":
+            if not (crate == "unclear" and cpref):
+                continue
+        elif crate == "required" and main_rule != "required":
+            continue
+        block = s
+        break
     combined = best + (" " + block if block else "")
     _rule, _pref, conflict, _notes = verify.classify_compact(combined)
     if conflict:
@@ -210,37 +499,67 @@ def pick_license_quotes(current_text):
     return best, block, combined, ""
 
 
-def pick_residence(text):
-    """Derive (rule, allowed_residence_states) from fresh text using residence.py."""
+def _residence_phrases(s):
+    """Candidate residence phrases (verbatim-derived) for residence.parse_residence()."""
+    out = []
+    if COMPACT_STATE_CLAUSE_RE.search(s):
+        excl = [m.group(1) for m in COMPACT_EXCLUDE_RE.finditer(s)]
+        out.append("Compact states" + (" except " + ", ".join(excl) if excl else ""))
+
+    def add(m):
+        if m:
+            obj = (m.group(1) or "").strip(" .;:,")
+            if obj:
+                out.append(obj)
+
+    add(re.search(
+        r"\b(?:must\s+reside|must\s+live|required\s+to\s+reside(?:\s+and\s+perform\s+work)?|required\s+to\s+live)"
+        r"\s+in\s+(?:and\s+perform\s+work\s+in\s+)?(?:the\s+state\s+of\s+)?(.+)$", s, re.I))
+    add(re.search(r"\b(?:open|eligible)\s+to\s+candidates?\s+who\s+reside\s+in\s*:?\s*(.+)$", s, re.I))
+    add(re.search(r"\bcandidates?\s+who\s+reside\s+in\s*:?\s*(.+)$", s, re.I))
+    add(re.search(r"\bresidents?\s+of\s+(.+)$", s, re.I))
+    m = re.search(r"\b(?:all\s+(?:u\.?s\.?\s+|united\s+states\s+)?states?|states?)\s+except\s+(.+)$", s, re.I)
+    if m:
+        out.append("All states except " + (m.group(1) or "").strip(" .;:,"))
+    add(re.search(r"\b(?:reside|live)\s+in\s+(?:the\s+state\s+of\s+)?(.+)$", s, re.I))
+    cleaned = []
+    for p in out:
+        p = re.sub(r"\s+", " ", (p or "").replace(";", ",")).strip(" .;:,")
+        p = re.sub(r"\s+(?:only|is\s+required|are\s+required)\b.*$", "", p, flags=re.I).strip(" .;:,")
+        if len(p) >= 2:
+            cleaned.append(p)
+    return cleaned
+
+
+def pick_residence(clauses):
+    """Derive (rule, allowed_residence_states) from block clauses using residence.py.
+
+    Fail-closed: any strong residence signal that cannot be parsed cleanly returns
+    ``residence_ambiguous`` (record stays pending); never silently ``not_stated``.
+    """
     parsed_hits = []
-    for s in sentences(text):
+    for s in _clause_texts(clauses) or [text for text in (clauses or []) if isinstance(text, str)]:
         if not RESIDENCE_STRONG_RE.search(s):
             continue
-        if re.search(r"\b(?:ability|able|preferred|preferably|may|might)\b", s, re.I):
+        if RESIDENCE_SOFT_RE.search(s):
             continue
-        m = re.search(
-            r"(?:reside|live|be located|be based|residents?\s+of|"
-            r"all\s+(?:u\.?s\.?\s+|united\s+states\s+)?states?\s+except|states?\s+except)\b.*$",
-            s, re.I)
-        phrase = (m.group(0) if m else s).strip(" .;:-")
-        phrase = re.sub(r"^(?:reside|live|be located|be based)\s+in\s+", "", phrase, flags=re.I)
-        phrase = re.sub(r"^residents?\s+of\s+", "", phrase, flags=re.I)
-        phrase = re.sub(r"^(?:one\s+of\s+the|a|an|the)\s+", "", phrase, flags=re.I)
-        phrase = phrase.strip(" .;:-")
-        variants = [phrase]
-        if " and " in phrase:
-            variants.append(phrase.split(" and ", 1)[0].strip(" .;:-"))
-        if "," in phrase:
-            variants.append(phrase.split(",", 1)[0].strip(" .;:-"))
         parsed = None
         used = ""
-        for cand in variants:
-            if not cand:
-                continue
-            res = residence_mod.parse_residence(cand, "restricted_states")
-            if res.get("residence_parse_status") == "parsed":
-                parsed = res
-                used = cand
+        for cand in _residence_phrases(s):
+            variants = [cand]
+            if " and " in cand:
+                variants.append(cand.split(" and ", 1)[0].strip(" .;:,"))
+            if "," in cand:
+                variants.append(cand.split(",", 1)[0].strip(" .;:,"))
+            for v in variants:
+                if not v:
+                    continue
+                res = residence_mod.parse_residence(v, "restricted_states")
+                if res.get("residence_parse_status") == "parsed":
+                    parsed = res
+                    used = v
+                    break
+            if parsed is not None:
                 break
         if parsed is None:
             return {"error": "residence_ambiguous", "rule": "", "allowed": ""}
@@ -248,7 +567,7 @@ def pick_residence(text):
     if not parsed_hits:
         return {"error": None, "rule": "not_stated", "allowed": ""}
     rules = set()
-    allowed_texts = set()
+    allowed_texts = {}
     for s, used, parsed in parsed_hits:
         scope = parsed.get("residence_scope")
         codes = parsed.get("allowed_residence_state_codes") or []
@@ -257,17 +576,20 @@ def pick_residence(text):
         else:
             rule = "restricted_states"
         rules.add(rule)
-        allowed_texts.add(used)
+        allowed_texts.setdefault(used.lower(), used)
     if len(rules) > 1 or len(allowed_texts) > 1:
         return {"error": "residence_ambiguous", "rule": "", "allowed": ""}
-    return {"error": None, "rule": next(iter(rules)), "allowed": next(iter(allowed_texts))}
+    return {"error": None, "rule": next(iter(rules)), "allowed": next(iter(allowed_texts.values()))}
 
 
-def weekend_rule(text):
-    t = verify.norm(text)
+def weekend_rule(text, title=""):
+    t = verify.norm(text or "")
+    ti = verify.norm(title or "")
+    if ti and WEEKEND_TITLE_RE.search(ti):
+        return "required"
     if not t:
         return "unclear"
-    if WEEKEND_REQ_RE.search(t):
+    if WEEKEND_REQ_RE.search(t) or WEEKEND_EXTRA_REQ_RE.search(t):
         return "required"
     if WEEKEND_FREE_RE.search(t):
         return "explicitly_free"
@@ -316,10 +638,20 @@ def extract_experience(text):
 
 def extract_travel(text):
     t = text or ""
-    if re.search(r"\bno\s+travel\b|\btravel\s+(?:is\s+)?not\s+required\b|\bno\s+travel\s+required\b", t, re.I):
+    if re.search(r"\bno\s+travel\b|\btravel\s+(?:is\s+)?not\s+(?:required|expected)\b|\bno\s+travel\s+required\b|"
+                 r"\bnot\s+required\s+to\s+travel\b", t, re.I):
         return "not required"
-    if re.search(r"\btravel\s+(?:is\s+)?required\b|\bup\s+to\s+\d+\s*%\s*travel\b|\b\d+\s*%\s*travel\b", t, re.I):
-        return "required"
+    for pat in (
+        r"\bup\s+to\s+\d+\s*%\s*travel\b",
+        r"\btravel[^.]{0,40}(?:up\s+to\s+)?\d+\s*%",
+        r"\btravel\s+requirements?\s*[: ]\s*\d+\s*%?\s*(?:-|\u2013|\u2014|to)\s*\d+\s*%",
+        r"\btravel\s+required\s*[: ]\s*less\s+than\s+\d+\s*%",
+        r"\boccasional\s+travel\b",
+        r"\btravel\s+(?:is\s+)?required\b",
+        r"\b\d+\s*%\s*travel\b",
+    ):
+        if re.search(pat, t, re.I):
+            return "required"
     return "not stated"
 
 
@@ -349,16 +681,24 @@ def build_annotations(rec, src, evd, now_s):
     structured = evd.get("structured") or {}
     if not text:
         return {"ann": None, "reason": "official_text_empty"}
-    remote_quote = pick_remote_quote(text, structured, site)
+    clauses = split_clauses(evd, rec)
+    # 1) deterministic full-text guards (offshore / hybrid-onsite / field driving)
+    if _offshore_hit(rec, clauses):
+        return {"ann": None, "reason": "non_us_offshore_role", "reject": True}
+    if _hybrid_hit(clauses):
+        return {"ann": None, "reason": "remote_hybrid_or_onsite_conflict", "reject": True}
+    if _field_driving_hit(text):
+        return {"ann": None, "reason": "field_driving_travel_required", "reject": True}
+    remote_quote = pick_remote_quote(clauses, text, structured, site)
     if not remote_quote:
         return {"ann": None, "reason": "remote_evidence_insufficient"}
-    license_quote, license_block_quote, combined, err = pick_license_quotes(text)
+    license_quote, license_block_quote, combined, err = pick_license_quotes(clauses, text)
     if err:
         return {"ann": None, "reason": err}
     derived_rule, derived_pref, conflict, _notes = verify.classify_compact(combined)
     if conflict:
         return {"ann": None, "reason": "compact_statement_conflict"}
-    res = pick_residence(text)
+    res = pick_residence(clauses)
     if res.get("error"):
         return {"ann": None, "reason": res["error"]}
     req_exp, pref_exp = extract_experience(text)
@@ -387,7 +727,7 @@ def build_annotations(rec, src, evd, now_s):
         "location_label": extract_location_label(rec, structured),
         "residence_rule": res["rule"],
         "allowed_residence_states": res["allowed"],
-        "weekend_rule": weekend_rule(text),
+        "weekend_rule": weekend_rule(text, title),
         "work_timezone": extract_timezone(text) or "not stated",
         "shift_text": extract_shift(text) or "not stated",
         "required_experience": req_exp or "not stated",
@@ -536,6 +876,10 @@ def evaluate_and_apply(rec, src, evd, now_s, cfg=None):
     structured = evd.get("structured") or {}
     built = build_annotations(rec, src, evd, now_s)
     ann = built.get("ann")
+    if built.get("reject"):
+        code = built.get("reason") or "auto_rejected"
+        _record_rejected(rec, now_s, code)
+        return {"status": "rejected", "reason": code, "ann": None, "ev": {}}
     rec_eval = dict(rec)
     rec_eval["current_text"] = current_text
     rec_eval["structured"] = structured
