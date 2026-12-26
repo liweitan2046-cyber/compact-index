@@ -274,7 +274,7 @@ class ReverifySkipTests(unittest.TestCase):
         }
 
     def _run(self, store, called, log, **kwargs):
-        def fake_ev(rec, src, run_dir, stats, now_s, sleep_ok=True):
+        def fake_ev(rec, src, run_dir, stats, now_s, sleep_ok=True, **kwargs):
             key = models.job_key(rec["employer_id"], rec["source_job_id"])
             called.append(key)
             return self._pending_evd(rec, now_s)
@@ -406,7 +406,7 @@ class RunCycleNoResurrectionTests(unittest.TestCase):
             "resolved_apply_url": "", "errors": [],
         }
 
-    def _fake_fetch_evidence(self, rec, src, run_dir, stats, now_s, sleep_ok=True):
+    def _fake_fetch_evidence(self, rec, src, run_dir, stats, now_s, sleep_ok=True, **kwargs):
         self.calls.append(models.job_key(rec["employer_id"], rec["source_job_id"]))
         return self._evd(now_s)
 

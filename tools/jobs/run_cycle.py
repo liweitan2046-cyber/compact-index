@@ -194,6 +194,8 @@ def run_cycle(argv=None, preacquired_lock=None):
     ap.add_argument("--timeout", type=float, default=0.0)
     ap.add_argument("--skip-discover", action="store_true")
     ap.add_argument("--skip-reverify", action="store_true")
+    ap.add_argument("--skip-auto-annotate", action="store_true")
+    ap.add_argument("--auto-max-per-run", type=int, default=None)
     ap.add_argument("--fresh-store", action="store_true")
     args = ap.parse_args(argv)
     cfg = config.load_config()
@@ -235,6 +237,7 @@ def run_cycle(argv=None, preacquired_lock=None):
     stats = http_client.Stats()
     discovery_counts, per_source = {}, {}
     verify_results = []
+    auto_counts = {}
     summary_now = now_dt
     publish_res = {"attempted": False, "ok": False}
     quality_report = {}
@@ -298,6 +301,18 @@ def run_cycle(argv=None, preacquired_lock=None):
                 return {"checked": len(verify_results)}
             step("reverify", do_reverify)
             reverify_status = steps[-1]["status"]
+
+        if not args.skip_auto_annotate:
+            def do_auto_annotate():
+                nonlocal auto_counts
+                auto_counts = collect_mod.auto_annotate(
+                    store, sources_map, run_dir, stats, now_dt, log=log_lines,
+                    sleep_ok=not args.no_sleep, max_per_run=args.auto_max_per_run,
+                    fixed_now=bool(args.now))
+                return {"verified": auto_counts.get("verified", 0),
+                        "excluded": auto_counts.get("auto_excluded", 0),
+                        "selected": auto_counts.get("selected", 0)}
+            step("auto_annotate", do_auto_annotate)
 
         # wall clock for status accounting (fixed --now stays fixed)
         summary_now = models.parse_utc(args.now) if args.now else models.utc_now()
@@ -387,6 +402,7 @@ def run_cycle(argv=None, preacquired_lock=None):
             "requests": stats.as_dict(),
             "discovery": discovery_counts, "discovery_by_source": per_source,
             "verification": verify_results, "verification_counts": vcounts,
+            "auto_annotation": auto_counts,
             "store_statuses": statuses, "store_total_records": len(store.get("records", {})),
             "publish": publish_res,
             "quality": {"critical_issue_count": quality_report.get("critical_issue_count"),

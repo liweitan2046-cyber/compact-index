@@ -126,7 +126,7 @@ class P0_03_Cycle(CycleBase):
         log = self.read_log("t-order-01")
         self.assertEqual(log["status"], "ok")
         names = [s["name"] for s in log["steps"]]
-        self.assertEqual(names, ["load", "discover", "reverify", "persist",
+        self.assertEqual(names, ["load", "discover", "reverify", "auto_annotate", "persist",
                                  "revocations", "quality", "publish"])
         self.assertLess(names.index("reverify"), names.index("publish"))
         self.assertLess(names.index("revocations"), names.index("publish"))

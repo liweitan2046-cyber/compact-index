@@ -210,6 +210,9 @@ def allowed_hosts_for_source(src, jid=""):
     elif mode == "lever":
         off = ["api.lever.co", "jobs.lever.co"]
         app = ["jobs.lever.co"]
+    elif mode == "ashby":
+        off = ["api.ashbyhq.com", "jobs.ashbyhq.com"]
+        app = ["jobs.ashbyhq.com"]
     elif mode == "direct_official":
         off = [host] if host else []
         app = [host] if host else []

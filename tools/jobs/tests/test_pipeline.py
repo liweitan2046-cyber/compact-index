@@ -327,7 +327,7 @@ class PipelineTests(unittest.TestCase):
             return {"sources": 1, "fetched": 2, "new": 1, "new_pending": 1, "new_rejected": 0,
                     "existing": 1, "errors": 0}, {"centene": {"discovery": "workday", "listed": 2, "new": 1, "existing": 1}}
 
-        def fake_reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sleep_ok=True, fixed_now=False):
+        def fake_reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sleep_ok=True, fixed_now=False, **kwargs):
             log.append("VERIFY fake")
             return [{"job_key": "centene:1676761", "status": "verified", "reasons": [],
                      "official_http": 200, "apply_http": 200, "fallback_http": 200,
