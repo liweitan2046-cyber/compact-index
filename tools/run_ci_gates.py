@@ -3,9 +3,16 @@
 
 Used by both .github/workflows/pr-ci.yml and deploy.yml so the local and CI
 verification contract never drifts. Exits 0 only when every gate passes.
+
+On a clean GitHub runner three local-only gates depend on gitignored local
+artifacts (``data/jobs/published/remote-rn.json`` and ``.tmp/raw/manifest.json``).
+Pass ``--ci`` to skip exactly those three steps with an explicit [SKIP] entry;
+every self-contained gate still runs unconditionally. Without ``--ci`` all
+steps run, and missing local artifacts produce a clear diagnostic line.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -15,6 +22,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PY = [sys.executable, "-B", "-X", "utf8"]
 NODE = ["node"]
+
+# Steps that require gitignored local artifacts; skipped only with --ci.
+CI_SKIPPED = {
+    "M2 jobs JS tests": (
+        "requires gitignored local artifact data/jobs/published/remote-rn.json"
+    ),
+    "M2 jobs tests": (
+        "requires gitignored local artifact data/jobs/published/remote-rn.json"
+    ),
+    "Quote verification": (
+        "requires gitignored local archive .tmp/raw/manifest.json"
+    ),
+}
+
+# Local artifacts expected by the steps above (used for clear local-mode hints).
+LOCAL_ARTIFACTS = {
+    "M2 jobs JS tests": ("data/jobs/published/remote-rn.json",),
+    "M2 jobs tests": ("data/jobs/published/remote-rn.json",),
+    "Quote verification": (".tmp/raw/manifest.json",),
+}
 
 
 def _env(mode: str | None = None) -> dict[str, str]:
@@ -66,6 +93,7 @@ def steps() -> list[tuple[str, list[str], str | None]]:
     out.extend((label, PY + script, None) for label, script in python_tests)
     out.extend(
         [
+            ("Policy freshness tests", PY + ["-m", "unittest", "tools.test_policy_freshness"], None),
             ("Quote verification", PY + ["tools/verify_quotes.py"], None),
             ("Offline data gates (CI mode)", PY + ["tools/test_data_gates.py", "--ci"], None),
             ("Build $39 Playbook bundle", PY + ["tools/build_playbook_product.py"], None),
@@ -85,10 +113,37 @@ def steps() -> list[tuple[str, list[str], str | None]]:
     return out
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run all CompactIndex CI gates; --ci skips the three local-artifact steps."
+    )
+    parser.add_argument(
+        "--ci",
+        action="store_true",
+        help="clean-runner mode: skip M2 jobs JS tests, M2 jobs tests and Quote verification",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     (ROOT / ".tmp").mkdir(exist_ok=True)
-    results: list[tuple[str, int, float]] = []
+    results: list[tuple[str, int | None, float, str]] = []
     for label, cmd, mode in steps():
+        if args.ci and label in CI_SKIPPED:
+            reason = CI_SKIPPED[label]
+            print(f"\n=== {label} ===", flush=True)
+            print(f"[SKIP] {reason}", flush=True)
+            results.append((label, None, 0.0, reason))
+            continue
+        if not args.ci and label in LOCAL_ARTIFACTS:
+            missing = [p for p in LOCAL_ARTIFACTS[label] if not (ROOT / p).exists()]
+            if missing:
+                print(
+                    f"\n[LOCAL ARTIFACT MISSING] {label} requires {', '.join(missing)}; "
+                    "run the local jobs cycle/research archive first, or use --ci on a clean runner.",
+                    flush=True,
+                )
         start = time.monotonic()
         print(f"\n=== {label} ===", flush=True)
         print("$ " + " ".join(cmd), flush=True)
@@ -99,17 +154,27 @@ def main() -> int:
             print(f"failed to start: {exc}", file=sys.stderr, flush=True)
             code = 127
         elapsed = time.monotonic() - start
-        results.append((label, code, elapsed))
+        results.append((label, code, elapsed, ""))
         print(f"--- {label}: exit {code} ({elapsed:.1f}s)", flush=True)
 
     print("\n=== Gate summary ===")
     failed = 0
-    for label, code, elapsed in results:
+    skipped = 0
+    ran = 0
+    for label, code, elapsed, reason in results:
+        if code is None:
+            skipped += 1
+            print(f"[SKIP]   - {elapsed:6.1f}s  {label} ({reason})")
+            continue
+        ran += 1
         status = "PASS" if code == 0 else "FAIL"
         if code != 0:
             failed += 1
         print(f"[{status}] {code:>3} {elapsed:6.1f}s  {label}")
-    print(f"\n{len(results) - failed}/{len(results)} gates passed; exit {0 if failed == 0 else 1}")
+    print(
+        f"\n{ran - failed}/{ran} run gates passed, {skipped} skipped; "
+        f"exit {0 if failed == 0 else 1}"
+    )
     return 0 if failed == 0 else 1
 
 

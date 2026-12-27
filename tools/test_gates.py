@@ -1533,7 +1533,7 @@ class SiteGateTests(unittest.TestCase):
             build_job = deploy_job = {}
         for needle in (
             "python site/build.py",
-            "python -B -X utf8 tools/run_ci_gates.py",
+            "python -B -X utf8 tools/run_ci_gates.py --ci",
             "requirements-ci.txt",
             "actions/setup-python@v5",
             "python-version: '3.13'",
@@ -1580,11 +1580,15 @@ class SiteGateTests(unittest.TestCase):
             "tools/jobs/tests/js_harness.js",
             "tools/jobs/tests/test_m52_function.js",
             "tools/checker_regression.js",
+            "tools.test_policy_freshness",
+            "--ci",
+            "requires gitignored local artifact data/jobs/published/remote-rn.json",
+            "requires gitignored local archive .tmp/raw/manifest.json",
         ):
             self.assertIn(needle, runner, f"run_ci_gates.py missing {needle}")
         pr_ci = (ROOT / ".github" / "workflows" / "pr-ci.yml").read_text(encoding="utf-8")
         self.assertIn("requirements-ci.txt", pr_ci)
-        self.assertIn("tools/run_ci_gates.py", pr_ci)
+        self.assertIn("python -B -X utf8 tools/run_ci_gates.py --ci", pr_ci)
         req = (ROOT / "requirements-ci.txt").read_text(encoding="utf-8")
         for pin in ("curl_cffi==0.17.0", "beautifulsoup4==4.15.0", "lxml==6.2.1", "pypdf==6.13.2"):
             self.assertIn(pin, req, f"requirements-ci.txt missing {pin}")

@@ -1639,6 +1639,12 @@ class Sprint2AHotfix2RegressionTests(unittest.TestCase):
                 "Active unrestricted clinical licensure in the state of residence"),
             "",
         )
+        # Wave 1 comma/range parsing must not regress with the Wave 3 stop rule.
+        self.assertEqual(
+            auto_annotate.extract_salary("Base Pay: $72,500 - $120,000 per year plus bonus."),
+            "Base Pay: $72,500 - $120,000 per year",
+        )
+        self.assertIn("$62-$65K", auto_annotate.extract_salary("Annual salary: $62-$65K. Apply now."))
 
     # 12) Wave 1: Tuesday-Saturday / Sunday-Thursday body schedules are required; negations stay free
     def test_12_weekend_rule_body_schedule_and_negations(self):
@@ -1717,6 +1723,65 @@ class Sprint2AHotfix2RegressionTests(unittest.TestCase):
         self.assertEqual(ann["weekend_rule"], "unclear", msg=ann)
         self.assertNotIn("99", ann["salary_text"], msg=ann)
         self.assertNotIn("Illinois", ann["required_experience"], msg=ann)
+
+
+    # 20-24) Hotfix-1: real 160-char truncations must stop cleanly at the pay
+    # unit and never absorb a preceding sentence fragment or trailing blurb.
+    def test_20_extract_salary_humana_stops_after_per_year(self):
+        text = (
+            "knowledge, experience, education, certifications, etc. $71,100 - $97,800 per year "
+            "This job is eligible for a bonus incentive plan. This incentive opportunity is "
+            "available to all eligible employees.")
+        out = auto_annotate.extract_salary(text)
+        self.assertEqual(out, "$71,100 - $97,800 per year")
+        self.assertNotIn("knowledge", out.lower())
+        self.assertNotIn("bonus", out.lower())
+        self.assertNotIn("incentive", out.lower())
+        self.assertLess(len(out), 160)
+
+    def test_21_extract_salary_centene_stops_after_per_hour(self):
+        text = (
+            "Pay Range: $27.02 - $48.55 per hour At Centene, we connect people to the care they "
+            "need to live healthier lives - and the work you do here makes that impact real.")
+        out = auto_annotate.extract_salary(text)
+        self.assertEqual(out, "Pay Range: $27.02 - $48.55 per hour")
+        self.assertNotIn("At Centene", out)
+        self.assertNotIn("healthier", out)
+        self.assertLess(len(out), 160)
+
+    def test_22_extract_salary_cvs_keeps_label_range_and_drops_grade_blurb(self):
+        text = (
+            "Weekly Hours The typical pay range for this role is: $54,095.00 - $116,760.00 "
+            "This pay range represents the base hourly rate or base annual full-time salary "
+            "for all positions in the job grade within which this position falls.")
+        out = auto_annotate.extract_salary(text)
+        self.assertEqual(out, "The typical pay range for this role is: $54,095.00 - $116,760.00")
+        self.assertNotIn("Weekly Hours", out)
+        self.assertNotIn("represents", out)
+        self.assertNotIn("grade", out)
+        self.assertLess(len(out), 160)
+
+    def test_23_extract_salary_oscar_drops_events_prefix_and_benefits(self):
+        text = (
+            "events. Pay Transparency: The base pay for this role is: $72,594 - $103,000 per year. "
+            "You are also eligible for employee benefits including generous PTO, sick and safe time.")
+        out = auto_annotate.extract_salary(text)
+        self.assertEqual(out, "The base pay for this role is: $72,594 - $103,000 per year")
+        self.assertFalse(out.lower().startswith("events"))
+        self.assertNotIn("benefits", out.lower())
+        self.assertNotIn("PTO", out)
+        self.assertLess(len(out), 160)
+
+    def test_24_extract_salary_ophelia_keeps_compensation_range_usd(self):
+        text = (
+            "questions during the interview process. Compensation Range $43.27 - $43.27 USD "
+            "Interested in learning more about Ophelia and this role? Apply to work with us! "
+            "A friendly recruiter will reach out.")
+        out = auto_annotate.extract_salary(text)
+        self.assertEqual(out, "Compensation Range $43.27 - $43.27 USD")
+        self.assertNotIn("interview", out.lower())
+        self.assertNotIn("Apply", out)
+        self.assertLess(len(out), 160)
 
 
 if __name__ == "__main__":

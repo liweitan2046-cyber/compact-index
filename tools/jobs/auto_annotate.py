@@ -249,6 +249,22 @@ SALARY_AMOUNT_RE = re.compile(
 SALARY_UNIT_RE = re.compile(
     r"hour|hourly|/\s*hr|salary|annually|per\s+year|/\s*year|a\s+year|"
     r"per\s+week|/\s*week|pay\s+range|compensation", re.I)
+# Short label allowed immediately before the dollar amount (never a preceding
+# sentence fragment such as "knowledge, experience, ..." or "events.").
+SALARY_PREFIX_RE = re.compile(
+    r"(?:(?:the\s+)?(?:typical\s+)?pay\s+range(?:\s+for\s+this\s+role)?(?:\s+is)?\s*:?|"
+    r"(?:the\s+)?base\s+pay(?:\s+for\s+this\s+role)?(?:\s+is)?\s*:?|"
+    r"pay\s+rate\s*:?|pay\s+transparency\s*:?|"
+    r"compensation(?:\s+range)?\s*:?|salary(?:\s+range)?\s*:?|"
+    r"rate\s+of\s+pay\s*:?)\s*$", re.I)
+# Salary amount + range + optional currency/period suffix; matched standalone so
+# trailing company blurbs, bonus notes or benefit paragraphs are never absorbed.
+SALARY_CORE_RE = re.compile(
+    r"(?:(?:USD\s+)?\$\s?\d[\d,.]*(?:\s*[Kk])?"
+    r"(?:\s*(?:-|\u2013|\u2014|to)\s*(?:USD\s+)?\$?\s?\d[\d,.]*(?:\s*[Kk])?)?"
+    r"|\bUSD\s+\d[\d,.]*(?:\s*[Kk])?(?:\s*(?:-|\u2013|\u2014|to)\s*\$?\s?\d[\d,.]*(?:\s*[Kk])?)?)"
+    r"(?P<unit>\s*(?:USD|per\s+(?:hour|year|week|month)|an?\s+(?:hour|year|week)|"
+    r"/\s*(?:hr|hour|yr|year|wk|week)|hourly|annually|yearly|monthly|weekly)\b)?", re.I)
 TIMEZONE_RE = re.compile(
     r"\b(Eastern|Central|Mountain|Pacific|Alaska|Hawaii)\s*"
     r"(?:Standard\s+|Daylight\s+)?(?:Time|Time\s+Zone|TZ)?\b", re.I)
@@ -951,42 +967,33 @@ def _truncate_words(value, limit=200):
 
 
 def extract_salary(text):
+    """Extract only the salary label (if adjacent) plus amount/range/unit.
+
+    Stops immediately after the amount + currency/period suffix, so trailing
+    company blurbs, bonus notes and benefit paragraphs never leak into the
+    160-char published field. Preceding sentence fragments are never included.
+    """
     raw = text or ""
     if not raw:
         return ""
-    prepared = SALARY_SPLIT_LABEL_RE.sub("\n", raw)
-    for seg in re.split(r"[\n;]+", prepared):
-        seg = seg.strip(" -\u2022*\t")
-        if not seg or NON_SALARY_SEGMENT_START_RE.match(seg):
+    for m in SALARY_CORE_RE.finditer(raw):
+        core = m.group(0).strip()
+        if not core:
             continue
-        m = SALARY_AMOUNT_RE.search(seg)
-        if not m:
+        unit = (m.group("unit") or "").strip()
+        prefix_match = SALARY_PREFIX_RE.search(raw[:m.start()])
+        prefix = prefix_match.group(0).strip() if prefix_match else ""
+        has_unit = bool(unit) or bool(SALARY_UNIT_RE.search(core)) or bool(re.search(r"\d\s*[Kk]\b", core))
+        if not (has_unit or prefix):
             continue
-        if not (SALARY_UNIT_RE.search(seg) or SALARY_LABEL_RE.search(seg[:m.start() + 1])):
+        if "$" not in core and "USD" not in core:
             continue
-        label_m = SALARY_LABEL_RE.search(seg)
-        if label_m and label_m.start() < m.start():
-            start = label_m.start()
-        else:
-            start = max(0, m.start() - 60)
-            if start > 0:
-                ws = seg.find(" ", start)
-                if 0 <= ws < m.start():
-                    start = ws + 1
-        end = len(seg)
-        next_label = NON_SALARY_LABEL_RE.search(seg, m.end())
-        if next_label:
-            end = next_label.start()
-        clause = seg[start:end].strip(" -;:,")
-        if len(clause) < 2 or "$" not in clause:
-            clause = seg[m.start():m.end()].strip()
+        clause = ((prefix + " ") if prefix else "") + core
+        clause = clause.strip(" -;:,")
+        if len(clause) < 2:
+            continue
         return _truncate_words(clause, 200)
-    m = re.search(
-        r"\$\s?\d[\d,.]*(?:\s*(?:-|\u2013|\u2014|to)\s*\$?\s?\d[\d,.]*)?\s*"
-        r"(?:per\s+hour|/\s*hour|/\s*hr\b|hourly|per\s+year|/\s*year|annually|"
-        r"a\s+year|per\s+week|/\s*week)\b",
-        raw, re.I)
-    return m.group(0).strip() if m else ""
+    return ""
 
 
 def extract_experience(text):

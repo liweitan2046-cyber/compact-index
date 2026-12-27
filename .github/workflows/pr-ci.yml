@@ -44,4 +44,4 @@ jobs:
           python -m pip install -r requirements-ci.txt
 
       - name: "Run all CI gates (shared runner)"
-        run: python -B -X utf8 tools/run_ci_gates.py
+        run: python -B -X utf8 tools/run_ci_gates.py --ci
