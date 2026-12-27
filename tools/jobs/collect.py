@@ -480,6 +480,23 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True,
                                    "body": cxs.get("body") or "", "evidence_file": fb_path}
             else:
                 out["errors"].append("workday_cxs_url_unavailable")
+            # Legacy Phenom official page failed at transport / 5xx level: the
+            # authoritative Workday CXS detail captured above can still prove
+            # the posting is open (200) or conclusively closed (404/410 or 403
+            # errorCode=S22). Promote CXS to official only in those cases;
+            # otherwise keep the failed official page so consecutive_failures
+            # still increments (fail-closed).
+            phenom_status = out["official"].get("http_status")
+            fb = out.get("fallback") or {}
+            if fb and (phenom_status is None or phenom_status >= 500):
+                if fb.get("http_status") == 200 or _is_workday_cxs_gone(fb.get("http_status"), fb.get("body")):
+                    out["official"] = dict(fb, kind="workday_cxs_record")
+                    out["errors"].append("phenom_fallback_to_workday_cxs")
+                    # The failed Phenom HTML evidence is typically empty; keep it
+                    # out of evidence_files so the promoted CXS record is the
+                    # single authoritative evidence for verification.
+                    if off_path:
+                        out["paths"] = [p for p in out["paths"] if p != off_path]
     elif mode == "workday_native" or phenom_new_workday:
         wd = fetch.get("workday") or {}
         api, tenant, wsite, ext = src_mod.workday_cxs_url(rec.get("canonical_url") or rec.get("apply_url")) or (None, None, None, None)
@@ -667,17 +684,20 @@ def fetch_job_evidence(rec, src, run_dir, stats, now_s, sleep_ok=True,
     return out
 
 
-def record_source_outcome(src, http_status, now_s):
+def record_source_outcome(src, http_status, now_s, deterministic_gone=False):
     """Update per-source health after one official/apply fetch.
 
     404/410 on an individual posting mean the posting is closed, not that the
     source is unhealthy; treating three closed postings as a degraded source
     would mark the whole published payload "degraded" and hide every valid job.
+    A deterministic Workday CXS gone response (403 errorCode=S22) means the
+    same thing and is passed via ``deterministic_gone``; a plain 403 (WAF/HTML)
+    never sets that flag.
     Only transport/5xx/403-type failures count toward consecutive_failures.
     """
     if not src:
         return
-    if http_status == 200 or http_status in (404, 410):
+    if http_status == 200 or http_status in (404, 410) or deterministic_gone:
         src["last_success_at"] = now_s
         src["consecutive_failures"] = 0
         src["last_error"] = None
@@ -771,6 +791,15 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
             "resolved_apply_url": evd.get("resolved_apply_url") or "",
         }
         ev = verify.evaluate_bundle(bundle)
+        # Deterministic Workday CXS gone (403 errorCode=S22) also closes the
+        # posting on the re-verify path: verify.evaluate_bundle maps 404/410
+        # itself but leaves an S22 403 as pending (auto_annotate closes it).
+        if (evd["official"].get("kind") == "workday_cxs_record"
+                and _is_workday_cxs_gone(evd["official"].get("http_status"), evd["official"].get("body"))
+                and ev.get("status") != "closed"):
+            ev["status"] = "closed"
+            ev["reasons"] = list(dict.fromkeys(list(ev.get("reasons") or []) + ["workday_cxs_gone"]))
+            ev["hard_invalid"] = list(dict.fromkeys(list(ev.get("hard_invalid") or []) + ["posting_closed"]))
         # evidence metadata for store
         off, ap, fb = evd["official"], evd["apply"], evd["fallback"]
         ev_meta = {
@@ -803,7 +832,10 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
                        f"off={row['official_http']} apply={row['apply_http']} "
                        f"fb={row['fallback_http']} reasons={','.join(ev['reasons'])}")
         # per-source bookkeeping
-        record_source_outcome(src, off.get("http_status"), rec_now_s)
+        off_gone = (off.get("kind") == "workday_cxs_record"
+                    and _is_workday_cxs_gone(off.get("http_status"), off.get("body")))
+        record_source_outcome(src, off.get("http_status"), rec_now_s,
+                              deterministic_gone=off_gone)
         if sleep_ok and site in ("centene", "cvs", "magellan"):
             time.sleep(float(os.environ.get("WORKDAY_GAP", "4")))
 

@@ -1784,5 +1784,173 @@ class Sprint2AHotfix2RegressionTests(unittest.TestCase):
         self.assertLess(len(out), 160)
 
 
+class Sprint2AHotfix3PhenomFallbackTests(unittest.TestCase):
+    """Hotfix-2: legacy workday_phenom records fall back to the authoritative
+    Workday CXS detail only when the Phenom official page failed at transport /
+    5xx level AND the CXS response is conclusive (200 or deterministic gone).
+    Otherwise the official failure is preserved so consecutive_failures still
+    increments (fail-closed)."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = self._td.name
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _res(self, status, body="", url="https://example.invalid/x", error=None):
+        return {"requested_url": url, "url": url, "final_url": url, "redirects": [],
+                "http_status": status, "body": body, "body_bytes": len(body or ""),
+                "error": error, "fetched_at": T0, "rate_limited": False, "elapsed_ms": 1}
+
+    def _legacy_urls(self, jid="1676761"):
+        host = "centene.wd5.myworkdayjobs.com"
+        site_name = "Centene_External"
+        canon = f"https://jobs.centene.com/us/en/jobs/{jid}/clinical-review-nurse/"
+        apply_url = (f"https://{host}/{site_name}/job/Remote-TX/"
+                     f"Clinical-Review-Nurse---Concurrent-Review-NICU_{jid}/apply")
+        return canon, apply_url
+
+    def _good_case(self, jid="1676761"):
+        host = "centene.wd5.myworkdayjobs.com"
+        site_name = "Centene_External"
+        canon = (f"https://{host}/{site_name}/job/Remote-TX/"
+                 f"Clinical-Review-Nurse---Concurrent-Review-NICU_{jid}")
+        apply_url = canon + "/apply"
+        cxs_body = self._cxs_body(jid)
+        ap_body = ("<html><head><title>Clinical Review Nurse - Concurrent Review NICU"
+                   "</title></head><body><form><input type='file' name='resume'></form>"
+                   f"<p>{jid}</p></body></html>")
+        off = {"kind": "workday_cxs_record", "http_status": 200, "final_url": canon,
+               "body": cxs_body, "error": None, "fetched_at": T0, "evidence_file": ""}
+        ap = {"kind": "workday_apply_page", "http_status": 200, "final_url": apply_url,
+              "body": ap_body, "error": None, "fetched_at": T0, "evidence_file": ""}
+        fb = {"kind": "workday_cxs_job_detail", "http_status": 200, "final_url": canon,
+              "body": cxs_body, "error": None, "fetched_at": T0, "evidence_file": ""}
+        p1 = _write(self.root, f"good_{jid}_official.json", cxs_body)
+        p2 = _write(self.root, f"good_{jid}_apply.html", ap_body)
+        off["evidence_file"] = p1
+        ap["evidence_file"] = p2
+        fb["evidence_file"] = p1
+        evd = _evd(dict(off, _site="workday"), ap, fb, [p1, p2])
+        src = {"employer_id": "centene", "employer_name": "Centene", "status": "active",
+               "official_careers_url": "https://jobs.centene.com",
+               "fetch": {"mode": "workday_phenom",
+                         "workday": {"host": host, "tenant": "centene", "site": site_name}}}
+        return {"employer_id": "centene", "employer_name": "Centene", "source_job_id": jid,
+                "title": "Clinical Review Nurse - Concurrent Review NICU", "site": "centene",
+                "canonical_url": canon, "apply_url": apply_url,
+                "allowed_hosts": sources.allowed_hosts_for_source(src, jid),
+                "src": src, "evd": evd}
+
+    def _cxs_body(self, jid="1676761"):
+        return json.dumps({"jobPostingInfo": {
+            "jobReqId": jid, "title": "Clinical Review Nurse - Concurrent Review NICU",
+            "canApply": True,
+            "externalUrl": (f"https://centene.wd5.myworkdayjobs.com/Centene_External/job/"
+                            f"Remote-TX/Clinical-Review-Nurse_{jid}"),
+            "location": "Remote - TX", "jobDescription": _descr_html()}})
+
+    def _run(self, phenom_resp, cxs_resp):
+        case = self._good_case()
+        rec = make_pending(case, location="Remote - TX")
+        res = auto_annotate.evaluate_and_apply(rec, case["src"], case["evd"], T0)
+        self.assertEqual(res["status"], "verified", msg=res)
+        canon, apply_url = self._legacy_urls()
+        rec["canonical_url"] = canon
+        rec["apply_url"] = apply_url
+        src = copy.deepcopy(case["src"])
+        src["consecutive_failures"] = 2
+        src["last_error"] = "official_http_None"
+        store = {"schema_version": "m5.1", "records": {rec_key(rec): rec}, "meta": {}}
+        sources_map = {"centene": src}
+        apply_html = ("<html><head><title>Clinical Review Nurse - Concurrent Review NICU"
+                      "</title></head><body><form><input type='file' name='resume'>"
+                      "<input name='email'></form><p>1676761</p></body></html>")
+        ap_resp = self._res(200, apply_html, apply_url)
+
+        def _fake_save(run_dir, subdir, key, ext, body):
+            d = os.path.join(run_dir, subdir)
+            os.makedirs(d, exist_ok=True)
+            p = os.path.join(d, subdir + "." + ext)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(body or "")
+            return p
+
+        with mock.patch.object(sources, "fetch_page", return_value=phenom_resp), \
+             mock.patch.object(sources, "save_evidence", side_effect=_fake_save), \
+             mock.patch.object(sources, "fetch_cxs_detail", return_value=cxs_resp), \
+             mock.patch.object(collect.http_client, "fetch_once", return_value=ap_resp):
+            rows = collect.reverify(store, sources_map, tempfile.mkdtemp(dir=self.root),
+                                    http_client.Stats(), models.parse_utc(T0),
+                                    sleep_ok=False, fixed_now=True)
+        return rec, src, rows
+
+    # 25) Phenom None + CXS 200: official promoted to workday_cxs_record; source healthy.
+    def test_25_phenom_none_cxs_200_promotes_and_resets_failures(self):
+        canon, _ = self._legacy_urls()
+        phenom = self._res(None, "", canon, error="Tunnel connection failed: 502 Bad Gateway")
+        cxs = self._res(200, self._cxs_body(), "https://centene.wd5.myworkdayjobs.com/wday/cxs/centene/Centene_External/job/Remote-TX/Clinical-Review-Nurse---Concurrent-Review-NICU_1676761")
+        rec, src, rows = self._run(phenom, cxs)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("phenom_fallback_to_workday_cxs", rows[0]["errors"])
+        self.assertEqual(rows[0]["official_http"], 200)
+        self.assertEqual(rec["status"], "verified", msg=rows[0])
+        self.assertEqual(src["consecutive_failures"], 0)
+        self.assertIsNone(src["last_error"])
+        self.assertEqual(src["last_success_at"], T0)
+
+    # 26) Phenom None + CXS 403 errorCode=S22: promoted, closed, not a source failure.
+    def test_26_phenom_none_cxs_403_s22_closes_without_source_failure(self):
+        canon, _ = self._legacy_urls()
+        phenom = self._res(None, "", canon, error="Tunnel connection failed: 502 Bad Gateway")
+        cxs = self._res(403, json.dumps({"errorCode": "S22", "message": "permission denied"}))
+        rec, src, rows = self._run(phenom, cxs)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("phenom_fallback_to_workday_cxs", rows[0]["errors"])
+        self.assertEqual(rows[0]["status"], "closed", msg=rows[0])
+        self.assertEqual(rec["status"], "closed")
+        self.assertEqual(src["consecutive_failures"], 0)
+        self.assertIsNone(src["last_error"])
+        self.assertEqual(src["last_success_at"], T0)
+
+    # 27) Phenom None + CXS None / 500: no promotion, failures keep incrementing.
+    def test_27_phenom_none_cxs_none_or_500_stays_failed(self):
+        canon, _ = self._legacy_urls()
+        phenom = self._res(None, "", canon, error="Tunnel connection failed: 502 Bad Gateway")
+        cxs_none = self._res(None, "", error="getaddrinfo failed")
+        _, src1, rows1 = self._run(phenom, cxs_none)
+        # marker must be absent when CXS is not conclusive
+        self.assertNotIn("phenom_fallback_to_workday_cxs", rows1[0]["errors"] or [])
+        self.assertEqual(rows1[0]["official_http"], None)
+        self.assertEqual(src1["consecutive_failures"], 3)
+        self.assertEqual(src1["last_error"], "official_http_None")
+
+        cxs_500 = self._res(500, "<html>500</html>")
+        _, src2, rows2 = self._run(phenom, cxs_500)
+        self.assertNotIn("phenom_fallback_to_workday_cxs", rows2[0]["errors"] or [])
+        self.assertEqual(rows2[0]["official_http"], None)
+        self.assertEqual(src2["consecutive_failures"], 3)
+
+        phenom_500 = self._res(500, "<html>502 Backend</html>", canon)
+        _, src3, rows3 = self._run(phenom_500, cxs_500)
+        self.assertNotIn("phenom_fallback_to_workday_cxs", rows3[0]["errors"] or [])
+        self.assertEqual(rows3[0]["official_http"], 500)
+        self.assertEqual(src3["consecutive_failures"], 3)
+        self.assertEqual(src3["last_error"], "official_http_500")
+
+    # 28) Plain 403 WAF from CXS must never be treated as deterministic gone.
+    def test_28_phenom_none_cxs_403_html_waf_stays_failed(self):
+        canon, _ = self._legacy_urls()
+        phenom = self._res(None, "", canon, error="Tunnel connection failed: 502 Bad Gateway")
+        cxs = self._res(403, "<html>403 Forbidden</html>")
+        _, src, rows = self._run(phenom, cxs)
+        self.assertNotIn("phenom_fallback_to_workday_cxs", rows[0]["errors"] or [])
+        self.assertEqual(rows[0]["official_http"], None)
+        self.assertEqual(src["consecutive_failures"], 3)
+        self.assertEqual(src["last_error"], "official_http_None")
+        self.assertFalse(collect._is_workday_cxs_gone(403, "<html>403 Forbidden</html>"))
+
+
 if __name__ == "__main__":
     unittest.main()
