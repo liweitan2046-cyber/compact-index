@@ -40,7 +40,7 @@ CORE_NAV = [
     ("Compacts", "/compacts/"),
     ("States", "/states/"),
     ("Updates", "/changes/"),
-    ("Guides", "/guides/california-rn-endorsement/"),
+    ("Guides", "/guides/"),
     ("Pricing", "/pricing/"),
 ]
 
@@ -251,7 +251,7 @@ class HomepageStructureTests(M1Base):
             self.assertIn('<html lang="en-US" class="no-js">', text)
             self.assertRegex(text, r'<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu" hidden>')
             self.assertEqual(text.count('id="primary-nav"'), 1)
-            self.assertIn('<script src="/assets/nav.js" defer></script>', text)
+            self.assertRegex(text, r'<script src="/assets/nav.js\?v=[0-9a-f]{8}" defer></script>')
         dist = self.dists["off"]
         self.assertTrue((dist / "assets" / "nav.js").exists())
         nav_js = (dist / "assets" / "nav.js").read_text(encoding="utf-8")
@@ -264,7 +264,7 @@ class HomepageStructureTests(M1Base):
         css = (STATIC / "site.css").read_text(encoding="utf-8")
         self.assertIn(".has-js .nav-toggle { display: inline-flex;", css)
         self.assertIn(".has-js .main-nav { display: none;", css)
-        self.assertIn(".has-js .main-nav.is-open { display: flex; }", css)
+        self.assertIn(".has-js .main-nav.is-open { display: flex; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; }", css)
         self.assertIn(".no-js .main-nav", css)
         self.assertIn(".nav-toggle[hidden] { display: none !important; }", css)
         for width in ("1024px", "900px", "600px", "390px"):
@@ -352,22 +352,23 @@ class HomepageStructureTests(M1Base):
         self.assertIn('class="footer-grid"', footer)
         for heading in ("Licensing tools", "Reference", "About &amp; support", "Health-profession compacts"):
             self.assertIn(f"<h3>{heading}</h3>", footer)
-        for href in ("/tools/checker/", "/compacts/", "/states/", "/changes/", "/guides/california-rn-endorsement/", "/method/", "/dataset/", "/brandpack/", "/pricing/", "/changes/feed.xml", "/terms/#about", "/terms/#corrections", "/terms/", "/terms/#privacy-policy"):
+        for href in ("/tools/checker/", "/compacts/", "/states/", "/changes/", "/guides/", "/method/", "/dataset/", "/brandpack/", "/pricing/", "/changes/feed.xml", "/terms/#about", "/terms/#corrections", "/terms/", "/terms/#privacy-policy"):
             self.assertIn(f'href="{href}"', footer)
-        self.assertIn('href="https://twelve.tools"', footer)
-        self.assertIn("twelve.tools", footer)
-        self.assertIn('href="https://findly.tools/compactindex"', footer)
-        self.assertIn('rel="noopener">Findly</a>', footer)
+        self.assertEqual(re.findall(r'href="(https?://[^"]+)"', footer), ["https://www.youtube.com/@CompactIndex"])
+        self.assertIn('href="https://www.youtube.com/@CompactIndex" target="_blank" rel="noopener"', footer)
+        self.assertNotIn("twelve.tools", footer)
+        self.assertNotIn("findly.tools", footer)
+        self.assertNotIn('rel="noopener">Findly</a>', footer)
         self.assertNotIn("findly-tools-badge", footer)
         self.assertNotIn("utm_source=compactindex", footer)
-        self.assertNotIn("<img", footer[footer.find("findly.tools"):footer.find("twelve.tools")])
+        self.assertNotIn("<img", footer)
         self.assertIn("&copy; 2026 Compact Index", footer)
         self.assertNotIn("/#rn-examples", footer, "jobs footer link must stay hidden when mode is off")
 
     def test_14_faq_and_changes_sections(self) -> None:
         text = self.html["off"]
         faq = section(text, 'id="faq"')
-        self.assertEqual(len(re.findall(r"<details class=\"faq-item\">", faq)), 5)
+        self.assertEqual(len(re.findall(r"<details class=\"faq-item\">", faq)), 6)
         self.assertIn("<summary><h3>", faq)
         changes = section(text, 'id="changes"')
         self.assertIn("Upcoming &middot; Scheduled", changes)
@@ -375,7 +376,8 @@ class HomepageStructureTests(M1Base):
         confirmed = changes.count('class="change-row"')
         self.assertEqual(confirmed, 3, "three recent confirmed changes on the homepage")
         sample_live = section(self.html["sample"], 'id="faq"')
-        self.assertEqual(len(re.findall(r"<details class=\"faq-item\">", sample_live)), 6)
+        self.assertEqual(len(re.findall(r"<details class=\"faq-item\">", sample_live)), 7)
+        self.assertIn("What do the remote RN job labels mean?", sample_live)
 
     def test_15_guide_and_method_cards(self) -> None:
         block = section(self.html["off"], 'id="guides"')
@@ -442,6 +444,11 @@ class JobsModeTests(M1Base):
         self.assertIn('data-jobs-refresh-minutes="5"', block)
         self.assertIn('data-jobs-max-items="3"', block)
         self.assertIn('data-jobs-live-list', block)
+        list_tag = re.search(r"<[^>]*data-jobs-live-list[^>]*>", block).group(0)
+        self.assertNotIn("aria-live", list_tag, "live list container must not be an aria-live region")
+        status_tag = re.search(r"<[^>]*data-jobs-live-status[^>]*>", block).group(0)
+        self.assertIn('role="status"', status_tag)
+        self.assertIn('aria-live="polite"', status_tag)
         self.assertIn("<noscript>", block)
         self.assertIn("Live job summaries need JavaScript.", block)
         self.assertIn("Live listings load in your browser.", block)
@@ -456,8 +463,8 @@ class JobsModeTests(M1Base):
         self.assertIn("removed after 48 hours", block)
         self.assertIn("Explore remote RN jobs", text)
         self.assertIn('href="/tools/checker/?compact=nlc"', block)
-        self.assertIn('<script src="/assets/jobs-validity.js" defer></script>', text)
-        self.assertIn('<script src="/assets/home-jobs.js" defer></script>', text)
+        self.assertRegex(text, r'<script src="/assets/jobs-validity.js\?v=[0-9a-f]{8}" defer></script>')
+        self.assertRegex(text, r'<script src="/assets/home-jobs.js\?v=[0-9a-f]{8}" defer></script>')
         dist = self.dists["live"]
         validity = (dist / "assets" / "jobs-validity.js").read_text(encoding="utf-8")
         home_js = (dist / "assets" / "home-jobs.js").read_text(encoding="utf-8")
@@ -522,7 +529,7 @@ class JobsModeTests(M1Base):
             self.assertIn('data-jobs-mode="live"', live)
             self.assertIn("data-jobs-api=\"/api/jobs/remote-rn\"", live)
             self.assertEqual(len(re.findall(r'<article class="job-row"', live)), 0)
-            self.assertIn('<script src="/assets/home-jobs.js" defer></script>', live)
+            self.assertRegex(live, r'<script src="/assets/home-jobs.js\?v=[0-9a-f]{8}" defer></script>')
 
             os.environ["COMPACT_JOBS_NOW"] = "2026-12-21T00:00:00Z"
             expired = site_build.page_home()
@@ -565,10 +572,10 @@ class LinkAndSeoProtectionTests(M1Base):
     def test_31_sitemap_robots_headers_and_counts(self) -> None:
         dist = self.dists["off"]
         html_files = list(dist.rglob("*.html"))
-        self.assertEqual(len(html_files), 375)
+        self.assertEqual(len(html_files), 382)
         sitemap = (dist / "sitemap.xml").read_text(encoding="utf-8")
         locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-        self.assertEqual(len(locs), 374)
+        self.assertEqual(len(locs), 380)
         self.assertTrue(all(loc.startswith(SITE_URL) for loc in locs))
         self.assertFalse(any("/jobs" in loc for loc in locs))
         home_entry = re.search(r"<url>\s*<loc>https://compactindex\.com/</loc>\s*<lastmod>(.*?)</lastmod>", sitemap)
@@ -596,10 +603,10 @@ class LinkAndSeoProtectionTests(M1Base):
                 canon += 1
             if re.search(r'<meta name="robots" content="[^"]*noindex', text):
                 noindex.append(rel)
-        self.assertEqual(canon, 375, "every built page, including 404.html, keeps one canonical")
-        self.assertEqual(noindex, ["404.html"])
-        indexable = [rel for rel in pages if rel != "404.html"]
-        self.assertEqual(len(indexable), 374)
+        self.assertEqual(canon, 382, "every built page, including 404.html, keeps one canonical")
+        self.assertEqual(sorted(noindex), ["404.html", "thanks/index.html"])
+        indexable = [rel for rel in pages if rel not in ("404.html", "thanks/index.html")]
+        self.assertEqual(len(indexable), 380)
 
     def test_33_home_title_description_unique(self) -> None:
         dist = self.dists["off"]

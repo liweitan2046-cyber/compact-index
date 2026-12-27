@@ -357,12 +357,16 @@ class V2UIBugfixTests(unittest.TestCase):
     def test_ci_workflow_has_readonly_ui_bugfix_step(self):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)
-        b01 = self.ci.index('"V2-B01 conversion and UX checks"')
-        bugfix = self.ci.index('"V2-UI-BUGFIX checks"')
-        gates = self.ci.index('"Offline data gates (CI mode)"')
+        self.assertIn("python -B -X utf8 tools/run_ci_gates.py", self.ci)
+        self.assertIn("requirements-ci.txt", self.ci)
+        runner = (ROOT / "tools" / "run_ci_gates.py").read_text(encoding="utf-8")
+        self.assertIn("tools/test_v2_ui_bugfix.py", runner)
+        self.assertIn("tools/test_v2_b01_conversion_ux.py", runner)
+        b01 = runner.index("tools/test_v2_b01_conversion_ux.py")
+        bugfix = runner.index("tools/test_v2_ui_bugfix.py")
+        gates = runner.index("tools/test_data_gates.py")
         self.assertLess(b01, bugfix)
         self.assertLess(bugfix, gates)
-        self.assertIn("run: python -B -X utf8 tools/test_v2_ui_bugfix.py", self.ci)
         try:
             import yaml
         except Exception:

@@ -241,7 +241,7 @@ class V2UxNavFiltersTests(unittest.TestCase):
             self.assertEqual(dist_headers.count("/assets/explore.js"), 1)
 
     def test_explore_js_loaded_only_on_enhanced_pages(self):
-        script = '<script src="/assets/explore.js" defer></script>'
+        script_pattern = re.compile(r'<script src="/assets/explore\.js\?v=[0-9a-f]{8}" defer></script>')
         for label, page in (
             ("states", self.states_page),
             ("compact", self.compact_pages["nlc"]),
@@ -254,7 +254,7 @@ class V2UxNavFiltersTests(unittest.TestCase):
             ("checker", self.checker_page),
             ("state", self.state_pages["CA"]),
         ):
-            self.assertIn(script, page, f"{label} page must load explore.js")
+            self.assertRegex(page, script_pattern, f"{label} page must load explore.js")
         self.assertNotIn("explore.js", self.build.page_home(), "home page must not load explore.js")
         if (DIST_PATH / "index.html").is_file():
             home = (DIST_PATH / "index.html").read_text(encoding="utf-8")
@@ -272,7 +272,7 @@ class V2UxNavFiltersTests(unittest.TestCase):
                 "tools/checker/index.html",
             ):
                 raw = (DIST_PATH / rel).read_text(encoding="utf-8")
-                self.assertIn(script, raw, f"dist/{rel} must load explore.js")
+                self.assertRegex(raw, script_pattern, f"dist/{rel} must load explore.js")
 
     # 2) Five filter families: toolbar structure, correct data-* attributes, no <form>, static rows
     def test_states_filter_markup_and_rows(self):
@@ -395,18 +395,21 @@ class V2UxNavFiltersTests(unittest.TestCase):
             "confirmed": 13, "upcoming": 1,
         })
 
-    def test_dataset_shared_filter_markup_and_42_rows(self):
+    def test_dataset_shared_filter_markup_and_45_rows(self):
         page = self.dataset_page
         self.assertIn('data-explore="dataset"', page)
         self.assertIn('data-filter="search"', page)
-        self.assertIn("Showing 42 of 42 fields", page)
+        total = len(self.build.PUBLIC_FIELDS) + len(self.build.ENDORSEMENT_PUBLIC_FIELDS)
+        self.assertEqual(total, 45)
+        self.assertIn(f"Showing {total} of {total} fields", page)
         self.assertIn("data-reset", page)
         self.assertIn("data-filter-empty hidden", page)
         self.assertNotIn("<form", page.lower())
         self.assertEqual(page.count("data-field-table"), 2)
         rows = parse_field_rows(page)
-        self.assertEqual(len(rows), 42)
-        self.assertEqual(len(self.build.PUBLIC_FIELDS) + len(self.build.ENDORSEMENT_PUBLIC_FIELDS), 42)
+        self.assertEqual(len(rows), total)
+        for field_name in ("state_fee_breakdown", "bill_number", "official_map_date"):
+            self.assertIn(field_name, page)
 
     def test_hidden_attribute_display_rules(self):
         rule = ".timeline-item[hidden], [data-change-section][hidden], .table-empty[hidden], tr[hidden] { display: none !important; }"
@@ -428,7 +431,9 @@ class V2UxNavFiltersTests(unittest.TestCase):
             page = self.states_page if label == "states" else self.compact_pages["nlc"]
             self.assertIn('placeholder="Search state or code (e.g. TX)"', page, label)
             self.assertNotIn("e.g. Texas or TX", page, label)
-        self.assertRegex(self.css, r"\.page-jump-bar \{[^}]*position: sticky;[^}]*top: 64px;[^}]*z-index: 40;")
+        self.assertRegex(self.css, r"\.page-jump-bar \{[^}]*position: sticky;[^}]*top: var\(--header-h\);[^}]*z-index: 40;")
+        self.assertIn("--header-h: 68px;", self.css)
+        self.assertIn("--header-h: 58px;", self.css)
         self.assertIn(".page-checker main [id] { scroll-margin-top: 120px; }", self.css)
         self.assertIn('class="page-checker"', self.checker_page)
         self.assertIn(".page-checker .checker-page-grid .info-stack { top: 120px; }", self.css)
@@ -563,34 +568,35 @@ class V2UxNavFiltersTests(unittest.TestCase):
         radii = [int(x) for x in re.findall(r"border-radius: (\d+)px;", tail) if int(x) not in (99, 999)]
         self.assertTrue(all(r <= 8 for r in radii), f"radius > 8px in new CSS: {radii}")
 
-    # 4) Read-only CI step (25 steps, contents: read)
+    # 4) Read-only CI step delegates to the shared gate runner (contents: read)
     def test_ci_workflow_step_25(self):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)
-        editorial = self.ci.index('"V2-EDITORIAL-POLISH checks"')
-        ux = self.ci.index('"V2-UX-NAV-FILTERS checks"')
-        next_step = self.ci.index('"V2-NEXT-STEP-GUIDES-CTA checks"')
-        gates = self.ci.index('"Offline data gates (CI mode)"')
+        self.assertIn("python -B -X utf8 tools/run_ci_gates.py", self.ci)
+        self.assertIn("requirements-ci.txt", self.ci)
+        runner = (ROOT / "tools" / "run_ci_gates.py").read_text(encoding="utf-8")
+        for script in (
+            "tools/test_v2_editorial_polish.py",
+            "tools/test_v2_ux_nav_filters.py",
+            "tools/test_v2_next_step_guides_cta.py",
+            "tools/test_data_gates.py",
+        ):
+            self.assertIn(script, runner)
+        editorial = runner.index("tools/test_v2_editorial_polish.py")
+        ux = runner.index("tools/test_v2_ux_nav_filters.py")
+        next_step = runner.index("tools/test_v2_next_step_guides_cta.py")
+        gates = runner.index("tools/test_data_gates.py")
         self.assertLess(editorial, ux)
         self.assertLess(ux, next_step)
         self.assertLess(next_step, gates)
-        self.assertIn("run: python -B -X utf8 tools/test_v2_ux_nav_filters.py", self.ci)
-        run_steps = re.findall(r"^\s+run:", self.ci, flags=re.M)
-        self.assertEqual(len(run_steps), 22, "pr-ci.yml must have exactly 22 run steps")
-        step_names = re.findall(r"^\s+-\s+name:", self.ci, flags=re.M)
-        self.assertEqual(len(step_names), 25, "pr-ci.yml must have exactly 25 named steps")
         try:
             import yaml
         except ImportError:
             return
-
         parsed = yaml.safe_load(self.ci)
         self.assertEqual(parsed.get("permissions"), {"contents": "read"})
         steps = parsed["jobs"]["pr-ci"]["steps"]
-        self.assertEqual(len(steps), 25, "pr-ci.yml must have exactly 25 total steps")
-        names = [s.get("name") for s in steps]
-        self.assertEqual(names.index("V2-UX-NAV-FILTERS checks"), names.index("V2-EDITORIAL-POLISH checks") + 1)
-        self.assertEqual(steps[names.index("V2-UX-NAV-FILTERS checks")].get("run"), "python -B -X utf8 tools/test_v2_ux_nav_filters.py")
+        self.assertTrue(any("tools/run_ci_gates.py" in str(s.get("run", "")) for s in steps))
 
     # 5) Node vm behavioural tests of explore.js against HTML-derived fixtures
     def _run_node(self, fixture: dict) -> dict:
@@ -619,7 +625,7 @@ class V2UxNavFiltersTests(unittest.TestCase):
             "compact": {"rows": parse_compact_rows(self.compact_pages["nlc"])},
             "pricing": {"rows": parse_pricing_rows(self.pricing_page)},
             "changes": {"cards": parse_change_cards(self.changes_page)},
-            "dataset": {"rows": parse_field_rows(self.dataset_page)},
+            "dataset": {"rows": parse_field_rows(self.dataset_page), "publicFieldsCount": len(self.build.PUBLIC_FIELDS)},
         }
         result = self._run_node(fixture)
         if not result.get("ok"):
@@ -849,6 +855,15 @@ function run(doc, js) {
   check(visible(tbody.children).length === 1 && visible(tbody.children)[0].getAttribute('data-state') === 'Texas', 'states search TX code');
   setSearch(root, 'CA');
   check(visible(tbody.children).length === 1 && visible(tbody.children)[0].getAttribute('data-state') === 'California', 'states search CA -> California only');
+  // 2-character queries match state-name prefixes (not only two-letter codes)
+  setSearch(root, 'ne');
+  {
+    const neVisible = visible(tbody.children);
+    const expectedNe = fixture.states.rows.filter((r) => String(r.attrs['data-state'] || '').toLowerCase().startsWith('ne'));
+    check(expectedNe.length > 2 && neVisible.length === expectedNe.length, 'states 2-char prefix search ne count');
+    check(neVisible.every((r) => r.getAttribute('data-state').toLowerCase().startsWith('ne')) &&
+      neVisible.every((r) => r.getAttribute('data-code') !== 'TX' && r.getAttribute('data-code') !== 'CA'), 'states 2-char prefix search ne rows');
+  }
   setSearch(root, '');
   check(visible(tbody.children).length === 51, 'states clear search -> 51');
   setSelect(root, 'compact', 'nlc');
@@ -1008,7 +1023,9 @@ function run(doc, js) {
   const root = new El('div', { class: 'table-toolbar', role: 'search', 'data-explore': 'dataset' });
   root.appendChild(makeInput());
   root.appendChild(makeReset());
-  root.appendChild(makeCount('Showing 42 of 42 fields'));
+  const totalFields = fixture.dataset.rows.length;
+  const splitAt = fixture.dataset.publicFieldsCount;
+  root.appendChild(makeCount('Showing ' + totalFields + ' of ' + totalFields + ' fields'));
   root.appendChild(makeEmpty('No fields match that search.'));
   body.appendChild(root);
   const rowEls = [];
@@ -1021,21 +1038,21 @@ function run(doc, js) {
   fixture.dataset.rows.forEach((r, i) => {
     const tr = new El('tr', r.attrs, r.text);
     rowEls.push(tr);
-    tbodies[i < 16 ? 0 : 1].appendChild(tr);
+    tbodies[i < splitAt ? 0 : 1].appendChild(tr);
   });
   run(doc, fixture.js);
-  check(visible(rowEls).length === 42, 'dataset initial 42');
+  check(visible(rowEls).length === totalFields, 'dataset initial ' + totalFields);
   setSearch(root, 'fee');
   const feeExpected = fixture.dataset.rows.filter((r) => r.text.toLowerCase().includes('fee')).length;
   check(feeExpected > 0 && visible(rowEls).length === feeExpected, 'dataset fee exact');
   check(visible(rowEls).every((r) => r.textContent.toLowerCase().includes('fee')), 'dataset fee rows match');
-  check(countText(root) === 'Showing ' + feeExpected + ' of 42 fields', 'dataset fee count text');
+  check(countText(root) === 'Showing ' + feeExpected + ' of ' + totalFields + ' fields', 'dataset fee count text');
   setSearch(root, 'zzzz');
   check(visible(rowEls).length === 0 && emptyShown(root), 'dataset empty state shown');
-  check(countText(root) === 'Showing 0 of 42 fields', 'dataset zero count');
+  check(countText(root) === 'Showing 0 of ' + totalFields + ' fields', 'dataset zero count');
   clickReset(root);
-  check(visible(rowEls).length === 42 && !emptyShown(root) && root.querySelector('[data-filter="search"]').value === '', 'dataset reset -> 42');
-  check(countText(root) === 'Showing 42 of 42 fields', 'dataset reset count');
+  check(visible(rowEls).length === totalFields && !emptyShown(root) && root.querySelector('[data-filter="search"]').value === '', 'dataset reset -> ' + totalFields);
+  check(countText(root) === 'Showing ' + totalFields + ' of ' + totalFields + ' fields', 'dataset reset count');
 })();
 
 process.stdout.write(JSON.stringify({ ok: failures.length === 0, checks, failures }));

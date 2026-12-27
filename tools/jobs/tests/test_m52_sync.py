@@ -357,7 +357,7 @@ class SyncPayload(unittest.TestCase):
         self.assertEqual(json.loads(kv.get(sync_mod.PREVIOUS_KEY))["version"], p1["version"])
         self.assertEqual(json.loads(kv.get(sync_mod.ACTIVE_KEY))["version"], "sync-test-v2")
         # rollback restores previous after validation
-        rb = sync_mod.rollback(kv, now="2026-12-18T02:01:00Z")
+        rb = sync_mod.rollback(kv, now="2026-12-18T02:01:00Z", published_dir=self.pub)
         self.assertTrue(rb["ok"])
         self.assertEqual(json.loads(kv.get(sync_mod.ACTIVE_KEY))["version"], p1["version"])
         self.assertTrue(rb["manifest"]["rolled_back"])
@@ -366,13 +366,157 @@ class SyncPayload(unittest.TestCase):
         self.assertTrue(st["ok"])
         self.assertEqual(st["total"], 1)
 
+    def _two_job_payload(self):
+        p1 = sync_mod.build_sync_payload(self.pub, now=models.parse_utc(T0))
+        first = copy.deepcopy(p1["jobs"][0])
+        second = copy.deepcopy(first)
+        second["source_job_id"] = "1688888"
+        second["canonical_url"] = "https://jobs.centene.com/us/en/jobs/1688888/clinical-review-nurse/"
+        second["apply_url"] = ("https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-TX/"
+                               "Clinical-Review-Nurse_1688888/apply")
+        second["title"] = "Clinical Review Nurse - Concurrent Review NICU II"
+        p1["jobs"] = [first, second]
+        p1["version"] = "sync-two-jobs"
+        self.assertEqual(sync_mod.validate_sync_payload(p1), [])
+        return p1
+
+    def test_rollback_does_not_resurrect_revoked_jobs(self):
+        kv = sync_mod.MemoryKV()
+        p1 = self._two_job_payload()
+        r1 = sync_mod.sync_payload(p1, kv, synced_at=T0)
+        self.assertTrue(r1["ok"])
+        # Newer payload revokes job B (removed from jobs + listed revoked).
+        p2 = copy.deepcopy(p1)
+        p2["version"] = "sync-v2"
+        p2["generated_at"] = "2026-12-18T02:00:00Z"
+        revoked_key = "centene:1688888"
+        p2["jobs"] = [j for j in p2["jobs"] if j["source_job_id"] != "1688888"]
+        p2["revoked_job_keys"] = sorted(set(p2["revoked_job_keys"]) | {revoked_key})
+        p2["revocations_version"] = int(p2.get("revocations_version") or 0) + 1
+        self.assertEqual(sync_mod.validate_sync_payload(p2), [])
+        r2 = sync_mod.sync_payload(p2, kv, synced_at="2026-12-18T02:00:00Z")
+        self.assertTrue(r2["ok"])
+        # Rollback restores p1 as previous (it still contains job B) but must
+        # union revoked keys from active + previous + local ledger and drop B.
+        rb = sync_mod.rollback(kv, now="2026-12-18T02:01:00Z", published_dir=self.pub)
+        self.assertTrue(rb["ok"])
+        active = json.loads(kv.get(sync_mod.ACTIVE_KEY))
+        self.assertEqual([j["source_job_id"] for j in active["jobs"]], ["1676761"])
+        self.assertIn(revoked_key, active["revoked_job_keys"])
+        self.assertEqual(active["revocations_version"], p2["revocations_version"])
+        self.assertEqual(sync_mod.validate_sync_payload(active), [])
+        self.assertEqual(rb["manifest"]["total"], 1)
+        self.assertEqual(rb["manifest"]["employer_count"], 1)
+        self.assertEqual(rb["manifest"]["revoked_count"], len(active["revoked_job_keys"]))
+        self.assertEqual(rb["manifest"]["revoked_jobs_dropped"], 1)
+        manifest = json.loads(kv.get(sync_mod.MANIFEST_KEY))
+        self.assertEqual(manifest["total"], 1)
+        self.assertEqual(manifest["revoked_jobs_dropped"], 1)
+        st = sync_mod.status(kv)
+        self.assertTrue(st["ok"])
+        self.assertEqual(st["total"], 1)
+
+    def test_rollback_reads_revoked_keys_from_corrupt_active(self):
+        kv = sync_mod.MemoryKV()
+        p1 = self._two_job_payload()
+        self.assertTrue(sync_mod.sync_payload(p1, kv, synced_at=T0)["ok"])
+        p2 = copy.deepcopy(p1)
+        p2["version"] = "sync-v2"
+        p2["generated_at"] = "2026-12-18T02:00:00Z"
+        self.assertTrue(sync_mod.sync_payload(p2, kv, synced_at="2026-12-18T02:00:00Z")["ok"])
+        # Active is now a corrupt document (fails validation, so _parse_valid
+        # returns None) yet still a JSON object carrying revocations.
+        revoked_key = "centene:1688888"
+        corrupt = {
+            "schema": "not-the-sync-schema",
+            "version": "corrupt",
+            "revocations_version": 9,
+            "revoked_job_keys": [revoked_key],
+            "jobs": "not-a-list",
+        }
+        kv.put(sync_mod.ACTIVE_KEY, json.dumps(corrupt))
+        self.assertIsNone(sync_mod._parse_valid(kv.get(sync_mod.ACTIVE_KEY)))
+        rb = sync_mod.rollback(kv, now="2026-12-18T02:01:00Z", published_dir=self.pub)
+        self.assertTrue(rb["ok"], rb)
+        active = json.loads(kv.get(sync_mod.ACTIVE_KEY))
+        self.assertEqual([j["source_job_id"] for j in active["jobs"]], ["1676761"])
+        self.assertIn(revoked_key, active["revoked_job_keys"])
+        self.assertEqual(active["revocations_version"], 9)
+        self.assertEqual(rb["manifest"]["revoked_jobs_dropped"], 1)
+        self.assertEqual(rb["manifest"]["total"], 1)
+        self.assertFalse(rb["manifest"]["replaced_valid"])
+        # Non-list revoked_job_keys in a corrupt active is ignored, never
+        # iterated character by character.
+        kv.put(sync_mod.ACTIVE_KEY, json.dumps({
+            "revoked_job_keys": "not-a-list", "revocations_version": 2,
+        }))
+        rb2 = sync_mod.rollback(kv, now="2026-12-18T02:02:00Z", published_dir=self.pub)
+        self.assertTrue(rb2["ok"], rb2)
+        active2 = json.loads(kv.get(sync_mod.ACTIVE_KEY))
+        self.assertEqual(len(active2["jobs"]), 2)
+        self.assertNotIn("o", active2["revoked_job_keys"])
+
+    def test_rollback_all_jobs_revoked_marks_status_empty(self):
+        kv = sync_mod.MemoryKV()
+        p1 = self._two_job_payload()
+        self.assertEqual(p1["status"], "ok")
+        self.assertTrue(sync_mod.sync_payload(p1, kv, synced_at=T0)["ok"])
+        p2 = copy.deepcopy(p1)
+        p2["version"] = "sync-v2-revoke-all"
+        p2["generated_at"] = "2026-12-18T02:00:00Z"
+        keys = [sync_mod._job_revocation_key(j) for j in p2["jobs"]]
+        p2["jobs"] = []
+        p2["status"] = "empty"
+        p2["revoked_job_keys"] = sorted(set(p2["revoked_job_keys"]) | set(keys))
+        p2["revocations_version"] = int(p2.get("revocations_version") or 0) + 1
+        self.assertEqual(sync_mod.validate_sync_payload(p2), [])
+        self.assertTrue(sync_mod.sync_payload(p2, kv, synced_at="2026-12-18T02:00:00Z")["ok"])
+        rb = sync_mod.rollback(kv, now="2026-12-18T02:01:00Z", published_dir=self.pub)
+        self.assertTrue(rb["ok"], rb)
+        active = json.loads(kv.get(sync_mod.ACTIVE_KEY))
+        self.assertEqual(active["jobs"], [])
+        self.assertEqual(active["status"], "empty")
+        self.assertEqual(sync_mod.validate_sync_payload(active), [])
+        self.assertEqual(rb["manifest"]["total"], 0)
+        self.assertEqual(rb["manifest"]["status"], "empty")
+        self.assertEqual(rb["manifest"]["revoked_jobs_dropped"], 2)
+        self.assertNotEqual(kv.get(sync_mod.ACTIVE_KEY), kv.get(sync_mod.PREVIOUS_KEY))
+        self.assertEqual(json.loads(kv.get(sync_mod.PREVIOUS_KEY))["status"], "ok")
+
+    def test_rollback_honors_local_revocations_ledger(self):
+        kv = sync_mod.MemoryKV()
+        p1 = self._two_job_payload()
+        self.assertTrue(sync_mod.sync_payload(p1, kv, synced_at=T0)["ok"])
+        p2 = copy.deepcopy(p1)
+        p2["version"] = "sync-v2-no-revocation-field"
+        p2["generated_at"] = "2026-12-18T02:00:00Z"
+        self.assertTrue(sync_mod.sync_payload(p2, kv, synced_at="2026-12-18T02:00:00Z")["ok"])
+        # Local revocations.json marks job B closed after the rollback target
+        # was built; active/previous payloads do not mention that key yet.
+        ledger_path = os.path.join(self.pub, publish.REVOCATIONS_FILENAME)
+        with open(ledger_path, encoding="utf-8") as fh:
+            ledger = json.load(fh)
+        ledger.setdefault("revoked", {})["centene:1688888"] = {
+            "at": "2026-12-19T00:00:00Z", "status": "closed", "reason": "test_rollback",
+        }
+        ledger["version"] = int(ledger.get("version") or 0) + 1
+        with open(ledger_path, "w", encoding="utf-8") as fh:
+            json.dump(ledger, fh)
+        rb = sync_mod.rollback(kv, now="2026-12-19T00:01:00Z", published_dir=self.pub)
+        self.assertTrue(rb["ok"])
+        active = json.loads(kv.get(sync_mod.ACTIVE_KEY))
+        self.assertEqual([j["source_job_id"] for j in active["jobs"]], ["1676761"])
+        self.assertIn("centene:1688888", active["revoked_job_keys"])
+        self.assertEqual(rb["manifest"]["total"], 1)
+        self.assertEqual(rb["manifest"]["revoked_jobs_dropped"], 1)
+
     def test_rollback_refuses_missing_or_corrupt_previous(self):
         kv = sync_mod.MemoryKV()
-        r = sync_mod.rollback(kv)
+        r = sync_mod.rollback(kv, published_dir=self.pub)
         self.assertFalse(r["ok"])
         self.assertEqual(r["error"], "previous_missing")
         kv.put(sync_mod.PREVIOUS_KEY, "{not valid json")
-        r2 = sync_mod.rollback(kv)
+        r2 = sync_mod.rollback(kv, published_dir=self.pub)
         self.assertFalse(r2["ok"])
         self.assertEqual(r2["error"], "previous_invalid")
 

@@ -120,30 +120,47 @@ class M3ModeAndSeo(M3Base):
             self.assertIn('data-checker-reset', self.page(mode, "/tools/checker/"), mode)
 
     def test_03_sitemap_counts_noindex_feed_and_policy_artifacts_unchanged(self) -> None:
-        for mode, pages in (("off", 375), ("sample", 376), ("live", 376)):
+        for mode, pages, sitemap_count in (("off", 382, 380), ("sample", 387, 384), ("live", 387, 384)):
             dist = self.dists[mode]
             self.assertEqual(sum(1 for _ in dist.rglob("*.html")), pages, mode)
             locs = re.findall(r"<loc>([^<]+)</loc>", (dist / "sitemap.xml").read_text(encoding="utf-8"))
-            self.assertEqual(len(locs), 374, mode)
-            self.assertFalse(any("/jobs" in loc for loc in locs), mode)
+            self.assertEqual(len(locs), sitemap_count, mode)
+            jobs_locs = [loc for loc in locs if "/jobs/remote-rn/" in loc]
+            if mode == "off":
+                self.assertEqual(jobs_locs, [], mode)
+            else:
+                self.assertEqual(jobs_locs, [
+                    "https://compactindex.com/jobs/remote-rn/",
+                    "https://compactindex.com/jobs/remote-rn/case-management/",
+                    "https://compactindex.com/jobs/remote-rn/triage/",
+                    "https://compactindex.com/jobs/remote-rn/utilization-review/",
+                ], mode)
+                self.assertFalse(any(loc.endswith("/_job-shell.html") for loc in locs), mode)
             feed = (dist / "changes" / "feed.xml").read_text(encoding="utf-8")
             self.assertNotIn("/jobs/remote-rn/", feed, mode)
             self.assertNotIn("JobPosting", (dist / "jobs" / "remote-rn" / "index.html").read_text(encoding="utf-8") if mode != "off" else "")
         for mode in ("sample", "live"):
             jobs_page = self.read(mode, "jobs/remote-rn/index.html")
-            self.assertIn('<meta name="robots" content="noindex,follow">', jobs_page)
+            self.assertNotIn('<meta name="robots"', jobs_page)
             self.assertNotIn("JobPosting", jobs_page)
+        off_locs = re.findall(r"<loc>([^<]+)</loc>", (self.dists["off"] / "sitemap.xml").read_text(encoding="utf-8"))
+        for mode in ("sample", "live"):
+            locs = re.findall(r"<loc>([^<]+)</loc>", (self.dists[mode] / "sitemap.xml").read_text(encoding="utf-8"))
+            self.assertEqual([loc for loc in locs if "/jobs/remote-rn/" not in loc], off_locs, mode)
         for rel in ("assets/data/checker.json", "assets/data/compacts.json", "assets/data/compact-states.csv",
-                    "changes/feed.xml", "sitemap.xml", "assets/site.css", "assets/checker.js"):
+                    "changes/feed.xml", "assets/site.css", "assets/checker.js"):
             base = (self.dists["off"] / rel).read_bytes()
             for mode in ("sample", "live"):
                 self.assertEqual((self.dists[mode] / rel).read_bytes(), base, f"{rel} changed in {mode}")
         # fixed policy-page main content that old gates pin stays identical across modes
-        # (header/footer differ only by the approved mode-aware jobs nav link)
+        # (header/footer differ only by the approved mode-aware jobs nav link;
+        #  the pricing page's public-page count reflects the mode-aware sitemap size)
+        def normalize_mode_count(body: str) -> str:
+            return re.sub(r"\d+ public pages", "N public pages", body)
         for path in ("/pricing/", "/brandpack/"):
-            base = main_body(self.page("off", path))
+            base = normalize_mode_count(main_body(self.page("off", path)))
             for mode in ("sample", "live"):
-                self.assertEqual(main_body(self.page(mode, path)), base, f"{path} main changed in {mode}")
+                self.assertEqual(normalize_mode_count(main_body(self.page(mode, path))), base, f"{path} main changed in {mode}")
 
     def test_04_llms_and_machine_readable_keep_policy_and_jobs_separate(self) -> None:
         off = (self.dists["off"] / "llms.txt").read_text(encoding="utf-8")
@@ -158,9 +175,12 @@ class M3ModeAndSeo(M3Base):
         self.assertIn("## Remote RN job listings (separate from policy data)", live)
         self.assertIn("Remote RN Jobs", live)
         self.assertNotIn("not live openings", live)
+        self.assertIn("https://compactindex.com/jobs/remote-rn/sitemap.xml", live)
+        self.assertNotIn("https://compactindex.com/jobs/remote-rn/sitemap.xml", sample)
         for text in (sample, live):
             self.assertIn("not part of the policy dataset", text)
-            self.assertIn("noindex", text)
+            for role in ("utilization-review", "case-management", "triage"):
+                self.assertIn(f"https://compactindex.com/jobs/remote-rn/{role}/", text)
             self.assertIn("306 state-compact records", text)
             self.assertIn("## Important distinctions", text)
             lower = text.lower()
@@ -277,7 +297,8 @@ class M3ContextualEntries(M3Base):
                           "Not a member", "not an NLC state", "State-to-State Licensure Playbook", "$39"):
                 self.assertIn(token, norm(strip_tags(body)), f"{mode}: {token}")
             self.assertIn('class="cta-band"', body)
-            self.assertIn('href="/pricing/"', body)
+            self.assertIn('href="/pricing/#supported-scope"', body)
+            self.assertTrue('href="/pricing/"' in body or "https://creem.io/product/" in body, mode)
             self.assertEqual(body.count('class="data-table checklist-table"'), 1)
             self.assertIn('id="after-california-license"', body)
             self.assertIn('data-jobs-context="guide"', body)
@@ -295,6 +316,7 @@ class M3ContextualEntries(M3Base):
             body = main_body(self.page(mode, "/guides/california-rn-endorsement/"))
             self.assertNotIn("after-california-license", body)
             self.assertNotIn(JOBS_PATH, body)
+            self.assertTrue('href="/pricing/"' in body or "https://creem.io/product/" in body)
 
     def test_10_remote_jobs_page_reverse_links_and_no_external_leak_in_sample(self) -> None:
         for mode in ("sample", "live"):
@@ -348,12 +370,17 @@ class M3ProvenanceAndCompliance(M3Base):
             terms = self.page(mode, "/terms/")
             self.assertIn("Remote RN job listings", terms)
             self.assertIn("Job listing search and browser storage", terms)
-            for token in ("compact-rn-jobs-view", "/api/jobs/remote-rn", "sessionStorage",
+            for token in ("compact-rn-jobs-view", "sessionStorage",
                           "does not add your search text or filters to that link",
                           "cleared when the browser tab is closed",
                           "not an employer&rsquo;s offer, decision or endorsement",
                           "confirm both with the employer and the relevant state board"):
                 self.assertIn(token, terms, f"{mode}: {token}")
+            if mode == "live":
+                self.assertIn("/api/jobs/remote-rn", terms)
+            else:
+                self.assertNotIn("/api/jobs/remote-rn", terms)
+                self.assertIn("no job API request is made", terms)
             self.assertNotIn("does not collect any data", terms.lower())
             if mode == "sample":
                 self.assertIn("not live openings", terms)

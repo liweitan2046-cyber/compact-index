@@ -190,12 +190,30 @@ REMOTE_EXPLICIT_RE = re.compile(
 WEEKEND_TITLE_RE = re.compile(
     r"\bweekends?\b|\bsunday\s*(?:-|\u2013|\u2014|to|through)\s*thursday\b|"
     r"\btuesday\s*(?:-|\u2013|\u2014|to|through)\s*saturday\b", re.I)
+WEEKEND_NEGATED_RE = re.compile(
+    r"\b(?:no|not|never|without|except(?:\s+for)?|excluding)\s+"
+    r"(?:work(?:ing)?\s+(?:on\s+)?)?(?:weekends?|saturdays?|sundays?)\b"
+    r"(?:(?:\s*[,/&]\s*|\s+(?:or|and|nor)\s+)(?:weekends?|saturdays?|sundays?)\b)*|"
+    r"\bnot\s+required\s+to\s+work\s+(?:on\s+)?(?:weekends?|saturdays?|sundays?)\b"
+    r"(?:(?:\s*[,/&]\s*|\s+(?:or|and)\s+)(?:weekends?|saturdays?|sundays?)\b)*|"
+    r"\b(?:off|closed)\s+(?:on\s+)?(?:weekends?|saturdays?|sundays?)\b"
+    r"(?:(?:\s*[,/&]\s*|\s+(?:or|and)\s+)(?:weekends?|saturdays?|sundays?)\b)*|"
+    r"\b(?:weekends?|saturdays?|sundays?)"
+    r"(?:\s*[,/&]\s*(?:weekends?|saturdays?|sundays?))*\s+"
+    r"(?:off|not\s+required|are\s+not\s+required|optional)\b|"
+    r"\bmonday\s*(?:-|\u2013|\u2014|to|through)\s*friday\b|\bmon\.?\s*-\s*fri\.?\b|"
+    r"\bweekdays?\s+only\b", re.I)
 WEEKEND_EXTRA_REQ_RE = re.compile(
     r"\bweekends?\s+as\s+needed\b|\bweekends?\s+(?:required|may\s+be\s+required)\b|"
     r"\bsaturday\b[^.]{0,45}\bsunday\b|\bsunday\b[^.]{0,45}\bsaturday\b", re.I)
 
 WEEKEND_FREE_RE = re.compile(
-    r"\bno\s+(?:weekends?|evenings?)|weekends?\s+(?:off|not required)|"
+    r"\b(?:no|off|closed)\s+(?:on\s+)?(?:weekends?|evenings?|saturdays?|sundays?)\b"
+    r"(?:(?:\s*[,/&]\s*|\s+(?:or|and)\s+)(?:weekends?|saturdays?|sundays?)\b)*|"
+    r"\bnot\s+required\s+to\s+work\s+(?:on\s+)?(?:weekends?|saturdays?|sundays?)\b"
+    r"(?:(?:\s*[,/&]\s*|\s+(?:or|and)\s+)(?:weekends?|saturdays?|sundays?)\b)*|"
+    r"\b(?:weekends?|saturdays?|sundays?)"
+    r"(?:\s*[,/&]\s*(?:weekends?|saturdays?|sundays?))*\s+(?:off|not\s+required)\b|"
     r"\bmonday\s*(?:-|\u2013|\u2014|to|through)\s*friday\b|\bmon\.?\s*-\s*fri\.?\b|"
     r"\bweekdays?\s+only\b", re.I)
 WEEKEND_REQ_RE = re.compile(
@@ -203,7 +221,34 @@ WEEKEND_REQ_RE = re.compile(
     r"\binclude[s]?\s+(?:rotating\s+)?weekends?|\bweekends?\s+(?:are\s+)?required|"
     r"every\s+(?:other\s+)?weekend|must\s+be\s+available[^.]{0,40}weekend|"
     r"holidays?\s*(?:and|&|/)\s*weekends?|weekends?\s*(?:and|&|/)\s*holidays?|"
-    r"weekends?\s+may\s+be\s+required", re.I)
+    r"weekends?\s+may\s+be\s+required|"
+    r"\btuesday\s*(?:-|\u2013|\u2014|to|through)\s*saturday\b|"
+    r"\bsunday\s*(?:-|\u2013|\u2014|to|through)\s*thursday\b|"
+    r"\bwork(?:ing|s)?\s+(?:on\s+)?(?:saturdays?|sundays?)\b|"
+    r"\bavailable[^.]{0,40}(?:saturdays?|sundays?)\b|"
+    r"\b(?:saturdays?|sundays?)\s+(?:shifts?|schedule|hours|coverage|rotation|required|availability)\b|"
+    r"\binclude[s]?\s+(?:saturdays?|sundays?)\b|"
+    r"\bevery\s+(?:other\s+)?(?:saturday|sunday)\b", re.I)
+SALARY_LABEL_RE = re.compile(
+    r"\b(?:pay\s+range|salary(?:\s+range)?|compensation(?:\s+range)?|base\s+pay|"
+    r"pay\s+rate|rate\s+of\s+pay)\s*:", re.I)
+NON_SALARY_LABEL_RE = re.compile(
+    r"\b(?:licen[sc]e(?:\s*/\s*certification)?|certifications?|qualifications?|"
+    r"requirements?|benefits?|schedule|shift|location|travel)\s*:", re.I)
+NON_SALARY_SEGMENT_START_RE = re.compile(
+    r"^\s*(?:licen[sc]e(?:\s*/\s*certification)?|certifications?|qualifications?|"
+    r"requirements?|benefits?|schedule|shift|location|travel)\s*:", re.I)
+SALARY_SPLIT_LABEL_RE = re.compile(
+    r"\s*(?=\b(?:Pay\s+Range|Salary(?:\s+Range)?|Compensation(?:\s+Range)?|"
+    r"Base\s+Pay|Pay\s+Rate|Licen[sc]e(?:\s*/\s*Certification)?|Certifications?|"
+    r"Qualifications?|Requirements?)\s*:)", re.I)
+SALARY_AMOUNT_RE = re.compile(
+    r"\$\s?\d[\d,.]*(?:\s*(?:-|\u2013|\u2014|to)\s*\$?\s?\d[\d,.]*)?\s*"
+    r"(?:per\s+hour|/\s*hour|/\s*hr\b|hourly|per\s+year|/\s*year|annually|"
+    r"a\s+year|per\s+week|/\s*week)?", re.I)
+SALARY_UNIT_RE = re.compile(
+    r"hour|hourly|/\s*hr|salary|annually|per\s+year|/\s*year|a\s+year|"
+    r"per\s+week|/\s*week|pay\s+range|compensation", re.I)
 TIMEZONE_RE = re.compile(
     r"\b(Eastern|Central|Mountain|Pacific|Alaska|Hawaii)\s*"
     r"(?:Standard\s+|Daylight\s+)?(?:Time|Time\s+Zone|TZ)?\b", re.I)
@@ -868,7 +913,9 @@ def weekend_rule(text, title=""):
         return "required"
     if not t:
         return "unclear"
-    if WEEKEND_REQ_RE.search(t) or WEEKEND_EXTRA_REQ_RE.search(t):
+    # Remove negated weekend/day phrases before looking for mandatory weekend work.
+    positive = WEEKEND_NEGATED_RE.sub(" ", t)
+    if WEEKEND_REQ_RE.search(positive) or WEEKEND_EXTRA_REQ_RE.search(positive):
         return "required"
     if WEEKEND_FREE_RE.search(t):
         return "explicitly_free"
@@ -889,15 +936,57 @@ def extract_shift(text):
     return ""
 
 
+def _truncate_words(value, limit=200):
+    """Trim text to <= limit chars on a word boundary, marking truncation with an ellipsis."""
+    s = (value or "").strip()
+    if len(s) <= limit:
+        return s
+    budget = max(1, limit - 1)
+    cut = s[:budget]
+    space = cut.rfind(" ")
+    if space >= max(1, budget // 3):
+        cut = cut[:space]
+    cut = cut.rstrip(" ,;:-.\u2026")
+    return cut + "\u2026"
+
+
 def extract_salary(text):
-    for s in sentences(text):
-        if re.search(r"\$\s?\d[\d,.]*", s) and re.search(
-                r"hour|hourly|/hr|salary|annually|per year|/year|a year|week|pay range|compensation", s, re.I):
-            return s[:200]
+    raw = text or ""
+    if not raw:
+        return ""
+    prepared = SALARY_SPLIT_LABEL_RE.sub("\n", raw)
+    for seg in re.split(r"[\n;]+", prepared):
+        seg = seg.strip(" -\u2022*\t")
+        if not seg or NON_SALARY_SEGMENT_START_RE.match(seg):
+            continue
+        m = SALARY_AMOUNT_RE.search(seg)
+        if not m:
+            continue
+        if not (SALARY_UNIT_RE.search(seg) or SALARY_LABEL_RE.search(seg[:m.start() + 1])):
+            continue
+        label_m = SALARY_LABEL_RE.search(seg)
+        if label_m and label_m.start() < m.start():
+            start = label_m.start()
+        else:
+            start = max(0, m.start() - 60)
+            if start > 0:
+                ws = seg.find(" ", start)
+                if 0 <= ws < m.start():
+                    start = ws + 1
+        end = len(seg)
+        next_label = NON_SALARY_LABEL_RE.search(seg, m.end())
+        if next_label:
+            end = next_label.start()
+        clause = seg[start:end].strip(" -;:,")
+        if len(clause) < 2 or "$" not in clause:
+            clause = seg[m.start():m.end()].strip()
+        return _truncate_words(clause, 200)
     m = re.search(
-        r"\$\s?\d[\d,.]*(?:\s*(?:-|\u2013|to)\s*\$?\s?\d[\d,.]*)?\s*"
-        r"(?:per hour|/hour|/hr|hourly|per year|/year|annually|a year)", text or "", re.I)
-    return m.group(0) if m else ""
+        r"\$\s?\d[\d,.]*(?:\s*(?:-|\u2013|\u2014|to)\s*\$?\s?\d[\d,.]*)?\s*"
+        r"(?:per\s+hour|/\s*hour|/\s*hr\b|hourly|per\s+year|/\s*year|annually|"
+        r"a\s+year|per\s+week|/\s*week)\b",
+        raw, re.I)
+    return m.group(0).strip() if m else ""
 
 
 def extract_experience(text):
@@ -907,11 +996,11 @@ def extract_experience(text):
         low = s.lower()
         if not re.search(r"\b(?:\d+\+?|\d+\s*-\s*\d+)\s*years?\b|years?\s+of\s+(?:recent\s+)?experience", low):
             continue
-        if ("preferred" in low or "a plus" in low) and not req:
-            pref = s[:180]
+        if ("preferred" in low or "a plus" in low) and not pref:
+            pref = _truncate_words(s, 180)
             continue
         if not req and not ("preferred" in low or "a plus" in low):
-            req = s[:180]
+            req = _truncate_words(s, 180)
     return req, pref
 
 
@@ -966,9 +1055,9 @@ def build_annotations(rec, src, evd, now_s):
     main_clauses = [c for c in clauses if c.get("section") != "plan_conditional"]
     main_text = " ".join(_clause_texts(main_clauses))
     # 1) deterministic full-text guards (offshore / hybrid-onsite / field driving)
-    if _offshore_hit(rec, clauses):
+    if _offshore_hit(rec, main_clauses):
         return {"ann": None, "reason": "non_us_offshore_role", "reject": True}
-    if _hybrid_hit(clauses):
+    if _hybrid_hit(main_clauses):
         return {"ann": None, "reason": "remote_hybrid_or_onsite_conflict", "reject": True}
     if _field_driving_hit(main_text):
         return {"ann": None, "reason": "field_driving_travel_required", "reject": True}
@@ -984,8 +1073,8 @@ def build_annotations(rec, src, evd, now_s):
     res = pick_residence(main_clauses)
     if res.get("error"):
         return {"ann": None, "reason": res["error"]}
-    req_exp, pref_exp = extract_experience(text)
-    role_family = infer_role_family(rec.get("title") or "", text)
+    req_exp, pref_exp = extract_experience(main_text)
+    role_family = infer_role_family(rec.get("title") or "", main_text)
     title = rec.get("title") or ""
     posted = str(rec.get("posted_at") or "").strip()
     now_dt = models.parse_utc(now_s)
@@ -1010,9 +1099,9 @@ def build_annotations(rec, src, evd, now_s):
         "location_label": extract_location_label(rec, structured),
         "residence_rule": res["rule"],
         "allowed_residence_states": res["allowed"],
-        "weekend_rule": weekend_rule(text, title),
-        "work_timezone": extract_timezone(text) or "not stated",
-        "shift_text": extract_shift(text) or "not stated",
+        "weekend_rule": weekend_rule(main_text, title),
+        "work_timezone": extract_timezone(main_text) or "not stated",
+        "shift_text": extract_shift(main_text) or "not stated",
         "required_experience": req_exp or "not stated",
         "preferred_experience": pref_exp or "not stated",
         "specialty": {
@@ -1020,8 +1109,8 @@ def build_annotations(rec, src, evd, now_s):
             "telephone_triage": "Telephone triage",
             "case_management": "Case management",
         }.get(role_family, "Case management"),
-        "travel": extract_travel(text),
-        "salary_text": extract_salary(text) or "not stated",
+        "travel": extract_travel(main_text),
+        "salary_text": extract_salary(main_text) or "not stated",
         "posted_at": posted,
         "expires_at": rec.get("expires_at") or "",
         "review_reason": ANNOTATION_METHOD,

@@ -50,7 +50,9 @@ globalThis.__CHECKER_TEST__ = {
   renderResult: renderResult,
   dedupeLinks: typeof dedupeLinks === "function" ? dedupeLinks : null,
   ELIGIBILITY_NOTE: typeof ELIGIBILITY_NOTE !== "undefined" ? ELIGIBILITY_NOTE : null,
-  isNoEndorsementRoute: typeof isNoEndorsementRoute === "function" ? isNoEndorsementRoute : null
+  isNoEndorsementRoute: typeof isNoEndorsementRoute === "function" ? isNoEndorsementRoute : null,
+  resetJobsProbeCache: typeof resetJobsProbeCache === "function" ? resetJobsProbeCache : null,
+  nextStepPlaybookHtml: typeof nextStepPlaybookHtml === "function" ? nextStepPlaybookHtml : null
 };
 `;
 const marker = "})();";
@@ -143,7 +145,15 @@ function makeContainer() {
     innerHTML: "",
     hidden: false,
     setAttribute: function (k, v) { this.attrs[k] = String(v); },
-    getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; }
+    getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    removeAttribute: function (k) { delete this.attrs[k]; },
+    // Wave 2: checker.js appends the contextual jobs entry with
+    // insertAdjacentHTML("beforeend", ...) instead of innerHTML +=.
+    insertAdjacentHTML: function (pos, html) {
+      if (pos === "beforeend") this.innerHTML = String(this.innerHTML || "") + String(html);
+      else if (pos === "afterbegin") this.innerHTML = String(html) + String(this.innerHTML || "");
+      else this.innerHTML = String(html);
+    }
   };
 }
 
@@ -295,15 +305,29 @@ function verifyPolicyAnchors(html, uniqueLinks, where, opts) {
 function expectedNextStepAnchors(result, compact, home, target) {
   if (!result || (result.type !== "no" && result.type !== "not-yet")) return [];
   if (!compact || !home || !target) return [];
-  const anchors = [{
-    href: "/pricing/",
-    label: "Compare the $39 State-to-State Playbook & 25-route tracker \u2192"
-  }];
+  const noEndorsementTarget = T.isNoEndorsementRoute
+    ? !!T.isNoEndorsementRoute(target)
+    : target.route_type === "independent_application_no_endorsement";
+  const anchors = [];
+  // Wave 2: the paid Playbook / 25-route tracker CTA is withheld when the
+  // target state has no endorsement route (independent_application_no_endorsement).
+  if (!noEndorsementTarget) {
+    anchors.push({
+      href: "/pricing/",
+      label: "Compare the $39 State-to-State Playbook & 25-route tracker \u2192"
+    });
+  }
   let guide = null;
   if (compact.slug === "nlc" && target.code === "CA") {
     guide = { href: "/guides/california-rn-endorsement/", label: "California RN license by endorsement checklist \u2192" };
   } else if (compact.slug === "nlc" && target.code === "NY") {
     guide = { href: "/guides/new-york-rn-endorsement/", label: "New York RN endorsement: Form 1 guide \u2192" };
+  } else if (compact.slug === "nlc" && target.code === "IL") {
+    guide = { href: "/guides/illinois-rn-license-endorsement/", label: "Illinois RN license endorsement guide \u2192" };
+  } else if (compact.slug === "nlc" && target.code === "MA") {
+    guide = { href: "/guides/massachusetts-rn-license-endorsement/", label: "Massachusetts RN license endorsement guide \u2192" };
+  } else if (compact.slug === "counseling" && target.code === "TX") {
+    guide = { href: "/guides/texas-lpc-license-requirements/", label: "Texas LPC license requirements guide \u2192" };
   } else if (compact.slug === "social-work") {
     guide = { href: "/guides/social-work-compact-2027-timeline/", label: "Social Work Compact 2027 timeline and state routes \u2192" };
   }
@@ -599,7 +623,7 @@ for (const compact of compacts) {
         verifyPolicyAnchors(box.innerHTML, expectedLinks, where + " [off]");
         const parsed = parseAnchors(box.innerHTML);
         renderedAnchors += parsed.anchors.length;
-        const nextStepCount = verifyNextStep(box.innerHTML, result, compact, home, target, where + " [off]");
+        const nextStepCount = verifyNextStep(box.innerHTML, result, compact, h, t, where + " [off]");
         verifyJobsEntry(box.innerHTML, result, expectedLinks, {
           eligible: false, jobs: false, mode: "off", state: "off", containerContext: ""
         }, where + " [off]", box, { light: true, nextStepCount: nextStepCount });
@@ -779,17 +803,77 @@ expect(caPathSelectorCrossProfession === 0, "ca_path_selector_cross_profession_z
 expect(sameStateDupResults === 0, "same_state_duplicates_zero", "count=" + sameStateDupResults);
 expect(crossDupResults === 0, "cross_state_duplicates_zero", "count=" + crossDupResults);
 
+// ---- Wave 2 scenario assertions (IMLC non-SPL + next-step card) ------------
+const wave2Checks = [];
+function w2(ok, name, detail) {
+  wave2Checks.push({ name: name, pass: !!ok, detail: detail || "" });
+  if (!ok) fail("wave2_" + name, detail || name);
+}
+const caseByKey = {};
+cases.forEach(function (c) { caseByKey[c.key] = c; });
+function w2Case(key) { return caseByKey[key] || null; }
+const hiCa = w2Case("imlc:HI>CA");
+w2(hiCa && hiCa.result.type === "no", "imlc_hi_ca_type_no");
+w2(hiCa && /Hawaii cannot serve as State of Principal License \(non-SPL IMLC state\)/.test(hiCa.result.verdict), "imlc_hi_ca_verdict_both_facts", hiCa && hiCa.result.verdict);
+w2(hiCa && /California is not a member under the IMLC/.test(hiCa.result.verdict), "imlc_hi_ca_target_status_named", hiCa && hiCa.result.verdict);
+w2(hiCa && /no active IMLC pathway connects Hawaii to California/.test(hiCa.result.copy), "imlc_hi_ca_copy_states_no_pathway", hiCa && hiCa.result.copy);
+w2(hiCa && hiCa.result.links.some(function (l) { return l.href === "/compacts/imlc/california/"; }), "imlc_hi_ca_target_record_link");
+const vtNy = w2Case("imlc:VT>NY");
+w2(vtNy && vtNy.result.type === "no" && /Vermont cannot serve as State of Principal License \(non-SPL IMLC state\), and New York is pending legislation under the IMLC/.test(vtNy.result.verdict), "imlc_vt_ny_verdict_both_facts", vtNy && vtNy.result.verdict);
+w2(vtNy && vtNy.result.links.some(function (l) { return l.href === "/compacts/imlc/new-york/"; }), "imlc_vt_ny_target_record_link");
+const hiWa = w2Case("imlc:HI>WA");
+w2(hiWa && hiWa.result.type === "no" && hiWa.result.verdict === "No \u2014 Hawaii cannot serve as State of Principal License (non-SPL IMLC state)", "imlc_hi_wa_verdict_unchanged", hiWa && hiWa.result.verdict);
+
+function w2NextStep(key) {
+  const c = w2Case(key);
+  if (!c) return { html: "", result: null };
+  return { html: T.nextStepPlaybookHtml(c.result, c.compact, c.home, c.target) || "", result: c.result, c: c };
+}
+const nsIl = w2NextStep("nlc:TX>IL");
+w2(nsIl.result && nsIl.result.type === "no" && nsIl.html.indexOf('href="/guides/illinois-rn-license-endorsement/"') !== -1 && nsIl.html.indexOf("Illinois RN license endorsement guide") !== -1, "next_step_nlc_il_guide");
+w2(nsIl.html.indexOf('href="/pricing/"') !== -1, "next_step_nlc_il_keeps_pricing");
+const nsMa = w2NextStep("nlc:CA>MA");
+w2(nsMa.result && nsMa.result.type === "no" && nsMa.html.indexOf('href="/guides/massachusetts-rn-license-endorsement/"') !== -1 && nsMa.html.indexOf("Massachusetts RN license endorsement guide") !== -1, "next_step_nlc_ma_guide");
+const nsTxLpc = w2NextStep("counseling:CA>TX");
+w2(nsTxLpc.result && nsTxLpc.result.type === "no" && nsTxLpc.html.indexOf('href="/guides/texas-lpc-license-requirements/"') !== -1 && nsTxLpc.html.indexOf("Texas LPC license requirements guide") !== -1, "next_step_counseling_tx_lpc_guide");
+w2(nsTxLpc.html.indexOf("/pricing/") === -1 && nsTxLpc.html.indexOf("25-route tracker") === -1 && nsTxLpc.html.indexOf("State-to-State Playbook") === -1, "next_step_tx_lpc_no_paid_playbook_pitch", nsTxLpc.html.replace(/<[^>]*>/g, " ").slice(0, 240));
+const nsCa = w2NextStep("nlc:TX>CA");
+w2(nsCa.html.indexOf('href="/pricing/"') !== -1 && nsCa.html.indexOf('href="/guides/california-rn-endorsement/"') !== -1, "next_step_nlc_ca_keeps_pricing_and_guide");
+const nsSw = w2NextStep("social-work:TX>WA");
+w2(nsSw.result && nsSw.result.type === "not-yet" && nsSw.html.indexOf('href="/guides/social-work-compact-2027-timeline/"') !== -1 && nsSw.html.indexOf('href="/pricing/"') !== -1, "next_step_social_work_keeps_guide_and_pricing");
+const nsYes = w2NextStep("nlc:TX>FL");
+w2(nsYes.result && nsYes.result.type === "yes" && nsYes.html === "", "next_step_yes_renders_nothing");
+
 // ---- baseline comparison (case-by-case, independent of candidate) ---------
+// Wave 2 intentionally fixes the IMLC non-SPL member branch when the target
+// state is not active (HI/VT home x AK, CA, MA, NM, NY, OR, RI, SC, VA):
+// both facts are now stated and the target record link is always included.
+// The M0 baseline TSV stays frozen (sha256-locked by test_m4_release.py), so
+// these exact keys are recorded here as audited intentional changes. Only the
+// policy text and (at most) one additional target record link may differ; the
+// result type, verdict direction and primary link must stay identical.
+const WAVE2_INTENTIONAL_BASELINE_KEYS = {};
+[
+  "imlc:HI>AK", "imlc:HI>CA", "imlc:HI>MA", "imlc:HI>NM", "imlc:HI>NY",
+  "imlc:HI>OR", "imlc:HI>RI", "imlc:HI>SC", "imlc:HI>VA",
+  "imlc:VT>AK", "imlc:VT>CA", "imlc:VT>MA", "imlc:VT>NM", "imlc:VT>NY",
+  "imlc:VT>OR", "imlc:VT>RI", "imlc:VT>SC", "imlc:VT>VA"
+].forEach(function (key) {
+  WAVE2_INTENTIONAL_BASELINE_KEYS[key] = "Wave 2: IMLC non-SPL home + non-active target now states both facts and links the target record";
+});
+const WAVE2_INTENTIONAL_BASELINE_REASON = "Wave 2: IMLC non-SPL home + non-active target now states both facts and links the target record";
 let baselineReport = null;
 if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
   const baseline = loadBaseline();
   const diffs = [];
+  const intentional = [];
   let missing = 0, extra = 0, typeDiffs = 0, textDiffs = 0, linkDiffs = 0;
+  let unexpectedWeight = 0, intentionalWeight = 0;
   const seenKeys = {};
   for (const c of cases) {
     seenKeys[c.key] = true;
     const b = baseline[c.key];
-    if (!b) { missing++; if (diffs.length < 25) diffs.push({ key: c.key, reason: "missing_in_baseline" }); continue; }
+    if (!b) { missing++; unexpectedWeight++; if (diffs.length < 25) diffs.push({ key: c.key, reason: "missing_in_baseline" }); continue; }
     const links = c.expectedLinks;
     const cur = {
       type: c.result.type,
@@ -799,18 +883,30 @@ if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
       primary_href: links.length ? links[0].href : ""
     };
     const changed = {};
-    if (cur.type !== b.type) { typeDiffs++; changed.type = { baseline: b.type, current: cur.type }; }
-    if (cur.text_sha16 !== b.text_sha16) { textDiffs++; changed.policy_text = true; }
+    let weight = 0;
+    if (cur.type !== b.type) { typeDiffs++; changed.type = { baseline: b.type, current: cur.type }; weight++; }
+    if (cur.text_sha16 !== b.text_sha16) { textDiffs++; changed.policy_text = true; weight++; }
     if (cur.links_sha16 !== b.links_sha16 || cur.link_count !== b.link_count || cur.primary_href !== b.primary_href) {
       linkDiffs++;
       changed.original_links = { baseline_primary: b.primary_href, current_primary: cur.primary_href, baseline_count: b.link_count, current_count: cur.link_count };
+      weight++;
     }
-    if (Object.keys(changed).length) {
+    if (!weight) continue;
+    const allowed = Object.prototype.hasOwnProperty.call(WAVE2_INTENTIONAL_BASELINE_KEYS, c.key) &&
+      cur.type === b.type &&
+      cur.primary_href === b.primary_href &&
+      Number(cur.link_count) >= Number(b.link_count) &&
+      Number(cur.link_count) - Number(b.link_count) <= 1;
+    if (allowed) {
+      intentionalWeight += weight;
+      intentional.push(Object.assign({ key: c.key, reason: WAVE2_INTENTIONAL_BASELINE_REASON }, changed));
+    } else {
+      unexpectedWeight += weight;
       diffs.push(Object.assign({ key: c.key }, changed));
     }
   }
   for (const key of Object.keys(baseline)) {
-    if (!seenKeys[key]) { extra++; if (diffs.length < 25) diffs.push({ key: key, reason: "extra_in_candidate" }); }
+    if (!seenKeys[key]) { extra++; unexpectedWeight++; if (diffs.length < 25) diffs.push({ key: key, reason: "extra_in_candidate" }); }
   }
   baselineReport = {
     source: path.basename(baselinePath),
@@ -821,7 +917,11 @@ if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
     policy_type_diffs: typeDiffs,
     policy_text_diffs: textDiffs,
     original_link_diffs: linkDiffs,
-    unexpected_changes: typeDiffs + textDiffs + linkDiffs + missing + extra,
+    intentional_changes: intentional.length,
+    intentional_change_weight: intentionalWeight,
+    intentional_keys: intentional.map(function (item) { return item.key; }),
+    intentional_reason: WAVE2_INTENTIONAL_BASELINE_REASON,
+    unexpected_changes: unexpectedWeight,
     conclusion_diffs: typeDiffs,
     sample_diffs: diffs.slice(0, 25)
   };
@@ -907,6 +1007,9 @@ const LIVE_STATES = [
 async function runLive() {
   activeConfig = { mode: "live", page: "/jobs/remote-rn/", api: "/api/jobs/remote-rn", timeoutMs: 10000, ttlHours: 48, refreshMinutes: 5 };
   for (const st of LIVE_STATES) {
+    // Wave 2: checker.js caches the jobs availability probe for ~60s in
+    // memory; each mocked API state must start from a cold cache.
+    if (T.resetJobsProbeCache) T.resetJobsProbeCache();
     const before = {
       missing: jobsStats.missing_entries, unexpected: jobsStats.unexpected_entries,
       label: jobsStats.label_mismatches, policy: jobsStats.policy_anchor_mismatches,
@@ -985,9 +1088,357 @@ function summarizeJobStats() {
   };
 }
 
+// ---- Wave 2 checker.js DOM / tool scenarios --------------------------------
+function makeFakeEl(tag) {
+  const el = {
+    tagName: String(tag || "div").toUpperCase(),
+    value: "",
+    hidden: false,
+    innerHTML: "",
+    textContent: "",
+    className: "",
+    type: "",
+    style: {},
+    dataset: {},
+    attrs: {},
+    children: [],
+    parentNode: null,
+    nextSibling: null,
+    _listeners: {},
+    setAttribute: function (k, v) { this.attrs[k] = String(v); },
+    getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    removeAttribute: function (k) { delete this.attrs[k]; },
+    addEventListener: function (type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
+    dispatch: function (type, ev) {
+      const event = ev || { preventDefault: function () {} };
+      (el._listeners[type] || []).forEach(function (fn) { fn.call(el, event); });
+    },
+    appendChild: function (child) { child.parentNode = el; el.children.push(child); return child; },
+    insertBefore: function (child, ref) {
+      child.parentNode = el;
+      const i = el.children.indexOf(ref);
+      if (i === -1) el.children.push(child); else el.children.splice(i, 0, child);
+      return child;
+    },
+    removeChild: function (child) {
+      const i = el.children.indexOf(child);
+      if (i !== -1) el.children.splice(i, 1);
+      child.parentNode = null;
+      return child;
+    },
+    querySelector: function () { return null; },
+    querySelectorAll: function () { return []; },
+    scrollIntoView: function () {},
+    select: function () {},
+    closest: function () { return null; }
+  };
+  return el;
+}
+function findFakeByAttr(el, name) {
+  if (!el) return null;
+  if (el.getAttribute && el.getAttribute(name) !== null) return el;
+  const kids = el.children || [];
+  for (let i = 0; i < kids.length; i++) {
+    const hit = findFakeByAttr(kids[i], name);
+    if (hit) return hit;
+  }
+  return null;
+}
+const DOM_HOOK = `
+globalThis.__W2_DOM__ = {
+  initChecker: initChecker,
+  buildResult: buildResult,
+  renderResult: renderResult,
+  jobsAvailable: jobsAvailable,
+  resetJobsProbeCache: typeof resetJobsProbeCache === "function" ? resetJobsProbeCache : null
+};
+`;
+function createDomSandbox(opts) {
+  opts = opts || {};
+  const form = makeFakeEl("form");
+  const compactSel = makeFakeEl("select");
+  const homeSel = makeFakeEl("select");
+  const targetSel = makeFakeEl("select");
+  const resultBox = makeFakeEl("div");
+  resultBox.hidden = true; // server-rendered markup ships the result box hidden
+  const initialHint = makeFakeEl("p");
+  const hintEl = makeFakeEl("p");
+  const homeLabel = makeFakeEl("label");
+  const nlcField = makeFakeEl("div");
+  const nlcSel = makeFakeEl("select");
+  const resetBtn = makeFakeEl("button");
+  compactSel.value = opts.compact || "";
+  homeSel.value = opts.home || "";
+  targetSel.value = opts.target || "";
+  nlcSel.value = opts.nlcLicense || "";
+  const wrapper = makeFakeEl("div");
+  const row = makeFakeEl("div");
+  const formInner = makeFakeEl("div");
+  wrapper.parentNode = row;
+  row.parentNode = formInner;
+  formInner.appendChild(row);
+  wrapper.appendChild(homeSel);
+  const selMap = {};
+  selMap["[data-checker-compact]"] = compactSel;
+  selMap["[data-checker-home]"] = homeSel;
+  selMap["[data-checker-target]"] = targetSel;
+  selMap["[data-checker-result]"] = resultBox;
+  selMap["[data-checker-hint]"] = initialHint;
+  selMap["[data-checker-home-hint]"] = hintEl;
+  selMap["[data-checker-home-label]"] = homeLabel;
+  selMap["[data-checker-nlc-license]"] = nlcField;
+  selMap["[data-checker-nlc-license-select]"] = nlcSel;
+  selMap["[data-checker-reset]"] = resetBtn;
+  form.querySelector = function (sel) { return Object.prototype.hasOwnProperty.call(selMap, sel) ? selMap[sel] : null; };
+  const nativeGetAttr = form.getAttribute.bind(form);
+  form.getAttribute = function (k) {
+    if (k === "action") return opts.formAction || "/tools/checker/";
+    return nativeGetAttr(k);
+  };
+  const doc = {
+    readyState: "loading",
+    documentElement: { setAttribute: noop },
+    body: makeFakeEl("body"),
+    addEventListener: noop,
+    createElement: function (tag) { return makeFakeEl(tag); },
+    querySelectorAll: function (sel) { return sel === "[data-checker]" ? [form] : []; },
+    querySelector: function (sel) {
+      if (sel === "[data-checker-jobs]" && opts.jobsCfg) return { textContent: JSON.stringify(opts.jobsCfg) };
+      return null;
+    }
+  };
+  const historyCalls = [];
+  const historyStates = [];
+  const win = {
+    location: {
+      search: opts.search || "",
+      pathname: opts.pathname || "/tools/checker/",
+      hash: opts.hash || "",
+      href: "https://compactindex.com" + (opts.pathname || "/tools/checker/") + (opts.search || ""),
+      origin: "https://compactindex.com",
+      protocol: "https:",
+      host: "compactindex.com"
+    },
+    history: {
+      state: Object.prototype.hasOwnProperty.call(opts, "historyState") ? opts.historyState : null,
+      replaceState: function (s, t, url) {
+        const u = String(url);
+        historyCalls.push(u);
+        historyStates.push(s);
+        const hashIdx = u.indexOf("#");
+        const noHash = hashIdx === -1 ? u : u.slice(0, hashIdx);
+        win.location.hash = hashIdx === -1 ? "" : u.slice(hashIdx);
+        const qIdx = noHash.indexOf("?");
+        win.location.search = qIdx === -1 ? "" : noHash.slice(qIdx);
+        win.location.pathname = qIdx === -1 ? noHash : noHash.slice(0, qIdx);
+      },
+      pushState: noop
+    },
+    addEventListener: noop,
+    CompactJobsValidity: validityCore
+  };
+  const copied = [];
+  const nav = {
+    clipboard: {
+      writeText: function (text) { copied.push(String(text)); return Promise.resolve(); }
+    }
+  };
+  const fetchState = { calls: 0 };
+  const fetchImpl = function () {
+    fetchState.calls++;
+    if (opts.fetchImpl) return opts.fetchImpl();
+    return Promise.reject(new Error("offline"));
+  };
+  const idx = source.lastIndexOf(marker);
+  const inst = source.slice(0, idx) + DOM_HOOK + "\n" + source.slice(idx);
+  const sandbox = {
+    console: console,
+    URLSearchParams: URLSearchParams,
+    Promise: Promise,
+    setTimeout: setTimeout,
+    clearTimeout: clearTimeout,
+    document: doc,
+    window: win,
+    navigator: nav,
+    fetch: fetchImpl
+  };
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext("var __realNow = Date.now; Date.now = function () { return __realNow() + (globalThis.__clockOffset || 0); };", sandbox);
+  vm.runInContext(inst, sandbox, { filename: jsPath });
+  return {
+    api: sandbox.__W2_DOM__,
+    els: {
+      form: form, compactSel: compactSel, homeSel: homeSel, targetSel: targetSel,
+      resultBox: resultBox, initialHint: initialHint, formInner: formInner,
+      nlcSel: nlcSel, resetBtn: resetBtn
+    },
+    historyCalls: historyCalls,
+    historyStates: historyStates,
+    copied: copied,
+    fetchState: fetchState,
+    sandbox: sandbox
+  };
+}
+async function flushAsync() {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+  await new Promise(function (resolve) { setTimeout(resolve, 5); });
+}
+
+async function runWave2DomScenarios() {
+  // (a) parameter normalization: uppercase compact, 2-letter code, full state slug.
+  const a = createDomSandbox({ search: "?compact=NLC&home=tx&target=california" });
+  a.api.initChecker(data);
+  w2(a.els.compactSel.value === "nlc", "dom_param_compact_lowercased", a.els.compactSel.value);
+  w2(a.els.homeSel.value === "TX", "dom_param_home_code_uppercased", a.els.homeSel.value);
+  w2(a.els.targetSel.value === "CA", "dom_param_target_full_slug", a.els.targetSel.value);
+  w2(/result-verdict/.test(a.els.resultBox.innerHTML) && a.els.resultBox.getAttribute("data-result-type") !== "idle", "dom_param_autoruns_result", a.els.resultBox.getAttribute("data-result-type"));
+  const lastUrl = a.historyCalls.length ? a.historyCalls[a.historyCalls.length - 1] : "";
+  w2(lastUrl === "/tools/checker/?compact=nlc&home=TX&target=CA", "dom_param_canonical_replace_state", lastUrl);
+  const beforeSwapHtml = a.els.resultBox.innerHTML;
+  const swapBtn = findFakeByAttr(a.els.formInner, "data-checker-swap");
+  const copyBtn = findFakeByAttr(a.els.formInner, "data-checker-copy");
+  const copyStatus = findFakeByAttr(a.els.formInner, "data-checker-copy-status");
+  w2(!!swapBtn && !!copyBtn && !!copyStatus, "dom_tools_rendered");
+  if (swapBtn) swapBtn.dispatch("click");
+  w2(a.els.homeSel.value === "CA" && a.els.targetSel.value === "TX", "dom_swap_states_swaps_values", a.els.homeSel.value + ">" + a.els.targetSel.value);
+  w2(a.els.resultBox.innerHTML !== beforeSwapHtml && /result-verdict/.test(a.els.resultBox.innerHTML), "dom_swap_rerenders_result");
+  if (copyBtn) copyBtn.dispatch("click");
+  await flushAsync();
+  w2(a.copied[0] === "https://compactindex.com/tools/checker/?compact=nlc&home=CA&target=TX", "dom_copy_link_canonical_url", a.copied[0]);
+  w2(copyStatus && copyStatus.textContent === "Link copied", "dom_copy_link_status", copyStatus && copyStatus.textContent);
+  w2(swapBtn && swapBtn.disabled === false, "dom_swap_enabled_when_states_present");
+
+  // Wave 2 rework: copyStatus is cleared by swap, option change and reset.
+  if (swapBtn) swapBtn.dispatch("click");
+  w2(a.els.homeSel.value === "TX" && a.els.targetSel.value === "CA", "dom_swap_back_values", a.els.homeSel.value + ">" + a.els.targetSel.value);
+  w2(copyStatus && copyStatus.textContent === "", "dom_copy_status_cleared_on_swap", copyStatus && copyStatus.textContent);
+  if (copyBtn) copyBtn.dispatch("click");
+  await flushAsync();
+  w2(copyStatus && copyStatus.textContent === "Link copied", "dom_copy_status_restored");
+  a.els.homeSel.value = "FL";
+  a.els.homeSel.dispatch("change");
+  w2(copyStatus && copyStatus.textContent === "", "dom_copy_status_cleared_on_option_change", copyStatus && copyStatus.textContent);
+  if (copyBtn) copyBtn.dispatch("click");
+  await flushAsync();
+  w2(copyStatus && copyStatus.textContent === "Link copied", "dom_copy_status_restored_before_reset");
+  a.els.resetBtn.dispatch("click");
+  w2(copyStatus && copyStatus.textContent === "", "dom_copy_status_cleared_on_reset", copyStatus && copyStatus.textContent);
+  w2(a.els.homeSel.value === "" && a.els.targetSel.value === "" && a.els.compactSel.value === "", "dom_reset_clears_selections");
+  w2(swapBtn && swapBtn.disabled === true, "dom_swap_disabled_after_reset", swapBtn && String(swapBtn.disabled));
+
+  // (b) clean URL with preselected DOM values keeps them and runs.
+  const b = createDomSandbox({ search: "", compact: "nlc", home: "TX", target: "CA" });
+  b.api.initChecker(data);
+  w2(b.els.compactSel.value === "nlc" && b.els.homeSel.value === "TX" && b.els.targetSel.value === "CA", "dom_clean_url_preserves_preselected_values", b.els.compactSel.value + ":" + b.els.homeSel.value + ">" + b.els.targetSel.value);
+  w2(/result-verdict/.test(b.els.resultBox.innerHTML) && b.els.initialHint.hidden === true, "dom_clean_url_preselected_autoruns");
+
+  // (c) clean URL without selections shows the initial hint, no result.
+  const c = createDomSandbox({ search: "" });
+  c.api.initChecker(data);
+  w2(c.els.compactSel.value === "" && c.els.homeSel.value === "" && c.els.targetSel.value === "", "dom_clean_url_empty_stays_empty");
+  w2(c.els.resultBox.hidden === true && c.els.resultBox.innerHTML === "" && c.els.initialHint.hidden === false, "dom_clean_url_empty_shows_hint");
+  const cSwap = findFakeByAttr(c.els.formInner, "data-checker-swap");
+  w2(cSwap && cSwap.disabled === true, "dom_swap_disabled_when_home_and_target_empty", cSwap && String(cSwap.disabled));
+
+  // (b2) init must not wipe a preselected NLC license select before applyLocation.
+  const b2 = createDomSandbox({ search: "", compact: "nlc", home: "TX", target: "FL", nlcLicense: "multistate" });
+  b2.api.initChecker(data);
+  w2(b2.els.nlcSel.value === "multistate", "dom_init_preserves_preselected_nlc_license", b2.els.nlcSel.value);
+  w2(/result-verdict/.test(b2.els.resultBox.innerHTML), "dom_clean_url_preselected_nlc_autoruns");
+
+  // (f) running the checker on the home page ("/") must not rewrite the
+  // pathname to /tools/checker/, and must keep the hash + history state.
+  const homeState = { rnScroll: 42 };
+  const f = createDomSandbox({
+    pathname: "/", hash: "#how-it-works", historyState: homeState,
+    search: "?compact=NLC&home=texas&target=california"
+  });
+  f.api.initChecker(data);
+  const fLastUrl = f.historyCalls.length ? f.historyCalls[f.historyCalls.length - 1] : "";
+  w2(fLastUrl === "/?compact=nlc&home=TX&target=CA#how-it-works", "dom_home_pathname_and_hash_preserved", fLastUrl);
+  w2(f.sandbox.window.location.pathname === "/", "dom_home_pathname_not_rewritten_to_checker", f.sandbox.window.location.pathname);
+  w2(f.sandbox.window.location.hash === "#how-it-works", "dom_home_hash_kept", f.sandbox.window.location.hash);
+  w2(f.historyStates.length > 0 && f.historyStates[f.historyStates.length - 1] === homeState, "dom_home_history_state_preserved");
+  // Subsequent changes on the home page keep pathname "/" + hash.
+  f.els.targetSel.value = "FL";
+  f.els.targetSel.dispatch("change");
+  const fNextUrl = f.historyCalls[f.historyCalls.length - 1];
+  w2(fNextUrl === "/?compact=nlc&home=TX&target=FL#how-it-works", "dom_home_change_keeps_pathname_and_hash", fNextUrl);
+  w2(f.sandbox.window.location.pathname === "/", "dom_home_change_pathname_unchanged", f.sandbox.window.location.pathname);
+  // Copy link still shares the canonical /tools/checker/ URL.
+  const fCopy = findFakeByAttr(f.els.formInner, "data-checker-copy");
+  if (fCopy) fCopy.dispatch("click");
+  await flushAsync();
+  w2(f.copied[0] === "https://compactindex.com/tools/checker/?compact=nlc&home=TX&target=FL", "dom_home_copy_link_uses_canonical_checker_path", f.copied[0]);
+  // Clean home URL with preselected values also stays on "/".
+  const f2 = createDomSandbox({ pathname: "/", hash: "#rn-examples", historyState: { keep: true }, search: "", compact: "nlc", home: "TX", target: "CA" });
+  f2.api.initChecker(data);
+  const f2Url = f2.historyCalls.length ? f2.historyCalls[f2.historyCalls.length - 1] : "";
+  w2(f2Url === "/?compact=nlc&home=TX&target=CA#rn-examples", "dom_home_clean_url_keeps_pathname_and_hash", f2Url);
+  w2(f2.sandbox.window.location.pathname === "/", "dom_home_clean_url_pathname_unchanged", f2.sandbox.window.location.pathname);
+
+  // (g) Social Work "N states" is read from compact.counts.implementing.
+  {
+    const swCompact = data.compacts.filter(function (x) { return x.slug === "social-work"; })[0];
+    const swImp = data.records.filter(function (r) { return r.compact_slug === "social-work" && r.status === "implementing"; });
+    const swH = lookup("social-work", swImp[0].state_code);
+    const swT = lookup("social-work", swImp[1].state_code);
+    const dynCount = (swCompact.counts && swCompact.counts.implementing) || 35;
+    const realRes = T.buildResult(swCompact, swH, swT);
+    const clone = Object.assign({}, swCompact, { counts: Object.assign({}, swCompact.counts, { implementing: 37 }) });
+    const cloneRes = T.buildResult(clone, swH, swT);
+    const noCounts = Object.assign({}, swCompact, { counts: null });
+    const fallbackRes = T.buildResult(noCounts, swH, swT);
+    w2(realRes.copy.indexOf("among the " + dynCount + " states") !== -1, "dom_social_work_count_uses_compact_counts", realRes.copy);
+    w2(cloneRes.copy.indexOf("among the 37 states") !== -1, "dom_social_work_count_is_dynamic", cloneRes.copy);
+    w2(fallbackRes.copy.indexOf("among the 35 states") !== -1, "dom_social_work_count_fallback_35", fallbackRes.copy);
+    w2(source.indexOf('" is among the 35 states') === -1 && source.indexOf("is among the 35 states that have enacted") === -1, "dom_social_work_no_hardcoded_35_in_source");
+  }
+  w2(source.indexOf("appendResultHtml") === -1, "dead_append_result_html_removed");
+
+  // (d) NLC license note is suppressed for same_state, kept for cross-state yes.
+  const nlcCompact = compacts.filter(function (x) { return x.slug === "nlc"; })[0];
+  const tx = lookup("nlc", "TX");
+  const fl = lookup("nlc", "FL");
+  const ssBox = makeContainer();
+  const ssResult = b.api.buildResult(nlcCompact, tx, tx);
+  b.api.renderResult(ssBox, ssResult, nlcCompact, tx, tx, "multistate");
+  w2(ssResult.type === "same_state" && ssBox.innerHTML.indexOf("result-nlc-license") === -1, "dom_nlc_note_same_state_suppressed");
+  const yesBox = makeContainer();
+  const yesResult = b.api.buildResult(nlcCompact, tx, fl);
+  b.api.renderResult(yesBox, yesResult, nlcCompact, tx, fl, "multistate");
+  w2(yesResult.type === "yes" && /result-nlc-license/.test(yesBox.innerHTML), "dom_nlc_note_yes_present");
+
+  // (e) /api/jobs/remote-rn probe cache: one fetch within 60s, refetch after expiry.
+  const p = createDomSandbox({
+    search: "",
+    fetchImpl: function () {
+      return Promise.resolve({
+        status: 200,
+        ok: true,
+        json: function () { return Promise.resolve(livePayload([liveJob()])); }
+      });
+    }
+  });
+  const probeCfg = { mode: "live", page: "/jobs/remote-rn/", api: "/api/jobs/remote-rn", timeoutMs: 10000, ttlHours: 48 };
+  let av1 = null, av2 = null, av3 = null;
+  p.api.jobsAvailable(probeCfg, function (v) { av1 = v; });
+  await flushAsync();
+  w2(av1 === true && p.fetchState.calls === 1, "dom_probe_first_call_fetches", "av=" + av1 + " calls=" + p.fetchState.calls);
+  p.api.jobsAvailable(probeCfg, function (v) { av2 = v; });
+  await flushAsync();
+  w2(av2 === true && p.fetchState.calls === 1, "dom_probe_second_call_cached", "av=" + av2 + " calls=" + p.fetchState.calls);
+  p.sandbox.__clockOffset = 61000;
+  p.api.jobsAvailable(probeCfg, function (v) { av3 = v; });
+  await flushAsync();
+  w2(av3 === true && p.fetchState.calls === 2, "dom_probe_refetches_after_ttl", "av=" + av3 + " calls=" + p.fetchState.calls);
+}
+
 (async function main() {
   await runSample();
   await runLive();
+  await runWave2DomScenarios();
   const jobSummary = summarizeJobStats();
   if (jobSummary.duplicate_entries || jobSummary.bad_hrefs || jobSummary.empty_hrefs || jobSummary.bad_domains ||
       jobSummary.label_mismatches || jobSummary.copy_violations || jobSummary.policy_anchor_mismatches ||
@@ -1066,6 +1517,7 @@ function summarizeJobStats() {
     baseline: baselineReport,
     jobs_entries: jobSummary,
     scenario_checks: scenarioChecks,
+    wave2_checks: wave2Checks,
     scenarios: scenarioKeys,
     failure_counts: failureCounts,
     failure_samples: failures,
@@ -1094,8 +1546,11 @@ function summarizeJobStats() {
     target_entry_mismatch: targetEntryFirstMismatch,
     reversal_violations: reversalViolations,
     baseline_unexpected_changes: baselineReport ? baselineReport.unexpected_changes : null,
+    baseline_intentional_changes: baselineReport ? baselineReport.intentional_changes : null,
     baseline_policy_conclusion_diffs: baselineReport ? baselineReport.conclusion_diffs : null,
     baseline_original_link_diffs: baselineReport ? baselineReport.original_link_diffs : null,
+    wave2_checks: wave2Checks.length,
+    wave2_checks_failed: wave2Checks.filter(function (x) { return !x.pass; }).map(function (x) { return x.name; }),
     jobs_sample_entries: jobSummary.sample_actual_entries,
     jobs_live_states: jobSummary.live_states_tested,
     jobs_mismatches: jobSummary.sample_mismatches + jobSummary.live_mismatches,

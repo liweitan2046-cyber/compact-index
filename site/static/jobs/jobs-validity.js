@@ -106,11 +106,15 @@
     var out = { usable: false, reason: "invalid_payload", status: "", validCount: 0, jobs: [] };
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return out;
     out.status = typeof payload.status === "string" ? payload.status : "";
-    if (payload.status === "degraded" || payload.status === "unavailable") {
-      out.reason = payload.status;
+    if (payload.status === "unavailable") {
+      out.reason = "unavailable";
       return out;
     }
-    if (!ALLOWED_PUBLIC_STATUSES[payload.status]) {
+    // Wave 2: a degraded verification run can still carry currently valid
+    // public jobs. Validate the envelope and keep those valid jobs; only an
+    // empty/invalid degraded payload stays unusable with reason "degraded".
+    var degraded = payload.status === "degraded";
+    if (!degraded && !ALLOWED_PUBLIC_STATUSES[payload.status]) {
       out.reason = "unknown_status";
       return out;
     }
@@ -142,7 +146,10 @@
     var valid = validPublicJobs(payload.jobs, t, ttl);
     out.validCount = valid.length;
     out.jobs = valid;
-    if (!valid.length) { out.reason = "no_valid_jobs"; return out; }
+    if (!valid.length) {
+      out.reason = degraded ? "degraded" : "no_valid_jobs";
+      return out;
+    }
     out.usable = true;
     out.reason = "ok";
     return out;
@@ -206,20 +213,39 @@
     var timeoutMs = timeoutFrom(opts.timeoutMs);
     var controller = abortControllerFor();
     var timers = timerFns();
+    var externalSignal = (opts.signal && typeof opts.signal === "object") ? opts.signal : null;
+    if (externalSignal && externalSignal.aborted) {
+      return Promise.reject(makeError("request_aborted", "aborted"));
+    }
 
     return new Promise(function (resolve, reject) {
       var settled = false;
       var timedOut = false;
       var timer = null;
 
+      function onExternalAbort() {
+        if (settled) return;
+        if (controller) {
+          try { controller.abort(); } catch (e) { /* ignore */ }
+        }
+        finish(reject, makeError("request_aborted", "aborted"));
+      }
+
       function finish(fn, value) {
         if (settled) return;
         settled = true;
+        if (externalSignal && typeof externalSignal.removeEventListener === "function") {
+          try { externalSignal.removeEventListener("abort", onExternalAbort); } catch (e) { /* ignore */ }
+        }
         if (timer !== null && timers.clear) {
           try { timers.clear(timer); } catch (e) { /* ignore */ }
         }
         timer = null;
         fn(value);
+      }
+
+      if (externalSignal && typeof externalSignal.addEventListener === "function") {
+        externalSignal.addEventListener("abort", onExternalAbort);
       }
 
       function timeoutError() {

@@ -323,7 +323,7 @@ function run(mode, slug, homeCode, targetCode) {
   };
   const compact = compacts[slug], home = states[slug][homeCode], target = states[slug][targetCode];
   const result = api.buildResult(compact, home, target);
-  const box = { hidden: true, attrs: {}, innerHTML: "", setAttribute: function (k, v) { this.attrs[k] = v; }, getAttribute: function (k) { return this.attrs[k] || null; } };
+  const box = { hidden: true, attrs: {}, innerHTML: "", setAttribute: function (k, v) { this.attrs[k] = v; }, getAttribute: function (k) { return this.attrs[k] || null; }, removeAttribute: function (k) { delete this.attrs[k]; }, insertAdjacentHTML: function (pos, html) { if (String(pos) === "beforeend") this.innerHTML += String(html); else this.innerHTML = String(html) + this.innerHTML; } };
   api.renderResult(box, result, compact, home, target);
   const m = box.innerHTML.match(/<div class="result-next-step"[^>]*>([\s\S]*?)<\/div>/);
   return { type: result.type, card: m ? m[0] : "", inner: m ? m[1] : "", html: box.innerHTML };
@@ -333,6 +333,9 @@ const out = {};
   out[mode] = {
     txCa: run(mode, "nlc", "TX", "CA"),
     txNy: run(mode, "nlc", "TX", "NY"),
+    txIl: run(mode, "nlc", "TX", "IL"),
+    caMa: run(mode, "nlc", "CA", "MA"),
+    caTxLpc: run(mode, "counseling", "CA", "TX"),
     txWa: run(mode, "social-work", "TX", "WA"),
     ohWa: run(mode, "social-work", "OH", "WA"),
     txCaSw: run(mode, "social-work", "TX", "CA"),
@@ -369,6 +372,27 @@ console.log(JSON.stringify(out));
             self.assertIn('data-checker-next-step', r["txNy"]["card"], mode)
             self.assertIn('href="/pricing/"', r["txNy"]["inner"], mode)
             self.assertIn(f'href="{NY_GUIDE}"', r["txNy"]["inner"], mode)
+            # Wave 2: IL RN and MA RN free guides, plus paid Playbook CTA.
+            self.assertEqual(r["txIl"]["type"], "no", mode)
+            self.assertIn('data-checker-next-step', r["txIl"]["card"], mode)
+            self.assertIn('href="/pricing/"', r["txIl"]["inner"], mode)
+            self.assertIn('href="/guides/illinois-rn-license-endorsement/"', r["txIl"]["inner"], mode)
+            self.assertIn("Illinois RN license endorsement guide", r["txIl"]["inner"], mode)
+            self.assertEqual(r["caMa"]["type"], "no", mode)
+            self.assertIn('data-checker-next-step', r["caMa"]["card"], mode)
+            self.assertIn('href="/pricing/"', r["caMa"]["inner"], mode)
+            self.assertIn('href="/guides/massachusetts-rn-license-endorsement/"', r["caMa"]["inner"], mode)
+            self.assertIn("Massachusetts RN license endorsement guide", r["caMa"]["inner"], mode)
+            # Wave 2: TX LPC is independent_application_no_endorsement — free
+            # Texas guide yes, paid "25-route tracker" Playbook pitch no.
+            self.assertEqual(r["caTxLpc"]["type"], "no", mode)
+            self.assertIn('data-checker-next-step', r["caTxLpc"]["card"], mode)
+            self.assertIn('href="/guides/texas-lpc-license-requirements/"', r["caTxLpc"]["inner"], mode)
+            self.assertIn("Texas LPC license requirements guide", r["caTxLpc"]["inner"], mode)
+            self.assertNotIn('href="/pricing/"', r["caTxLpc"]["inner"], mode)
+            self.assertNotIn("25-route tracker", r["caTxLpc"]["inner"], mode)
+            self.assertNotIn("State-to-State Playbook", r["caTxLpc"]["inner"], mode)
+            self.assertIn("does not offer licensure by endorsement for LPCs", r["caTxLpc"]["inner"], mode)
             self.assertIn('data-checker-next-step', r["txWa"]["card"], mode)
             self.assertIn('href="/pricing/"', r["txWa"]["inner"], mode)
             self.assertIn(f'href="{SW_GUIDE}"', r["txWa"]["inner"], mode)
@@ -384,7 +408,7 @@ console.log(JSON.stringify(out));
             self.assertEqual(r["txTx"]["card"], "", f"{mode}: same_state must not render next-step card")
             self.assertEqual(r["nyDirect"], "")
             self.assertEqual(r["sameDirect"], "")
-            for key in ("txCa", "txNy", "txWa", "ohWa", "txCaSw", "txFl", "txTx"):
+            for key in ("txCa", "txNy", "txIl", "caMa", "caTxLpc", "txWa", "ohWa", "txCaSw", "txFl", "txTx"):
                 self.assertNotIn("creem.io", r[key]["html"], f"{mode}:{key}")
                 self.assertNotIn("/jobs/remote-rn/", r[key]["card"], f"{mode}:{key}: no jobs link in next-step card")
 
@@ -392,16 +416,16 @@ console.log(JSON.stringify(out));
     def test_ci_workflow_step_count_and_optional_yaml(self):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)
-        ux = self.ci.index('"V2-UX-NAV-FILTERS checks"')
-        next_step = self.ci.index('"V2-NEXT-STEP-GUIDES-CTA checks"')
-        gates = self.ci.index('"Offline data gates (CI mode)"')
+        self.assertIn("python -B -X utf8 tools/run_ci_gates.py", self.ci)
+        self.assertIn("requirements-ci.txt", self.ci)
+        runner = (ROOT / "tools" / "run_ci_gates.py").read_text(encoding="utf-8")
+        self.assertIn("tools/test_v2_next_step_guides_cta.py", runner)
+        self.assertIn("tools/test_v2_ux_nav_filters.py", runner)
+        ux = runner.index("tools/test_v2_ux_nav_filters.py")
+        next_step = runner.index("tools/test_v2_next_step_guides_cta.py")
+        gates = runner.index("tools/test_data_gates.py")
         self.assertLess(ux, next_step)
         self.assertLess(next_step, gates)
-        self.assertIn("run: python -B -X utf8 tools/test_v2_next_step_guides_cta.py", self.ci)
-        self.assertEqual(len(re.findall(r"^\s+run:", self.ci, flags=re.M)), 22)
-        step_names = [s.strip().strip('"') for s in re.findall(r'^\s+-\s+name:\s*"?([^"\n]+)"?', self.ci, flags=re.M)]
-        self.assertEqual(len(step_names), 25)
-        self.assertEqual(step_names[step_names.index("V2-UX-NAV-FILTERS checks") + 1], "V2-NEXT-STEP-GUIDES-CTA checks")
         try:
             import yaml
         except ImportError:
@@ -409,8 +433,7 @@ console.log(JSON.stringify(out));
         parsed = yaml.safe_load(self.ci)
         self.assertEqual(parsed.get("permissions"), {"contents": "read"})
         steps = parsed["jobs"]["pr-ci"]["steps"]
-        self.assertEqual(len(steps), 25)
-        self.assertEqual(len([s for s in steps if s.get("run")]), 22)
+        self.assertTrue(any("tools/run_ci_gates.py" in str(s.get("run", "")) for s in steps))
 
 
 if __name__ == "__main__":

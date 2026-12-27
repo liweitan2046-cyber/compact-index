@@ -531,27 +531,127 @@ def sync_payload(payload, kv, active_key=ACTIVE_KEY, previous_key=PREVIOUS_KEY,
     return {"ok": True, "action": "sync", "manifest": manifest}
 
 
+def _rollback_revoked_keys(active_obj, prev_obj, published_dir=None):
+    """Union of revoked job keys that a rollback must keep enforced.
+
+    Sources: the current active document (newest revocations), the previous
+    document being restored, and the local revocations.json ledger when it
+    exists. Returns (sorted_keys, max_revocations_version)."""
+    keys = set()
+    version = 0
+    for doc in (active_obj, prev_obj):
+        if not isinstance(doc, dict):
+            continue
+        revoked = doc.get("revoked_job_keys")
+        if isinstance(revoked, list):
+            for k in revoked:
+                if isinstance(k, str) and k:
+                    keys.add(k)
+        try:
+            version = max(version, int(doc.get("revocations_version") or 0))
+        except (TypeError, ValueError):
+            pass
+    if published_dir:
+        try:
+            ledger = _read_json(os.path.join(published_dir, publish.REVOCATIONS_FILENAME), None)
+        except Exception:  # noqa: BLE001 - unreadable local ledger must not block rollback
+            ledger = None
+        if isinstance(ledger, dict) and isinstance(ledger.get("revoked"), dict):
+            for k in ledger.get("revoked").keys():
+                if isinstance(k, str) and k:
+                    keys.add(k)
+            try:
+                version = max(version, int(ledger.get("version") or 0))
+            except (TypeError, ValueError):
+                pass
+    return sorted(keys), version
+
+
+def _job_revocation_key(job):
+    if not isinstance(job, dict):
+        return ""
+    emp, jid = job.get("employer_id"), job.get("source_job_id")
+    if not isinstance(emp, str) or not emp or not isinstance(jid, str) or not jid:
+        return ""
+    return models.job_key(emp, jid)
+
+
 def rollback(kv, active_key=ACTIVE_KEY, previous_key=PREVIOUS_KEY,
-             manifest_key=MANIFEST_KEY, now=None):
+             manifest_key=MANIFEST_KEY, now=None, published_dir=None):
+    """Restore the previous snapshot without resurrecting revoked jobs.
+
+    Before writing remote-rn.active, the revoked_job_keys from the current
+    active document, the previous document, and the local revocations.json
+    ledger (when present) are unioned. Any previous job whose key is revoked
+    is dropped, the revoked list/version are written back, and the manifest
+    total / employer_count / revoked_count are recomputed."""
     prev_raw = kv.get(previous_key)
     prev = _parse_valid(prev_raw)
     if prev_raw is None:
         return {"ok": False, "action": "rollback", "error": "previous_missing"}
     if prev is None:
         return {"ok": False, "action": "rollback", "error": "previous_invalid"}
+    dir_for_ledger = config.PUBLISHED_DIR if published_dir is None else published_dir
     old_raw = kv.get(active_key)
     old_valid = _parse_valid(old_raw) if old_raw else None
-    kv.put(active_key, prev_raw)
+    # Read revoked keys from the current active document leniently: even a
+    # partially corrupt active payload must never let a rollback resurrect a
+    # revoked job. Only a dict with a list revoked_job_keys / numeric version
+    # contributes keys (see _rollback_revoked_keys).
+    old_loose = None
+    if old_raw:
+        try:
+            parsed_old = json.loads(old_raw)
+        except Exception:  # noqa: BLE001 - corrupt active must not block rollback
+            parsed_old = None
+        if isinstance(parsed_old, dict):
+            old_loose = parsed_old
+    revoked_keys, revoked_version = _rollback_revoked_keys(old_loose or old_valid, prev, dir_for_ledger)
+    revoked_set = set(revoked_keys)
+    prev_jobs = prev.get("jobs") or []
+    kept_jobs = [j for j in prev_jobs if _job_revocation_key(j) not in revoked_set]
+    dropped = len(prev_jobs) - len(kept_jobs)
+    prev_revoked_sorted = sorted(prev.get("revoked_job_keys") or [])
+    became_empty = len(kept_jobs) == 0 and prev.get("status") == "ok"
+    changed = (
+        dropped > 0
+        or prev_revoked_sorted != revoked_keys
+        or int(prev.get("revocations_version") or 0) != revoked_version
+        or became_empty
+    )
+    if changed:
+        payload = copy.deepcopy(prev)
+        payload["jobs"] = kept_jobs
+        payload["revoked_job_keys"] = revoked_keys
+        payload["revocations_version"] = revoked_version
+        if len(kept_jobs) == 0 and payload.get("status") == "ok":
+            payload["status"] = "empty"
+        errors = validate_sync_payload(payload)
+        if errors:
+            return {"ok": False, "action": "rollback",
+                    "error": "rollback_payload_invalid:" + ",".join(errors)}
+        body = canonical_json(payload)
+        manifest_version = payload.get("version", "")
+        manifest_generated = payload.get("generated_at", "")
+        manifest_status = payload.get("status", "")
+    else:
+        body = prev_raw
+        manifest_version = prev.get("version", "")
+        manifest_generated = prev.get("generated_at", "")
+        manifest_status = prev.get("status", "")
+    kv.put(active_key, body)
     manifest = {
         "schema": SCHEMA,
-        "version": prev.get("version", ""),
-        "sha256": sha256_text(prev_raw),
-        "bytes": len(prev_raw.encode("utf-8")),
-        "generated_at": prev.get("generated_at", ""),
+        "version": manifest_version,
+        "sha256": sha256_text(body),
+        "bytes": len(body.encode("utf-8")),
+        "generated_at": manifest_generated,
         "synced_at": now or now_iso(),
-        "status": prev.get("status", ""),
-        "total": len(prev.get("jobs") or []),
-        "revoked_count": len(prev.get("revoked_job_keys") or []),
+        "status": manifest_status,
+        "total": len(kept_jobs),
+        "employer_count": len({j.get("employer_id") for j in kept_jobs if isinstance(j, dict)}),
+        "revoked_count": len(revoked_keys),
+        "revoked_jobs_dropped": dropped,
         "rolled_back": True,
         "replaced_sha256": sha256_text(old_raw) if old_raw else "",
         "replaced_valid": bool(old_valid),
@@ -636,7 +736,8 @@ def main(argv=None):
                 print(json.dumps({"ok": True, "action": "rollback_dry_run"}, indent=1))
                 return 0
             kv = _make_kv(args)
-            res = rollback(kv, args.active_key, args.previous_key, args.manifest_key)
+            res = rollback(kv, args.active_key, args.previous_key, args.manifest_key,
+                           published_dir=args.published_dir or config.PUBLISHED_DIR)
         else:
             kv = _make_kv(args)
             res = status(kv, args.active_key, args.manifest_key)

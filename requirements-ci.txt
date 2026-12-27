@@ -1,0 +1,6 @@
+# Pinned Python dependencies for CI and deployment gates.
+# Keep in sync with .github/workflows/*.yml (all install from this file).
+curl_cffi==0.17.0
+beautifulsoup4==4.15.0
+lxml==6.2.1
+pypdf==6.13.2

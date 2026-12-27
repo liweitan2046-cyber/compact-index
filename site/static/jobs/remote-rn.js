@@ -101,8 +101,64 @@
     "Virginia": "VA", "Washington": "WA", "West Virginia": "WV", "Wisconsin": "WI", "Wyoming": "WY"
   };
 
+  // Deterministic job slug: identical algorithm in edge_render.js and
+  // site/static/home-jobs.js. Format: <employer_id slug>--<source_job_id slug>
+  // (lowercase ASCII, single hyphens inside a part, double hyphen separating
+  // the two parts so single hyphens can never collide).
+  function slugPart(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function jobSlug(job) {
+    if (!job || typeof job !== "object") return "";
+    var employer = slugPart(job.employer_id);
+    var source = slugPart(job.source_job_id);
+    if (!employer || !source) return "";
+    return employer + "--" + source;
+  }
+
+  function jobDetailPath(jobOrSlug) {
+    var slug = typeof jobOrSlug === "string" ? jobOrSlug : jobSlug(jobOrSlug);
+    return slug ? "/jobs/remote-rn/job/" + slug + "/" : "";
+  }
+
   function domIdFor(job) {
-    return "rn-detail-" + (text(job.employer_id) + "-" + text(job.source_job_id)).replace(/[^A-Za-z0-9_-]+/g, "-");
+    // Double hyphen separator: the same collision-free convention as job slugs
+    // (employer "a-b" + job "c" can never collide with employer "a" + "b-c").
+    return "rn-detail-" + (text(job.employer_id) + "--" + text(job.source_job_id)).replace(/[^A-Za-z0-9_-]+/g, "-");
+  }
+
+  function escapeRegExp(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // Longest-name-first state-name matcher. Longer names are matched and their
+  // character ranges masked before shorter names run, so "West Virginia" only
+  // yields WV (never Virginia) and "Washington, D.C." only yields DC (never
+  // Washington). "Kansas City" is a city, not Kansas, and is masked up front.
+  var LICENSE_STATE_PATTERNS = (function () {
+    var patterns = [];
+    Object.keys(STATE_NAME_CODES).forEach(function (name) {
+      if (name === "District of Columbia" || name === "Washington") return;
+      patterns.push({
+        code: STATE_NAME_CODES[name],
+        word: name,
+        source: "\\b" + name.split(/\s+/).map(escapeRegExp).join("\\s+") + "\\b"
+      });
+    });
+    patterns.push({ code: "DC", word: "District of Columbia", source: "\\bDistrict\\s+of\\s+Columbia\\b" });
+    patterns.push({ code: "DC", word: "Washington, D.C.", source: "\\bWashington,?\\s*D\\.?\\s*C\\.?\\b" });
+    patterns.push({ code: "WA", word: "Washington", source: "\\bWashington\\b" });
+    patterns.sort(function (a, b) { return b.word.length - a.word.length; });
+    return patterns;
+  })();
+
+  function maskRange(len) {
+    return new Array(len + 1).join(" ");
   }
 
   // Full state names named in the employer's license wording only. Deliberately
@@ -110,10 +166,26 @@
   function licenseStatesFor(job) {
     var raw = text(job && job.specified_licenses);
     if (!raw) return [];
+    var work = raw.replace(/\bKansas\s+City\b/gi, function (m) { return maskRange(m.length); });
+    var taken = [];
     var found = [];
-    Object.keys(STATE_NAME_CODES).forEach(function (name) {
-      var re = new RegExp("\\b" + name.replace(/\s+/g, "\\s+") + "\\b", "i");
-      if (re.test(raw) && found.indexOf(STATE_NAME_CODES[name]) === -1) found.push(STATE_NAME_CODES[name]);
+    function overlaps(start, end) {
+      for (var i = 0; i < taken.length; i++) {
+        if (start < taken[i][1] && end > taken[i][0]) return true;
+      }
+      return false;
+    }
+    LICENSE_STATE_PATTERNS.forEach(function (p) {
+      var re = new RegExp(p.source, "gi");
+      var m;
+      while ((m = re.exec(work)) !== null) {
+        if (!m[0]) { re.lastIndex++; continue; }
+        var start = m.index;
+        var end = m.index + m[0].length;
+        if (overlaps(start, end)) continue;
+        taken.push([start, end]);
+        if (found.indexOf(p.code) === -1) found.push(p.code);
+      }
     });
     return found.sort();
   }
@@ -461,11 +533,11 @@
     while ((m = reList.exec(s)) !== null) {
       found = found.concat(splitZoneList(m[1], m.index));
     }
-    var reAfterClock = /\b(?:\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|\d{1,2}:\d{2})(?:\s*(?:-|to)\s*\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)?\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
+    var reAfterClock = /\b(?:\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)|\d{1,2}:\d{2})(?:\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)?)?\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
     while ((m = reAfterClock.exec(s)) !== null) {
       found = found.concat(splitZoneList(m[1], m.index + m[0].length - m[1].length));
     }
-    var reAfterRange = /\b\d{1,2}\s*(?:-|to)\s*\d{1,2}\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
+    var reAfterRange = /\b\d{1,2}\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
     while ((m = reAfterRange.exec(s)) !== null) {
       found = found.concat(splitZoneList(m[1], m.index + m[0].length - m[1].length));
     }
@@ -493,7 +565,7 @@
 
   function hasShiftIndicator(seg) {
     var s = String(seg || "");
-    return /(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?))|(\d{1,2}:\d{2})|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b|\b(hours?|shift|schedule|full-time|part-time)\b/i.test(s);
+    return /(\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?))|(\d{1,2}:\d{2})|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b|\b(hours?|shift|schedule|full-time|part-time)\b/i.test(s);
   }
 
   function hasResidenceKeyword(seg) {
@@ -811,10 +883,6 @@
     return tzText + " \u00b7 " + we;
   }
 
-  function nlcList(cfg) {
-    return (cfg && Array.isArray(cfg.nlcActiveStates)) ? cfg.nlcActiveStates : [];
-  }
-
   function allowedStatesFor(job, cfg) {
     var r = residenceStructured(job);
     if (r.status !== "parsed") {
@@ -979,10 +1047,17 @@
     return 0;
   }
 
-  function cmpId(a, b) {
-    var ia = text(a.employer_id) + "|" + text(a.source_job_id);
-    var ib = text(b.employer_id) + "|" + text(b.source_job_id);
-    return ia < ib ? -1 : (ia > ib ? 1 : 0);
+  // Same tie-break as the edge SSR sort: employer_name ASC -> source_job_id ASC.
+  function cmpStrAsc(a, b) {
+    var sa = a === null || a === undefined ? "" : String(a);
+    var sb = b === null || b === undefined ? "" : String(b);
+    return sa < sb ? -1 : (sa > sb ? 1 : 0);
+  }
+
+  function cmpJobTie(a, b) {
+    var c = cmpStrAsc(a.employer_name, b.employer_name);
+    if (c) return c;
+    return cmpStrAsc(a.source_job_id, b.source_job_id);
   }
 
   function sortJobs(jobs, sort) {
@@ -993,7 +1068,7 @@
         if (c) return c;
         c = cmpTimeDesc(ts(a.last_verified_at), ts(b.last_verified_at));
         if (c) return c;
-        return cmpId(a, b);
+        return cmpJobTie(a, b);
       });
     } else {
       list.sort(function (a, b) {
@@ -1001,7 +1076,7 @@
         if (c) return c;
         c = cmpTimeDesc(ts(a.posted_at), ts(b.posted_at));
         if (c) return c;
-        return cmpId(a, b);
+        return cmpJobTie(a, b);
       });
     }
     return list;
@@ -1081,6 +1156,7 @@
   }
 
   function questionsFor(job) {
+    if (!job) return [];
     var out = [];
     var rule = licenseBucket(job);
     if (rule === "conflict") {
@@ -1165,7 +1241,8 @@
     preferredLabel: preferredLabel, licenseMatches: licenseMatches, timezoneBucket: timezoneBucket,
     timezoneInfo: timezoneInfo, timezoneBuckets: timezoneBuckets, timezoneMatches: timezoneMatches,
     weekendBucket: weekendBucket, weekendText: weekendText, residenceKey: residenceKey,
-    residenceText: residenceText, residenceShort: residenceShort, minYears: minYears, minYearsForJob: minYearsForJob,
+    residenceText: residenceText, residenceShort: residenceShort, residenceSummary: residenceSummary,
+    minYears: minYears, minYearsForJob: minYearsForJob,
     analyzeExperienceText: analyzeExperienceText,
     experienceBucket: experienceBucket, experienceLabel: experienceLabel, scheduleShort: scheduleShort,
     allowedStatesFor: allowedStatesFor, stateMatches: stateMatches, residenceStructured: residenceStructured,
@@ -1175,6 +1252,7 @@
     activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
     sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
     chipLabel: chipLabel, domIdFor: domIdFor, licenseStatesFor: licenseStatesFor,
+    slugPart: slugPart, jobSlug: jobSlug, jobDetailPath: jobDetailPath,
     cleanExpandedIds: cleanExpandedIds, buildStoredView: buildStoredView, sanitizeStoredView: sanitizeStoredView,
     cleanCompareIds: cleanCompareIds, toggleCompareId: toggleCompareId
   };
@@ -1250,11 +1328,14 @@
     var dataReady = false;
     var lastPayload = null;
     var inflight = false;
+    var inflightController = null;
     var requestSeq = 0;
     var lastFetchAt = 0;
     var restoredView = false;
     var refreshTimer = null;
     var expiryTimer = null;
+    var searchTimer = null;
+    var lastRevalidateAt = 0;
     var panelOpen = false;
     var compareIds = [];
     var comparePanelOpen = false;
@@ -1263,8 +1344,40 @@
     var refreshMs = 5 * 60 * 1000;
     var timeoutMs = 10000;
     // Edge SSR hydration: when the server already rendered [data-ssr="1"] cards,
-    // keep them visible during the first fetch instead of flashing an empty list.
+    // keep them visible during the first fetch instead of flashing an empty list
+    // — unless the URL carries controlled view params, in which case the SSR
+    // cards (rendered for the default view) must be hidden until the client has
+    // applied the filters/sort from the URL.
     var ssrCardsPresent = !!(els.list && typeof els.list.querySelector === "function" && els.list.querySelector('[data-ssr="1"]'));
+    if (live && ssrCardsPresent) {
+      var initialQuery = "";
+      try { initialQuery = toQuery(filterState); } catch (e) { initialQuery = ""; }
+      if (initialQuery) {
+        try { els.list.textContent = ""; } catch (e) { /* ignore */ }
+        ssrCardsPresent = false;
+      }
+    }
+
+    // While the first live payload is in flight the filter controls are marked
+    // busy and disabled so a click can never be lost against an empty state.
+    function setFiltersBusy(busy) {
+      if (!browser) return;
+      try {
+        if (busy) browser.setAttribute("aria-busy", "true");
+        else if (browser.removeAttribute) browser.removeAttribute("aria-busy");
+      } catch (e) { /* ignore */ }
+      var controls = [];
+      if (els.search) controls.push(els.search);
+      if (els.sort) controls.push(els.sort);
+      if (els.toggle) controls.push(els.toggle);
+      if (els.form && typeof els.form.querySelectorAll === "function") {
+        var found = els.form.querySelectorAll("input, select, button");
+        Array.prototype.forEach.call(found, function (c) { controls.push(c); });
+      }
+      controls.forEach(function (c) {
+        try { c.disabled = !!busy; } catch (e2) { /* ignore */ }
+      });
+    }
 
     function nowMs() { return Date.now(); }
 
@@ -1295,7 +1408,7 @@
     function safeHttpsUrl(u) {
       if (typeof u !== "string" || !u) return null;
       try {
-        var p = new URL(u, root.location.origin);
+        var p = new URL(u);
         if (p.protocol !== "https:") return null;
         return p.href;
       } catch (e) { return null; }
@@ -1399,7 +1512,7 @@
         var btn = h("button", { type: "button", class: "rn-chip-x", "data-remove-filter": "", "data-group": group, "data-value": value, "aria-label": "Remove filter: " + label, text: "\u00d7" });
         els.active.appendChild(h("span", { class: "rn-chip" }, [h("span", { text: label }), btn]));
       }
-      if (filterState.q) chip("q", filterState.q);
+      if (text(filterState.q)) chip("q", filterState.q);
       ["license", "tz", "weekend", "role", "exp", "residence"].forEach(function (g) {
         filterState[g].forEach(function (v) { chip(g, v); });
       });
@@ -1583,22 +1696,53 @@
       els.compareStatus.hidden = !compareNotice;
     }
 
-    function removeCompare(id) {
+    function removeCompare(id, restoreFocus) {
+      var active = document.activeElement;
+      var scope = active && active.closest ? active.closest("[data-jobs-compare-bar], [data-jobs-compare-panel]") : null;
+      var siblings = scope ? scope.querySelectorAll("[data-compare-remove]") : [];
+      var idx = -1;
+      for (var i = 0; i < siblings.length; i++) {
+        if (siblings[i].getAttribute("data-compare-remove") === id) { idx = i; break; }
+      }
       compareIds = compareIds.filter(function (x) { return x !== id; });
       if (compareIds.length < 2) comparePanelOpen = false;
       setCompareNotice("");
       syncCompareButtons();
       saveView();
       renderCompare();
+      if (restoreFocus === false) return;
+      var bar = els.compareBar;
+      var panel = els.comparePanel;
+      var remaining = (scope === panel && panel && !panel.hidden ? panel.querySelectorAll("[data-compare-remove]") : []);
+      if (!remaining.length && bar && !bar.hidden) remaining = bar.querySelectorAll("[data-compare-remove]");
+      if (remaining.length) {
+        remaining[Math.min(Math.max(idx, 0), remaining.length - 1)].focus();
+        return;
+      }
+      var clearBtn = bar && !bar.hidden ? bar.querySelector("[data-compare-clear]") : null;
+      if (clearBtn) { clearBtn.focus(); return; }
+      var openBtn = bar && !bar.hidden ? bar.querySelector("[data-compare-open]") : null;
+      if (openBtn) { openBtn.focus(); return; }
+      if (els.toggle && els.toggle.focus) els.toggle.focus();
     }
 
     function clearCompare() {
+      var active = document.activeElement;
+      var inCompare = !!(active && (
+        (els.compareBar && els.compareBar.contains && els.compareBar.contains(active)) ||
+        (els.comparePanel && els.comparePanel.contains && els.comparePanel.contains(active))
+      ));
       compareIds = [];
       comparePanelOpen = false;
       setCompareNotice("");
       syncCompareButtons();
       saveView();
       renderCompare();
+      var now = document.activeElement;
+      if (inCompare || !now || now === document.body) {
+        if (els.toggle && els.toggle.focus) els.toggle.focus();
+        else if (els.search && els.search.focus) els.search.focus();
+      }
     }
 
     function buildCompareTable(selected) {
@@ -1624,12 +1768,13 @@
       thead.appendChild(headRow);
       table.appendChild(thead);
       var tbody = h("tbody");
-      var rowsMeta = compareSummary(selected[0].job, cfg);
+      var summaries = selected.map(function (item) { return compareSummary(item.job, cfg); });
+      var rowsMeta = summaries[0] || [];
       rowsMeta.forEach(function (meta, idx) {
         var tr = h("tr");
         tr.appendChild(h("th", { scope: "row", text: meta.label }));
-        selected.forEach(function (item) {
-          var row = compareSummary(item.job, cfg)[idx];
+        selected.forEach(function (item, colIdx) {
+          var row = summaries[colIdx][idx];
           var td = h("td");
           td.appendChild(h("span", { class: row.extra ? "jobs-compare-main" : "", text: row.value }));
           if (row.extra) td.appendChild(h("span", { class: "jobs-compare-extra", text: row.extra }));
@@ -1710,10 +1855,21 @@
     }
 
     // ---- job cards --------------------------------------------------------
+    // Multiple "Not stated" fields in one block collapse into a single compact
+    // row listing the unanswered field names, instead of repeating "Not stated"
+    // down the whole detail grid.
     function dl(rows) {
       var node = h("dl", { class: "rn-dl" });
-      rows.forEach(function (r) {
+      var real = [];
+      var missing = [];
+      (rows || []).forEach(function (r) {
         if (!r) return;
+        if (r[1] === "Not stated") { missing.push(r[0]); return; }
+        real.push(r);
+      });
+      if (missing.length > 1) real.push(["Not stated by the employer", missing.join(", ")]);
+      else if (missing.length === 1) real.push([missing[0], "Not stated"]);
+      real.forEach(function (r) {
         var dd = h("dd");
         if (typeof r[1] === "string") dd.textContent = r[1];
         else if (r[1]) dd.appendChild(r[1]);
@@ -1781,12 +1937,11 @@
           ["Original posting location", jobValue(job.location_label, "Not stated")],
           ["Residency requirement", residenceText(job)],
           ["Residence time zones named", tzInfo.residenceText || "Not stated"],
-          ["Residence scope", RESIDENCE_SCOPE_LABELS[resInfo.scope] || RESIDENCE_SCOPE_LABELS.unknown],
+          ["What the residence wording covers", RESIDENCE_SCOPE_LABELS[resInfo.scope] || RESIDENCE_SCOPE_LABELS.unknown],
           ["States allowed by wording", resCodesText],
           ["Excluded states", resExcludedText],
           ["Regional or commuting limit", resLimitText],
           ["Residence wording (original)", resEvidenceText],
-          ["Residence parse status", RESIDENCE_STATUS_LABELS[resInfo.status] || RESIDENCE_STATUS_LABELS.ambiguous],
           ["Work time zone", jobValue(job.work_timezone, "Not stated")],
           ["Travel", jobValue(job.travel, "Not stated")],
           ["Patient or service area", jobValue(job.patient_states, "Not stated")]
@@ -1807,7 +1962,6 @@
         dl([
           ["Shift or hours", jobValue(job.shift_text, "Not stated")],
           ["Work time zone", jobValue(job.work_timezone, "Not stated")],
-          ["Work time zone (parsed)", timezoneShiftLabel(tzInfo)],
           ["Shift time zone named", tzInfo.shiftText || "Not stated"],
           ["Shift window (original)", tzInfo.shiftWindow || "Not stated"],
           ["Weekends", weekendText(job)],
@@ -1883,18 +2037,25 @@
       // Employer license wording that names a state: link that state's official
       // rules, kept explicitly separate from any residence restriction below.
       // When the residence section already linked the same state, reuse that
-      // single link instead of repeating the same destination twice.
+      // single link instead of repeating the same destination twice. Every
+      // state named in the license wording gets a link, not just the first.
       var licenseStates = licenseStatesFor(job);
-      if (licenseStates.length && stateSlugs[licenseStates[0]]) {
-        var lcode = licenseStates[0];
-        if (lcode !== linkedAllowedCode) {
-          textLinks.appendChild(document.createTextNode(" \u00b7 "));
-          textLinks.appendChild(h("a", { href: "/states/" + stateSlugs[lcode] + "/", text: "Read " + (stateNames[lcode] || lcode) + " licensing rules (license wording)" }));
-        }
-      }
+      var linkedLicenseCodes = [];
+      licenseStates.forEach(function (lcode) {
+        if (!stateSlugs[lcode]) return;
+        if (lcode === linkedAllowedCode) return;
+        if (linkedLicenseCodes.indexOf(lcode) !== -1) return;
+        linkedLicenseCodes.push(lcode);
+        textLinks.appendChild(document.createTextNode(" \u00b7 "));
+        textLinks.appendChild(h("a", { href: "/states/" + stateSlugs[lcode] + "/", text: "Read " + (stateNames[lcode] || lcode) + " licensing rules (license wording)" }));
+      });
       actions.appendChild(textLinks);
       if (licenseStates.length) {
-        actions.appendChild(h("p", { class: "rn-detail-note", text: "Employer license wording names " + (stateNames[licenseStates[0]] || licenseStates[0]) + ". That license requirement is separate from any residence restriction: a role can name one state's license while limiting where you live, or the reverse. Confirm both with the employer and the relevant state board." }));
+        var licenseNames = licenseStates.map(function (c) { return stateNames[c] || c; });
+        var licenseNamesText = licenseNames.length > 1
+          ? licenseNames.slice(0, -1).join(", ") + " and " + licenseNames[licenseNames.length - 1]
+          : licenseNames[0];
+        actions.appendChild(h("p", { class: "rn-detail-note", text: "Employer license wording names " + licenseNamesText + ". That license requirement is separate from any residence restriction: a role can name one state's license while limiting where you live, or the reverse. Confirm both with the employer and the relevant state board." }));
       }
       if (sample) {
         actions.appendChild(h("p", { class: "rn-detail-note", text: "Research example \u2014 these roles may have closed. Re-check the employer's current posting before applying." }));
@@ -1964,6 +2125,9 @@
       ]);
 
       var postedText = sample ? "" : (isUnknown(job.posted_at) ? "Posted date not stated" : "Posted " + formatDayShort(job.posted_at));
+      // Sample builds have no live detail Pages Function route: never render a
+      // detail link that would 404.
+      var detailPath = live ? jobDetailPath(job) : "";
       var btn = h("button", { type: "button", class: "rn-job-toggle", "data-job-toggle": "", "aria-expanded": "false", "aria-controls": domId, text: "View requirements" });
       var inCompare = compareIds.indexOf(domId) !== -1;
       var compareBtn = h("button", {
@@ -1973,15 +2137,23 @@
         "aria-pressed": inCompare ? "true" : "false",
         text: inCompare ? "In compare" : "Compare"
       });
+      var footActions = [];
+      if (detailPath) {
+        footActions.push(h("a", { class: "rn-job-link rn-job-detail-link", href: detailPath, text: "View job details" }));
+      }
+      footActions.push(compareBtn, btn);
       var foot = h("div", { class: "rn-job-foot" }, [
         h("span", { class: "rn-job-posted", text: postedText }),
-        h("div", { class: "rn-job-foot-actions" }, [compareBtn, btn])
+        h("div", { class: "rn-job-foot-actions" }, footActions)
       ]);
 
+      var titleNode = detailPath
+        ? h("a", { class: "rn-job-title-link", href: detailPath, text: text(job.title) })
+        : text(job.title);
       var card = h("article", { class: "rn-job", "data-job-id": text(job.source_job_id), "data-compact-rule": ruleKey, "data-compact-preferred": compactPreferred(job) ? "true" : "false" }, [
         h("div", { class: "rn-job-head" }, [
           h("div", { class: "rn-job-heading" }, [
-            h("h3", { class: "rn-job-title", text: text(job.title) }),
+            h("h3", { class: "rn-job-title" }, [titleNode]),
             h("p", { class: "rn-job-employer" }, [text(job.employer_name) + " ", h("span", { class: "rn-job-id", text: "Job ID " + text(job.source_job_id) })])
           ]),
           tags
@@ -2004,6 +2176,7 @@
 
     function renderList(sorted) {
       if (!els.list) return;
+      ssrCardsPresent = false;
       browser.classList.remove("is-live-loading");
       els.list.textContent = "";
       sorted.forEach(function (job) {
@@ -2036,9 +2209,11 @@
 
     function renderAll() {
       if (live && !dataReady) { syncControls(); return; }
+      if (live) setFiltersBusy(false);
       var valid = validJobs();
       if (!valid.length) {
         clearExpiry();
+        ssrCardsPresent = false;
         renderCount(null);
         hideActive();
         if (els.list) els.list.textContent = "";
@@ -2085,7 +2260,10 @@
         renderList(sorted);
         scheduleExpiry(valid);
       } else {
-        clearExpiry();
+        // Even with zero matching filters, valid jobs still expire: keep the
+        // expiry timer alive so the count/summary update when they do.
+        scheduleExpiry(valid);
+        ssrCardsPresent = false;
         if (els.list) els.list.textContent = "";
         showState("no-results", "No openings match these filters.",
           "Try removing a filter or clearing all filters to see every verified opening.",
@@ -2098,6 +2276,8 @@
     // ---- fetch (live) -----------------------------------------------------
     function failState(kind) {
       clearExpiry();
+      ssrCardsPresent = false;
+      setFiltersBusy(false);
       if (els.list) els.list.textContent = "";
       renderCount(null);
       hideActive();
@@ -2138,11 +2318,19 @@
       inflight = true;
       lastFetchAt = now;
       var mySeq = ++requestSeq;
+      if (!dataReady) setFiltersBusy(true);
       if (!dataReady && !ssrCardsPresent) {
         setSupplyVisible(false);
         showState("loading", "Checking current listings\u2026", "Each role is shown only after a current validity check.");
       }
-      core.fetchPayload(browser.getAttribute("data-jobs-api") || "/api/jobs/remote-rn", typeof fetch === "function" ? fetch : null, { timeoutMs: timeoutMs })
+      var controller = null;
+      if (typeof AbortController === "function") {
+        try { controller = new AbortController(); } catch (e) { controller = null; }
+      }
+      inflightController = controller;
+      var opts = { timeoutMs: timeoutMs };
+      if (controller && controller.signal) opts.signal = controller.signal;
+      core.fetchPayload(browser.getAttribute("data-jobs-api") || "/api/jobs/remote-rn", typeof fetch === "function" ? fetch : null, opts)
         .then(function (payload) {
           if (mySeq !== requestSeq) return;
           if (!payload || typeof payload !== "object" || !Array.isArray(payload.jobs)) {
@@ -2156,6 +2344,9 @@
             ? core.evaluatePayload(payload, nowMs(), ttlMs)
             : { usable: true, reason: payload.status === "empty" ? "empty" : "ok" };
           if (verdict.reason === "degraded" || verdict.reason === "unavailable") {
+            // jobs-validity returns usable:true / reason "ok" for a degraded
+            // payload that still carries valid public jobs; only an empty or
+            // unavailable feed lands here and fails closed.
             lastPayload = null;
             dataReady = false;
             jobs = [];
@@ -2191,7 +2382,10 @@
           lastPayload = null;
           failState(err && err.kind ? err.kind : "network");
         })
-        .then(function () { if (mySeq === requestSeq) inflight = false; });
+        .then(function () {
+          if (inflightController === controller) inflightController = null;
+          if (mySeq === requestSeq) inflight = false;
+        });
     }
 
     // ---- history / scroll -------------------------------------------------
@@ -2241,12 +2435,17 @@
 
     function applyAndSync(push) {
       var url = root.location.pathname + toQuery(filterState);
+      var current = (root.location.pathname || "/") + (root.location.search || "");
+      var changed = url !== current;
+      // Never touch browser history when the URL is already canonical: typing
+      // free-text search (?q is never serialized) used to call replaceState on
+      // every keystroke.
       try {
-        if (push && root.history && root.history.pushState) {
+        if (changed && push && root.history && root.history.pushState) {
           var prev = root.history.state && typeof root.history.state === "object" ? root.history.state : {};
           root.history.replaceState(extend(prev, { rnScroll: root.scrollY || 0 }), "");
           root.history.pushState({ rnScroll: root.scrollY || 0 }, "", url);
-        } else if (root.history && root.history.replaceState) {
+        } else if (changed && root.history && root.history.replaceState) {
           var cur = root.history.state && typeof root.history.state === "object" ? root.history.state : {};
           root.history.replaceState(extend(cur, { rnScroll: root.scrollY || 0 }), "", url);
         }
@@ -2259,6 +2458,7 @@
       var sort = filterState.sort;
       filterState = defaultState();
       filterState.sort = sort;
+      if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
       if (els.search) els.search.value = "";
       // Clearing the search must also clear the stored copy in sessionStorage.
       try { saveView(); } catch (e) { /* storage unavailable */ }
@@ -2402,7 +2602,11 @@
     if (els.search) {
       els.search.addEventListener("input", function () {
         filterState.q = els.search.value.slice(0, 80);
-        applyAndSync(false);
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () {
+          searchTimer = null;
+          applyAndSync(false);
+        }, 150);
       });
     }
     if (els.sort) {
@@ -2412,23 +2616,43 @@
       });
     }
     if (els.clearAll) els.clearAll.addEventListener("click", function () { clearFilters(true); });
-    if (els.done) els.done.addEventListener("click", function () { setPanel(false, false); });
+    if (els.done) els.done.addEventListener("click", function () { setPanel(false, true); });
     if (els.toggle) {
-      els.toggle.addEventListener("click", function () { setPanel(!panelOpen, false); });
+      els.toggle.addEventListener("click", function () {
+        if (live && !dataReady) return;
+        setPanel(!panelOpen, false);
+      });
     }
     if (els.active) {
       els.active.addEventListener("click", function (ev) {
         var rm = closestAttr(ev.target, "data-remove-filter");
         if (rm) {
+          var chips = els.active.querySelectorAll("[data-remove-filter]");
+          var idx = -1;
+          for (var ci = 0; ci < chips.length; ci++) {
+            if (chips[ci] === rm) { idx = ci; break; }
+          }
           var g = rm.getAttribute("data-group");
           var v = rm.getAttribute("data-value");
           if (g === "q") filterState.q = "";
           else if (g === "state") filterState.state = "";
           else if (filterState[g]) filterState[g] = filterState[g].filter(function (x) { return x !== v; });
           applyAndSync(true);
+          var nextChips = els.active ? els.active.querySelectorAll("[data-remove-filter]") : [];
+          if (nextChips.length) {
+            nextChips[Math.min(Math.max(idx, 0), nextChips.length - 1)].focus();
+          } else if (els.clearAll && !els.clearAll.hidden && els.clearAll.focus) {
+            els.clearAll.focus();
+          } else if (els.toggle && els.toggle.focus) {
+            els.toggle.focus();
+          }
           return;
         }
-        if (closestAttr(ev.target, "data-clear-all-inline")) clearFilters(true);
+        if (closestAttr(ev.target, "data-clear-all-inline")) {
+          clearFilters(true);
+          if (els.toggle && els.toggle.focus) els.toggle.focus();
+          else if (els.search && els.search.focus) els.search.focus();
+        }
       });
     }
     if (els.state) {
@@ -2514,24 +2738,36 @@
     function invalidateInflight() {
       requestSeq++;
       inflight = false;
+      if (inflightController) {
+        try { inflightController.abort(); } catch (e) { /* ignore */ }
+        inflightController = null;
+      }
       clearExpiry();
     }
 
     function revalidateOnReturn(force) {
       if (!live) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      var now = Date.now();
+      // visibilitychange + focus fire back-to-back when a tab regains focus;
+      // collapse them into a single re-render/refresh. Invalidation must run
+      // only after this dedupe gate: otherwise focus starts a fresh request
+      // and the following visibilitychange aborts it, then gets deduped away,
+      // leaving no request in flight at all.
+      if (now - lastRevalidateAt < 1000) return;
+      lastRevalidateAt = now;
+      invalidateInflight();
       if (dataReady) renderAll();
       fetchJobs(force === true);
     }
 
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") {
-        invalidateInflight();
         revalidateOnReturn(true);
       }
     });
     root.addEventListener("pageshow", function (ev) {
       if (ev && ev.persisted) {
-        invalidateInflight();
         revalidateOnReturn(true);
         restoreView();
       }
@@ -2553,6 +2789,7 @@
       var rm = Number(browser.getAttribute("data-jobs-refresh-minutes"));
       refreshMs = (isFinite(rm) && rm > 0 ? rm : 5) * 60 * 1000;
       timeoutMs = core.timeoutFrom(browser.getAttribute("data-jobs-timeout-ms") || (cfg && cfg.timeoutMs));
+      setFiltersBusy(true);
       fetchJobs(true);
       refreshTimer = setInterval(function () { fetchJobs(true); }, refreshMs);
       if (refreshTimer && refreshTimer.unref) refreshTimer.unref();

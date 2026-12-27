@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
 jobs:
   build-and-verify:
     runs-on: ubuntu-latest
@@ -19,13 +23,21 @@ jobs:
       COMPACT_B2B_INQUIRY_URL: ${{ vars.COMPACT_B2B_INQUIRY_URL || secrets.COMPACT_B2B_INQUIRY_URL }}
       COMPACT_SAME_AS_URLS: ${{ vars.COMPACT_SAME_AS_URLS || secrets.COMPACT_SAME_AS_URLS }}
       COMPACT_DATASET_DOI_URL: ${{ vars.COMPACT_DATASET_DOI_URL || secrets.COMPACT_DATASET_DOI_URL }}
+      COMPACT_RELEASE_BUILD: "1"
+      COMPACT_PRODUCTION_RELEASE: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: "Validate production release jobs mode (M5.2: off, sample or live)"
         id: jobs_mode
         env:
@@ -37,12 +49,17 @@ jobs:
           MODE="$(python tools/production_commerce_gate.py --production-mode)"
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           echo "Production release jobs mode: $MODE"
-      - name: Install Python dependencies
-        run: python -m pip install --upgrade pip curl_cffi beautifulsoup4 lxml pypdf
+      - name: Install pinned Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-ci.txt
+      - name: "Run all CI gates (shared runner)"
+        run: python -B -X utf8 tools/run_ci_gates.py
+      # run_ci_gates.py already built and verified the release bundle, Playbook
+      # deliverable, static/release/Playbook gates; only the final production-mode
+      # build plus the gates that consume its output run here.
       - name: Build static site (production release, strict commerce gate)
         env:
-          COMPACT_RELEASE_BUILD: "1"
-          COMPACT_PRODUCTION_RELEASE: "1"
           # Uses the validated mode from the guard step (never the raw variable),
           # so an invalid/examples value cannot reach the build.
           COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}
@@ -52,19 +69,13 @@ jobs:
           COMPACT_PRODUCTION_RELEASE: "1"
           COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}
         run: python tools/production_commerce_gate.py site/dist
-      - name: Build CC BY 4.0 release bundle
-        run: python tools/build_release_bundle.py
-      - name: Build $39 Playbook digital deliverable bundle
-        run: python tools/build_playbook_product.py
-      - name: Run offline data gates in CI mode
-        run: python tools/test_data_gates.py --ci
       - name: Run static site gates
+        env:
+          COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}
         run: python tools/test_gates.py
-      - name: Run release and marketing gates
-        run: python tools/test_release_gates.py
-      - name: Run Playbook deliverable gates
-        run: python tools/test_playbook_gates.py
       - name: Check internal links and assets
+        env:
+          COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}
         run: python tools/check_links.py
       - name: Check deploy configuration
         id: deploy_config
@@ -99,6 +110,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - name: Download built site
         uses: actions/download-artifact@v4
         with:
@@ -116,6 +133,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy site/dist --project-name=compact-index
-      # Incremental IndexNow push after deploy; non-blocking.
+      # Incremental IndexNow push after deploy; non-blocking. Falls back to the
+      # full sitemap when the push base SHA is unavailable (e.g. manual dispatch).
       - name: Submit URLs to IndexNow
-        run: python tools/indexnow.py 1000 || true
+        run: python tools/indexnow.py 1000 --since-ref "${{ github.event.before || '' }}" || true

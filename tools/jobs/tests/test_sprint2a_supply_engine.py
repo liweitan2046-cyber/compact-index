@@ -1612,6 +1612,112 @@ class Sprint2AHotfix2RegressionTests(unittest.TestCase):
         self.assertIn("centene", info["paused_employers"])
         self.assertGreater((16 + k + 1) / float(52 + k + 1), 0.38)
 
+    # 11) Wave 1: salary extraction isolates dollar clauses and never leaks license text
+    def test_11_extract_salary_returns_only_dollar_clause_and_word_boundary_truncation(self):
+        long_text = (
+            "License/Certification: LCSW, LMSW, LMHC, LPC or RN license required "
+            "Active unrestricted Licensed Clinical Social Worker (LCSW) licensure in the state of "
+            "residence and ability to obtain state licensure in good standing without disciplinary action "
+            "Pay Range: $35 - $50/hr with comprehensive medical dental vision retirement benefits "
+            "paid time off professional development allowance continuing education reimbursement "
+            "and additional workplace support programs available to all eligible full time employees")
+        out = auto_annotate.extract_salary(long_text)
+        self.assertIn("$35", out, msg=out)
+        self.assertIn("$50", out, msg=out)
+        self.assertNotIn("LCSW", out, msg=out)
+        self.assertFalse(out.lower().startswith("license"), msg=out)
+        self.assertLessEqual(len(out), 200, msg=out)
+        if out.endswith("\u2026"):
+            # No mid-word cut: every whitespace token before the ellipsis is a full source word.
+            source_words = set(re.findall(r"[A-Za-z0-9$./-]+", long_text))
+            tokens = re.findall(r"[A-Za-z0-9$./-]+", out[:-1])
+            self.assertTrue(tokens and tokens[-1] in source_words, msg=(tokens[-3:], out))
+        # License-only text without a dollar amount never returns license text.
+        self.assertEqual(
+            auto_annotate.extract_salary(
+                "License/Certification: LCSW, LMSW, LMHC, LPC or RN license required "
+                "Active unrestricted clinical licensure in the state of residence"),
+            "",
+        )
+
+    # 12) Wave 1: Tuesday-Saturday / Sunday-Thursday body schedules are required; negations stay free
+    def test_12_weekend_rule_body_schedule_and_negations(self):
+        self.assertEqual(
+            auto_annotate.weekend_rule(
+                "Schedule is Tuesday through Saturday, 8:00 AM to 5:00 PM.", ""),
+            "required",
+        )
+        self.assertEqual(
+            auto_annotate.weekend_rule(
+                "Schedule is Sunday through Thursday, 8:00 AM to 5:00 PM Central Time.", ""),
+            "required",
+        )
+        self.assertEqual(
+            auto_annotate.weekend_rule("Must be available Saturdays and Sundays.", ""),
+            "required",
+        )
+        for negated in ("No Saturdays.", "No weekends required.", "Not required to work weekends.",
+                        "Monday through Friday, 8:00 AM to 5:00 PM.",
+                        "No Saturdays or Sundays required.",
+                        "Monday through Friday, no Saturday/Sunday.",
+                        "Off Saturday and Sunday.",
+                        "No weekends, Saturdays, or Sundays.",
+                        "Posted on Sunday, Dec 15, 2026. Monday through Friday 8am-5pm.",
+                        "Work hours: Monday - Friday 8am-5pm. Application closes Saturday."):
+            self.assertEqual(
+                auto_annotate.weekend_rule(negated, ""), "explicitly_free", msg=negated)
+
+    # 13) Wave 1: preferred experience after required experience is still extracted + word-boundary clip
+    def test_13_extract_experience_preferred_after_required_and_truncation(self):
+        req, pref = auto_annotate.extract_experience(
+            "3+ years of acute care RN experience required. "
+            "2+ years of utilization review experience preferred.")
+        self.assertIn("3+ years", req)
+        self.assertNotIn("preferred", req.lower())
+        self.assertIn("2+ years", pref)
+        self.assertIn("preferred", pref.lower())
+        # Order independent: preferred before required still works.
+        req2, pref2 = auto_annotate.extract_experience(
+            "2+ years of utilization review preferred. 3+ years of acute care RN experience required.")
+        self.assertIn("3+ years", req2)
+        self.assertIn("preferred", pref2.lower())
+        long_req, _ = auto_annotate.extract_experience(
+            "3+ years of " + " ".join(["experience"] * 40) + " required.")
+        self.assertLessEqual(len(long_req), 180)
+        self.assertTrue(long_req.endswith("\u2026") or len(long_req) <= 180)
+
+    # 14) Wave 1: plan_conditional sub-plan text never pollutes main_clauses guards/extractors
+    def test_14_plan_conditional_isolated_from_guards_and_extractors(self):
+        desc = (
+            f"<p>{REMOTE_SENT} {RN_SENT} {COMPACT_SENT}</p>"
+            "<p>Key Details: Must reside within Oklahoma or be willing to relocate to Oklahoma.</p>"
+            "<p><b>License/Certification:</b></p><ul>"
+            "<li>For Oklahoma Complete Health Only: Oklahoma Registered Nurse (RN) license or "
+            "Compact Registered Nurse (RN) license required.</li>"
+            "<li>For Illinois Only: Must reside in Illinois. This role works Saturdays and Sundays. "
+            "Pay Range: $99 - $110/hr. Required 5+ years of Illinois home health experience. "
+            "This is a hybrid onsite role based in Hyderabad, India.</li></ul>")
+        case = self._wd_case(desc, title="RN Care Manager", jid="1677161",
+                             location="Remote-OK")
+        rec = make_pending(case, location="Remote-OK")
+        clauses = auto_annotate.split_clauses(case["evd"], rec)
+        main_clauses = [c for c in clauses if c.get("section") != "plan_conditional"]
+        self.assertFalse(
+            any("Illinois" in c["text"] for c in main_clauses),
+            msg=[c["text"] for c in main_clauses],
+        )
+        built = auto_annotate.build_annotations(rec, case["src"], case["evd"], T0)
+        self.assertNotEqual(built.get("reason"), "non_us_offshore_role", msg=built)
+        self.assertNotEqual(built.get("reason"), "remote_hybrid_or_onsite_conflict", msg=built)
+        self.assertIsNotNone(built["ann"], msg=built)
+        ann = built["ann"]
+        self.assertEqual(ann["residence_rule"], "required_in_state", msg=ann)
+        self.assertIn("Oklahoma", ann["allowed_residence_states"])
+        self.assertNotIn("Illinois", ann["allowed_residence_states"])
+        self.assertEqual(ann["weekend_rule"], "unclear", msg=ann)
+        self.assertNotIn("99", ann["salary_text"], msg=ann)
+        self.assertNotIn("Illinois", ann["required_experience"], msg=ann)
+
 
 if __name__ == "__main__":
     unittest.main()

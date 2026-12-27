@@ -53,19 +53,31 @@ JOBS_ROLE_PATHS = (
     "/jobs/remote-rn/triage/",
 )
 JOBS_PAGE_PATHS = ("/jobs/remote-rn/",) + JOBS_ROLE_PATHS
-ROUTES_LIVE_INCLUDE = ["/api/jobs/remote-rn", "/jobs/remote-rn/", *JOBS_ROLE_PATHS]
+# Wave 2 Plan B: the live route contract keeps the five list/API routes and
+# adds the single-job detail catch-all plus the dynamic jobs sitemap.
+JOBS_DETAIL_PATH = "/jobs/remote-rn/job/*"
+JOBS_SITEMAP_PATH = "/jobs/remote-rn/sitemap.xml"
+ROUTES_LIVE_INCLUDE = [
+    "/api/jobs/remote-rn",
+    "/jobs/remote-rn/",
+    *JOBS_ROLE_PATHS,
+    JOBS_DETAIL_PATH,
+    JOBS_SITEMAP_PATH,
+]
 ROUTES_DISABLED_INCLUDE = ["/__jobs-api-disabled__"]
 ROUTES_API_PATH = "/api/jobs/remote-rn"
 
-# Sprint 2B: functions/ may contain only these five explicit entry files (no
-# shared helper modules, no _middleware.* — Wrangler exposes every .js under
-# functions/ as a public route).
+# Sprint 2B / Wave 2: functions/ may contain only these explicit entry files
+# (no shared helper modules, no _middleware.* — Wrangler exposes every .js
+# under functions/ as a public route).
 EXPECTED_FUNCTIONS_JS = frozenset({
     "api/jobs/remote-rn.js",
     "jobs/remote-rn/index.js",
     "jobs/remote-rn/utilization-review/index.js",
     "jobs/remote-rn/case-management/index.js",
     "jobs/remote-rn/triage/index.js",
+    "jobs/remote-rn/job/[[slug]].js",
+    "jobs/remote-rn/sitemap.xml.js",
 })
 
 
@@ -347,7 +359,7 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
         elif routes != expected_routes:
             if mode == "live":
                 errors.append(
-                    f"live _routes.json must be exactly {expected_routes!r} (only /api/jobs/remote-rn may invoke a Function), got {routes!r}"
+                    f"live _routes.json must be exactly {expected_routes!r} (approved live jobs routes only), got {routes!r}"
                 )
             elif route_intercepts_api(routes):
                 errors.append(
@@ -429,7 +441,7 @@ def check_release_mode(dist: Path, mode: str, env: dict | None = None) -> list[s
             )
             if set(actual_js) != set(EXPECTED_FUNCTIONS_JS) or len(actual_js) != len(EXPECTED_FUNCTIONS_JS):
                 errors.append(
-                    "functions/ must contain exactly the five approved .js entry files "
+                    "functions/ must contain exactly the seven approved .js entry files "
                     f"(no _middleware, no shared helper modules); found {actual_js}"
                 )
         else:

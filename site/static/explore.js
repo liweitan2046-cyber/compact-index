@@ -24,7 +24,7 @@
   function matchState(row, q) {
     if (!q) return true;
     var code = norm(attr(row, "data-code"));
-    if (q.length === 2) return code === q;
+    if (q.length === 2) return code === q || norm(attr(row, "data-state")).indexOf(q) === 0;
     return norm(attr(row, "data-state")).indexOf(q) !== -1 || code.indexOf(q) !== -1;
   }
   function updateCount(root, text, empty) {
@@ -41,6 +41,7 @@
     var table = targetTable(root, "#states-table");
     if (!table) return;
     var tbody = table.querySelector("tbody");
+    if (!tbody) return;
     var rows = all("tr", tbody);
     var q = readQuery(root);
     var region = chipValue(root, "region");
@@ -57,7 +58,8 @@
       }
       return attr(a, "data-state").localeCompare(attr(b, "data-state"));
     });
-    list.forEach(function (row) { tbody.appendChild(row); });
+    var sameOrder = list.length === rows.length && list.every(function (row, i) { return row === rows[i]; });
+    if (!sameOrder) list.forEach(function (row) { tbody.appendChild(row); });
     var visible = 0;
     list.forEach(function (row) {
       var okQ = matchState(row, q);
@@ -76,6 +78,7 @@
     var table = targetTable(root, "#jurisdictions-table");
     if (!table) return;
     var tbody = table.querySelector("tbody");
+    if (!tbody) return;
     var rows = all("tr", tbody);
     var q = readQuery(root);
     var status = chipValue(root, "status");
@@ -90,7 +93,8 @@
       }
       return attr(a, "data-state").localeCompare(attr(b, "data-state"));
     });
-    list.forEach(function (row) { tbody.appendChild(row); });
+    var sameOrder = list.length === rows.length && list.every(function (row, i) { return row === rows[i]; });
+    if (!sameOrder) list.forEach(function (row) { tbody.appendChild(row); });
     var visible = 0;
     list.forEach(function (row) {
       var okQ = matchState(row, q);

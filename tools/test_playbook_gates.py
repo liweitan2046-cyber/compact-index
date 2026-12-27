@@ -96,7 +96,8 @@ class PlaybookGateTests(unittest.TestCase):
             for name in CORE_FILES:
                 self.assertEqual(zf.read(name), (BUNDLE_DIR / name).read_bytes(), f"ZIP member differs from disk: {name}")
             for info in zf.infolist():
-                self.assertEqual(info.date_time, (2026, 12, 15, 0, 0, 0), f"non-uniform timestamp: {info.filename}")
+                self.assertEqual(info.date_time, playbook.ZIP_DATE_TIME, f"non-uniform timestamp: {info.filename}")
+                self.assertEqual(info.date_time[:3], tuple(int(x) for x in playbook.DATA_AS_OF.split("-")), f"zip timestamp must follow site.json data_as_of: {info.filename}")
 
     # 3. HTML covers all six compacts, 25 endorsements, 14 changes and key numbers
     def test_03_html_data_coverage(self) -> None:

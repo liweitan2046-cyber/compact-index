@@ -266,9 +266,17 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertEqual(bundle.sha256_file(BUNDLE_DIR / "kaggle" / name), expected)
 
         # Record counts from the shipped CSVs/JSON.
+        # Extended matrix fields: itemized state fees, bill number and official map date.
         with (BUNDLE_DIR / "compact-states.csv").open(encoding="utf-8", newline="") as handle:
-            matrix_rows = list(csv.DictReader(handle))
+            reader = csv.DictReader(handle)
+            self.assertTrue(set(bundle.REQUIRED_MATRIX_FIELDS) <= set(reader.fieldnames or []))
+            matrix_rows = list(reader)
         self.assertEqual(len(matrix_rows), 306)
+        self.assertTrue(any(r.get("state_fee_breakdown") for r in matrix_rows))
+        self.assertTrue(any(r.get("bill_number") for r in matrix_rows))
+        self.assertTrue(any(r.get("official_map_date") for r in matrix_rows))
+        breakdown_row = next(r for r in matrix_rows if r.get("state_fee_breakdown"))
+        self.assertIsInstance(json.loads(breakdown_row["state_fee_breakdown"]), list)
         with (BUNDLE_DIR / "endorsements.csv").open(encoding="utf-8", newline="") as handle:
             end_rows = list(csv.DictReader(handle))
         self.assertEqual(len(end_rows), 26)
@@ -286,6 +294,9 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(dp_root, dp_hf)
         self.assertEqual(dp_root, dp_kaggle)
         dp = json.loads(dp_root.decode("utf-8"))
+        dp_schema_names = [f.get("name") for f in dp["schema"]["fields"]]
+        for field_name in bundle.REQUIRED_MATRIX_FIELDS:
+            self.assertIn(field_name, dp_schema_names)
         self.assertEqual(dp["version"], "0.1.0")
         self.assertIn("306", dp["description"])
         self.assertIn("26", dp["description"])

@@ -68,7 +68,7 @@
       var cfg = JSON.parse(raw);
       if (!cfg || typeof cfg !== "object") return null;
       if (cfg.mode !== "sample" && cfg.mode !== "live") return null;
-      if (typeof cfg.page !== "string" || cfg.page.charAt(0) !== "/") return null;
+      if (typeof cfg.page !== "string" || !/^\/(?!\/)/.test(cfg.page)) return null;
       return cfg;
     } catch (err) { return null; }
   }
@@ -162,16 +162,35 @@
     return !!(verdict && verdict.usable === true && verdict.validCount >= 1);
   }
 
+  // Wave 2: cache the /api/jobs/remote-rn availability probe for ~60s in
+  // memory so re-rendering results does not refetch on every click. The
+  // regression harness resets this cache between mocked API states.
+  var JOBS_PROBE_TTL_MS = 60 * 1000;
+  var jobsProbeCache = { api: "", available: false, expires: 0 };
+
+  function resetJobsProbeCache() {
+    jobsProbeCache = { api: "", available: false, expires: 0 };
+  }
+
   function jobsAvailable(cfg, done) {
     var core = (typeof window !== "undefined" && window && window.CompactJobsValidity) ? window.CompactJobsValidity : null;
     if (!core || typeof core.fetchPayload !== "function" || typeof core.evaluatePayload !== "function") { done(false); return; }
     var api = cfg.api || "/api/jobs/remote-rn";
+    var nowMs = Date.now();
+    if (jobsProbeCache.api === api && nowMs < jobsProbeCache.expires) {
+      done(jobsProbeCache.available);
+      return;
+    }
     var timeoutMs = Number(cfg.timeoutMs);
     if (!isFinite(timeoutMs) || timeoutMs <= 0) timeoutMs = 10000;
     var ttlMs = (typeof core.ttlMsFrom === "function") ? core.ttlMsFrom(cfg.ttlHours) : 48 * 3600 * 1000;
+    function remember(available) {
+      jobsProbeCache = { api: api, available: !!available, expires: Date.now() + JOBS_PROBE_TTL_MS };
+      done(!!available);
+    }
     core.fetchPayload(api, typeof fetch === "function" ? fetch : null, { timeoutMs: timeoutMs }).then(
-      function (payload) { done(jobsPayloadTrusted(payload, ttlMs)); },
-      function () { done(false); }
+      function (payload) { remember(jobsPayloadTrusted(payload, ttlMs)); },
+      function () { remember(false); }
     );
   }
 
@@ -180,7 +199,7 @@
     var markup = jobsContextMarkup(cfg, result, compact, home, target);
     if (!markup) return;
     if (cfg.mode === "sample") {
-      container.innerHTML += markup;
+      container.insertAdjacentHTML("beforeend", markup);
       container.setAttribute("data-jobs-context", "sample");
       return;
     }
@@ -194,7 +213,7 @@
         container.setAttribute("data-jobs-context", "unavailable");
         return;
       }
-      container.innerHTML += markup;
+      container.insertAdjacentHTML("beforeend", markup);
       container.setAttribute("data-jobs-context", "live");
     });
   }
@@ -275,8 +294,12 @@
     return out;
   }
 
+  function licenseSuffix(compact) {
+    return compact && compact.slug === "counseling" ? " for LPCs" : "";
+  }
+
   function independentApplicationCopy(compact, rec) {
-    var licenseWord = compact.slug === "counseling" ? " for LPCs" : "";
+    var licenseWord = licenseSuffix(compact);
     var board = rec.board_name ? " (" + rec.board_name + ")" : "";
     return rec.name + " does not offer licensure by endorsement" + licenseWord + ". The " + rec.name + " licensing board" + board + " publishes application requirements for applicants licensed in another jurisdiction; review the board's instructions before providing services.";
   }
@@ -303,7 +326,8 @@
 
   // Destination state explicitly states it does not offer licensure by endorsement.
   function targetNoEndorsementResult(compact, home, target) {
-    var verdict = "No — " + target.name + " does not offer licensure by endorsement for LPCs";
+    var suffix = licenseSuffix(compact);
+    var verdict = "No — " + target.name + " does not offer licensure by endorsement" + suffix;
     var copy;
     if (home.status === "active") {
       copy = articleShortCap(compact) + " " + unitLabel(compact.slug) + " from " + home.name + " does not authorize practice in " + target.name + ". " + independentApplicationCopy(compact, target);
@@ -317,7 +341,7 @@
       type: "no",
       verdict: verdict,
       copy: copy,
-      note: target.name + " is not a member of the " + compact.name + " and does not offer licensure by endorsement for LPCs. The target state board controls its own licensure requirements; compact rules do not apply there.",
+      note: target.name + " is not a member of the " + compact.name + " and does not offer licensure by endorsement" + suffix + ". The target state board controls its own licensure requirements; compact rules do not apply there.",
       links: dedupeLinks([targetEntryLink(compact, target), recordLink(compact, target), recordLink(compact, home), compactLink(compact)])
     };
   }
@@ -325,7 +349,7 @@
   // Home state does not participate in the compact (no compact pathway can start there).
   // The result stays focused on the target state and never substitutes a home-state board link.
   function homeNoEndorsementResult(compact, home, target) {
-    var homeLimit = home.name + " is not a member of the " + compact.name + " and does not offer licensure by endorsement for LPCs.";
+    var homeLimit = home.name + " is not a member of the " + compact.name + " and does not offer licensure by endorsement" + licenseSuffix(compact) + ".";
     var unit = unitLabel(compact.slug);
     var verdict;
     var copy;
@@ -379,7 +403,7 @@
       return imlcCopy;
     }
     if (compact.slug === "social-work") {
-      return "The Social Work Licensure Compact is not yet issuing multistate licenses. Before relying on this pathway, confirm that the compact has begun issuing licenses and that both " + home.name + " and " + target.name + " are open and issuing states; eligibility depends on your license and residence.";
+      return "Apply for a Social Work Compact multistate license through your " + home.name + " licensing board using your " + home.name + " license. Both " + home.name + " and " + target.name + " are active Social Work Compact states, so the multistate license authorizes practice in other active member states; confirm that your multistate license has been issued and is active before practicing in " + target.name + ".";
     }
     return "Apply for the compact " + unitLabel(compact.slug) + " through your " + home.name + " licensing board before practicing in " + target.name + ".";
   }
@@ -411,6 +435,21 @@
     }
 
     if (compact.slug === "imlc" && h.status === "active" && h.special_role === "non_spl_member") {
+      if (t.status !== "active") {
+        // Wave 2: a non-SPL home state combined with a target state that is
+        // not active in the IMLC needs both facts stated, plus the target
+        // record link — the old branch only blamed the home state's SPL role.
+        var imlcTargetStep = hasRouteRecord(t)
+          ? targetRoutePhrase(compact, t)
+          : "verify the " + t.name + " medical board's independent application requirements for out-of-state physicians.";
+        return {
+          type: "no",
+          verdict: "No — " + h.name + " cannot serve as State of Principal License (non-SPL IMLC state), and " + t.name + " is " + STATUS_SHORT[t.status] + " under the IMLC",
+          copy: "Within the IMLC, " + h.name + " can issue a license but cannot serve as your State of Principal License (SPL). " + t.name + " is " + STATUS_SHORT[t.status] + " under the IMLC, so no active IMLC pathway connects " + h.name + " to " + t.name + ". To practice in " + t.name + ", " + imlcTargetStep,
+          note: "Within the IMLC, a non-SPL member state can issue licenses, but it cannot serve as a physician's State of Principal License. Non-active target states do not issue IMLC licenses, so the IMLC cannot provide a pathway there.",
+          links: dedupeLinks([targetEntryLink(compact, t), recordLink(compact, t), recordLink(compact, h), compactLink(compact)])
+        };
+      }
       return {
         type: "no",
         verdict: "No — " + h.name + " cannot serve as State of Principal License (non-SPL IMLC state)",
@@ -481,8 +520,9 @@
           verdictHome = "Not yet — " + h.name + " has enacted PSYPACT, but it is not yet effective";
           copyHome = h.name + " has enacted PSYPACT, but the law is not yet effective there. A " + h.name + " license cannot currently support a PSYPACT authorization, so practice in " + t.name + " under PSYPACT is not yet available.";
         } else if (compact.slug === "social-work") {
+          var swImplementing = (compact.counts && compact.counts.implementing) || 35;
           verdictHome = "Not yet — " + h.name + " has enacted the Social Work Compact, but licenses are not yet being issued";
-          copyHome = h.name + " is among the 35 states that have enacted the Social Work Compact, but no state is issuing multistate licenses yet. You cannot use a compact multistate license until implementation is complete.";
+          copyHome = h.name + " is among the " + swImplementing + " states that have enacted the Social Work Compact, but no state is issuing multistate licenses yet. You cannot use a compact multistate license until implementation is complete.";
         } else {
           verdictHome = "Not yet — " + h.name + " has enacted " + compact.short_name + ", but is not yet issuing";
           copyHome = h.name + " has passed the compact, but it is not yet active. A license from " + h.name + " cannot currently support a compact " + unit + " for practice in " + t.name + ".";
@@ -557,6 +597,7 @@
   // after the policy links and before the contextual jobs entry.
   function nlcLicenseNote(compact, home, target, result, licenseValue) {
     if (!compact || compact.slug !== "nlc") return "";
+    if (result && result.type === "same_state") return "";
     if (licenseValue !== "single_state" && licenseValue !== "multistate") return "";
     if (!home || !target) return "";
     var homeActive = home.status === "active";
@@ -583,9 +624,13 @@
 
   // V2-NEXT-STEP-GUIDES-CTA: render-only next-step card for no-effective-pathway
   // results. buildResult() policy verdicts, copy and links are never changed.
+  // Wave 2: adds IL RN, MA RN and TX LPC free guides; when the target state
+  // has no endorsement route (independent_application_no_endorsement, TX LPC)
+  // the card never pitches the paid "25-route tracker" Playbook.
   function nextStepPlaybookHtml(result, compact, home, target) {
     if (!result || (result.type !== "no" && result.type !== "not-yet")) return "";
     if (!compact || !home || !target) return "";
+    var noEndorsementTarget = isNoEndorsementRoute(target);
     var guide = null;
     if (compact.slug === "nlc" && target.code === "CA") {
       guide = {
@@ -597,24 +642,50 @@
         href: "/guides/new-york-rn-endorsement/",
         label: "New York RN endorsement: Form 1 guide"
       };
+    } else if (compact.slug === "nlc" && target.code === "IL") {
+      guide = {
+        href: "/guides/illinois-rn-license-endorsement/",
+        label: "Illinois RN license endorsement guide"
+      };
+    } else if (compact.slug === "nlc" && target.code === "MA") {
+      guide = {
+        href: "/guides/massachusetts-rn-license-endorsement/",
+        label: "Massachusetts RN license endorsement guide"
+      };
+    } else if (compact.slug === "counseling" && target.code === "TX") {
+      guide = {
+        href: "/guides/texas-lpc-license-requirements/",
+        label: "Texas LPC license requirements guide"
+      };
     } else if (compact.slug === "social-work") {
       guide = {
         href: "/guides/social-work-compact-2027-timeline/",
         label: "Social Work Compact 2027 timeline and state routes"
       };
     }
-    var copy = "There is no effective multistate pathway for " + esc(home.name) + " to " + esc(target.name) +
-      " under the " + esc(compact.short_name) +
-      ". Before paying, check the target state board's official single-state or endorsement checklist for the order of steps and documents. " +
-      "This card does not confirm eligibility or an approval outcome; state board fees are separate, and the public data on Compact Index stays free.";
-    var pricingLink = anchorTag("/pricing/", "Compare the $39 State-to-State Playbook &amp; 25-route tracker &rarr;");
+    var copy;
+    if (noEndorsementTarget) {
+      copy = "There is no effective multistate pathway for " + esc(home.name) + " to " + esc(target.name) +
+        " under the " + esc(compact.short_name) +
+        ", and " + esc(target.name) + " does not offer licensure by endorsement" + licenseSuffix(compact) +
+        ". Before paying, check the target state board's official independent application requirements and document checklist. " +
+        "This card does not confirm eligibility or an approval outcome; state board fees are separate, and the public data on Compact Index stays free.";
+    } else {
+      copy = "There is no effective multistate pathway for " + esc(home.name) + " to " + esc(target.name) +
+        " under the " + esc(compact.short_name) +
+        ". Before paying, check the target state board's official single-state or endorsement checklist for the order of steps and documents. " +
+        "This card does not confirm eligibility or an approval outcome; state board fees are separate, and the public data on Compact Index stays free.";
+    }
+    var pricingLine = noEndorsementTarget
+      ? ""
+      : '<p class="result-next-step-actions">' + anchorTag("/pricing/", "Compare the $39 State-to-State Playbook &amp; 25-route tracker &rarr;") + '</p>';
     var guideLine = guide
       ? '<p class="result-next-step-guide">Free official-source guide: ' + anchorTag(guide.href, esc(guide.label) + " &rarr;") + '</p>'
       : '';
     return '<div class="result-next-step" data-checker-next-step>' +
       '<p class="result-next-step-title">Next steps before you pay</p>' +
       '<p class="result-next-step-copy">' + copy + '</p>' +
-      '<p class="result-next-step-actions">' + pricingLink + '</p>' +
+      pricingLine +
       guideLine +
       '</div>';
   }
@@ -670,17 +741,22 @@
     var records = {};
     data.records.forEach(function (r) { records[r.compact_slug + "|" + r.state_code] = r; });
     var stateByCode = {};
-    data.states.forEach(function (s) { stateByCode[s.code] = s; });
+    var stateBySlug = {};
+    data.states.forEach(function (s) {
+      stateByCode[s.code] = s;
+      if (s.slug) stateBySlug[String(s.slug).toLowerCase()] = s;
+    });
 
     var forms = document.querySelectorAll("[data-checker]");
     if (!forms.length) return;
     for (var i = 0; i < forms.length; i++) {
-      setupForm(forms[i], compacts, records, stateByCode);
+      setupForm(forms[i], compacts, records, stateByCode, stateBySlug);
     }
     try { document.documentElement.setAttribute("data-checker-ready", "1"); } catch (err) { /* noop */ }
   }
 
-  function setupForm(form, compacts, records, stateByCode) {
+  function setupForm(form, compacts, records, stateByCode, stateBySlug) {
+    stateBySlug = stateBySlug || {};
     var compactSel = form.querySelector("[data-checker-compact]");
     var homeSel = form.querySelector("[data-checker-home]");
     var targetSel = form.querySelector("[data-checker-target]");
@@ -745,6 +821,48 @@
       };
     }
 
+    function resolveStateParam(raw) {
+      var value = String(raw == null ? "" : raw).trim();
+      if (!value) return "";
+      var upper = value.toUpperCase();
+      if (stateByCode[upper]) return upper;
+      var lower = value.toLowerCase();
+      if (stateBySlug[lower]) return stateBySlug[lower].code || "";
+      return "";
+    }
+
+    function canonicalQuery() {
+      var slug = String(compactSel.value || "").trim().toLowerCase();
+      var homeCode = String(homeSel.value || "").toUpperCase();
+      var targetCode = String(targetSel.value || "").toUpperCase();
+      if (!compacts[slug] || !stateByCode[homeCode] || !stateByCode[targetCode]) return "";
+      return "?compact=" + encodeURIComponent(slug) +
+        "&home=" + encodeURIComponent(homeCode) +
+        "&target=" + encodeURIComponent(targetCode);
+    }
+
+    function checkerPath() {
+      var action = form.getAttribute("action") || "";
+      if (action && action.charAt(0) === "/") return action;
+      try { return (window.location && window.location.pathname) || "/tools/checker/"; }
+      catch (err) { return "/tools/checker/"; }
+    }
+
+    function syncUrl() {
+      var query = canonicalQuery();
+      if (!query) return;
+      try {
+        if (typeof window === "undefined" || !window.history || typeof window.history.replaceState !== "function") return;
+        var loc = window.location || {};
+        if (loc.search === query) return;
+        // Keep the current pathname (for example "/" on the home page), hash
+        // and history state; never rewrite the address bar to /tools/checker/.
+        // Only the Copy link action uses the canonical checker path.
+        var path = loc.pathname || "/";
+        window.history.replaceState(window.history.state || null, "", path + query + (loc.hash || ""));
+      } catch (err) { /* history unavailable */ }
+    }
+
     function run(presetId) {
       var slug = compactSel.value;
       var homeCode = homeSel.value;
@@ -767,9 +885,12 @@
       hideInitialHint();
       form.dataset.touched = "true";
       setPresetState(form, presetId || "");
+      syncUrl();
     }
 
-    syncCompactUi(true);
+    // Preserve any pre-selected DOM values (including the NLC license select)
+    // until applyLocation() decides based on the URL.
+    syncCompactUi(false);
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       run("");
@@ -780,14 +901,17 @@
     [compactSel, homeSel, targetSel].forEach(function (sel) {
       sel.addEventListener("change", function () {
         setPresetState(form, "");
+        clearCopyStatus();
         if (sel === compactSel) syncHomeHint();
         if (sel === compactSel) syncNlcLicense(false);
+        syncToolsUi();
         if (form.dataset.touched === "true") run("");
       });
     });
     if (nlcSel) {
       nlcSel.addEventListener("change", function () {
         setPresetState(form, "");
+        clearCopyStatus();
         if (form.dataset.touched === "true") run("");
       });
     }
@@ -801,6 +925,8 @@
         compactSel.value = preset.compact;
         homeSel.value = preset.home;
         targetSel.value = preset.target;
+        clearCopyStatus();
+        syncToolsUi();
         syncCompactUi(true);
         run(preset.id);
         resultBox.scrollIntoView({ block: "nearest" });
@@ -813,12 +939,27 @@
     //   ?compact=nlc&target=CA   (home stays on the placeholder; never auto-select Texas)
     //   ?compact=nlc&home=TX&target=CA (runs automatically)
     // The same routine restores the view on back/forward and bfcache pageshows.
-    function applyLocation() {
+    function applyLocation(fromHistory) {
       try {
         var params = new URLSearchParams(window.location.search);
-        var qpCompact = params.get("compact") || "";
-        var qpHome = params.get("home") || "";
-        var qpTarget = params.get("target") || "";
+        var rawCompact = params.get("compact");
+        var rawHome = params.get("home");
+        var rawTarget = params.get("target");
+        var hasAnyParam = rawCompact !== null || rawHome !== null || rawTarget !== null;
+        if (!hasAnyParam && !fromHistory) {
+          // Wave 2: first load with a clean URL keeps any DOM selections
+          // already present (form restoration or server-rendered values).
+          syncCompactUi(false);
+          syncToolsUi();
+          if (compactSel.value && homeSel.value && targetSel.value &&
+              compacts[compactSel.value] && stateByCode[homeSel.value] && stateByCode[targetSel.value]) {
+            run("");
+          }
+          return;
+        }
+        var qpCompact = String(rawCompact || "").trim().toLowerCase();
+        var qpHome = resolveStateParam(rawHome);
+        var qpTarget = resolveStateParam(rawTarget);
         var hasCompact = !!compacts[qpCompact];
         var hasHome = !!stateByCode[qpHome];
         var hasTarget = !!stateByCode[qpTarget];
@@ -826,6 +967,8 @@
         homeSel.value = hasCompact && hasHome ? qpHome : "";
         targetSel.value = hasCompact && hasTarget ? qpTarget : "";
         syncCompactUi(true);
+        syncToolsUi();
+        clearCopyStatus();
         if (hasCompact && hasHome && hasTarget) {
           run("");
           return;
@@ -863,15 +1006,128 @@
       resultBox.setAttribute("data-result-type", "idle");
       resultBox.setAttribute("data-jobs-context", "");
       resultBox.innerHTML = "";
+      clearCopyStatus();
       if (initialHint) {
         initialHint.hidden = false;
         initialHint.textContent = "Choose a profession, your license state, and a target state to see the pathway.";
       }
       syncCompactUi(true);
+      syncToolsUi();
       try {
         if (window.history && window.history.replaceState) window.history.replaceState(null, "", window.location.pathname);
       } catch (err) { /* ignore */ }
     }
+    function fallbackCopy(text) {
+      try {
+        if (typeof document === "undefined" || typeof document.createElement !== "function") return false;
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.top = "-1000px";
+        if (!document.body) return false;
+        document.body.appendChild(area);
+        if (typeof area.select === "function") area.select();
+        var ok = document.execCommand && document.execCommand("copy");
+        document.body.removeChild(area);
+        return !!ok;
+      } catch (err) { return false; }
+    }
+
+    var swapBtn = null;
+    var copyBtn = null;
+    var copyStatus = null;
+    try {
+      if (typeof document !== "undefined" && typeof document.createElement === "function") {
+        var tools = document.createElement("div");
+        tools.className = "checker-tools";
+        tools.setAttribute("data-checker-tools", "");
+        swapBtn = document.createElement("button");
+        swapBtn.type = "button";
+        swapBtn.className = "btn btn-ghost checker-swap";
+        swapBtn.setAttribute("data-checker-swap", "");
+        swapBtn.textContent = "Swap states";
+        copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn-ghost checker-copy";
+        copyBtn.setAttribute("data-checker-copy", "");
+        copyBtn.textContent = "Copy link";
+        copyStatus = document.createElement("span");
+        copyStatus.className = "checker-copy-status";
+        copyStatus.setAttribute("data-checker-copy-status", "");
+        copyStatus.setAttribute("role", "status");
+        copyStatus.setAttribute("aria-live", "polite");
+        tools.appendChild(swapBtn);
+        tools.appendChild(copyBtn);
+        tools.appendChild(copyStatus);
+        var rowAnchor = homeSel.parentNode && homeSel.parentNode.parentNode ? homeSel.parentNode.parentNode : null;
+        if (rowAnchor && rowAnchor.parentNode) {
+          rowAnchor.parentNode.insertBefore(tools, rowAnchor.nextSibling);
+        } else if (resultBox.parentNode) {
+          resultBox.parentNode.insertBefore(tools, resultBox);
+        }
+      }
+    } catch (err) { /* optional controls */ }
+
+    function syncToolsUi() {
+      if (!swapBtn) return;
+      var emptySwap = !homeSel.value && !targetSel.value;
+      swapBtn.disabled = emptySwap;
+      if (emptySwap) swapBtn.setAttribute("aria-disabled", "true");
+      else swapBtn.removeAttribute("aria-disabled");
+    }
+
+    function clearCopyStatus() {
+      if (copyStatus) copyStatus.textContent = "";
+    }
+
+    if (swapBtn) {
+      swapBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var homeValue = homeSel.value;
+        var targetValue = targetSel.value;
+        if (!homeValue && !targetValue) return;
+        homeSel.value = targetValue;
+        targetSel.value = homeValue;
+        setPresetState(form, "");
+        clearCopyStatus();
+        syncToolsUi();
+        if (compactSel.value && homeSel.value && targetSel.value) {
+          form.dataset.touched = "true";
+          run("");
+        } else if (form.dataset.touched === "true") {
+          run("");
+        }
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var query = canonicalQuery();
+        var path = checkerPath();
+        var origin = "";
+        try {
+          origin = (window.location && window.location.origin) || "";
+          if (!origin && window.location && window.location.protocol && window.location.host) {
+            origin = window.location.protocol + "//" + window.location.host;
+          }
+        } catch (err) { origin = ""; }
+        var text = origin + path + (query || "");
+        function report(ok) {
+          if (!copyStatus) return;
+          copyStatus.textContent = ok ? "Link copied" : "Copy failed: copy the address bar URL";
+        }
+        try {
+          if (typeof navigator !== "undefined" && navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(text).then(function () { report(true); }, function () { report(fallbackCopy(text)); });
+            return;
+          }
+        } catch (err) { /* use fallback */ }
+        report(fallbackCopy(text));
+      });
+    }
+
     var resetBtn = form.querySelector("[data-checker-reset]");
     if (resetBtn) resetBtn.addEventListener("click", function (ev) {
       ev.preventDefault();
@@ -881,27 +1137,10 @@
     applyLocation();
 
     if (typeof window !== "undefined" && window && typeof window.addEventListener === "function") {
-      window.addEventListener("popstate", applyLocation);
-      window.addEventListener("pageshow", function (ev) { if (ev && ev.persisted) applyLocation(); });
+      window.addEventListener("popstate", function () { applyLocation(true); });
+      window.addEventListener("pageshow", function (ev) { if (ev && ev.persisted) applyLocation(true); });
     }
   }
-
-  // Map + generic [data-href] keyboard/click navigation
-  document.addEventListener("click", function (ev) {
-    var target = ev.target && ev.target.closest ? ev.target.closest("[data-href]") : null;
-    if (target) {
-      var href = target.getAttribute("data-href");
-      if (href) window.location.href = href;
-    }
-  });
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Enter" && ev.key !== " ") return;
-    var el = ev.target;
-    if (el && el.getAttribute && el.getAttribute("data-href") && el.getAttribute("role") === "link") {
-      ev.preventDefault();
-      window.location.href = el.getAttribute("data-href");
-    }
-  });
 
   var started = false;
   function start() {

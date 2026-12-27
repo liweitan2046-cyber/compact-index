@@ -46,6 +46,7 @@ RELEASE_DATA_FILES = (
     "endorsements.json",
 )
 DATAPACKAGE_FILE = "datapackage.json"
+REQUIRED_MATRIX_FIELDS = ("state_fee_breakdown", "bill_number", "official_map_date")
 
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 LEAK_TERMS_RE = re.compile(
@@ -97,7 +98,7 @@ Official-source reference data for six U.S. interstate health-profession licensu
 
 ## Files in this bundle
 
-- `compact-states.csv` — {counts['matrix_records']} state-compact records in a flat table with official source URL and exact official excerpt.
+- `compact-states.csv` — {counts['matrix_records']} state-compact records in a flat table with official source URL and exact official excerpt, including itemized state fee breakdowns, enacted bill numbers and official map dates where the official source publishes them.
 - `compact-states.jsonl` — the same {counts['matrix_records']} records, one JSON object per line.
 - `compacts.json` — {counts['compacts']} compact profiles with counts, fees, requirements, exact excerpts and territory reconciliation notes.
 - `endorsements.csv` — {counts['endorsement_records']} verified state board licensing records for CA, NY, FL, IL, MA and TX, including the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs.
@@ -233,6 +234,10 @@ def release_datapackage(counts: dict[str, int]) -> str:
             f"release datapackage resources mismatch: expected {sorted(keep)}, found {sorted(p for p in found if p)}"
         )
     payload = dict(source)
+    schema_fields = [f.get("name") for f in (payload.get("schema") or {}).get("fields", []) if isinstance(f, dict)]
+    missing_fields = [name for name in REQUIRED_MATRIX_FIELDS if name not in schema_fields]
+    if missing_fields:
+        raise RuntimeError(f"release datapackage schema missing fields: {', '.join(missing_fields)}")
     payload["description"] = (
         f"Official-source status, dates, fees and exact quotes for {counts['matrix_records']} state-compact records "
         "across six U.S. interstate health-profession licensure compacts (50 states and the District of Columbia), "

@@ -8,7 +8,7 @@
    if(sent[key])return; sent[key]=1;
    window.dataLayer=window.dataLayer||[];
    window.dataLayer.push(Object.assign({event:name},detail||{}));
-   try{ if(window.fetch) fetch('/__funnel/'+encodeURIComponent(name),{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer'}).catch(function(){}); }catch(e){}
+   try{ if(window.fetch) fetch('/__funnel/'+encodeURIComponent(name),{method:'GET',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer'}).catch(function(){}); }catch(e){}
  }
  window.ciTrack=track;
  if(location.pathname==='/pricing/')track('pricing_view',{page:location.pathname});
@@ -18,10 +18,12 @@
    var p=e.target.closest&&e.target.closest('a[href^="/pricing/"],a[href="/pricing"]');
    if(p)track('pricing_click',{page:location.pathname});
  },true);
+ function checkResult(el){
+   var t=el.getAttribute('data-result-type');
+   if(t&&t!=='idle'&&!el.hidden)track('checker_result',{page:location.pathname});
+ }
  document.querySelectorAll('[data-checker-result]').forEach(function(el){
-   new MutationObserver(function(){
-     var t=el.getAttribute('data-result-type');
-     if(t&&t!=='idle'&&!el.hidden)track('checker_result',{page:location.pathname});
-   }).observe(el,{attributes:true,attributeFilter:['data-result-type','hidden']});
+   checkResult(el);
+   new MutationObserver(function(){checkResult(el);}).observe(el,{attributes:true,attributeFilter:['data-result-type','hidden']});
  });
 }catch(e){}})();

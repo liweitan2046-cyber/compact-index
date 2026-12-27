@@ -22,6 +22,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from collections import Counter
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,7 @@ JOBS_RELS = (
     "jobs/remote-rn/triage/index.html",
 )
 ROLE_JOB_RELS = JOBS_RELS[1:]
+JOB_SHELL_REL = "jobs/remote-rn/_job-shell.html"
 THANKS_REL = "thanks/index.html"
 
 FORBIDDEN = re.compile(
@@ -397,6 +399,8 @@ def validate_page_contract(page: PageParser, rel: str) -> None:
         raise GateError(f"{rel}: missing <title>")
     if not page.metas.get("description", "").strip():
         raise GateError(f"{rel}: missing meta description")
+    if page.metas.get("referrer", "") != "strict-origin-when-cross-origin":
+        raise GateError(f"{rel}: meta referrer must be strict-origin-when-cross-origin")
     if page.canonical != f"{SITE_URL}/{'' if rel == 'index.html' else rel[:-len('index.html')]}":
         # canonical for 404.html etc has no trailing slash; handle explicitly
         expected = SITE_URL + "/" + ("" if rel == "index.html" else rel[:-len("index.html")]) if rel.endswith("index.html") else SITE_URL + "/" + rel
@@ -475,10 +479,33 @@ def parse_robots(text: str) -> tuple[list[dict[str, Any]], list[str]]:
     return groups, sitemaps
 
 
-def validate_robots(text: str) -> None:
+def detect_jobs_mode() -> str:
+    """Infer the jobs build mode that produced DIST (off / sample / live)."""
+    home = DIST / "index.html"
+    if not home.is_file():
+        return "off"
+    try:
+        text = home.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "off"
+    if 'data-jobs-mode="live"' in text:
+        return "live"
+    if 'data-jobs-mode="sample"' in text:
+        return "sample"
+    return "off"
+
+
+def validate_robots(text: str, jobs_mode: str | None = None) -> None:
     groups, sitemaps = parse_robots(text)
-    if sitemaps != [SITE_URL + "/sitemap.xml"]:
-        raise GateError(f"robots.txt: sitemap directives wrong: {sitemaps}")
+    if jobs_mode is None:
+        jobs_mode = detect_jobs_mode()
+    # The dynamic jobs sitemap is only served by the live Pages Function and
+    # must only be advertised by live builds.
+    expected_sitemaps = [SITE_URL + "/sitemap.xml"]
+    if jobs_mode == "live":
+        expected_sitemaps.append(SITE_URL + "/jobs/remote-rn/sitemap.xml")
+    if sitemaps != expected_sitemaps:
+        raise GateError(f"robots.txt: sitemap directives wrong for jobs_mode={jobs_mode}: {sitemaps}")
     for bot in ALLOWED_BOTS:
         matches = [g for g in groups if bot in g["agents"]]
         if len(matches) != 1:
@@ -513,6 +540,8 @@ def parse_headers(text: str) -> dict[str, dict[str, str]]:
         if not raw.strip():
             current = None
             continue
+        if raw.lstrip().startswith("#"):
+            continue
         if not raw.startswith((" ", "\t")):
             current = raw.strip()
             blocks.setdefault(current, {})
@@ -529,9 +558,35 @@ def validate_headers(text: str) -> None:
         raise GateError("_headers: /* missing X-Content-Type-Options: nosniff")
     if global_headers.get("referrer-policy", "").lower() != "strict-origin-when-cross-origin":
         raise GateError("_headers: /* missing Referrer-Policy: strict-origin-when-cross-origin")
+    if global_headers.get("x-frame-options", "").lower() != "sameorigin":
+        raise GateError("_headers: /* missing X-Frame-Options: SAMEORIGIN")
+    if global_headers.get("strict-transport-security", "") != "max-age=31536000; includeSubDomains":
+        raise GateError("_headers: /* missing Strict-Transport-Security: max-age=31536000; includeSubDomains")
+    if global_headers.get("permissions-policy", "") != "camera=(), microphone=(), geolocation=(), payment=()":
+        raise GateError("_headers: /* missing restrictive Permissions-Policy")
+    csp = global_headers.get("content-security-policy", "")
+    for directive in (
+        "default-src 'self'",
+        "script-src 'self' https://static.cloudflareinsights.com",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:", "font-src 'self'",
+        "connect-src 'self' https://cloudflareinsights.com",
+        "frame-src https://www.youtube-nocookie.com", "object-src 'none'",
+        "base-uri 'self'", "frame-ancestors 'self'",
+    ):
+        if directive not in csp:
+            raise GateError(f"_headers: /* CSP missing {directive!r}")
+    if "script-src 'self' 'unsafe-inline'" in csp or "unsafe-eval" in csp:
+        raise GateError("_headers: /* CSP script-src must not allow inline scripts or unsafe-eval")
     data_headers = blocks.get("/assets/data/*", {})
     if data_headers.get("x-robots-tag", "").lower() != "noindex, nofollow":
         raise GateError("_headers: /assets/data/* missing X-Robots-Tag: noindex, nofollow")
+    funnel_headers = blocks.get("/assets/funnel.js", {})
+    if funnel_headers.get("cache-control", "") != "public, max-age=3600":
+        raise GateError("_headers: /assets/funnel.js missing Cache-Control: public, max-age=3600")
+    thumbs_headers = blocks.get("/assets/video-thumbs/*", {})
+    if thumbs_headers.get("cache-control", "") != "public, max-age=86400":
+        raise GateError("_headers: /assets/video-thumbs/* missing Cache-Control: public, max-age=86400")
 
 
 # ---------------------------------------------------------------------------
@@ -661,7 +716,7 @@ class SiteGateTests(unittest.TestCase):
         cls.actual_html = sorted(str(p.relative_to(DIST)).replace("\\", "/") for p in DIST.rglob("*.html"))
         # Optional jobs page: present only in sample/live builds (indexable; in sitemap).
         cls.extra_html = [rel for rel in cls.actual_html if rel not in cls.rels]
-        allowed_extra = set(JOBS_RELS) | {THANKS_REL}
+        allowed_extra = set(JOBS_RELS) | {THANKS_REL, JOB_SHELL_REL}
         if not set(cls.extra_html) <= allowed_extra or THANKS_REL not in cls.extra_html:
             raise AssertionError(f"unexpected non-canonical HTML pages in dist: {cls.extra_html}")
         cls.pages: dict[str, PageParser] = {rel: parse_page(DIST / rel) for rel in sorted(cls.rels)}
@@ -672,7 +727,7 @@ class SiteGateTests(unittest.TestCase):
         # 381 canonical pages; a sample/live build adds the 4 optional jobs pages.
         self.assertEqual(len(self.actual_html) - len(self.extra_html), 381)
         self.assertEqual(set(self.actual_html) - set(self.extra_html), self.rels)
-        self.assertTrue(set(self.extra_html) <= (set(JOBS_RELS) | {THANKS_REL}))
+        self.assertTrue(set(self.extra_html) <= (set(JOBS_RELS) | {THANKS_REL, JOB_SHELL_REL}))
         # exact component counts
         self.assertEqual(sum(1 for r in self.acts if r.startswith("compacts/") and r.count("/") == 3 and r.endswith("/index.html") and r.split("/")[1] in COMPACT_BY_SLUG), 306)
         self.assertEqual(sum(1 for r in self.actual_html if r.startswith("states/") and r.count("/") == 2), 51)
@@ -745,6 +800,8 @@ class SiteGateTests(unittest.TestCase):
         for c in COMPACTS:
             for st in STATES:
                 rel = f"compacts/{c['slug']}/{st['slug']}/index.html"
+                detail_desc = self.pages[rel].metas.get("description", "")
+                self.assertLessEqual(len(detail_desc), 160, f"{rel}: meta description {len(detail_desc)} chars > 160")
                 self.assertNotIn("(20", self.pages[rel].head_title or "", f"{rel}: detail title should not carry a year")
         # JSON-LD block count on home is one graph containing the nodes
         for rel in self.actual_html:
@@ -799,7 +856,8 @@ class SiteGateTests(unittest.TestCase):
             self.assertNotIn(retired, pricing_text, f"retired preview copy still on /pricing/: {retired}")
         self.assertIn("$39", pricing_text)
         self.assertIn("$199", pricing_text)
-        self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy.", pricing_text)
+        self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval.", pricing_text)
+        self.assertIn("14-day refund policy", pricing_text)
         self.assertIn("Supported Scope &amp; Exclusions", pricing_text)
         self.assertIn("Executable Action Checklist", pricing_text)
         self.assertNotIn("$99/year", pricing_text)
@@ -1045,8 +1103,14 @@ class SiteGateTests(unittest.TestCase):
             "compact_slug", "compact_name", "compact_short_name", "state_code", "state_slug", "state_name",
             "status", "status_label", "special_role", "enacted_date", "effective_date", "state_fee_usd",
             "note", "source_url", "official_quote", "checked_at",
+            "state_fee_breakdown", "bill_number", "official_map_date",
         ]
         self.assertEqual(list(rows[0].keys()), expected_fields)
+        self.assertTrue(any(r["state_fee_breakdown"] for r in rows))
+        self.assertTrue(any(r["bill_number"] for r in rows))
+        self.assertTrue(any(r["official_map_date"] for r in rows))
+        breakdown_row = next(r for r in rows if r["state_fee_breakdown"])
+        self.assertIsInstance(json.loads(breakdown_row["state_fee_breakdown"]), list)
         pairs = [(r["compact_slug"], r["state_code"]) for r in rows]
         self.assertEqual(len(set(pairs)), 306)
         self.assertEqual(set(pairs), {(r["compact_slug"], r["state_code"]) for r in RECORDS})
@@ -1087,7 +1151,8 @@ class SiteGateTests(unittest.TestCase):
         dp = json.loads((data_dir / "datapackage.json").read_text(encoding="utf-8"))
         self.assertIn("CC-BY-4.0", [l["name"] for l in dp["licenses"]])
         self.assertEqual({r["path"] for r in dp["resources"]}, {"compact-states.csv", "compact-states.jsonl", "compacts.json", "checker.json", "endorsements.csv", "endorsements.json"})
-        self.assertEqual(len(dp["schema"]["fields"]), 16)
+        self.assertEqual(len(dp["schema"]["fields"]), 19)
+        self.assertEqual([f["name"] for f in dp["schema"]["fields"]], expected_fields)
         self.assertGreaterEqual(len(dp["schema"].get("endorsement_fields", [])), 13)
         self.assertIn("route_type", {f["name"] for f in dp["schema"]["endorsement_fields"]})
         # Forbidden keys / values in public exports
@@ -1343,7 +1408,8 @@ class SiteGateTests(unittest.TestCase):
         # default pricing page: free 1-row executable checklist sample + focused $39 Playbook; no payment form
         pricing = (DIST / "pricing/index.html").read_text(encoding="utf-8")
         pricing_text = html_unescape(pricing)
-        self.assertIn("One real checklist row, fully expanded.", pricing_text)
+        self.assertIn("4 real checklist rows, fully expanded.", pricing_text)
+        self.assertIn("Free 4-row executable checklist sample below", pricing_text)
         self.assertIn("Fingerprint Submission — California RN Endorsement", pricing_text)
         self.assertIn("California Board of Registered Nursing", pricing_text)
         self.assertIn("$350", pricing_text)
@@ -1357,7 +1423,7 @@ class SiteGateTests(unittest.TestCase):
             )
         else:
             self.assertIn("Purchase temporarily unavailable", pricing_text)
-        self.assertIn("$39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase.", pricing_text)
+        self.assertIn("$39 one-time purchase. Board fees are separate. This guide does not determine eligibility or guarantee approval.", pricing_text)
         self.assertIn('href="#supported-scope"', pricing)
         self.assertIn('href="/terms/#refund-policy"', pricing)
         # dataset + llms advertise endorsements exports
@@ -1406,7 +1472,7 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn('href="https://data.example.com/contact" target="_blank" rel="noopener"', html1)
             self.assertNotIn("<form", html1.lower())
             self.assertIn("Available now", html1)
-            self.assertIn("$39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase.", html1)
+            self.assertIn("$39 one-time purchase. Board fees are separate. This guide does not determine eligibility or guarantee approval.", html1)
             self.assertIn('href="#supported-scope"', html1)
             self.assertIn('href="/terms/#refund-policy"', html1)
             for retired in ("Checkout opens soon", "Preview terms", "Billing preview", "One-time guide preview", "Early Access Preview"):
@@ -1467,13 +1533,10 @@ class SiteGateTests(unittest.TestCase):
             build_job = deploy_job = {}
         for needle in (
             "python site/build.py",
-            "python tools/test_data_gates.py --ci",
-            "python tools/test_gates.py",
-            "python tools/check_links.py",
+            "python -B -X utf8 tools/run_ci_gates.py",
+            "requirements-ci.txt",
             "actions/setup-python@v5",
             "python-version: '3.13'",
-            "python tools/build_release_bundle.py",
-            "python tools/test_release_gates.py",
             "COMPACT_SAME_AS_URLS",
             "COMPACT_DATASET_DOI_URL",
             "cloudflare/wrangler-action@v3",
@@ -1484,10 +1547,47 @@ class SiteGateTests(unittest.TestCase):
             "COMPACT_CHECKOUT_PLAYBOOK_URL",
             "COMPACT_CHECKOUT_ALERTS_URL",
             "COMPACT_B2B_INQUIRY_URL",
+            "group: deploy-pages",
+            "cancel-in-progress: false",
+            "python tools/indexnow.py 1000 --since-ref",
         ):
             self.assertIn(needle, yml, f"workflow missing {needle}")
         self.assertIn("needs: build-and-verify", yml)
         self.assertIn("workflow_dispatch", yml)
+        # run_ci_gates.py covers the release/Playbook bundles + gates, so the
+        # deploy workflow must not duplicate them after the final build.
+        for dup in (
+            "python tools/build_release_bundle.py",
+            "python tools/build_playbook_product.py",
+            "python tools/test_release_gates.py",
+            "python tools/test_playbook_gates.py",
+        ):
+            self.assertNotIn(dup, yml, f"deploy.yml should not re-run {dup} after run_ci_gates.py")
+        self.assertGreaterEqual(
+            yml.count("COMPACT_JOBS_MODE: ${{ steps.jobs_mode.outputs.mode }}"), 4,
+            "final build, commerce gate, static gates and link check must all receive the validated jobs mode",
+        )
+        runner = (ROOT / "tools" / "run_ci_gates.py").read_text(encoding="utf-8")
+        for needle in (
+            "tools/test_data_gates.py",
+            "--ci",
+            "tools/test_gates.py",
+            "tools/check_links.py",
+            "tools/build_release_bundle.py",
+            "tools/test_release_gates.py",
+            "site/build.py",
+            "tools/production_commerce_gate.py",
+            "tools/jobs/tests/js_harness.js",
+            "tools/jobs/tests/test_m52_function.js",
+            "tools/checker_regression.js",
+        ):
+            self.assertIn(needle, runner, f"run_ci_gates.py missing {needle}")
+        pr_ci = (ROOT / ".github" / "workflows" / "pr-ci.yml").read_text(encoding="utf-8")
+        self.assertIn("requirements-ci.txt", pr_ci)
+        self.assertIn("tools/run_ci_gates.py", pr_ci)
+        req = (ROOT / "requirements-ci.txt").read_text(encoding="utf-8")
+        for pin in ("curl_cffi==0.17.0", "beautifulsoup4==4.15.0", "lxml==6.2.1", "pypdf==6.13.2"):
+            self.assertIn(pin, req, f"requirements-ci.txt missing {pin}")
         # No plaintext credentials or token-like values in config files
         for path in (wrangler_path, workflow_path):
             txt = path.read_text(encoding="utf-8")
@@ -1623,7 +1723,8 @@ class SiteGateTests(unittest.TestCase):
             default_dynamic_home = site_build.page_home()
             default_dynamic_ds = site_build.page_dataset()
             self.assertEqual(org_node(default_dynamic_home).get("sameAs"), ["https://www.youtube.com/@CompactIndex"])
-            self.assertEqual(dataset_node(default_dynamic_ds).get("sameAs"), ["https://www.youtube.com/@CompactIndex"])
+            # Dataset.archive sameAs excludes the brand YouTube channel.
+            self.assertNotIn("sameAs", dataset_node(default_dynamic_ds))
             self.assertNotIn("identifier", dataset_node(default_dynamic_ds))
             self.assertIn(release_note, html_unescape(default_dynamic_ds))
 
@@ -1632,7 +1733,7 @@ class SiteGateTests(unittest.TestCase):
             os.environ["COMPACT_DATASET_DOI_URL"] = doi
             configured_home = site_build.page_home()
             configured_ds_html = site_build.page_dataset()
-            self.assertEqual(org_node(configured_home).get("sameAs"), urls)
+            self.assertEqual(org_node(configured_home).get("sameAs"), ["https://www.youtube.com/@CompactIndex", *urls])
             ds = dataset_node(configured_ds_html)
             self.assertEqual(ds.get("sameAs"), urls)
             self.assertEqual(ds.get("identifier"), {"@type": "PropertyValue", "propertyID": "DOI", "value": doi})
@@ -1659,7 +1760,7 @@ class SiteGateTests(unittest.TestCase):
             os.environ["COMPACT_DATASET_DOI_URL"] = "http://doi.org/10.5281/zenodo.1234567"
             filtered_home = site_build.page_home()
             filtered_ds_html = site_build.page_dataset()
-            self.assertEqual(org_node(filtered_home).get("sameAs"), ["https://valid.example.org/release"])
+            self.assertEqual(org_node(filtered_home).get("sameAs"), ["https://www.youtube.com/@CompactIndex", "https://valid.example.org/release"])
             filtered_ds = dataset_node(filtered_ds_html)
             self.assertEqual(filtered_ds.get("sameAs"), ["https://valid.example.org/release"])
             self.assertNotIn("identifier", filtered_ds)
@@ -1672,7 +1773,7 @@ class SiteGateTests(unittest.TestCase):
             os.environ["COMPACT_DATASET_DOI_URL"] = "javascript:alert(1)"
             clean_home = site_build.page_home()
             clean_ds_html = site_build.page_dataset()
-            self.assertNotIn("sameAs", org_node(clean_home))
+            self.assertEqual(org_node(clean_home).get("sameAs"), ["https://www.youtube.com/@CompactIndex"])
             self.assertNotIn("sameAs", dataset_node(clean_ds_html))
             self.assertNotIn("identifier", dataset_node(clean_ds_html))
             self.assertIn(release_note, html_unescape(clean_ds_html))
@@ -2233,7 +2334,8 @@ class SiteGateTests(unittest.TestCase):
         self.assertNotIn("$99/year", pricing)
         self.assertNotIn("<form", pricing_raw.lower())
         # Required disclaimer and refund link beside the purchase action.
-        self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy.", pricing)
+        self.assertIn("Board fees are separate. This guide does not determine eligibility or guarantee approval.", pricing)
+        self.assertIn("14-day refund policy", pricing)
         self.assertIn('href="/terms/#refund-policy"', pricing_raw)
         # Supported scope and explicit exclusions.
         self.assertIn("Supported Scope & Exclusions", pricing)
@@ -2381,6 +2483,8 @@ class SiteGateTests(unittest.TestCase):
             offer.get("availability"),
             "https://schema.org/InStock" if checkout.get("playbook") else "https://schema.org/OutOfStock",
         )
+        self.assertEqual(product.get("image"), SITE_URL + "/assets/images/playbook-manual-preview.webp")
+        self.assertTrue((DIST / "assets" / "images" / "playbook-manual-preview.webp").is_file())
         self.assertIn("State-to-State Licensure Playbook", product.get("description", ""))
 
         # 4. /terms/#about Entity Fact Card with unique facts.
@@ -2683,10 +2787,18 @@ class SiteGateTests(unittest.TestCase):
         # Per-page sitemap lastmod follows the underlying record verification dates.
         tree = ET.parse(DIST / "sitemap.xml")
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-        lastmods = {
-            (el.find("s:loc", ns).text or ""): (el.find("s:lastmod", ns).text or "")
-            for el in tree.findall(".//s:url", ns)
-        }
+        lastmods = {}
+        missing_lastmod = []
+        for el in tree.findall(".//s:url", ns):
+            loc_value = el.find("s:loc", ns).text or ""
+            lastmod_el = el.find("s:lastmod", ns)
+            if lastmod_el is None:
+                missing_lastmod.append(loc_value)
+            else:
+                lastmods[loc_value] = lastmod_el.text or ""
+        jobs_in_sitemap = any((DIST / rel).exists() for rel in JOBS_RELS)
+        expected_missing = {SITE_URL + "/" + rel[:-len("index.html")] for rel in JOBS_RELS} if jobs_in_sitemap else set()
+        self.assertEqual(set(missing_lastmod), expected_missing, "daily jobs pages must omit <lastmod>")
         as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
         site_meta = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
         content_updates = site_meta.get("content_updates") or {}
@@ -2718,6 +2830,34 @@ class SiteGateTests(unittest.TestCase):
             "/compacts/social-work/california/",
         ):
             self.assertEqual(lastmods[SITE_URL + detail_path], content_updates[detail_path])
+        # JSON-LD dateModified is synchronized with the sitemap lastmod for every
+        # page that carries a <lastmod>; daily jobs pages use the build UTC date.
+        today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        date_modified_mismatches: list[tuple[str, str, str]] = []
+        jobs_dm_checked = 0
+        for rel in self.actual_html:
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            if rel == "index.html":
+                loc = SITE_URL + "/"
+            elif rel.endswith("index.html"):
+                loc = SITE_URL + "/" + rel[:-len("index.html")]
+            else:
+                loc = SITE_URL + "/" + rel
+            for match in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', raw, re.S):
+                doc = json.loads(match.group(1))
+                for node in doc.get("@graph", [doc]):
+                    if node.get("@type") not in ("WebPage", "CollectionPage"):
+                        continue
+                    dm = node.get("dateModified")
+                    if loc in lastmods:
+                        if dm != lastmods[loc]:
+                            date_modified_mismatches.append((rel, str(dm), lastmods[loc]))
+                    elif rel in JOBS_RELS:
+                        self.assertEqual(dm, today_utc, f"{rel}: jobs dateModified must use the build UTC date")
+                        jobs_dm_checked += 1
+        self.assertEqual(date_modified_mismatches, [], "dateModified must equal sitemap lastmod")
+        if jobs_in_sitemap:
+            self.assertEqual(jobs_dm_checked, len(JOBS_RELS))
         endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
         ca_nlc = next(e for e in endorsements if e["compact_slug"] == "nlc" and e["state_code"] == "CA")
         self.assertEqual(lastmods[SITE_URL + "/guides/california-rn-endorsement/"], ca_nlc["evidence"]["checked_at"])
@@ -3030,9 +3170,12 @@ class SiteGateTests(unittest.TestCase):
         hub = (DIST / hub_rel).read_text(encoding="utf-8")
         self.assertEqual(hub.count("<h1>"), 1)
         hub_types = {n.get("@type") for block in hub_page.jsonld for n in block.get("@graph", [])}
-        self.assertTrue({"WebPage", "CollectionPage", "BreadcrumbList"} <= hub_types)
+        self.assertTrue({"CollectionPage", "BreadcrumbList"} <= hub_types)
+        self.assertNotIn("WebPage", hub_types, "/guides/ must expose a single CollectionPage node, not WebPage")
+        collection_nodes = [n for block in hub_page.jsonld for n in block.get("@graph", []) if n.get("@type") == "CollectionPage"]
+        self.assertEqual(len(collection_nodes), 1, "/guides/ must have exactly one CollectionPage node")
         self.assertTrue(
-            hub_types <= {"Organization", "WebSite", "WebPage", "CollectionPage", "BreadcrumbList"},
+            hub_types <= {"Organization", "WebSite", "CollectionPage", "BreadcrumbList"},
             f"/guides/ unexpected JSON-LD types: {sorted(hub_types)}",
         )
         self.assertNotIn("FAQPage", hub)
@@ -3216,9 +3359,104 @@ class SiteGateTests(unittest.TestCase):
             urls, source = indexnow.load_urls(1, local)
             self.assertEqual(source, "local")
             self.assertEqual(urls, ["https://compactindex.com/a/"])
+        # Incremental selection: only changed dist pages are submitted; shared site
+        # inputs or unresolvable refs fall back to the full sitemap.
+        self.assertEqual(indexnow.changed_url_paths(["README.md", "tools/indexnow.py"]), set())
+        self.assertIsNone(indexnow.changed_url_paths(["site/build.py"]))
+        self.assertIsNone(indexnow.changed_url_paths(["site/static/site.css"]))
+        self.assertIsNone(indexnow.changed_url_paths(["site/dist/index.html", "site/static/nav.js"]))
+        self.assertEqual(
+            indexnow.changed_url_paths([
+                "site/dist/index.html",
+                "site/dist/compacts/nlc/texas/index.html",
+                "site/dist/assets/site.css",
+            ]),
+            {"/", "/compacts/nlc/texas/"},
+        )
+        sample_urls = [
+            "https://compactindex.com/",
+            "https://compactindex.com/compacts/nlc/texas/",
+            "https://compactindex.com/guides/",
+        ]
+        self.assertEqual(
+            indexnow.select_incremental_urls(sample_urls, ["site/dist/compacts/nlc/texas/index.html"]),
+            ["https://compactindex.com/compacts/nlc/texas/"],
+        )
+        self.assertEqual(indexnow.select_incremental_urls(sample_urls, ["README.md"]), [])
+        self.assertEqual(indexnow.select_incremental_urls(sample_urls, ["site/static/site.css"]), sample_urls)
+        # Wave 3 rework: data/ and functions/ changes map to real URLs instead of
+        # silently producing an empty incremental set.
+        compact_states = indexnow.changed_url_paths(["data/compact-states.json"])
+        self.assertTrue(compact_states is None or len(compact_states) > 0,
+                        "data/compact-states.json must fall back to the full sitemap (never empty)")
+        self.assertIsNone(indexnow.changed_url_paths(["data/compacts.json"]))
+        self.assertIsNone(indexnow.changed_url_paths(["data/site.json"]))
+        self.assertIsNone(indexnow.changed_url_paths(["data/unknown-export.json"]))
+        changes_paths = indexnow.changed_url_paths(["data/changes.json"])
+        self.assertEqual(changes_paths, {"/", "/changes/", "/dataset/"})
+        endpoints = indexnow.changed_url_paths(["data/endorsements.json"])
+        self.assertIsInstance(endpoints, set)
+        for needed in (
+            "/states/california/", "/states/new-york/", "/states/florida/",
+            "/states/illinois/", "/states/massachusetts/", "/states/texas/",
+            "/guides/", "/guides/california-rn-endorsement/",
+            "/guides/new-york-rn-endorsement/", "/guides/illinois-rn-license-endorsement/",
+            "/guides/massachusetts-rn-license-endorsement/",
+            "/guides/texas-lpc-license-requirements/",
+            "/guides/social-work-compact-2027-timeline/",
+            "/dataset/", "/pricing/",
+        ):
+            self.assertIn(needed, endpoints, f"data/endorsements.json should refresh {needed}")
+        rn_list_paths = {
+            "/jobs/remote-rn/", "/jobs/remote-rn/utilization-review/",
+            "/jobs/remote-rn/case-management/", "/jobs/remote-rn/triage/",
+        }
+        self.assertEqual(
+            indexnow.changed_url_paths(["functions/jobs/remote-rn/job/[[slug]].js"]),
+            rn_list_paths,
+        )
+        self.assertEqual(
+            indexnow.changed_url_paths(["functions/jobs/remote-rn/sitemap.xml.js"]),
+            rn_list_paths,
+        )
+        self.assertEqual(indexnow.changed_url_paths(["tools/jobs/edge_render.js"]), rn_list_paths)
+        self.assertEqual(indexnow.changed_url_paths(["docs/README.md", "tools/test_gates.py"]), set())
+        self.assertEqual(indexnow.changed_url_paths([".github/workflows/deploy.yml", "marketing/x.png"]), set())
+        jobs_urls = [
+            "https://compactindex.com/jobs/remote-rn/",
+            "https://compactindex.com/jobs/remote-rn/triage/",
+            "https://compactindex.com/guides/",
+        ]
+        self.assertEqual(
+            indexnow.select_incremental_urls(jobs_urls, ["functions/jobs/remote-rn/index.js"]),
+            ["https://compactindex.com/jobs/remote-rn/", "https://compactindex.com/jobs/remote-rn/triage/"],
+        )
+        self.assertIsNone(indexnow.changed_files_since(""))
+        self.assertIsNone(indexnow.changed_files_since(indexnow.ZERO_SHA))
+        ns = indexnow.parse_args(["500", "--since-ref", "abc123"])
+        self.assertEqual((ns.limit, ns.since_ref, ns.force_all, ns.dry_run), (500, "abc123", False, False))
+        ns2 = indexnow.parse_args(["--since-ref", "abc123", "--all", "--dry-run"])
+        self.assertEqual((ns2.limit, ns2.since_ref, ns2.force_all, ns2.dry_run), (1000, "abc123", True, True))
+        # --dry-run with an unresolvable ref falls back to the full sitemap without posting.
+        import contextlib
+        import io as _io
+        buf = _io.StringIO()
+        with tempfile.TemporaryDirectory() as td:
+            local = Path(td) / "sitemap.xml"
+            local.write_text(
+                '<?xml version="1.0"?><urlset><url><loc>https://compactindex.com/a/</loc></url>'
+                '<url><loc>https://compactindex.com/b/</loc></url></urlset>',
+                encoding="utf-8",
+            )
+            with contextlib.redirect_stdout(buf):
+                rc = indexnow.main(["10", str(local), "--since-ref", "f" * 40, "--dry-run"])
+        self.assertEqual(rc, 0)
+        self.assertIn("mode=full dry-run 2 URLs", buf.getvalue())
         src_text = (ROOT / "tools" / "indexnow.py").read_text(encoding="utf-8")
         self.assertIn('"site" / "dist" / "sitemap.xml"', src_text)
         self.assertIn("source={source}", src_text)
+        self.assertIn("--since-ref", src_text)
+        self.assertIn("ZERO_SHA", src_text)
 
 
     # 34. Sprint 1B-1: IMLC/SW official-source enrichment and zero <font> markup
@@ -3367,6 +3605,70 @@ class SiteGateTests(unittest.TestCase):
         self.assertLess(len(thin) / len(records), 0.20, f"thin share {len(thin)}/{len(records)} is not under 20%")
 
 
+    # 36. Wave 1: placeholder/entity leaks, IMLC reader source links and dual-fee table cells
+    def test_36_wave1_placeholder_entity_and_imlc_reader_regressions(self) -> None:
+        # 1) No unexpanded Python template placeholders in rendered page text.
+        placeholder_re = re.compile(r"\{[a-z_]{2,24}\}")
+        leaks: list[tuple[str, list[str]]] = []
+        for path in sorted(DIST.rglob("*.html")):
+            rel = str(path.relative_to(DIST)).replace("\\", "/")
+            raw = path.read_text(encoding="utf-8")
+            body = re.sub(r"<script.*?</script>", " ", raw, flags=re.S | re.I)
+            body = re.sub(r"<style.*?</style>", " ", body, flags=re.S | re.I)
+            body = re.sub(r"<[^>]+>", " ", body)
+            hits = placeholder_re.findall(body)
+            if hits:
+                leaks.append((rel, hits[:5]))
+        self.assertEqual(leaks, [], f"unexpanded placeholders in built pages: {leaks[:8]}")
+
+        # 2) No double-escaped HTML entities (&amp;middot; etc.) in any page source.
+        entity_re = re.compile(r"&amp;(middot|mdash|ndash|rarr|ldquo|rdquo|nbsp);")
+        entity_hits: list[tuple[str, list[str]]] = []
+        for path in sorted(DIST.rglob("*.html")):
+            rel = str(path.relative_to(DIST)).replace("\\", "/")
+            raw = path.read_text(encoding="utf-8")
+            hits = entity_re.findall(raw)
+            if hits:
+                entity_hits.append((rel, sorted(set(hits))))
+        self.assertEqual(entity_hits, [], f"double-escaped entities in built pages: {entity_hits[:8]}")
+
+        # 3) IMLC reader pages never link to the raw collection endpoint.
+        imlc_pages = sorted((DIST / "compacts" / "imlc").rglob("*.html"))
+        self.assertGreaterEqual(len(imlc_pages), 52)
+        endpoint_pages = [
+            str(p.relative_to(DIST)).replace("\\", "/")
+            for p in imlc_pages
+            if "map.php?map.js" in p.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(endpoint_pages, [], f"IMLC pages leak map.php?map.js: {endpoint_pages[:8]}")
+
+        # 3b) Reader exports (llms-full.txt and checker.json) never carry the raw endpoint either.
+        llms_full = (DIST / "llms-full.txt").read_text(encoding="utf-8")
+        self.assertEqual(llms_full.count("map.php?map.js"), 0, "llms-full.txt leaks map.php?map.js")
+        checker_json = (DIST / "assets" / "data" / "checker.json").read_text(encoding="utf-8")
+        self.assertEqual(checker_json.count("map.php?map.js"), 0, "checker.json leaks map.php?map.js")
+
+        # 4) IMLC table State fee cells show both published MD/DO amounts, not Not published.
+        imlc_index = (DIST / "compacts" / "imlc" / "index.html").read_text(encoding="utf-8")
+        expected_dual = {
+            "AZ": ("$500", "$400"),
+            "FL": ("$355", "$305"),
+            "HI": ("$392", "$384"),
+            "ME": ("$700", "$350"),
+        }
+        for code, amounts in expected_dual.items():
+            row = re.search(
+                r'<tr data-state="[^"]+" data-code="' + code + r'"[^>]*>(.*?)</tr>',
+                imlc_index, flags=re.S,
+            )
+            self.assertIsNotNone(row, f"IMLC table row missing for {code}")
+            fee_cell = re.search(r'<td class="fee-cell">(.*?)</td>', row.group(1), flags=re.S)
+            self.assertIsNotNone(fee_cell, f"IMLC fee cell missing for {code}")
+            cell_text = fee_cell.group(1)
+            self.assertNotIn("Not published", cell_text, f"IMLC {code} fee cell fell back to Not published")
+            for amount in amounts:
+                self.assertIn(amount, cell_text, f"IMLC {code} fee cell missing {amount}")
+
     # 35. Sprint 2B: 5-route edge SSR shells, 3 role subpages, functions purity
     def test_35_sprint_2b_jobs_ssr_and_role_subpages(self) -> None:
         tools_dir = str(ROOT / "tools")
@@ -3374,8 +3676,9 @@ class SiteGateTests(unittest.TestCase):
             sys.path.insert(0, tools_dir)
         import production_commerce_gate as gate  # type: ignore
 
-        # functions/ must hold exactly the five explicit entry files: no
-        # _middleware.* and no shared helper modules exposed as public routes.
+        # functions/ must hold exactly the seven explicit entry files (Wave 2
+        # Plan B adds the job detail catch-all and the dynamic jobs sitemap):
+        # no _middleware.* and no shared helper modules exposed as public routes.
         functions_dir = ROOT / "functions"
         self.assertTrue(functions_dir.is_dir(), "functions/ directory missing")
         js_files = sorted(
@@ -3389,10 +3692,12 @@ class SiteGateTests(unittest.TestCase):
                 "api/jobs/remote-rn.js",
                 "jobs/remote-rn/case-management/index.js",
                 "jobs/remote-rn/index.js",
+                "jobs/remote-rn/job/[[slug]].js",
+                "jobs/remote-rn/sitemap.xml.js",
                 "jobs/remote-rn/triage/index.js",
                 "jobs/remote-rn/utilization-review/index.js",
             ],
-            f"functions/ must contain exactly 5 entry files, found {js_files}",
+            f"functions/ must contain exactly 7 entry files, found {js_files}",
         )
         self.assertEqual([p for p in functions_dir.rglob("_middleware.*")], [])
         edge_render = ROOT / "tools" / "jobs" / "edge_render.js"
@@ -3402,12 +3707,17 @@ class SiteGateTests(unittest.TestCase):
         self.assertFalse(any(p.name == "edge_render.js" for p in functions_dir.rglob("*") if p.is_file()))
         edge_src = edge_render.read_text(encoding="utf-8")
         for needle in ("export function buildJobPostingJsonLd", "export async function handleSsrPageRequest",
-                       "export function evaluateSnapshot", "export async function handleApiRequest"):
+                       "export function evaluateSnapshot", "export async function handleApiRequest",
+                       "export async function handleJobPageRequest", "export async function handleJobSitemapRequest",
+                       "export function jobSlug", "export function jobDetailPath", "export function residenceSummary",
+                       "export function applicantLocationRequirement", "export function buildItemListJsonLd"):
             self.assertIn(needle, edge_src, f"edge_render.js missing {needle}")
         for api_rel in ("api/jobs/remote-rn.js", "jobs/remote-rn/index.js",
                         "jobs/remote-rn/utilization-review/index.js",
                         "jobs/remote-rn/case-management/index.js",
-                        "jobs/remote-rn/triage/index.js"):
+                        "jobs/remote-rn/triage/index.js",
+                        "jobs/remote-rn/job/[[slug]].js",
+                        "jobs/remote-rn/sitemap.xml.js"):
             api_src = (functions_dir / api_rel).read_text(encoding="utf-8")
             self.assertIn("tools/jobs/edge_render.js", api_src, api_rel)
             self.assertNotIn("_middleware", api_src, api_rel)
@@ -3428,10 +3738,54 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(routes, gate.routes_config(mode))
         if mode == "live":
             self.assertEqual(routes["include"], gate.ROUTES_LIVE_INCLUDE)
-            self.assertEqual(len(routes["include"]), 5)
+            self.assertEqual(len(routes["include"]), 7)
+            self.assertIn("/jobs/remote-rn/job/*", routes["include"])
+            self.assertIn("/jobs/remote-rn/sitemap.xml", routes["include"])
             self.assertEqual(routes["exclude"], [])
         else:
             self.assertEqual(routes["include"], ["/__jobs-api-disabled__"])
+
+        # Wave 2: internal edge template exists in sample/live builds, stays
+        # out of sitemap.xml, carries noindex + nofollow meta, and holds the
+        # single-job SSR slots. robots.txt advertises the dynamic jobs sitemap.
+        shell_file = DIST / JOB_SHELL_REL
+        self.assertTrue(shell_file.is_file(), "missing internal _job-shell.html template")
+        shell_html = shell_file.read_text(encoding="utf-8")
+        self.assertIn('<meta name="robots" content="noindex, nofollow">', shell_html)
+        self.assertNotIn('<meta name="robots" content="noindex,follow">', shell_html)
+        self.assertIn("<!-- SSR_JOB_BODY_START -->", shell_html)
+        self.assertIn("<!-- SSR_JOB_BODY_END -->", shell_html)
+        self.assertIn("<!-- SSR_JSONLD_SLOT -->", shell_html)
+        # Wave 2 rework: the shell itself must not wrap the body markers in a
+        # second .wrap.jobs-wrap (jobDetailBodyHtml/jobErrorBodyHtml already
+        # provide the single container, matching minimalJobShell()).
+        self.assertEqual(
+            shell_html.count('class="wrap jobs-wrap"'), 0,
+            "_job-shell.html must not add an outer .wrap.jobs-wrap around the SSR markers",
+        )
+        body_src = (ROOT / "tools" / "jobs" / "edge_render.js").read_text(encoding="utf-8")
+        self.assertGreaterEqual(body_src.count("'<div class=\"wrap jobs-wrap\">'"), 2,
+                                "detail and error body fragments must each provide one .wrap.jobs-wrap")
+        self.assertNotIn(JOB_SHELL_REL, sitemap_text)
+        self.assertNotIn("/_job-shell.html", sitemap_text)
+        robots_text = (DIST / "robots.txt").read_text(encoding="utf-8")
+        jobs_sitemap_line = "Sitemap: " + SITE_URL + "/jobs/remote-rn/sitemap.xml"
+        if mode == "live":
+            self.assertIn(jobs_sitemap_line, robots_text)
+            validate_robots(robots_text, "live")
+        else:
+            # Sample mode has no live Functions: robots.txt must not advertise
+            # the dynamic jobs sitemap that only the live build serves.
+            self.assertNotIn(jobs_sitemap_line, robots_text)
+            validate_robots(robots_text, "sample")
+        headers_text = (DIST / "_headers").read_text(encoding="utf-8")
+        self.assertRegex(
+            headers_text,
+            r"/jobs/remote-rn/_job-shell\.html\n\s+X-Robots-Tag: noindex, nofollow",
+        )
+        # The shell must not be counted as an indexable sitemap page or expose
+        # the live API container.
+        self.assertNotIn("data-jobs-api", shell_html)
 
         titles: list[str] = []
         descs: list[str] = []
@@ -3455,8 +3809,13 @@ class SiteGateTests(unittest.TestCase):
             for marker in ("<!-- SSR_SUMMARY_START -->", "<!-- SSR_SUMMARY_END -->",
                            "<!-- SSR_COUNT_START -->", "<!-- SSR_COUNT_END -->",
                            "<!-- SSR_LIST_START -->", "<!-- SSR_LIST_END -->",
+                           "<!-- SSR_NOSCRIPT_START -->", "<!-- SSR_NOSCRIPT_END -->",
                            "<!-- SSR_JSONLD_SLOT -->"):
                 self.assertIn(marker, raw, f"{rel}: missing SSR slot marker {marker}")
+            # Plan B: list pages never emit JobPosting schema (single-job
+            # detail pages are the only place JobPosting may appear).
+            self.assertNotIn("JobPosting", raw, f"{rel}: list page must not contain JobPosting")
+            self.assertNotIn('data-ssr-itemlist', raw, f"{rel}: static list page must not ship SSR ItemList")
             header_match = re.search(r'<header class="jobs-intro">(.*?)</header>', raw, re.S)
             self.assertIsNotNone(header_match, f"{rel}: missing header.jobs-intro")
             header = header_match.group(1)
@@ -3482,6 +3841,138 @@ class SiteGateTests(unittest.TestCase):
                 self.assertIn('data-jobs-api="/api/jobs/remote-rn"', raw, rel)
         self.assertEqual(len(set(titles)), 4, "4 jobs pages must have unique titles")
         self.assertEqual(len(set(descs)), 4, "4 jobs pages must have unique descriptions")
+
+    # 37. Wave 3 hardening: CSP/referrer, inline-script removal, zero checker.js
+    #     on protocol pages, aria-live scope, asset fingerprints and URL guards.
+    def test_37_wave3_security_a11y_assets_and_url_hardening(self) -> None:
+        headers_text = (DIST / "_headers").read_text(encoding="utf-8")
+        validate_headers(headers_text)
+        headers_csp = parse_headers(headers_text)["/*"]["content-security-policy"]
+        self.assertIn("script-src 'self' https://static.cloudflareinsights.com", headers_csp)
+        self.assertIn("connect-src 'self' https://cloudflareinsights.com", headers_csp)
+        edge_src = (ROOT / "tools" / "jobs" / "edge_render.js").read_text(encoding="utf-8")
+        edge_csp = re.search(r'const CONTENT_SECURITY_POLICY = "([^"]+)";', edge_src)
+        self.assertIsNotNone(edge_csp, "edge_render.js CONTENT_SECURITY_POLICY missing")
+        self.assertEqual(edge_csp.group(1), headers_csp,
+                         "_headers and edge_render.js CSP must stay identical")
+        self.assertIn("Content-Security-Policy\": CONTENT_SECURITY_POLICY", edge_src)
+        no_js_re = re.compile(r'<script src="/assets/no-js\.js\?v=[0-9a-f]{8}"></script>')
+        referrer_meta = '<meta name="referrer" content="strict-origin-when-cross-origin">'
+        inline_scripts: list[tuple[str, str]] = []
+        unversioned: list[tuple[str, str]] = []
+        aria_violations: list[tuple[str, str]] = []
+        missing_no_js: list[str] = []
+        missing_referrer: list[str] = []
+        jobs_list_tags = 0
+        for rel in self.actual_html:
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            if not no_js_re.search(raw):
+                missing_no_js.append(rel)
+            if referrer_meta not in raw:
+                missing_referrer.append(rel)
+            for match in re.finditer(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", raw, re.S):
+                attrs, body = match.group(1), match.group(2)
+                if "application/ld+json" in attrs or "application/json" in attrs:
+                    continue
+                if body.strip():
+                    inline_scripts.append((rel, body.strip()[:80]))
+            for match in re.finditer(r'(?:src|href)="(/assets/[^"]+\.(?:js|css))(\?[^"]*)?"', raw):
+                path_part, query = match.group(1), match.group(2) or ""
+                if not re.fullmatch(r"\?v=[0-9a-f]{8}", query):
+                    unversioned.append((rel, path_part + query))
+            for tag in re.findall(r"<[^>]*\bdata-jobs-(?:live-)?list\b[^>]*>", raw):
+                jobs_list_tags += 1
+                if "aria-live" in tag or 'role="status"' in tag:
+                    aria_violations.append((rel, tag[:120]))
+        self.assertEqual(missing_no_js, [], "every page must load external no-js.js in <head>")
+        self.assertEqual(missing_referrer, [], "every page must carry strict-origin-when-cross-origin referrer meta")
+        self.assertEqual(inline_scripts, [], "no inline executable <script> blocks are allowed under CSP script-src 'self'")
+        self.assertEqual(unversioned, [], "every /assets/*.js and /assets/*.css reference must carry ?v=<8 hex>")
+        self.assertEqual(aria_violations, [], "job list containers must not be aria-live regions")
+        # The no-js/checkout inline scripts were externalized to fingerprinted files.
+        pricing_raw = (DIST / "pricing/index.html").read_text(encoding="utf-8")
+        self.assertRegex(pricing_raw, r'<script src="/assets/checkout-thanks\.js\?v=[0-9a-f]{8}" defer></script>')
+        self.assertNotIn("<script>try{", pricing_raw)
+        self.assertNotIn("checkout_id=' +", pricing_raw)
+        # Protocol/compact pages (hub, compact pages and 306 details) no longer load
+        # checker.js or checker.json; home and /tools/checker/ still load the checker.
+        compact_pages = sorted(p for p in (DIST / "compacts").rglob("*.html"))
+        self.assertGreaterEqual(len(compact_pages), 313)
+        checker_leaks = []
+        for path in compact_pages:
+            raw = path.read_text(encoding="utf-8")
+            if "assets/checker.js" in raw or "checker.json" in raw or "data-checker" in raw:
+                checker_leaks.append(str(path.relative_to(DIST)))
+        self.assertEqual(checker_leaks, [])
+        for rel in ("index.html", "tools/checker/index.html"):
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            self.assertIn("/assets/checker.js?v=", raw, rel)
+            self.assertIn("data-checker", raw, rel)
+        self.assertIn("/assets/funnel.js?v=", (DIST / "index.html").read_text(encoding="utf-8"),
+                      "funnel.js loads site-wide")
+        if any((DIST / rel).is_file() for rel in JOBS_RELS):
+            self.assertGreater(jobs_list_tags, 0)
+        # URL guards: protocol-relative //evil.example never passes page/href checks.
+        checker_js = (ROOT / "site" / "static" / "checker.js").read_text(encoding="utf-8")
+        self.assertIn(r"/^\/(?!\/)/.test(cfg.page)", checker_js)
+        nav_js = (ROOT / "site" / "static" / "nav.js").read_text(encoding="utf-8")
+        self.assertIn(r"var SAFE_PATH = /^\/(?!\/)/;", nav_js)
+        self.assertIn("function safeHref(raw)", nav_js)
+        self.assertNotIn('new URL(href, location.origin)', nav_js)
+        for rel in ("site/static/jobs/remote-rn.js", "site/static/jobs/jobs.js"):
+            src = (ROOT / rel).read_text(encoding="utf-8")
+            match = re.search(r"function safeHttpsUrl\(u\)\s*\{(.*?)\n\s{2,4}\}", src, re.S)
+            self.assertIsNotNone(match, f"{rel}: safeHttpsUrl missing")
+            body = match.group(1)
+            self.assertIn("new URL(u)", body, rel)
+            self.assertNotIn("new URL(u,", body, rel)
+            self.assertIn('protocol !== "https:"', body, rel)
+        jobs_js = (ROOT / "site" / "static" / "jobs" / "jobs.js").read_text(encoding="utf-8")
+        self.assertIn("core.evaluatePayload(", jobs_js)
+        self.assertIn("core.validPublicJobs(", jobs_js)
+
+    # 38. Wave 3 rework: quote-aware CSS minify, asset hash cache reset, headers
+    #     static-cache comments and remote-rn.js focus handling.
+    def test_38_css_minify_quote_aware_and_wave3_rework_helpers(self) -> None:
+        import build as site_build  # type: ignore
+        self.assertEqual(
+            site_build._css_minify('a{content: "a, b; c { d }";color: red;}').strip(),
+            'a{content: "a, b; c { d }";color: red}',
+        )
+        self.assertEqual(
+            site_build._css_minify('a{content: "http://a/*b*/c";}').strip(),
+            'a{content: "http://a/*b*/c"}',
+        )
+        self.assertEqual(
+            site_build._css_minify('a{content: "a   b" /* note */;}').strip(),
+            'a{content: "a   b"}',
+        )
+        self.assertEqual(
+            site_build._css_minify('.x{height: calc(100dvh - var(--header-h));}').strip(),
+            '.x{height: calc(100dvh - var(--header-h))}',
+        )
+        self.assertEqual(site_build._css_minify("/* only comment */").strip(), "")
+        build_src = (ROOT / "site" / "build.py").read_text(encoding="utf-8")
+        build_fn = build_src[build_src.index("def build() -> dict:"):build_src.index("def build() -> dict:") + 300]
+        self.assertIn("ASSET_HASH_CACHE.clear()", build_fn)
+        headers = (DIST / "_headers").read_text(encoding="utf-8")
+        self.assertIn("Static fallback Cache-Control for the four Remote RN list pages", headers)
+        self.assertIn("served as a static asset", headers)
+        routes_doc = build_src[build_src.index("def build_routes() -> dict:"):build_src.index("def build_routes() -> dict:") + 900]
+        self.assertIn("/jobs/remote-rn/job/*", routes_doc)
+        self.assertIn("/jobs/remote-rn/sitemap.xml", routes_doc)
+        # remote-rn.js: clearing compare / inline clear-all returns focus to toggle (or search).
+        rn_src = (ROOT / "site" / "static" / "jobs" / "remote-rn.js").read_text(encoding="utf-8")
+        clear_fn = rn_src[rn_src.index("function clearCompare()"):rn_src.index("function clearCompare()") + 900]
+        self.assertIn("document.activeElement", clear_fn)
+        self.assertIn("els.toggle.focus", clear_fn)
+        self.assertIn("els.search.focus", clear_fn)
+        self.assertIn('data-clear-all-inline"', rn_src)
+        # nav.js: focusout bound to .nav-wrap, body/html ignored, nested controls guarded.
+        nav_src = (ROOT / "site" / "static" / "nav.js").read_text(encoding="utf-8")
+        self.assertIn('closest(".nav-wrap")', nav_src)
+        self.assertIn("active === document.body || active === document.documentElement", nav_src)
+        self.assertIn('closest("a, button, input, select, textarea, summary")', nav_src)
 
 
 if __name__ == "__main__":

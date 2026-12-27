@@ -46,7 +46,7 @@
   function safeHttpsUrl(u) {
     if (typeof u !== "string") return null;
     try {
-      var parsed = new URL(u, window.location.origin);
+      var parsed = new URL(u);
       if (parsed.protocol !== "https:") return null;
       return parsed.href;
     } catch (e) { return null; }
@@ -196,7 +196,8 @@
   function pruneAndRender() {
     if (!lastPayload) return;
     var now = nowMs();
-    var valid = (lastPayload.jobs || []).filter(function (j) { return isJobCurrentlyValid(j, now); });
+    var evaluation = core.evaluatePayload(lastPayload, now, TTL_MS);
+    var valid = evaluation.usable ? core.validPublicJobs(lastPayload.jobs, now, TTL_MS) : [];
     lastPayload.jobs = valid;
     lastPayload.total = valid.length;
     var ids = {};
@@ -209,43 +210,57 @@
       scheduleExpiry(valid);
     } else {
       renderJobs([]);
-      if (lastPayload.status === "empty" || hasLoadedOnce) {
-        setState("empty", "No verified openings are available right now",
-          "Every listing must pass a fresh official-source check and is removed automatically when it expires or is closed. Check the license requirements while you wait.");
+      if (evaluation.reason === "empty" || evaluation.reason === "no_valid_jobs" ||
+          lastPayload.status === "empty" || hasLoadedOnce) {
+        if (evaluation.reason === "degraded" || evaluation.reason === "unavailable") {
+          setState("unavailable", "Job listings temporarily unavailable",
+            "The verification feed could not confirm current listings. No cached or expired postings are shown. The Compact Index license checker remains available below.");
+        } else {
+          setState("empty", "No verified openings are available right now",
+            "Every listing must pass a fresh official-source check and is removed automatically when it expires or is closed. Check the license requirements while you wait.");
+        }
       }
       if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
     }
   }
 
   function renderPayload(payload) {
-    lastPayload = payload;
-    var jobs = (payload.jobs || []).slice();
     var now = nowMs();
-    var valid = jobs.filter(function (j) { return isJobCurrentlyValid(j, now); });
-    if (valid.length) {
-      lastPayload.jobs = valid;
-      lastPayload.total = valid.length;
-      var emp = {};
-      valid.forEach(function (j) { emp[j.employer_id || j.employer_name] = true; });
-      lastPayload.employer_count = Object.keys(emp).length;
-      hideState();
-      renderMeta(lastPayload);
-      renderJobs(valid);
-      scheduleExpiry(valid);
+    var evaluation = core.evaluatePayload(payload, now, TTL_MS);
+    if (!evaluation.usable) {
+      lastPayload = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : null;
+      renderJobs([]);
+      renderMeta({
+        generated_at: payload && payload.status !== "unavailable" ? payload.generated_at || "" : "",
+        status: payload && payload.status,
+        jobs: [],
+        employer_count: 0,
+      });
+      if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
+      if (evaluation.reason === "empty" || evaluation.reason === "no_valid_jobs") {
+        setState("empty", "No verified openings are available right now",
+          "Every listing must pass a fresh official-source check and is removed automatically when it expires or is closed. The Compact Index license checker remains available below.");
+      } else if (evaluation.reason === "degraded") {
+        setState("unavailable", "Job listings temporarily degraded",
+          "The most recent verification run had problems, so no listings can be confirmed right now. The Compact Index license checker remains available below.");
+      } else {
+        setState("unavailable", "Job listings are temporarily unavailable",
+          "We could not confirm current listings. No cached or expired postings are shown. The Compact Index license checker remains available below.");
+      }
       return;
     }
-    renderJobs([]);
-    renderMeta({ generated_at: payload.generated_at || "", jobs: [], employer_count: 0 });
-    if (payload.status === "empty" || payload.status === "ok") {
-      setState("empty", "No verified openings are available right now",
-        "Every listing must pass a fresh official-source check and is removed automatically when it expires or is closed. The Compact Index license checker remains available below.");
-    } else if (payload.status === "degraded") {
-      setState("unavailable", "Job listings temporarily degraded",
-        "The most recent verification run had problems, so no listings can be confirmed right now. The Compact Index license checker remains available below.");
-    } else {
-      setState("unavailable", "Job listings are temporarily unavailable",
-        "We could not confirm current listings. No cached or expired postings are shown. The Compact Index license checker remains available below.");
-    }
+    var valid = core.validPublicJobs(evaluation.jobs, now, TTL_MS);
+    var emp = {};
+    valid.forEach(function (j) { emp[j.employer_id || j.employer_name] = true; });
+    lastPayload = Object.assign({}, payload, {
+      jobs: valid,
+      total: valid.length,
+      employer_count: Object.keys(emp).length,
+    });
+    hideState();
+    renderMeta(lastPayload);
+    renderJobs(valid);
+    scheduleExpiry(valid);
   }
 
   function fetchJobs(force) {

@@ -186,10 +186,13 @@ class V2B01ConversionUxTest(unittest.TestCase):
             f'href="{PUBLIC_PLAYBOOK_URL}" target="_blank" rel="noopener">Get the Playbook — $39',
             action,
         )
+        action_text = strip_tags(action)
         self.assertIn(
-            "Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy. $39 one-time purchase.",
-            strip_tags(action),
+            "$39 one-time purchase. Board fees are separate. This guide does not determine eligibility or guarantee approval.",
+            action_text,
         )
+        self.assertEqual(action_text.count("Board fees are separate."), 1)
+        self.assertEqual(action_text.count("14-day refund policy"), 1)
         self.assertNotIn("<form", page.lower())
         # Mobile styles for the new table exist.
         self.assertIn("table.data-table.included-routes-table", self.css)
@@ -230,9 +233,9 @@ class V2B01ConversionUxTest(unittest.TestCase):
         self.assertIn(".home-rn-link { display: inline-flex; align-items: center; min-height: 44px;", self.css)
         self.assertIn(".home-hero { padding: 16px 0 28px; }", self.css)
 
-        # test_m1_homepage footer assertions were synced to plain-text Findly link.
+        # test_m1_homepage footer assertions were synced to the YouTube channel link.
         home_test = HOME_TEST.read_text(encoding="utf-8")
-        self.assertIn('href="https://findly.tools/compactindex"', home_test)
+        self.assertIn('https://www.youtube.com/@CompactIndex', home_test)
         self.assertIn('self.assertNotIn("findly-tools-badge", footer)', home_test)
         self.assertIn('self.assertNotIn("utm_source=compactindex", footer)', home_test)
         self.assertNotIn("utm_source=compactindex&(?:amp;)?utm_medium=badge", home_test)
@@ -493,12 +496,12 @@ console.log(JSON.stringify(out));
         self.assertEqual(r["precision"], ["minute", "day", "none"])
         self.assertEqual(r["formatDay"], "December 21, 2026")
         self.assertEqual(len(r["storedCompare"]), 3)
-        self.assertEqual(r["storedCompare"][0], "rn-detail-acme-1")
+        self.assertEqual(r["storedCompare"][0], "rn-detail-acme--1")
         self.assertEqual(r["legacyCompare"], [])
         self.assertEqual(r["capLength"], 3)
         self.assertTrue(r["capFull"])
         self.assertEqual(r["capNotice"], "Compare up to 3 roles. Remove one to add another.")
-        self.assertEqual(r["stale"], ["rn-detail-acme-1", "rn-detail-acme-2"])
+        self.assertEqual(r["stale"], ["rn-detail-acme--1", "rn-detail-acme--2"])
         self.assertIn("license:accepted", r["quick"])
         self.assertIn("license:required", r["quick"])
         self.assertIn("weekend:no_weekends", r["quick"])

@@ -26,6 +26,7 @@ import json
 import re
 import zipfile
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,10 @@ DATA_DIR = ROOT / "data"
 OUT_DIR = ROOT / ".tmp" / "playbook-v0.1.0"
 
 VERSION = "0.1.0"
-DATA_DATE_LONG = "December 15, 2026"
+DATA_AS_OF = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
+_DATA_DATE = date.fromisoformat(DATA_AS_OF)
+DATA_DATE_LONG = f"{_DATA_DATE.strftime('%B')} {_DATA_DATE.day}, {_DATA_DATE.year}"
+ZIP_DATE_TIME = (_DATA_DATE.year, _DATA_DATE.month, _DATA_DATE.day, 0, 0, 0)
 SITE_URL = "https://compactindex.com/"
 SUPPORT_EMAIL = "support@compactindex.com"
 
@@ -532,7 +536,7 @@ def part_three() -> str:
 def part_four(changes: list[dict]) -> str:
     rows = []
     for ch in changes:
-        scheduled = ch["date"] > "2026-12-15"
+        scheduled = ch["date"] > DATA_AS_OF
         scheduled_tag = (
             " <span class='pill pending_legislation'>Scheduled — not yet confirmed</span>"
             if scheduled else ""
@@ -875,7 +879,7 @@ def write_zip(zip_path: Path) -> None:
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for name in CORE_FILES:
             data = (OUT_DIR / name).read_bytes()
-            info = zipfile.ZipInfo(name, date_time=(2026, 12, 15, 0, 0, 0))
+            info = zipfile.ZipInfo(name, date_time=ZIP_DATE_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             zf.writestr(info, data)

@@ -83,15 +83,38 @@
     unclear: "Compact wording unclear",
     conflict: "License wording conflicts \u2014 verify with employer"
   };
-  var RESIDENCE_RULE_LABELS = {
-    not_stated: "Not stated",
+  var RESIDENCE_LABELS = {
     required_in_state: "Residence in a specific state required",
     restricted_states: "Restricted to listed states",
-    restricted_to_posting_locations: "Restricted to posting locations"
+    restricted_to_posting_locations: "Restricted to posting locations",
+    restricted_time_zones: "Restricted by time zone"
   };
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
   function nowMs() { return Date.now(); }
+
+  // Deterministic job slug: identical algorithm in edge_render.js and
+  // site/static/jobs/remote-rn.js.
+  function slugPart(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function jobSlug(job) {
+    if (!job || typeof job !== "object") return "";
+    var employer = slugPart(job.employer_id);
+    var source = slugPart(job.source_job_id);
+    if (!employer || !source) return "";
+    return employer + "--" + source;
+  }
+
+  function jobDetailPath(jobOrSlug) {
+    var slug = typeof jobOrSlug === "string" ? jobOrSlug : jobSlug(jobOrSlug);
+    return slug ? "/jobs/remote-rn/job/" + slug + "/" : "";
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -107,28 +130,56 @@
     return text;
   }
 
-  function residenceFacts(job) {
-    var scope = String(job.residence_scope || "").trim();
-    var status = String(job.residence_parse_status || "").trim();
-    var allowed = Array.isArray(job.allowed_residence_state_codes) ? job.allowed_residence_state_codes : [];
-    var excluded = Array.isArray(job.excluded_residence_state_codes) ? job.excluded_residence_state_codes : [];
-    var restrictions = String(job.residence_restrictions_text || "").trim();
-    if (!scope && !status) return { scope: "unknown", status: "ambiguous", allowed: [], excluded: [], restrictions: "", evidence: jobValue(job.allowed_residence_states, "") };
-    return { scope: scope || "unknown", status: status || "ambiguous", allowed: allowed, excluded: excluded, restrictions: restrictions, evidence: String(job.residence_evidence || job.allowed_residence_states || "").trim() };
+  // Residence summary ported 1:1 from site/static/jobs/remote-rn.js so the
+  // homepage preview, list cards and edge SSR show identical wording.
+  function residenceKey(job) {
+    var rule = String((job && job.residence_rule) || "not_stated").trim() || "not_stated";
+    return RESIDENCE_LABELS[rule] ? rule : "not_stated";
+  }
+
+  function residenceStructured(job) {
+    var scope = job && job.residence_scope !== null && job.residence_scope !== undefined ? String(job.residence_scope).trim() : "";
+    var status = job && job.residence_parse_status !== null && job.residence_parse_status !== undefined ? String(job.residence_parse_status).trim() : "";
+    var allowedSrc = job && Array.isArray(job.residence_allowed_codes) ? job.residence_allowed_codes
+      : (job && Array.isArray(job.allowed_residence_state_codes) ? job.allowed_residence_state_codes : null);
+    var excludedSrc = job && Array.isArray(job.residence_excluded_codes) ? job.residence_excluded_codes
+      : (job && Array.isArray(job.excluded_residence_state_codes) ? job.excluded_residence_state_codes : null);
+    var allowed = Array.isArray(allowedSrc) ? allowedSrc.slice() : [];
+    var excluded = Array.isArray(excludedSrc) ? excludedSrc.slice() : [];
+    var restrictions = job && job.residence_restrictions_text ? String(job.residence_restrictions_text).trim() : "";
+    var evidence = (job && job.residence_evidence ? String(job.residence_evidence).trim() : "")
+      || (job && job.allowed_residence_states ? String(job.allowed_residence_states).trim() : "");
+    if (!status && !scope) {
+      return { scope: "unknown", status: "ambiguous", allowed: [], excluded: [], restrictions: "", evidence: evidence };
+    }
+    return {
+      scope: scope || "unknown", status: status || "ambiguous",
+      allowed: allowed, excluded: excluded, restrictions: restrictions, evidence: evidence
+    };
   }
 
   function residenceText(job) {
-    var r = residenceFacts(job);
-    var rule = String(job.residence_rule || "not_stated");
+    var r = residenceStructured(job);
+    var rule = residenceKey(job);
+    if (rule === "restricted_time_zones") {
+      var hasParsedStates = r.status === "parsed" && r.scope !== "unknown" && r.scope !== "not_stated";
+      if (!hasParsedStates) return "Restricted by time zone \u2014 confirm with employer";
+    }
     if (r.status === "not_stated" || r.scope === "not_stated") return "Not stated";
-    if (r.status !== "parsed" || r.scope === "unknown") return rule === "not_stated" ? "Not stated" : "Wording unclear \u2014 confirm with employer";
+    if (r.status !== "parsed" || r.scope === "unknown") {
+      return rule === "not_stated" ? "Not stated" : "Wording unclear \u2014 confirm with employer";
+    }
     var codes = r.allowed.join(", ");
     var exc = r.excluded.join(", ");
     var note = r.restrictions ? " (" + r.restrictions + ")" : "";
     if (r.scope === "all_us_except") return "All states except " + (exc || "none listed") + note;
     if (r.scope === "nlc_states") return "Restricted to: NLC member states" + note;
     if (r.scope === "nlc_states_except") return "Restricted to: NLC member states except " + (exc || "none listed") + note;
-    var prefix = { required_in_state: "Must live in: ", restricted_states: "Restricted to: ", restricted_to_posting_locations: "Near posted locations: " }[rule] || "Listed states: ";
+    var prefix = {
+      required_in_state: "Must live in: ",
+      restricted_states: "Restricted to: ",
+      restricted_to_posting_locations: "Near posted locations: "
+    }[rule] || "Listed states: ";
     if (r.restrictions) return prefix + codes + " \u2014 " + r.restrictions + " (not all of " + codes + ")";
     return prefix + codes;
   }
@@ -137,7 +188,7 @@
     var shift = jobValue(job.shift_text, "");
     var tz = jobValue(job.work_timezone, "");
     if (shift && tz) return shift + " (" + tz + ")";
-    return shift || tz || "Not stated";
+    return shift || tz || "";
   }
 
   function weekendText(job) {
@@ -150,7 +201,7 @@
   function decisiveText(job) {
     if (String(job.weekend_rule || "") === "required") return "Weekend availability is required.";
     var rule = String(job.residence_rule || "not_stated");
-    if (rule === "required_in_state" || rule === "restricted_states" || rule === "restricted_to_posting_locations") {
+    if (rule === "required_in_state" || rule === "restricted_states" || rule === "restricted_to_posting_locations" || rule === "restricted_time_zones") {
       var r = residenceText(job);
       if (r !== "Not stated") return "Residence is limited: " + r + ".";
     }
@@ -188,7 +239,16 @@
     var employer = el("p", "job-employer", String(job.employer_name || "") + " ");
     employer.appendChild(el("span", "job-id", "Job ID " + String(job.source_job_id || "")));
     left.appendChild(employer);
-    left.appendChild(el("h3", "", String(job.title || "")));
+    var detailPath = jobDetailPath(job);
+    var titleEl = el("h3");
+    if (detailPath) {
+      var titleLink = el("a", "job-detail-link", String(job.title || ""));
+      titleLink.setAttribute("href", detailPath);
+      titleEl.appendChild(titleLink);
+    } else {
+      titleEl.textContent = String(job.title || "");
+    }
+    left.appendChild(titleEl);
     head.appendChild(left);
 
     var tags = el("div", "job-tags");
@@ -212,11 +272,19 @@
     facts.appendChild(fact("License requirement", license));
     facts.appendChild(fact("Decisive condition", decisiveText(job)));
     facts.appendChild(fact("Residence", residenceText(job)));
-    facts.appendChild(fact("Schedule & time zone", scheduleText(job) + " \u00b7 " + weekendText(job)));
+    var scheduleLine = [scheduleText(job), weekendText(job)].filter(function (s) { return s && s !== "Not stated"; }).join(" \u00b7 ");
+    facts.appendChild(fact("Schedule & time zone", scheduleLine || "Not stated"));
     card.appendChild(facts);
 
     var quote = jobValue(job.license_evidence_short, "");
     if (quote) card.appendChild(el("blockquote", "job-quote", quote));
+    if (detailPath) {
+      var detailWrap = el("p", "job-detail-links");
+      var detailLink = el("a", "job-detail-link", "View job details");
+      detailLink.setAttribute("href", detailPath);
+      detailWrap.appendChild(detailLink);
+      card.appendChild(detailWrap);
+    }
     return card;
   }
 

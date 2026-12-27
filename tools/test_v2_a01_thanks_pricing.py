@@ -50,11 +50,12 @@ class V2A01ThanksPricingTest(unittest.TestCase):
         )
         assert cls.box_match is not None
         cls.box = cls.box_match.group(0)
-        cls.script_match = re.search(
-            r"<script>(try\{var ciCheckoutId=.*?)</script>", cls.pricing, flags=re.S
-        )
-        assert cls.script_match is not None
-        cls.script = cls.script_match.group(1)
+        # The checkout_id toggle script is externalized for strict CSP; read the
+        # shipped asset and confirm /pricing/ references it with a cache-busting hash.
+        cls.script_path = ROOT / "site" / "static" / "checkout-thanks.js"
+        cls.script = cls.script_path.read_text(encoding="utf-8")
+        assert re.search(r'<script src="/assets/checkout-thanks\.js\?v=[0-9a-f]{8}" defer></script>', cls.pricing)
+        assert "<script>try{" not in cls.pricing
 
     def test_thanks_is_neutral_delivery_help_not_paid_claim(self):
         lower = self.thanks.lower()
@@ -85,7 +86,7 @@ class V2A01ThanksPricingTest(unittest.TestCase):
         # The gate must read a non-empty trimmed value, never just the key.
         self.assertNotIn(".has('checkout_id')", self.script)
         self.assertNotIn('.has("checkout_id")', self.script)
-        self.assertIn(".get('checkout_id')", self.script)
+        self.assertRegex(self.script, r"""\.get\(['"]checkout_id['"]\)""")
         self.assertIn(".trim()", self.script)
         # No analytics or external request receives checkout_id.
         for forbidden in ("dataLayer", "fetch", "XMLHttpRequest", "sendBeacon", "gtag"):
@@ -144,9 +145,10 @@ class V2A01ThanksPricingTest(unittest.TestCase):
     def test_pricing_primary_playbook_path_and_refund_links_intact(self):
         pricing_text = text_of(self.pricing)
         self.assertIn(
-            "Board fees are separate. This guide does not determine eligibility or guarantee approval. 14-day refund policy.",
+            "Board fees are separate. This guide does not determine eligibility or guarantee approval.",
             pricing_text,
         )
+        self.assertIn("14-day refund policy", pricing_text)
         self.assertIn("$39", self.pricing)
         self.assertIn("one-time", self.pricing.lower())
         self.assertIn('href="/terms/#refund-policy"', self.pricing)
@@ -154,17 +156,20 @@ class V2A01ThanksPricingTest(unittest.TestCase):
         checkout = self.build.checkout_urls().get("playbook")
         self.assertTrue(checkout)
         self.assertIn(checkout, self.pricing)
-        # Gate-required pricing disclaimer sentence stays intact while the old
-        # redundant refund sentences/duplicate link are removed.
+        # The purchase disclaimer keeps one concise Board fees / refund statement;
+        # duplicated sentences and duplicate refund links stay removed.
         self.assertIn(
-            "$39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase.",
+            "$39 one-time purchase. Board fees are separate.",
             pricing_text,
         )
         self.assertNotIn("Read the refund policy", self.pricing)
         disclaimer = re.search(r'<p class="purchase-disclaimer">(.*?)</p>', self.pricing, flags=re.S)
         self.assertIsNotNone(disclaimer)
-        self.assertEqual(disclaimer.group(1).count('href="/terms/#refund-policy"'), 1)
-        self.assertNotIn("14-day refund policy</a>", disclaimer.group(1))
+        disclaimer_html = disclaimer.group(1)
+        self.assertEqual(disclaimer_html.count('href="/terms/#refund-policy"'), 1)
+        self.assertEqual(disclaimer_html.count("Board fees are separate."), 1)
+        self.assertEqual(disclaimer_html.count("14-day refund policy"), 1)
+        self.assertNotIn("Refund policy details", disclaimer_html)
 
 
 if __name__ == "__main__":

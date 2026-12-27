@@ -80,6 +80,8 @@ FORBIDDEN_HOST_FRAGMENTS = (
     "x.com", "linkedin.com", "youtube.com", "instagram.com", "tiktok.com",
     "medium.com", "indeed.com", "glassdoor.com", "blogspot.com", "wordpress.com",
 )
+# Reader-facing pages must not link to raw collection endpoints/scripts.
+MACHINE_ENDPOINT_FRAGMENTS = ("/wp-content/themes/", "map.php?map.js")
 
 
 def normalize_host(host: str) -> str:
@@ -283,6 +285,8 @@ def run_audit(dist: Path | None = None, *, emit: bool = True) -> tuple[int, dict
                 external_urls[raw] += 1
                 external_by_host[host] += 1
                 external_pages.setdefault(host, set()).add(rel)
+                if any(frag in raw.lower() for frag in MACHINE_ENDPOINT_FRAGMENTS):
+                    bad_external.append(f"{rel}: machine collection endpoint {raw}")
                 if raw != OWN_YOUTUBE_CHANNEL_URL:
                     if host not in allowed_hosts:
                         bad_external.append(f"{rel}: disallowed external host {host!r} ({raw})")

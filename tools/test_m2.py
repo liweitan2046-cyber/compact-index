@@ -129,30 +129,43 @@ class M2BuildAndSeo(M2Base):
         off, sample, live = self.dists["off"], self.dists["sample"], self.dists["live"]
         # off: no page, no /jobs directory, no entry points anywhere
         self.assertFalse((off / "jobs").exists())
-        self.assertEqual(self.html_count(off), 375)
+        self.assertEqual(self.html_count(off), 382)
         self.assertNotIn("jobs/remote-rn", self.home["off"])
-        # sample/live: exactly one new HTML route under /jobs/
+        # sample/live: jobs hub + 3 role subpages + shared job shell; no /jobs/ directory page
+        expected_jobs_files = [
+            "jobs/remote-rn/_job-shell.html",
+            "jobs/remote-rn/case-management/index.html",
+            "jobs/remote-rn/index.html",
+            "jobs/remote-rn/triage/index.html",
+            "jobs/remote-rn/utilization-review/index.html",
+        ]
         for mode, dist in (("sample", sample), ("live", live)):
-            self.assertEqual(self.html_count(dist), 376, mode)
+            self.assertEqual(self.html_count(dist), 387, mode)
             jobs_files = sorted(p.relative_to(dist).as_posix() for p in (dist / "jobs").rglob("*") if p.is_file())
-            self.assertEqual(jobs_files, ["jobs/remote-rn/index.html"], mode)
+            self.assertEqual(jobs_files, expected_jobs_files, mode)
             self.assertFalse((dist / "jobs" / "index.html").exists(), mode)
             self.assertTrue((dist / "assets" / "remote-rn.js").is_file(), mode)
-        # every HTML page count difference is only the one new route
+        # every HTML page count difference is the new jobs routes under /jobs/remote-rn/
         off_rel = {p.relative_to(off).as_posix() for p in off.rglob("*.html")}
         live_rel = {p.relative_to(live).as_posix() for p in live.rglob("*.html")}
-        self.assertEqual(live_rel - off_rel, {"jobs/remote-rn/index.html"})
+        self.assertEqual({p for p in live_rel - off_rel if not p.startswith("jobs/remote-rn/")}, set())
         self.assertEqual(off_rel - live_rel, set())
+        self.assertTrue({"jobs/remote-rn/index.html", "jobs/remote-rn/_job-shell.html"} <= (live_rel - off_rel))
 
     def test_02_sitemap_stays_374_and_excludes_jobs_page(self) -> None:
         off_urls = self.sitemap_urls(self.dists["off"])
-        self.assertEqual(len(off_urls), 374)
+        self.assertEqual(len(off_urls), 380)
         for mode in ("sample", "live"):
             urls = self.sitemap_urls(self.dists[mode])
-            self.assertEqual(len(urls), 374, mode)
-            self.assertEqual(urls, off_urls, mode)
-            self.assertFalse(any("/jobs" in u for u in urls), mode)
+            self.assertEqual(len(urls), 384, mode)
+            self.assertEqual([u for u in urls if u not in off_urls],
+                             [f"{SITE_URL}/jobs/remote-rn/",
+                              f"{SITE_URL}/jobs/remote-rn/case-management/",
+                              f"{SITE_URL}/jobs/remote-rn/triage/",
+                              f"{SITE_URL}/jobs/remote-rn/utilization-review/"], mode)
+            self.assertEqual([u for u in urls if u not in off_urls], [u for u in urls if "/jobs/remote-rn/" in u], mode)
             self.assertFalse(any(u.endswith("/jobs/") for u in urls), mode)
+            self.assertFalse(any(u.endswith("/_job-shell.html") for u in urls), mode)
         # policy Atom feed carries no job entries
         for mode in ("off", "live"):
             feed = (self.dists[mode] / "changes" / "feed.xml").read_text(encoding="utf-8")
@@ -166,7 +179,10 @@ class M2BuildAndSeo(M2Base):
             self.assertIn(f'<meta name="description" content="{html.escape(JOBS_DESC)}">', text, mode)
             self.assertEqual(text.count('rel="canonical"'), 1, mode)
             self.assertIn(f'<link rel="canonical" href="{SITE_URL}{JOBS_PATH}">', text, mode)
-            self.assertIn('<meta name="robots" content="noindex,follow">', text, mode)
+            # jobs hub is now indexable and listed in the sitemap (no noindex meta)
+            self.assertNotIn('<meta name="robots"', text, mode)
+            self.assertNotIn("noindex", text, mode)
+            self.assertIn(f"{SITE_URL}{JOBS_PATH}", self.sitemap_urls(self.dists[mode]), mode)
             self.assertNotIn('rel="alternate"', text, mode)
             self.assertEqual(len(re.findall(r"<h1\b", text)), 1, mode)
             self.assertEqual(norm(re.search(r"<h1[^>]*>(.*?)</h1>", text, re.S).group(1)), JOBS_H1, mode)
@@ -196,14 +212,24 @@ class M2BuildAndSeo(M2Base):
 
     def test_04_robots_and_headers(self) -> None:
         off_robots = (self.dists["off"] / "robots.txt").read_text(encoding="utf-8")
+        sample_robots = (self.dists["sample"] / "robots.txt").read_text(encoding="utf-8")
         live_robots = (self.dists["live"] / "robots.txt").read_text(encoding="utf-8")
-        self.assertEqual(off_robots, live_robots)
-        self.assertNotIn("/jobs", live_robots)
+        self.assertEqual(off_robots, sample_robots)
+        self.assertNotIn("/jobs", off_robots)
+        self.assertNotIn("/jobs", sample_robots)
         self.assertIn("Allow: /", live_robots)
+        self.assertIn("Sitemap: https://compactindex.com/sitemap.xml", live_robots)
+        self.assertIn("Sitemap: https://compactindex.com/jobs/remote-rn/sitemap.xml", live_robots)
+        self.assertEqual(live_robots.replace("Sitemap: https://compactindex.com/jobs/remote-rn/sitemap.xml\n", ""),
+                         off_robots)
         headers = (self.dists["live"] / "_headers").read_text(encoding="utf-8")
-        jobs_block = headers[headers.index("/jobs/remote-rn/") :]
-        self.assertIn("X-Robots-Tag: noindex, follow", jobs_block.split("\n\n")[0])
-        self.assertIn("Cache-Control: public, max-age=0, must-revalidate", jobs_block.split("\n\n")[0])
+        jobs_block = headers[headers.index("/jobs/remote-rn/") :].split("\n\n")[0]
+        self.assertNotIn("X-Robots-Tag", jobs_block)
+        self.assertIn("Cache-Control: public, max-age=0, must-revalidate", jobs_block)
+        shell_idx = headers.index("/jobs/remote-rn/_job-shell.html")
+        shell_block = headers[shell_idx : headers.index("\n\n", shell_idx)]
+        self.assertIn("X-Robots-Tag: noindex, nofollow", shell_block)
+        self.assertIn("Cache-Control: public, max-age=0, must-revalidate", shell_block)
         js_idx = headers.index("/assets/remote-rn.js")
         self.assertIn("Cache-Control: public, max-age=3600", headers[js_idx : js_idx + 200])
 
@@ -212,13 +238,15 @@ class M2BuildAndSeo(M2Base):
         self.assertIn('data-jobs-mode="sample"', text)
         self.assertNotIn("data-jobs-api", text)
         self.assertNotIn("/assets/jobs-validity.js", text)
-        self.assertIn('<script src="/assets/remote-rn.js" defer></script>', text)
+        self.assertRegex(text, r'<script src="/assets/remote-rn.js\?v=[0-9a-f]{8}" defer></script>')
         self.assertIn('<script type="application/json" data-jobs-data>', text)
         embedded = re.search(r'<script type="application/json" data-jobs-data>(.*?)</script>', text, re.S).group(1)
         data = json.loads(embedded)
         self.assertEqual(len(data), 3)
         self.assertEqual([j["source_job_id"] for j in data], [j["source_job_id"] for j in self.samples])
         # static cards
+        list_tag = re.search(r'<[^>]*data-jobs-list[^>]*>', text).group(0)
+        self.assertNotIn("aria-live", list_tag, "jobs list container must not be an aria-live region")
         cards = re.findall(r'<article class="rn-job".*?</article>', text, re.S)
         self.assertEqual(len(cards), 3)
         for card, item in zip(cards, self.samples):
@@ -259,8 +287,8 @@ class M2BuildAndSeo(M2Base):
         self.assertIn('data-jobs-ttl-hours="48"', text)
         self.assertIn('data-jobs-refresh-minutes="5"', text)
         self.assertIn('data-jobs-timeout-ms="10000"', text)
-        self.assertIn('<script src="/assets/jobs-validity.js" defer></script>', text)
-        self.assertIn('<script src="/assets/remote-rn.js" defer></script>', text)
+        self.assertRegex(text, r'<script src="/assets/jobs-validity.js\?v=[0-9a-f]{8}" defer></script>')
+        self.assertRegex(text, r'<script src="/assets/remote-rn.js\?v=[0-9a-f]{8}" defer></script>')
         self.assertNotIn('type="application/json" data-jobs-data', text)
         self.assertEqual(re.findall(r'<article class="rn-job"', text), [])
         self.assertIn("Live job listings need JavaScript", text)
@@ -271,10 +299,11 @@ class M2BuildAndSeo(M2Base):
             self.assertNotIn(html.escape(job["employer_name"]), text)
         self.assertNotIn("https://careers.", text)
         self.assertNotIn("https://jobs.", text)
-        # static list is empty; JS fills it
+        # static list is empty (only SSR markers); JS fills it
         m = re.search(r'<div class="jobs-list rn-job-list" data-jobs-list[^>]*>(.*?)</div>', text, re.S)
         self.assertIsNotNone(m)
-        self.assertEqual(m.group(1).strip(), "")
+        self.assertEqual(m.group(1).strip(), "<!-- SSR_LIST_START --><!-- SSR_LIST_END -->")
+        self.assertNotIn('class="rn-job"', m.group(1))
         self.assertIn("Verified openings load in your browser", text)
         self.assertIn("Each role is shown only after a current validity check", text)
         self.assertNotIn("verified openings from", text)
@@ -283,24 +312,34 @@ class M2BuildAndSeo(M2Base):
         self.assertIn('data-state="loading"', state)
         self.assertIn('role="status"', state)
         self.assertIn('aria-live="polite"', state)
+        list_tag = re.search(r'<[^>]*data-jobs-list[^>]*>', text).group(0)
+        self.assertNotIn("aria-live", list_tag, "jobs list container must not be an aria-live region")
+        self.assertNotIn('role="status"', list_tag)
 
     def test_07_method_and_trust_copy(self) -> None:
         for mode in ("sample", "live"):
             text = self.page(mode)
             plain = norm(strip_tags(text))
-            self.assertIn("How these listings are checked", plain)
-            self.assertIn("removed automatically after 48 hours without re-verification", plain)
-            self.assertIn("refreshes every 5 minutes and re-checks when you return to the tab", plain)
             self.assertIn("does not confirm you qualify", plain)
             self.assertIn("does not mean the employer accepts applicants from every state", plain)
-            self.assertIn("does not apply on your behalf, collect r\u00e9sum\u00e9s or license numbers, or require an account", plain)
             self.assertIn("support@compactindex.com", plain)
             self.assertIn("How we verify listings", plain)
             self.assertIn("not every remote nursing job in the U.S.", plain)
+            self.assertIn("48 hours", plain)
+            self.assertIn("5 minutes", plain)
+            self.assertIn("does not accept applications on your behalf" if mode == "sample"
+                          else "does not apply on your behalf, collect r\u00e9sum\u00e9s or license numbers, or require an account", plain)
             self.assertIn('href="/method/"', text)
             self.assertIn('href="/compacts/nlc/"', text)
             self.assertIn('href="/tools/checker/?compact=nlc"', text)
             self.assertIn('href="/method/"', text)
+        live_plain = norm(strip_tags(self.page("live")))
+        self.assertIn("How these listings are checked", live_plain)
+        self.assertIn("removed automatically after 48 hours without re-verification", live_plain)
+        self.assertIn("refreshes every 5 minutes and re-checks when you return to the tab", live_plain)
+        sample_plain = norm(strip_tags(self.page("sample")))
+        self.assertIn("after 48 hours without re-verification, it is removed", sample_plain)
+        self.assertIn("Open pages refresh every 5 minutes", sample_plain)
 
     def test_08_entry_points_nav_footer_home(self) -> None:
         for mode, label in (("sample", "RN Job Examples"), ("live", "Remote RN Jobs")):
@@ -345,9 +384,9 @@ class M2BuildAndSeo(M2Base):
 
     def test_10_public_fields_contract_and_real_counts(self) -> None:
         self.assertEqual(self.payload["status"], "ok")
-        self.assertEqual(self.payload["total"], 38)
-        self.assertEqual(self.payload["employer_count"], 10)
-        self.assertEqual(len(self.payload["jobs"]), 38)
+        self.assertEqual(self.payload["total"], 43)
+        self.assertEqual(self.payload["employer_count"], 12)
+        self.assertEqual(len(self.payload["jobs"]), 43)
         fields = self.cfg["public_fields"]
         self.assertEqual(len(fields), 36)
         for key in ("location_label", "remote_evidence_short", "rn_evidence_short", "patient_states", "compact_conflict",
@@ -378,7 +417,7 @@ class M2BuildAndSeo(M2Base):
         embedded = re.search(r'<script type="application/json" data-jobs-data>(.*?)</script>', self.page("sample"), re.S).group(1)
         parsed = json.loads(embedded)
         self.assertEqual(len(parsed), 3)
-        derived = {"residence_scope", "allowed_residence_state_codes", "excluded_residence_state_codes",
+        derived = {"residence_scope", "residence_allowed_codes", "residence_excluded_codes",
                    "residence_restrictions_text", "residence_evidence", "residence_parse_status"}
         self.assertEqual(len(parsed), len(self.samples))
         for item, raw in zip(parsed, self.samples):
@@ -396,14 +435,14 @@ class M2BuildAndSeo(M2Base):
         from tools.jobs import config as jobs_config, models, public_api
 
         cfg = jobs_config.load_config()
-        now = models.parse_utc("2026-12-18T12:00:00Z")
+        now = models.parse_utc("2026-12-20T12:00:00Z")
         code, headers, payload = public_api.public_response(
             out_dir=str(JOBS_DATA / "published"), now=now, cfg=cfg,
             store_path=str(JOBS_DATA / "store" / "jobs.json"))
         self.assertEqual(code, 200)
         self.assertEqual(payload["status"], "ok")
-        self.assertEqual(payload["total"], 38)
-        self.assertEqual(len(payload["jobs"]), 38)
+        self.assertEqual(payload["total"], 43)
+        self.assertEqual(len(payload["jobs"]), 43)
         self.assertIn("must-revalidate", headers["Cache-Control"])
         self.assertEqual(set(payload["jobs"][0].keys()), set(cfg["public_fields"]))
         store = json.loads((JOBS_DATA / "store" / "jobs.json").read_text(encoding="utf-8"))
@@ -413,8 +452,8 @@ class M2BuildAndSeo(M2Base):
             self.assertEqual(by_key[key].get("status"), "verified", key)
         non_verified = {k for k, r in by_key.items() if r.get("status") != "verified"}
         self.assertEqual(served & non_verified, set())
-        # expired by time: 49 hours later nothing is served
-        later = models.parse_utc("2026-12-20T12:00:00Z")
+        # expired by time: past the published validity window nothing is served
+        later = models.parse_utc("2026-12-23T12:00:00Z")
         code2, headers2, payload2 = public_api.public_response(
             out_dir=str(JOBS_DATA / "published"), now=later, cfg=cfg,
             store_path=str(JOBS_DATA / "store" / "jobs.json"))
@@ -439,13 +478,13 @@ class M2BuildAndSeo(M2Base):
         store_path = tmp / "store" / "jobs.json"
         store = json.loads(store_path.read_text(encoding="utf-8"))
         verified = [k for k, r in store["records"].items() if r.get("status") == "verified"]
-        self.assertEqual(len(verified), 38)
+        self.assertEqual(len(verified), 43)
         target = verified[0]
         rec = store["records"][target]
-        now = models.parse_utc("2026-12-18T12:00:00Z")
+        now = models.parse_utc("2026-12-20T12:00:00Z")
         code, _h, before = public_api.public_response(out_dir=str(tmp / "published"), now=now, cfg=cfg, store_path=str(store_path))
         self.assertEqual(code, 200)
-        self.assertEqual(before["total"], 38)
+        self.assertEqual(before["total"], 43)
         # publish once so previous.json exists, then close the job in the store
         res = publish.publish(store, now=now, out_dir=str(tmp / "published"), cfg=cfg, store_path=str(store_path))
         self.assertTrue(res.get("ok"), res)
@@ -454,14 +493,14 @@ class M2BuildAndSeo(M2Base):
         store["records"][target]["status"] = "closed"
         jobs_store.save_store(store, str(store_path))
         code, _h, after_close = public_api.public_response(out_dir=str(tmp / "published"), now=now, cfg=cfg, store_path=str(store_path))
-        self.assertEqual(after_close["total"], 37)
+        self.assertEqual(after_close["total"], 42)
         self.assertNotIn((rec["employer_id"], rec["source_job_id"]),
                          {(j["employer_id"], j["source_job_id"]) for j in after_close["jobs"]})
         # rollback to the earlier snapshot must still filter the closed job
         rb = publish.rollback(out_dir=str(tmp / "published"), cfg=cfg, now=now, store=store, store_path=str(store_path))
         self.assertTrue(rb.get("ok"), rb)
         code, _h, after_rb = public_api.public_response(out_dir=str(tmp / "published"), now=now, cfg=cfg, store_path=str(store_path))
-        self.assertEqual(after_rb["total"], 37)
+        self.assertEqual(after_rb["total"], 42)
         self.assertNotIn((rec["employer_id"], rec["source_job_id"]),
                          {(j["employer_id"], j["source_job_id"]) for j in after_rb["jobs"]})
 
@@ -531,7 +570,8 @@ class M2BuildAndSeo(M2Base):
             # no resume / license / account collection forms
             self.assertNotRegex(text, r'<input[^>]+type="(email|password|file|tel)"')
             self.assertNotRegex(text, r"<form[^>]+action=")
-            self.assertIn("does not apply on your behalf", norm(strip_tags(text)))
+            self.assertIn("does not accept applications on your behalf" if mode == "sample"
+                          else "does not apply on your behalf", norm(strip_tags(text)))
         src = strip_js_comments((ROOT / "site" / "static" / "jobs" / "remote-rn.js").read_text(encoding="utf-8"))
         lower = src.lower()
         for banned in ("you qualify", "you are eligible", "legally authorized", "anywhere", "open now", "currently hiring"):
@@ -557,14 +597,14 @@ class M2BuildAndSeo(M2Base):
             self.assertIn(needle, css)
         # mobile filter panel hidden by default at <=900 and opened via .is-open
         block = css[css.index("@media (max-width: 900px)") :]
-        self.assertIn(".jobs-filters { display: none;", block)
-        self.assertIn(".jobs-filters.is-open { display: block; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; }", block)
-        self.assertIn(".jobs-filters.is-open .jobs-filter-actions { position: sticky; bottom: 0;", block)
+        self.assertIn(".jobs-filters{display: none;", block)
+        self.assertIn(".jobs-filters.is-open{display: block;max-height: 82vh;overflow-y: auto;overscroll-behavior: contain}", block)
+        self.assertIn(".jobs-filters.is-open .jobs-filter-actions{position: sticky;bottom: 0;", block)
         self.assertIn(".jobs-filter-toggle", block)
         # touch targets >= 44px on mobile
-        self.assertIn(".rn-check { min-height: 44px;", block)
-        self.assertIn(".rn-chip-x { min-width: 44px; min-height: 44px;", block)
-        self.assertIn(".rn-job-toggle, .rn-copy { min-height: 44px;", block)
+        self.assertIn(".rn-check{min-height: 44px;", block)
+        self.assertIn(".rn-chip-x{min-width: 44px;min-height: 44px;", block)
+        self.assertIn(".rn-job-toggle,.rn-copy{min-height: 44px;", block)
 
     def test_17_policy_and_commerce_pages_unaffected(self) -> None:
         for mode in ("off", "sample", "live"):
@@ -572,8 +612,9 @@ class M2BuildAndSeo(M2Base):
             pricing = (dist / "pricing" / "index.html").read_text(encoding="utf-8")
             self.assertIn("$39", pricing, mode)
             self.assertNotRegex(pricing, r"\$19(?!\d)", mode)
-            self.assertIn("Twelve Tools", pricing, mode)
-            self.assertIn("findly.tools", pricing, mode)
+            self.assertIn("Playbook", pricing, mode)
+            self.assertIn("Compact Index", pricing, mode)
+            self.assertIn("Not affiliated with any state board", pricing, mode)
             terms = (dist / "terms" / "index.html").read_text(encoding="utf-8")
             self.assertIn("Privacy", terms, mode)
             self.assertIn("Refunds", terms, mode)
@@ -612,10 +653,10 @@ class M2BuildAndSeo(M2Base):
             self.assertNotIn("data-jobs-clear-all", form, mode)
             self.assertIn("data-jobs-filter-done", form, mode)
         css = (self.dists["live"] / "assets" / "site.css").read_text(encoding="utf-8")
-        self.assertIn(".jobs-meta-row { display: flex;", css)
-        self.assertIn(".jobs-clear-all[hidden] { display: none !important; }", css)
-        self.assertIn(".jobs-filter-actions { display: none;", css)
-        self.assertIn(".jobs-filters.is-open .jobs-filter-actions { position: sticky; bottom: 0;", css)
+        self.assertIn(".jobs-meta-row{display: flex;", css)
+        self.assertIn(".jobs-clear-all[hidden]{display: none !important}", css)
+        self.assertIn(".jobs-filter-actions{display: none;", css)
+        self.assertIn(".jobs-filters.is-open .jobs-filter-actions{position: sticky;bottom: 0;", css)
         self.assertIn(".rn-filter-hint", css)
         self.assertIn(".rn-preferred-note", css)
 
@@ -652,28 +693,26 @@ class M2BuildAndSeo(M2Base):
         parsed = [j for j in self.payload["jobs"] if j["residence_parse_status"] == "parsed"]
         not_stated = [j for j in self.payload["jobs"] if j["residence_parse_status"] == "not_stated"]
         ambiguous = [j for j in self.payload["jobs"] if j["residence_parse_status"] == "ambiguous"]
-        self.assertEqual((len(parsed), len(not_stated), len(ambiguous)), (23, 15, 0))
-        el_paso = jobs["102882853232"]
-        self.assertEqual(el_paso["residence_scope"], "listed_states")
-        self.assertEqual(el_paso["allowed_residence_state_codes"], ["TX"])
-        self.assertEqual(el_paso["residence_restrictions_text"], "El Paso area")
+        self.assertEqual((len(parsed), len(not_stated), len(ambiguous)), (20, 21, 2))
         seattle = jobs["JR212506"]
+        self.assertEqual(seattle["residence_scope"], "listed_states")
         self.assertEqual(seattle["allowed_residence_state_codes"], ["WA"])
         self.assertIn("Seattle office", seattle["residence_restrictions_text"])
+        self.assertEqual(seattle["residence_evidence"], seattle["allowed_residence_states"])
         ca_nv = jobs["JR213546"]
         self.assertEqual(sorted(ca_nv["allowed_residence_state_codes"]), ["CA", "NV"])
         self.assertIn("commuting distance", ca_nv["residence_restrictions_text"])
-        oscar = jobs["8380048"]
-        self.assertEqual(oscar["residence_scope"], "all_us_except")
-        self.assertEqual(len(oscar["allowed_residence_state_codes"]), 42)
-        self.assertEqual(sorted(oscar["excluded_residence_state_codes"]), ["AK", "DE", "HI", "LA", "MT", "ND", "OK", "WV", "WY"])
-        self.assertNotIn("CA", oscar["excluded_residence_state_codes"])
+        broad = jobs["5405918008"]
+        self.assertEqual(broad["residence_scope"], "all_us_except")
+        self.assertEqual(len(broad["allowed_residence_state_codes"]), 35)
+        self.assertEqual(sorted(broad["excluded_residence_state_codes"]),
+                         ["CA", "CO", "CT", "DC", "HI", "IL", "MA", "MD", "ND", "NJ", "NY", "OH", "OR", "RI", "WA", "WY"])
+        self.assertIn("CA", broad["excluded_residence_state_codes"])
         nlc_job = jobs["imagine360-1919284"]
         self.assertEqual(nlc_job["residence_scope"], "nlc_states")
         self.assertEqual(len(nlc_job["allowed_residence_state_codes"]), 40)
         self.assertNotIn("CA", nlc_job["allowed_residence_state_codes"])
-        self.assertEqual(el_paso["residence_evidence"], el_paso["allowed_residence_states"])
-        self.assertEqual((jobs["1676761"]["compact_rule"], jobs["1676761"]["compact_preferred"]), ("accepted", True))
+        self.assertEqual((jobs["J289852"]["compact_rule"], jobs["J289852"]["compact_preferred"]), ("accepted", False))
         self.assertEqual((jobs["JR212506"]["compact_rule"], jobs["JR212506"]["compact_preferred"]), ("unclear", True))
 
     def test_22_homepage_and_list_share_same_license_interpretation(self) -> None:

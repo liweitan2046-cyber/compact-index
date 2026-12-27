@@ -55,8 +55,79 @@
     }
   });
 
+  function onFocusOut() {
+    if (!isOpen()) return;
+    // Defer so focus moving inside the nav (tabbing between links) is not
+    // mistaken for leaving; only close once focus is truly outside header+nav.
+    setTimeout(function () {
+      if (!isOpen()) return;
+      var active = document.activeElement;
+      if (!active || active === document.body || active === document.documentElement) return;
+      if (nav.contains(active) || toggle.contains(active)) return;
+      setOpen(false, false);
+    }, 0);
+  }
+
+  // Bind to the shared .nav-wrap (toggle + nav) so keyboard focus moves between
+  // the toggle and nav links (including Shift+Tab) are still observed; without
+  // a .nav-wrap fall back to both controls. A focusout leaving only body (blank
+  // padding inside the drawer or a scrollbar drag) must not close the drawer.
+  var navWrap = nav.closest ? nav.closest(".nav-wrap") : null;
+  if (navWrap) {
+    navWrap.addEventListener("focusout", onFocusOut);
+  } else {
+    nav.addEventListener("focusout", onFocusOut);
+    toggle.addEventListener("focusout", onFocusOut);
+  }
+
   window.addEventListener("resize", function () {
     if (window.innerWidth > 900 && isOpen()) setOpen(false, false);
+  });
+})();
+
+/* Map + generic [data-href] keyboard/click navigation.
+   Moved out of checker.js so lightweight pages (e.g. /compacts/<slug>/) keep
+   the interactive U.S. map without loading the full checker bundle. */
+(function () {
+  "use strict";
+  var SAFE_PATH = /^\/(?!\/)/;
+  function safeHref(raw) {
+    if (typeof raw !== "string") return null;
+    return SAFE_PATH.test(raw) ? raw : null;
+  }
+  document.addEventListener("click", function (ev) {
+    if (ev.defaultPrevented) return;
+    if (ev.button !== 0) return;
+    var target = ev.target && ev.target.closest ? ev.target.closest("[data-href]") : null;
+    if (!target) return;
+    // Nested interactive controls inside a [data-href] container keep their own
+    // click behavior instead of triggering the outer navigation.
+    var interactive = ev.target && ev.target.closest
+      ? ev.target.closest("a, button, input, select, textarea, summary")
+      : null;
+    if (interactive && interactive !== target && target.contains(interactive)) return;
+    var href = safeHref(target.getAttribute("data-href"));
+    if (!href) return;
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey) {
+      ev.preventDefault();
+      window.open(href, "_blank", "noopener");
+      return;
+    }
+    window.location.href = href;
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter") return;
+    var el = ev.target;
+    if (el && el.getAttribute && el.getAttribute("data-href") && el.getAttribute("role") === "link") {
+      var href = safeHref(el.getAttribute("data-href"));
+      if (!href) return;
+      ev.preventDefault();
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) {
+        window.open(href, "_blank", "noopener");
+        return;
+      }
+      window.location.href = href;
+    }
   });
 })();
 
@@ -80,9 +151,11 @@
       frame.setAttribute("allowfullscreen", "");
       frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
       frame.className = "video-frame";
+      frame.setAttribute("tabindex", "-1");
       while (box.firstChild) box.removeChild(box.firstChild);
       box.classList.add("is-loaded");
       box.appendChild(frame);
+      try { frame.focus(); } catch (e) { /* ignore */ }
     });
   });
 })();

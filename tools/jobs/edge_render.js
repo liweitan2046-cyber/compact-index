@@ -1,17 +1,18 @@
-/* CompactIndex Sprint 2B shared Cloudflare Pages Functions edge module.
+/* CompactIndex Sprint 2B / Wave 2 shared Cloudflare Pages Functions edge module.
  *
  * Pure ESM, zero Node-only dependencies so it can be bundled by Wrangler
  * (Workers/esbuild) and imported by Node 22+ in local tests.
  *
  * Lives outside functions/ on purpose: Wrangler exposes every .js file under
- * functions/ as a public route. Only the five explicit entry files under
+ * functions/ as a public route. Only the explicit entry files under
  * functions/ import from here.
  *
  * Contents:
  *   - same-origin jobs API snapshot validation / projection (M5.2 contract)
- *   - role-family filtering + safe edge SSR HTML rendering
- *   - fail-closed JobPosting JSON-LD generator
- *   - handleApiRequest / handleSsrPageRequest handlers
+ *   - role-family filtering + safe edge SSR HTML rendering (list pages)
+ *   - deterministic job slug + single-job detail page SSR (Plan B)
+ *   - strict fail-closed JobPosting JSON-LD for the single-job page only
+ *   - dynamic jobs sitemap.xml handler
  */
 
 export const SNAPSHOT_KEY = "remote-rn.active";
@@ -19,6 +20,9 @@ export const SNAPSHOT_SCHEMA = "compactindex.jobs.public_sync.v1";
 export const TTL_MS = 48 * 3600 * 1000;
 export const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 export const API_CACHE_MAX_AGE_SECONDS = 30;
+export const SITE_ORIGIN = "https://compactindex.com";
+export const JOB_DETAIL_PREFIX = "/jobs/remote-rn/job/";
+export const JOB_SHELL_PATH = "/jobs/remote-rn/_job-shell.html";
 
 export const PUBLIC_FIELDS = [
   "employer_id",
@@ -97,6 +101,14 @@ const WEEKEND_RULE_LABELS = {
   unclear: "Weekends not stated",
 };
 
+const RESIDENCE_LABELS = {
+  required_in_state: "Must live in a listed state",
+  restricted_states: "Restricted to listed states",
+  restricted_to_posting_locations: "Restricted to posting locations",
+  restricted_time_zones: "Restricted by time zone",
+  not_stated: "Not stated",
+};
+
 const STATE_NAMES = {
   AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
   CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia",
@@ -111,6 +123,48 @@ const STATE_NAMES = {
   TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
   WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
+
+// ---------------------------------------------------------------------------
+// Deterministic job slug (identical algorithm in edge_render.js,
+// site/static/jobs/remote-rn.js and site/static/home-jobs.js).
+// Format: <employer_id slug>--<source_job_id slug> (lowercase ASCII, single
+// hyphens inside a part, double hyphen separating the two parts so single
+// hyphens can never collide).
+// ---------------------------------------------------------------------------
+function slugPart(value) {
+  return String(value === null || value === undefined ? "" : value)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function jobSlug(job) {
+  if (!job || typeof job !== "object") return "";
+  const employer = slugPart(job.employer_id);
+  const source = slugPart(job.source_job_id);
+  if (!employer || !source) return "";
+  const slug = employer + "--" + source;
+  return isValidJobSlug(slug) ? slug : "";
+}
+
+const JOB_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function isValidJobSlug(slug) {
+  return typeof slug === "string" && slug.length > 2 && slug.length <= 200 && JOB_SLUG_RE.test(slug);
+}
+
+export function jobDetailPath(jobOrSlug) {
+  const slug = typeof jobOrSlug === "string"
+    ? (isValidJobSlug(jobOrSlug) ? jobOrSlug : "")
+    : jobSlug(jobOrSlug);
+  return slug ? JOB_DETAIL_PREFIX + slug + "/" : "";
+}
+
+export function jobDetailUrl(jobOrSlug) {
+  const path = jobDetailPath(jobOrSlug);
+  return path ? SITE_ORIGIN + path : "";
+}
 
 // ---------------------------------------------------------------------------
 // Snapshot validation / projection (identical contract to M5.2 API)
@@ -146,12 +200,21 @@ function hasUnsafeText(value) {
   return low.includes("<script") || low.includes("javascript:") || low.includes("onerror=");
 }
 
+const STRICT_TRANSPORT_SECURITY = "max-age=31536000; includeSubDomains";
+const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=()";
+const CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
+
 function publicHeaders(cacheControl) {
   return {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": cacheControl,
     "X-Robots-Tag": "noindex, nofollow",
     "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
+    "Permissions-Policy": PERMISSIONS_POLICY,
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
   };
 }
 
@@ -191,6 +254,20 @@ function validateSnapshot(snapshot) {
   return "";
 }
 
+function cmpTimeDesc(a, b) {
+  const na = isNaN(a), nb = isNaN(b);
+  if (na && nb) return 0;
+  if (na) return 1;
+  if (nb) return -1;
+  if (b !== a) return b - a;
+  return 0;
+}
+
+function cmpStrAsc(a, b) {
+  const sa = a || "", sb = b || "";
+  return sa < sb ? -1 : (sa > sb ? 1 : 0);
+}
+
 export function evaluateSnapshot(snapshot, nowMs) {
   const now = typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now();
   const invalid = validateSnapshot(snapshot);
@@ -211,11 +288,22 @@ export function evaluateSnapshot(snapshot, nowMs) {
       filtered: [{ reason: "snapshot_generated_at_future" }],
     };
   }
+  // An old snapshot is never served as valid, even if some job rows would
+  // still pass their individual timestamps (fail closed -> 503 unavailable).
+  if (now - generatedAt > TTL_MS) {
+    return {
+      httpStatus: 503,
+      cacheControl: "no-store",
+      payload: unavailableBody(snapshot.generated_at),
+      filtered: [{ reason: "snapshot_generated_at_expired" }],
+    };
+  }
   const revoked = new Set();
   for (const k of snapshot.revoked_job_keys || []) {
     if (typeof k === "string" && k) revoked.add(k);
   }
   const seen = new Set();
+  const seenSlugs = new Set();
   const out = [];
   const filtered = [];
   for (const job of snapshot.jobs) {
@@ -241,41 +329,61 @@ export function evaluateSnapshot(snapshot, nowMs) {
       filtered.push({ job_key: key, reason: "revoked" });
       continue;
     }
+    const slug = jobSlug(job);
+    if (!slug) {
+      filtered.push({ job_key: key, reason: "invalid_job_slug" });
+      continue;
+    }
+    if (seenSlugs.has(slug)) {
+      // Distinct employer/source ids can normalize to the same detail URL
+      // (for example "JR_123" vs "JR-123"): fail closed rather than collide.
+      return {
+        httpStatus: 503,
+        cacheControl: "no-store",
+        payload: unavailableBody(snapshot.generated_at),
+        filtered: [{ job_key: key, job_slug: slug, reason: "duplicate_job_slug" }],
+      };
+    }
+    seenSlugs.add(slug);
     if (!isNonEmptyString(job.title) || !isNonEmptyString(job.employer_name) ||
         !isNonEmptyString(job.canonical_url) || !isNonEmptyString(job.apply_url) ||
         !isNonEmptyString(job.last_verified_at) || !isNonEmptyString(job.valid_until)) {
-      filtered.push({ job_key: key, reason: "missing_public_field" });
+      filtered.push({ job_key: key, job_slug: slug, reason: "missing_public_field" });
       continue;
     }
     if (!isHttpsUrl(job.canonical_url) || !isHttpsUrl(job.apply_url)) {
-      filtered.push({ job_key: key, reason: "non_https_url" });
+      filtered.push({ job_key: key, job_slug: slug, reason: "non_https_url" });
       continue;
     }
     if (job.remote_type !== "fully_remote") {
-      filtered.push({ job_key: key, reason: "not_fully_remote" });
+      filtered.push({ job_key: key, job_slug: slug, reason: "not_fully_remote" });
       continue;
     }
     const lv = parseTs(job.last_verified_at);
     const vu = parseTs(job.valid_until);
     if (isNaN(lv) || isNaN(vu)) {
-      filtered.push({ job_key: key, reason: "invalid_timestamp" });
+      filtered.push({ job_key: key, job_slug: slug, reason: "invalid_timestamp" });
       continue;
     }
     if (lv > now + MAX_CLOCK_SKEW_MS) {
-      filtered.push({ job_key: key, reason: "future_verification_time" });
+      filtered.push({ job_key: key, job_slug: slug, reason: "future_verification_time" });
       continue;
     }
     if (vu <= lv) {
-      filtered.push({ job_key: key, reason: "valid_until_before_verified" });
+      filtered.push({ job_key: key, job_slug: slug, reason: "valid_until_before_verified" });
+      continue;
+    }
+    // Check the employer's explicit deadline first: once valid_until has
+    // passed the posting is genuinely expired (410 on the detail page). The
+    // TTL-only case (sync lag, valid_until still in the future) is a
+    // temporary feed problem (503) instead.
+    if (now >= vu) {
+      filtered.push({ job_key: key, job_slug: slug, reason: "expired_valid_until" });
       continue;
     }
     const ttlEnd = lv + TTL_MS;
     if (now >= ttlEnd) {
-      filtered.push({ job_key: key, reason: "expired_ttl" });
-      continue;
-    }
-    if (now >= vu) {
-      filtered.push({ job_key: key, reason: "expired_valid_until" });
+      filtered.push({ job_key: key, job_slug: slug, reason: "expired_ttl" });
       continue;
     }
     if (Object.prototype.hasOwnProperty.call(job, "residence_parse_status") &&
@@ -300,38 +408,38 @@ export function evaluateSnapshot(snapshot, nowMs) {
     for (const f of PUBLIC_FIELDS) {
       if (Object.prototype.hasOwnProperty.call(job, f)) projected[f] = job[f];
     }
-    if (vu > ttlEnd) projected.valid_until = isoSeconds(ttlEnd);
+    // Always normalize valid_until to an UTC "Z" timestamp, capped by the TTL
+    // computed from last_verified_at (numeric millisecond comparison).
+    projected.valid_until = isoSeconds(Math.min(vu, ttlEnd));
     out.push(projected);
   }
+  // Same order as the client's default "Recently verified" sort:
+  // last_verified_at DESC -> posted_at DESC -> employer_name ASC -> source_job_id ASC
   out.sort(function (a, b) {
-    const pa = a.posted_at || "";
-    const pb = b.posted_at || "";
-    if (pa !== pb) return pa < pb ? 1 : -1;
-    const ea = a.employer_name || "";
-    const eb = b.employer_name || "";
-    if (ea !== eb) return ea < eb ? -1 : 1;
-    const sa = a.source_job_id || "";
-    const sb = b.source_job_id || "";
-    if (sa !== sb) return sa < sb ? 1 : -1;
-    return 0;
+    let c = cmpTimeDesc(parseTs(a.last_verified_at), parseTs(b.last_verified_at));
+    if (c) return c;
+    c = cmpTimeDesc(parseTs(a.posted_at), parseTs(b.posted_at));
+    if (c) return c;
+    c = cmpStrAsc(a.employer_name, b.employer_name);
+    if (c) return c;
+    return cmpStrAsc(a.source_job_id, b.source_job_id);
   });
   const employers = new Set();
   let nearestRemaining = Infinity;
+  let earliestValidMs = Infinity;
   for (const j of out) {
     employers.add(j.employer_id);
     const lv = parseTs(j.last_verified_at);
     const vu = parseTs(j.valid_until);
     if (!isNaN(lv) && !isNaN(vu)) {
       nearestRemaining = Math.min(nearestRemaining, Math.min(vu - now, lv + TTL_MS - now));
+      earliestValidMs = Math.min(earliestValidMs, vu);
     }
   }
   let status;
   if (out.length) status = snapshot.status === "degraded" ? "degraded" : "ok";
   else status = snapshot.status === "degraded" ? "degraded" : "empty";
-  let validUntil = "";
-  for (const j of out) {
-    if (!validUntil || j.valid_until < validUntil) validUntil = j.valid_until;
-  }
+  const validUntil = earliestValidMs === Infinity ? "" : isoSeconds(earliestValidMs);
   const payload = {
     generated_at: snapshot.generated_at,
     valid_until: validUntil,
@@ -422,8 +530,22 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+function escapeXml(value) {
+  return String(value === null || value === undefined ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 function safeText(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function isUnknownValue(value) {
+  const t = safeText(value).toLowerCase();
+  return !t || t === "not stated" || t === "not_stated" || t === "unknown" || t === "n/a";
 }
 
 function formatUtcStamp(value) {
@@ -443,31 +565,63 @@ function compactRuleLabel(job) {
   return COMPACT_RULE_LABELS[compactRuleKey(job)];
 }
 
-function residenceSummary(job) {
-  const allowed = Array.isArray(job.allowed_residence_state_codes)
-    ? job.allowed_residence_state_codes.filter(function (c) { return typeof c === "string" && STATE_NAMES[c]; })
-    : [];
-  const excluded = Array.isArray(job.excluded_residence_state_codes)
-    ? job.excluded_residence_state_codes.filter(function (c) { return typeof c === "string" && STATE_NAMES[c]; })
-    : [];
-  const parts = [];
-  if (allowed.length) {
-    parts.push("Allowed states: " + allowed.map(function (c) { return STATE_NAMES[c]; }).join(", "));
+// ---- Residence summary (ported 1:1 from site/static/jobs/remote-rn.js so the
+// edge-rendered card and the hydrated client card show identical text).
+function residenceKey(job) {
+  const rule = safeText(job && job.residence_rule) || "not_stated";
+  return RESIDENCE_LABELS[rule] ? rule : "not_stated";
+}
+
+function residenceStructured(job) {
+  const scope = safeText(job && job.residence_scope);
+  const status = safeText(job && job.residence_parse_status);
+  const allowedSrc = job && Array.isArray(job.residence_allowed_codes)
+    ? job.residence_allowed_codes
+    : (job && Array.isArray(job.allowed_residence_state_codes) ? job.allowed_residence_state_codes : null);
+  const excludedSrc = job && Array.isArray(job.residence_excluded_codes)
+    ? job.residence_excluded_codes
+    : (job && Array.isArray(job.excluded_residence_state_codes) ? job.excluded_residence_state_codes : null);
+  const allowed = Array.isArray(allowedSrc) ? allowedSrc.slice() : [];
+  const excluded = Array.isArray(excludedSrc) ? excludedSrc.slice() : [];
+  const restrictions = safeText(job && job.residence_restrictions_text);
+  const evidence = safeText(job && job.residence_evidence) || safeText(job && job.allowed_residence_states);
+  if (!status && !scope) {
+    return { scope: "unknown", status: "ambiguous", allowed: [], excluded: [], restrictions: "", evidence: evidence };
   }
-  if (excluded.length) {
-    parts.push("Excluded states: " + excluded.map(function (c) { return STATE_NAMES[c]; }).join(", "));
+  return {
+    scope: scope || "unknown",
+    status: status || "ambiguous",
+    allowed: allowed,
+    excluded: excluded,
+    restrictions: restrictions,
+    evidence: evidence,
+  };
+}
+
+export function residenceSummary(job) {
+  const r = residenceStructured(job);
+  const rule = residenceKey(job);
+  if (rule === "restricted_time_zones") {
+    const hasParsedStates = r.status === "parsed" && r.scope !== "unknown" && r.scope !== "not_stated";
+    if (!hasParsedStates) return "Restricted by time zone \u2014 confirm with employer";
   }
-  const restrictions = safeText(job.residence_restrictions_text);
-  if (restrictions) parts.push(restrictions);
-  if (parts.length) return parts.join("; ");
-  const rule = String(job.residence_rule || "not_stated");
-  if (rule === "required_in_state") return "Must live in a listed state";
-  if (rule === "restricted_states") return "Restricted to listed states";
-  if (rule === "restricted_to_posting_locations") return "Restricted to posting locations";
-  if (rule === "not_stated" || !rule) return "Not stated";
-  const allowedText = safeText(job.allowed_residence_states);
-  if (allowedText && allowedText !== "unknown") return "Residence wording: " + allowedText;
-  return "Not stated";
+  if (r.status === "not_stated" || r.scope === "not_stated") return "Not stated";
+  if (r.status !== "parsed" || r.scope === "unknown") {
+    return rule === "not_stated" ? "Not stated" : "Wording unclear \u2014 confirm with employer";
+  }
+  const codes = r.allowed.join(", ");
+  const exc = r.excluded.join(", ");
+  const note = r.restrictions ? " (" + r.restrictions + ")" : "";
+  if (r.scope === "all_us_except") return "All states except " + (exc || "none listed") + note;
+  if (r.scope === "nlc_states") return "Restricted to: NLC member states" + note;
+  if (r.scope === "nlc_states_except") return "Restricted to: NLC member states except " + (exc || "none listed") + note;
+  const prefix = {
+    required_in_state: "Must live in: ",
+    restricted_states: "Restricted to: ",
+    restricted_to_posting_locations: "Near posted locations: ",
+  }[rule] || "Listed states: ";
+  if (r.restrictions) return prefix + codes + " \u2014 " + r.restrictions + " (not all of " + codes + ")";
+  return prefix + codes;
 }
 
 function scheduleSummary(job) {
@@ -477,7 +631,8 @@ function scheduleSummary(job) {
 }
 
 function experienceSummary(job) {
-  return safeText(job.required_experience) || "Not stated";
+  const req = safeText(job.required_experience);
+  return isUnknownValue(req) ? "Not stated" : req;
 }
 
 function latestVerified(jobs) {
@@ -503,6 +658,10 @@ export function jobCardHtml(job) {
   const jobId = escapeHtml(job.source_job_id);
   const canonical = escapeHtml(job.canonical_url);
   const apply = escapeHtml(job.apply_url);
+  const detailPath = jobDetailPath(job);
+  const titleHtml = detailPath
+    ? '<a href="' + escapeHtml(detailPath) + '">' + title + "</a>"
+    : title;
   return [
     '<article class="rn-job" data-ssr="1" data-job-id="' + escapeHtml(job.source_job_id) +
       '" data-role-family="' + escapeHtml(job.role_family || "") +
@@ -510,13 +669,13 @@ export function jobCardHtml(job) {
       '" data-compact-preferred="' + (job.compact_preferred ? "true" : "false") + '">',
     '  <div class="rn-job-head">',
     '    <div class="rn-job-heading">',
-    '      <h3 class="rn-job-title">' + title + "</h3>",
+    '      <h3 class="rn-job-title">' + titleHtml + "</h3>",
     '      <p class="rn-job-employer">' + employer +
       ' <span class="rn-job-id">Job ID ' + jobId + "</span></p>",
-    '    </div>',
+    "    </div>",
     '    <p class="rn-job-tags"><span class="job-tag">Verified ' + escapeHtml(verified) + "</span>" +
       (job.compact_preferred ? '<span class="job-flag">Compact preferred</span>' : "") + "</p>",
-    '  </div>',
+    "  </div>",
     '  <dl class="rn-job-key">',
     '    <div class="rn-key"><dt>License</dt><dd><strong>' + escapeHtml(ruleLabel) + "</strong>" +
       preferred +
@@ -525,17 +684,20 @@ export function jobCardHtml(job) {
     '    <div class="rn-key"><dt>Schedule</dt><dd>' + escapeHtml(sched.tz) + " &middot; " +
       escapeHtml(sched.weekend) + "</dd></div>",
     '    <div class="rn-key"><dt>Experience</dt><dd>' + escapeHtml(experienceSummary(job)) + "</dd></div>",
-    '  </dl>',
+    "  </dl>",
     '  <div class="rn-job-foot">',
     '    <p class="rn-job-posted">Verified against the employer&rsquo;s official posting ' +
       escapeHtml(verified) + ".</p>",
     '    <div class="rn-job-foot-actions">',
-    '      <a class="rn-job-link" href="' + canonical + '" target="_blank" rel="noopener noreferrer">Official posting</a>',
-    '      <a class="rn-job-link rn-job-apply" href="' + apply + '" target="_blank" rel="noopener noreferrer">Apply on employer site</a>',
-    '    </div>',
-    '  </div>',
+    (detailPath
+      ? '      <a class="rn-job-link rn-job-detail-link" href="' + escapeHtml(detailPath) + '">View job details</a>'
+      : ""),
+    '      <a class="rn-job-link" href="' + canonical + '" target="_blank" rel="noopener noreferrer nofollow">Official posting</a>',
+    '      <a class="rn-job-link rn-job-apply" href="' + apply + '" target="_blank" rel="noopener noreferrer nofollow">Apply on employer site</a>',
+    "    </div>",
+    "  </div>",
     "</article>",
-  ].join("\n");
+  ].filter(function (line) { return line !== ""; }).join("\n");
 }
 
 export function buildSsrSummary(jobs) {
@@ -552,8 +714,44 @@ export function buildSsrCount(shown, total) {
   return "Showing " + shown + " of " + total + " verified opening" + (total === 1 ? "" : "s");
 }
 
+function safeJson(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 // ---------------------------------------------------------------------------
-// Fail-closed JobPosting JSON-LD
+// Lightweight ItemList JSON-LD for hydrated list pages (no JobPosting here:
+// JobPosting is emitted ONLY on the single-job detail page, fail-closed).
+// ---------------------------------------------------------------------------
+export function buildItemListJsonLd(jobs) {
+  const list = Array.isArray(jobs) ? jobs : [];
+  const items = [];
+  for (const job of list) {
+    const slug = jobSlug(job);
+    if (!slug) continue;
+    items.push({
+      "@type": "ListItem",
+      "position": items.length + 1,
+      "url": SITE_ORIGIN + JOB_DETAIL_PREFIX + slug + "/",
+      "name": safeText(job.title),
+    });
+  }
+  if (!items.length) return "";
+  const doc = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "numberOfItems": items.length,
+    "itemListElement": items,
+  };
+  return '<script type="application/ld+json" data-ssr-itemlist>' + safeJson(doc) + "</script>";
+}
+
+// ---------------------------------------------------------------------------
+// Fail-closed JobPosting JSON-LD (single-job detail page only)
 // ---------------------------------------------------------------------------
 function validDateOnly(value) {
   if (typeof value !== "string") return "";
@@ -565,13 +763,33 @@ function validDateOnly(value) {
   return m[1] + "-" + m[2] + "-" + m[3];
 }
 
-function postedDate(job) {
-  const direct = validDateOnly(job.posted_at);
+export function postedDate(job) {
+  if (!job || typeof job !== "object") return "";
+  const raw = job.posted_at;
+  const direct = validDateOnly(raw);
   if (direct) return direct;
+  // A bare YYYY-MM-DD that fails calendar validation (for example
+  // "2026-02-30") must fall back straight to last_verified_at: Date.parse in
+  // V8 rolls it into March instead of rejecting it.
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return postedFallbackDate(job);
+  // ISO-8601 timestamp with time component -> UTC calendar date.
+  const postedTs = parseTs(raw);
+  if (!isNaN(postedTs)) return new Date(postedTs).toISOString().slice(0, 10);
+  return postedFallbackDate(job);
+}
+
+function postedFallbackDate(job) {
   const lv = parseTs(job.last_verified_at);
   if (!isNaN(lv)) return new Date(lv).toISOString().slice(0, 10);
-  const slice = typeof job.last_verified_at === "string" ? validDateOnly(job.last_verified_at.slice(0, 10)) : "";
-  return slice;
+  return "";
+}
+
+function validThroughUtc(job) {
+  if (!job || typeof job !== "object") return "";
+  const ts = parseTs(job.valid_until);
+  if (isNaN(ts)) return "";
+  return isoSeconds(ts);
 }
 
 function jobDescription(job) {
@@ -590,53 +808,76 @@ function jobDescription(job) {
   return parts.join(" ");
 }
 
-function applicantLocationRequirements(job) {
-  const codes = Array.isArray(job.allowed_residence_state_codes)
-    ? job.allowed_residence_state_codes.filter(function (c) { return typeof c === "string" && STATE_NAMES[c]; })
-    : [];
-  if (codes.length) {
-    return codes.map(function (c) { return { "@type": "State", "name": STATE_NAMES[c] }; });
+/* Fail-closed applicantLocationRequirements:
+ *   - restricted_time_zones / ambiguous / unknown / incomplete structured
+ *     fields -> null (the page stays 200 but emits ZERO JobPosting)
+ *   - parsed + explicit allowed_residence_state_codes -> list of State
+ *   - ONLY when residence_parse_status === "not_stated" AND
+ *     residence_scope === "not_stated" AND residence_rule === "not_stated"
+ *     -> { "@type": "Country", "name": "USA" }
+ */
+export function applicantLocationRequirement(job) {
+  if (!job || typeof job !== "object") return null;
+  const status = safeText(job.residence_parse_status);
+  const scope = safeText(job.residence_scope) || "not_stated";
+  const rule = safeText(job.residence_rule) || "not_stated";
+  if (rule === "restricted_time_zones") return null;
+  if (status === "ambiguous" || status === "unknown" || !status) return null;
+  if (status === "not_stated") {
+    if (scope === "not_stated" && rule === "not_stated") {
+      return { "@type": "Country", "name": "USA" };
+    }
+    return null;
   }
-  return { "@type": "Country", "name": "USA" };
+  if (status !== "parsed") return null;
+  if (scope === "not_stated" || scope === "unknown") return null;
+  if (!Array.isArray(job.allowed_residence_state_codes)) return null;
+  const excluded = new Set();
+  if (Array.isArray(job.excluded_residence_state_codes)) {
+    for (const e of job.excluded_residence_state_codes) {
+      if (typeof e !== "string" || !STATE_NAMES[e]) return null;
+      excluded.add(e);
+    }
+  }
+  const codes = [];
+  for (const c of job.allowed_residence_state_codes) {
+    // Fail closed when any entry cannot be mapped to a known state.
+    if (typeof c !== "string" || !STATE_NAMES[c]) return null;
+    if (!excluded.has(c) && codes.indexOf(c) === -1) codes.push(c);
+  }
+  if (!codes.length) return null;
+  return codes.map(function (c) { return { "@type": "State", "name": STATE_NAMES[c] }; });
 }
 
-export function buildJobPostingJsonLd(result, pageUrl, roleFamily) {
-  if (!result || result.httpStatus !== 200) return "";
-  const payload = result.payload;
-  if (!payload || payload.status !== "ok" || !Array.isArray(payload.jobs)) return "";
-  const jobs = filterJobsByRole(payload.jobs, roleFamily);
-  if (!jobs.length) return "";
-  const nodes = [];
-  for (const job of jobs) {
-    const datePosted = postedDate(job);
-    if (!datePosted) return ""; // fail closed rather than emit invalid JobPosting
-    if (!safeText(job.valid_until) || !isHttpsUrl(job.canonical_url)) return "";
-    nodes.push({
-      "@type": "JobPosting",
-      "title": job.title,
-      "description": jobDescription(job),
-      "datePosted": datePosted,
-      "validThrough": job.valid_until,
-      "hiringOrganization": { "@type": "Organization", "name": job.employer_name },
-      "jobLocationType": "TELECOMMUTE",
-      "applicantLocationRequirements": applicantLocationRequirements(job),
-      "identifier": { "@type": "PropertyValue", "name": job.employer_name, "value": job.source_job_id },
-      "directApply": false,
-      "url": job.canonical_url,
-    });
-  }
-  const doc = { "@context": "https://schema.org", "@graph": nodes };
-  const raw = JSON.stringify(doc)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/&/g, "\\u0026")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
-  return '<script type="application/ld+json" data-ssr-jobposting>' + raw + "</script>";
+export function buildJobPostingJsonLd(job, pageUrl) {
+  if (!job || typeof job !== "object") return "";
+  if (!isNonEmptyString(job.title) || !isNonEmptyString(job.employer_name) ||
+      !isNonEmptyString(job.source_job_id)) return "";
+  if (!isHttpsUrl(pageUrl)) return "";
+  const requirements = applicantLocationRequirement(job);
+  if (requirements === null) return "";
+  const datePosted = postedDate(job);
+  const validThrough = validThroughUtc(job);
+  if (!datePosted || !validThrough) return "";
+  const node = {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    "title": job.title,
+    "description": jobDescription(job),
+    "datePosted": datePosted,
+    "validThrough": validThrough,
+    "hiringOrganization": { "@type": "Organization", "name": job.employer_name },
+    "jobLocationType": "TELECOMMUTE",
+    "applicantLocationRequirements": requirements,
+    "identifier": { "@type": "PropertyValue", "name": job.employer_name, "value": job.source_job_id },
+    "directApply": false,
+    "url": pageUrl,
+  };
+  return '<script type="application/ld+json" data-ssr-jobposting>' + safeJson(node) + "</script>";
 }
 
 // ---------------------------------------------------------------------------
-// Edge SSR page handler (fail-closed)
+// Edge SSR helpers (fail-closed)
 // ---------------------------------------------------------------------------
 function replaceSlot(html, startMarker, endMarker, replacement) {
   const start = html.indexOf(startMarker);
@@ -644,6 +885,14 @@ function replaceSlot(html, startMarker, endMarker, replacement) {
   const end = html.indexOf(endMarker, start + startMarker.length);
   if (end === -1) return html;
   return html.slice(0, start + startMarker.length) + replacement + html.slice(end);
+}
+
+function dropSlot(html, startMarker, endMarker) {
+  const start = html.indexOf(startMarker);
+  if (start === -1) return html;
+  const end = html.indexOf(endMarker, start + startMarker.length);
+  if (end === -1) return html;
+  return html.slice(0, start) + html.slice(end + endMarker.length);
 }
 
 function replaceMarker(html, marker, replacement) {
@@ -662,6 +911,9 @@ const SSR_SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "SAMEORIGIN",
+  "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
+  "Permissions-Policy": PERMISSIONS_POLICY,
+  "Content-Security-Policy": CONTENT_SECURITY_POLICY,
 };
 
 function cleanRoutePath(requested, fallback) {
@@ -680,18 +932,33 @@ function minimalShell() {
     "</section><!-- SSR_JSONLD_SLOT --></main></body></html>";
 }
 
-async function fetchShell(context, routePath) {
+function minimalJobShell() {
+  return "<!DOCTYPE html><html lang=\"en-US\"><head><title>Remote RN job</title>" +
+    "<meta name=\"description\" content=\"Remote RN job requirements.\">" +
+    "<link rel=\"canonical\" href=\"" + SITE_ORIGIN + HUB_ROUTE + "\">" +
+    "<meta name=\"robots\" content=\"noindex, follow\">" +
+    "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[]}</script>" +
+    "</head><body class=\"page-jobs\"><main id=\"main-content\">" +
+    "<!-- SSR_JOB_BODY_START --><!-- SSR_JOB_BODY_END --><!-- SSR_JSONLD_SLOT -->" +
+    "</main></body></html>";
+}
+
+/* Fetch the prebuilt static shell from ASSETS. Only 2xx responses count as a
+ * real shell; anything else falls back to the minimal shell and marks ok=false
+ * so callers force Cache-Control: no-store. */
+async function fetchShell(context, shellPath, fallbackHtml) {
+  const fallback = typeof fallbackHtml === "function" ? fallbackHtml() : (fallbackHtml || minimalShell());
   const env = context && context.env ? context.env : {};
   const assets = env.ASSETS;
-  let origin = "https://compactindex.com";
+  let origin = SITE_ORIGIN;
   try {
     if (context && context.request && context.request.url) {
       const u = new URL(context.request.url);
       if (u.protocol === "https:" || u.protocol === "http:") origin = u.origin;
     }
   } catch (e) { /* default origin */ }
-  const staticUrl = origin + routePath;
-  if (!assets || typeof assets.fetch !== "function") return minimalShell();
+  const staticUrl = origin + shellPath;
+  if (!assets || typeof assets.fetch !== "function") return { html: fallback, ok: false };
   try {
     let res;
     try {
@@ -699,16 +966,57 @@ async function fetchShell(context, routePath) {
     } catch (e) {
       res = await assets.fetch(staticUrl);
     }
-    if (!res || (typeof res.status === "number" && res.status >= 400)) return minimalShell();
+    if (!res || typeof res.status !== "number" || res.status < 200 || res.status >= 300) {
+      return { html: fallback, ok: false };
+    }
     const text = await res.text();
-    return typeof text === "string" && text ? text : minimalShell();
+    if (typeof text !== "string" || !text) return { html: fallback, ok: false };
+    return { html: text, ok: true };
   } catch (e) {
-    return minimalShell();
+    return { html: fallback, ok: false };
   }
 }
 
-function htmlResponse(body, headers, method) {
-  return new Response(method === "HEAD" ? null : body, { status: 200, headers: headers });
+function htmlResponse(body, headers, method, status) {
+  return new Response(method === "HEAD" ? null : body, { status: status || 200, headers: headers });
+}
+
+function methodNotAllowedResponse() {
+  return new Response(JSON.stringify({ status: "method_not_allowed" }), {
+    status: 405,
+    headers: Object.assign({
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    }, {
+      Allow: "GET, HEAD",
+      "X-Content-Type-Options": "nosniff",
+      "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
+      "Permissions-Policy": PERMISSIONS_POLICY,
+      "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "SAMEORIGIN",
+    }),
+  });
+}
+
+/* Shared KV snapshot loader used by SSR pages / job detail / sitemap. */
+async function loadSnapshotResult(context) {
+  try {
+    const env = context && context.env ? context.env : {};
+    const kv = env.JOBS_SNAPSHOT;
+    if (!kv || typeof kv.get !== "function") return { kvFailure: true, result: null };
+    const raw = await kv.get(SNAPSHOT_KEY);
+    if (raw === null || raw === undefined || raw === "") return { kvFailure: true, result: null };
+    let snapshot;
+    try {
+      snapshot = JSON.parse(typeof raw === "string" ? raw : String(raw));
+    } catch (e) {
+      return { kvFailure: true, result: null };
+    }
+    return { kvFailure: false, result: evaluateSnapshot(snapshot, Date.now()) };
+  } catch (e) {
+    return { kvFailure: true, result: null };
+  }
 }
 
 /* opts: { roleFamily: null | role_family, routePath?: string } */
@@ -719,67 +1027,39 @@ export async function handleSsrPageRequest(context, opts) {
   const routePath = cleanRoutePath(options.routePath, fallbackRoute);
   const request = context && context.request ? context.request : null;
   const method = String((options.method || (request && request.method) || "GET")).toUpperCase();
-  if (method !== "GET" && method !== "HEAD") {
-    return new Response(JSON.stringify({ status: "method_not_allowed" }), {
-      status: 405,
-      headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, { Allow: "GET, HEAD" }),
-    });
-  }
-  const shell = await fetchShell(context, routePath);
-  const pageUrl = "https://compactindex.com" + routePath;
+  if (method !== "GET" && method !== "HEAD") return methodNotAllowedResponse();
 
-  let result = null;
-  let kvFailure = false;
-  try {
-    const env = context && context.env ? context.env : {};
-    const kv = env.JOBS_SNAPSHOT;
-    if (!kv || typeof kv.get !== "function") {
-      kvFailure = true;
-    } else {
-      const raw = await kv.get(SNAPSHOT_KEY);
-      if (raw === null || raw === undefined || raw === "") {
-        kvFailure = true;
-      } else {
-        let snapshot;
-        try {
-          snapshot = JSON.parse(typeof raw === "string" ? raw : String(raw));
-        } catch (e) {
-          kvFailure = true;
-        }
-        if (!kvFailure) result = evaluateSnapshot(snapshot, Date.now());
-      }
-    }
-  } catch (e) {
-    kvFailure = true;
-    result = null;
-  }
-
+  const shell = await fetchShell(context, routePath, minimalShell);
+  const loaded = await loadSnapshotResult(context);
   let jobs = [];
-  if (!kvFailure && result && result.httpStatus === 200 && result.payload &&
-      result.payload.status === "ok") {
-    jobs = filterJobsByRole(result.payload.jobs, roleFamily);
+  if (!loaded.kvFailure && loaded.result && loaded.result.httpStatus === 200 &&
+      loaded.result.payload && Array.isArray(loaded.result.payload.jobs) &&
+      loaded.result.payload.jobs.length) {
+    jobs = filterJobsByRole(loaded.result.payload.jobs, roleFamily);
   }
 
   if (jobs.length) {
     const cards = jobs.map(jobCardHtml).join("\n");
     const summary = escapeHtml(buildSsrSummary(jobs));
     const count = escapeHtml(buildSsrCount(jobs.length, jobs.length));
-    const jsonld = buildJobPostingJsonLd(result, pageUrl, roleFamily);
-    let html = shell;
+    const itemList = buildItemListJsonLd(jobs);
+    let html = shell.html;
     html = replaceSlot(html, "<!-- SSR_SUMMARY_START -->", "<!-- SSR_SUMMARY_END -->", summary);
     html = replaceSlot(html, "<!-- SSR_COUNT_START -->", "<!-- SSR_COUNT_END -->", count);
     html = replaceSlot(html, "<!-- SSR_LIST_START -->", "<!-- SSR_LIST_END -->", cards);
-    html = replaceMarker(html, "<!-- SSR_JSONLD_SLOT -->", jsonld);
+    html = replaceMarker(html, "<!-- SSR_JSONLD_SLOT -->", itemList);
+    // Real SSR cards are present: drop the no-JavaScript notice block.
+    html = dropSlot(html, "<!-- SSR_NOSCRIPT_START -->", "<!-- SSR_NOSCRIPT_END -->");
     html = stripLiveLoadingClass(html);
     const headers = Object.assign({
-      "Cache-Control": result.cacheControl,
+      "Cache-Control": shell.ok ? loaded.result.cacheControl : "no-store",
       "X-CompactIndex-SSR": "live",
     }, SSR_SECURITY_HEADERS);
     return htmlResponse(html, headers, method);
   }
 
   // Fail-closed: clean static shell, zero cards, zero JobPosting, no-store.
-  let html = shell;
+  let html = shell.html;
   html = replaceSlot(html, "<!-- SSR_SUMMARY_START -->", "<!-- SSR_SUMMARY_END -->", "");
   html = replaceSlot(html, "<!-- SSR_COUNT_START -->", "<!-- SSR_COUNT_END -->", "");
   html = replaceSlot(html, "<!-- SSR_LIST_START -->", "<!-- SSR_LIST_END -->", "");
@@ -789,4 +1069,442 @@ export async function handleSsrPageRequest(context, opts) {
     "X-CompactIndex-SSR": "fail-closed",
   }, SSR_SECURITY_HEADERS);
   return htmlResponse(html, headers, method);
+}
+
+// ---------------------------------------------------------------------------
+// Single-job detail page SSR (Plan B)
+// ---------------------------------------------------------------------------
+function jobRoleLabel(job) {
+  return ROLE_FAMILY_LABELS[job.role_family] || "Remote RN";
+}
+
+function jobRolePath(job) {
+  return isKnownRoleFamily(job.role_family) ? ROLE_FAMILY_ROUTES[job.role_family] : HUB_ROUTE;
+}
+
+function breadcrumbNavHtml(crumbs) {
+  let html = '<nav class="breadcrumbs" aria-label="Breadcrumb">';
+  crumbs.forEach(function (c, idx) {
+    if (idx) html += '<span class="sep" aria-hidden="true">/</span>';
+    if (c.href) html += '<a href="' + escapeHtml(c.href) + '">' + escapeHtml(c.label) + "</a>";
+    else html += '<span aria-current="page">' + escapeHtml(c.label) + "</span>";
+  });
+  return html + "</nav>";
+}
+
+function jobDetailBodyHtml(job, pageUrl) {
+  const roleLabel = jobRoleLabel(job);
+  const rolePath = jobRolePath(job);
+  const verified = formatUtcStamp(job.last_verified_at);
+  const crumb = breadcrumbNavHtml([
+    { label: "Home", href: "/" },
+    { label: "Remote RN Jobs", href: HUB_ROUTE },
+    { label: roleLabel, href: rolePath },
+    { label: safeText(job.title), href: null },
+  ]);
+  const ruleLabel = compactRuleLabel(job);
+  const specified = safeText(job.specified_licenses);
+  const licenseNote = compactRuleKey(job) === "unclear" || compactRuleKey(job) === "conflict"
+    ? '<p class="rn-detail-note">The posting does not clearly state whether an active multistate license is required. Confirm the license requirement with the employer before applying.</p>'
+    : "";
+  const preferred = job.compact_preferred
+    ? '<p class="rn-detail-note">A compact license is listed as preferred, not required.</p>'
+    : "";
+  const evidence = safeText(job.license_evidence_short);
+  const sched = scheduleSummary(job);
+  const requiredExp = experienceSummary(job);
+  const preferredExp = safeText(job.preferred_experience);
+  const salary = isUnknownValue(job.salary_text) ? "Not publicly stated by the employer." : safeText(job.salary_text);
+  const posted = isUnknownValue(job.posted_at) ? "Not stated" : safeText(job.posted_at);
+  const locationLabel = isUnknownValue(job.location_label) ? "Not stated" : safeText(job.location_label);
+  const canonical = escapeHtml(job.canonical_url);
+  const apply = escapeHtml(job.apply_url);
+  const resumeSummary = buildSsrSummary([job]);
+  return [
+    '<div class="wrap jobs-wrap">',
+    "  " + crumb,
+    '  <header class="jobs-intro">',
+    '    <h1>' + escapeHtml(job.title) + "</h1>",
+    '    <p class="jobs-lede">' + escapeHtml(job.employer_name) + " &middot; Job ID " + escapeHtml(job.source_job_id) + "</p>",
+    '    <p class="jobs-summary">' + escapeHtml(resumeSummary) + "</p>",
+    "  </header>",
+    '  <article class="job-detail" data-job-detail data-job-id="' + escapeHtml(job.source_job_id) + '">',
+    '    <section class="rn-detail-block"><h2>License requirement</h2>',
+    "      <p><strong>" + escapeHtml(ruleLabel) + "</strong>" +
+      (specified ? " &middot; " + escapeHtml(specified) : "") + "</p>",
+    "      " + preferred,
+    "      " + licenseNote,
+    (evidence ? '      <blockquote class="job-quote">' + escapeHtml(evidence) + "</blockquote>" : ""),
+    "    </section>",
+    '    <section class="rn-detail-block"><h2>Residency</h2>',
+    "      <p>" + escapeHtml(residenceSummary(job)) + "</p>",
+    "      <p class=\"rn-detail-note\">Remote does not mean the employer accepts applicants from every state. Confirm the restriction with the employer.</p>",
+    "    </section>",
+    '    <section class="rn-detail-block"><h2>Schedule and time zone</h2>',
+    "      <p>" + escapeHtml(sched.tz) + " &middot; " + escapeHtml(sched.weekend) + "</p>",
+    (safeText(job.shift_text) && !isUnknownValue(job.shift_text)
+      ? "      <p>Shift or hours: " + escapeHtml(safeText(job.shift_text)) + "</p>" : ""),
+    "    </section>",
+    '    <section class="rn-detail-block"><h2>Experience</h2>',
+    "      <p>Required: " + escapeHtml(requiredExp) + "</p>",
+    (preferredExp && !isUnknownValue(preferredExp)
+      ? "      <p>Preferred: " + escapeHtml(preferredExp) + "</p>" : ""),
+    (safeText(job.specialty) && !isUnknownValue(job.specialty)
+      ? "      <p>Specialty: " + escapeHtml(safeText(job.specialty)) + "</p>" : ""),
+    "    </section>",
+    '    <section class="rn-detail-block"><h2>Pay</h2>',
+    "      <p>" + escapeHtml(salary) + "</p>",
+    "    </section>",
+    '    <section class="rn-detail-block"><h2>Source and verification</h2>',
+    "      <p>Employer: " + escapeHtml(job.employer_name) + " &middot; Job ID " + escapeHtml(job.source_job_id) + "</p>",
+    "      <p>Location wording: " + escapeHtml(locationLabel) + "</p>",
+    "      <p>Posted: " + escapeHtml(posted) + " &middot; Verified " + escapeHtml(verified) + "</p>",
+    '      <p class="rn-actions">',
+    '        <a class="btn btn-teal" href="' + canonical + '" target="_blank" rel="noopener noreferrer nofollow">Official posting</a>',
+    '        <a class="btn btn-outline" href="' + apply + '" target="_blank" rel="noopener noreferrer nofollow">Apply on employer site</a>',
+    "      </p>",
+    '      <p class="rn-detail-note">Compact Index does not apply on your behalf, collect r&eacute;sum&eacute;s or license numbers, or require an account. Confirm requirements with the employer and the relevant state board.</p>',
+    "    </section>",
+    '    <nav class="job-detail-links" aria-label="Related pages">',
+    '      <a href="' + HUB_ROUTE + '">All remote RN jobs</a> &middot; ',
+    '      <a href="/tools/checker/?compact=nlc">Open the license checker</a> &middot; ',
+    '      <a href="/method/#jobs-data">How listings are checked</a>',
+    "    </nav>",
+    "  </article>",
+    "</div>",
+  ].filter(function (l) { return l !== ""; }).join("\n");
+}
+
+function jobErrorBodyHtml(opts) {
+  const heading = opts.heading || "This job posting is no longer available";
+  const message = opts.message || "The role may have been filled, closed or withdrawn. Browse current remote RN openings or check compact licensing rules instead.";
+  const crumb = breadcrumbNavHtml([
+    { label: "Home", href: "/" },
+    { label: "Remote RN Jobs", href: HUB_ROUTE },
+    { label: heading, href: null },
+  ]);
+  return [
+    '<div class="wrap jobs-wrap">',
+    "  " + crumb,
+    '  <header class="jobs-intro">',
+    "    <h1>" + escapeHtml(heading) + "</h1>",
+    '    <p class="jobs-lede">' + escapeHtml(message) + "</p>",
+    "  </header>",
+    '  <p class="jobs-state-actions">',
+    '    <a class="btn btn-teal" href="/jobs/remote-rn/">Browse remote RN jobs</a>',
+    '    <a class="btn btn-outline" href="/tools/checker/?compact=nlc">Open the license checker</a>',
+    "  </p>",
+    "</div>",
+  ].join("\n");
+}
+
+function buildJobHeadGraph(title, description, pageUrl, crumbs) {
+  const graph = [
+    {
+      "@type": "WebPage",
+      "@id": pageUrl + "#webpage",
+      "url": pageUrl,
+      "name": title,
+      "description": description,
+      "isPartOf": { "@id": SITE_ORIGIN + "/#website" },
+    },
+  ];
+  if (Array.isArray(crumbs) && crumbs.length) {
+    graph.push({
+      "@type": "BreadcrumbList",
+      "@id": pageUrl + "#breadcrumb",
+      "itemListElement": crumbs.map(function (c, i) {
+        return {
+          "@type": "ListItem",
+          "position": i + 1,
+          "name": c.name,
+          "item": c.url,
+        };
+      }),
+    });
+  }
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+function renderJobShellHtml(shellHtml, opts) {
+  let html = shellHtml;
+  html = html.replace(/<title>[\s\S]*?<\/title>/, function () {
+    return "<title>" + escapeHtml(opts.title) + "</title>";
+  });
+  html = html.replace(/<meta name="description" content="[^"]*">/, function () {
+    return '<meta name="description" content="' + escapeHtml(opts.description) + '">';
+  });
+  html = html.replace(/<link rel="canonical" href="[^"]*">/, function () {
+    return '<link rel="canonical" href="' + escapeHtml(opts.canonical) + '">';
+  });
+  html = html.replace(/<meta property="og:title" content="[^"]*">/, function () {
+    return '<meta property="og:title" content="' + escapeHtml(opts.title) + '">';
+  });
+  html = html.replace(/<meta property="og:description" content="[^"]*">/, function () {
+    return '<meta property="og:description" content="' + escapeHtml(opts.description) + '">';
+  });
+  html = html.replace(/<meta property="og:url" content="[^"]*">/, function () {
+    return '<meta property="og:url" content="' + escapeHtml(opts.canonical) + '">';
+  });
+  html = html.replace(/<meta name="twitter:title" content="[^"]*">/, function () {
+    return '<meta name="twitter:title" content="' + escapeHtml(opts.title) + '">';
+  });
+  html = html.replace(/<meta name="twitter:description" content="[^"]*">/, function () {
+    return '<meta name="twitter:description" content="' + escapeHtml(opts.description) + '">';
+  });
+  const robotsMeta = '<meta name="robots" content="noindex, follow">';
+  html = html.replace(/\s*<meta name="robots" content="[^"]*">/, "");
+  if (opts.indexable) {
+    // indexable detail pages carry no meta robots noindex
+  } else {
+    html = html.replace(/<link rel="canonical" href="[^"]*">/, function (m) {
+      return m + "\n  " + robotsMeta;
+    });
+  }
+  html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, function () {
+    return '<script type="application/ld+json">' + safeJson(opts.headGraph || {}) + "</script>";
+  });
+  html = replaceSlot(html, "<!-- SSR_JOB_BODY_START -->", "<!-- SSR_JOB_BODY_END -->", opts.bodyHtml || "");
+  html = replaceMarker(html, "<!-- SSR_JSONLD_SLOT -->", opts.jsonLdScript || "");
+  return html;
+}
+
+function jobErrorResponse(shell, opts, method) {
+  const canonical = SITE_ORIGIN + HUB_ROUTE;
+  const status = opts.status || 410;
+  const unavailable = status === 503;
+  const html = renderJobShellHtml(shell.html, {
+    title: opts.title + " | Compact Index",
+    description: opts.description || "This remote RN job posting is no longer available.",
+    canonical: canonical,
+    // 503 is a temporary outage: it must stay indexable (no noindex meta or
+    // header) so crawlers retry after Retry-After. Only 410/404 are noindex.
+    indexable: unavailable,
+    headGraph: buildJobHeadGraph(opts.title, opts.description || "This remote RN job posting is no longer available.", canonical, []),
+    bodyHtml: jobErrorBodyHtml(opts),
+    jsonLdScript: "",
+  });
+  const headers = Object.assign({
+    "Cache-Control": "no-store",
+    "X-CompactIndex-SSR": opts.ssrTag || "gone",
+  }, SSR_SECURITY_HEADERS);
+  if (unavailable) headers["Retry-After"] = "300";
+  else headers["X-Robots-Tag"] = "noindex, follow";
+  return htmlResponse(html, headers, method, status);
+}
+
+function filteredEntryMatchesSlug(entry, slug) {
+  if (!entry || !slug) return false;
+  if (typeof entry.job_slug === "string" && entry.job_slug) return entry.job_slug === slug;
+  const key = typeof entry.job_key === "string" ? entry.job_key : "";
+  const idx = key.indexOf(":");
+  if (idx === -1) return false;
+  return jobSlug({ employer_id: key.slice(0, idx), source_job_id: key.slice(idx + 1) }) === slug;
+}
+
+/* Single-job detail handler used by functions/jobs/remote-rn/job/[[slug]].js */
+export async function handleJobPageRequest(context, opts) {
+  const options = opts && typeof opts === "object" ? opts : {};
+  const request = context && context.request ? context.request : null;
+  const method = String((options.method || (request && request.method) || "GET")).toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return methodNotAllowedResponse();
+  let url;
+  try {
+    url = new URL(request && request.url ? request.url : SITE_ORIGIN + JOB_DETAIL_PREFIX);
+  } catch (e) {
+    return new Response("Not found", {
+      status: 404,
+      headers: Object.assign({ "Cache-Control": "no-store" }, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
+        "Permissions-Policy": PERMISSIONS_POLICY,
+        "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "SAMEORIGIN",
+      }),
+    });
+  }
+  const pathname = url.pathname || "";
+  if (!pathname.startsWith(JOB_DETAIL_PREFIX)) {
+    const shell = await fetchShell(context, JOB_SHELL_PATH, minimalJobShell);
+    return jobErrorResponse(shell, {
+      status: 404,
+      ssrTag: "not-found",
+      heading: "Job not found",
+      message: "That job address is not valid. Browse current remote RN openings instead.",
+      title: "Job not found",
+    }, method);
+  }
+  const rest = pathname.slice(JOB_DETAIL_PREFIX.length);
+  const hadTrailingSlash = rest.endsWith("/");
+  const slug = hadTrailingSlash ? rest.slice(0, -1) : rest;
+  if (!slug || slug.indexOf("/") !== -1 || !isValidJobSlug(slug)) {
+    const shell = await fetchShell(context, JOB_SHELL_PATH, minimalJobShell);
+    return jobErrorResponse(shell, {
+      status: 404,
+      ssrTag: "not-found",
+      heading: "Job not found",
+      message: "That job address is not valid. Browse current remote RN openings instead.",
+      title: "Job not found",
+    }, method);
+  }
+  if (!hadTrailingSlash) {
+    const location = JOB_DETAIL_PREFIX + slug + "/" + (url.search || "");
+    return new Response(null, {
+      status: 308,
+      headers: {
+        "Location": location,
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, follow",
+        "X-Content-Type-Options": "nosniff",
+        "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
+        "Permissions-Policy": PERMISSIONS_POLICY,
+        "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "SAMEORIGIN",
+      },
+    });
+  }
+
+  const loaded = await loadSnapshotResult(context);
+  const shell = await fetchShell(context, JOB_SHELL_PATH, minimalJobShell);
+  if (loaded.kvFailure || !loaded.result || loaded.result.httpStatus !== 200 ||
+      !loaded.result.payload || !Array.isArray(loaded.result.payload.jobs)) {
+    return jobErrorResponse(shell, {
+      status: 503,
+      ssrTag: "unavailable",
+      heading: "Job listings are temporarily unavailable",
+      message: "We could not confirm this posting right now. Nothing is shown as verified until the listings feed can be confirmed.",
+      title: "Job listings temporarily unavailable",
+    }, method);
+  }
+  let job = null;
+  for (const j of loaded.result.payload.jobs) {
+    if (jobSlug(j) === slug) { job = j; break; }
+  }
+  if (!job) {
+    const degradedFeed = loaded.result.payload.status === "degraded";
+    const filteredList = Array.isArray(loaded.result.filtered) ? loaded.result.filtered : [];
+    const expiredByTtlOnly = filteredList.some(function (f) {
+      return f && f.reason === "expired_ttl" && filteredEntryMatchesSlug(f, slug);
+    });
+    // A degraded feed or a posting that only aged out of the 48h TTL (sync
+    // lag, employer deadline not reached, not revoked) is a temporary
+    // condition: 503 + Retry-After, never 410 Gone.
+    if (degradedFeed || expiredByTtlOnly) {
+      return jobErrorResponse(shell, {
+        status: 503,
+        ssrTag: "unavailable",
+        heading: "Job listings are temporarily unavailable",
+        message: "We could not confirm this posting right now. Nothing is shown as verified until the listings feed can be confirmed.",
+        title: "Job listings temporarily unavailable",
+      }, method);
+    }
+    return jobErrorResponse(shell, {
+      status: 410,
+      ssrTag: "gone",
+      heading: "This job posting is no longer available",
+      message: "The role may have been filled, closed or withdrawn. Browse current remote RN openings or check compact licensing rules instead.",
+      title: "Job posting no longer available",
+    }, method);
+  }
+
+  const pageUrl = SITE_ORIGIN + JOB_DETAIL_PREFIX + slug + "/";
+  const roleLabel = jobRoleLabel(job);
+  const rolePath = jobRolePath(job);
+  const title = safeText(job.title) + " \u2014 " + safeText(job.employer_name) + " | Compact Index";
+  const description = ("Remote RN role: " + safeText(job.title) + " at " + safeText(job.employer_name) +
+    ". " + compactRuleLabel(job) + ". Residency: " + residenceSummary(job) + ".").slice(0, 300);
+  const headGraph = buildJobHeadGraph(title, description, pageUrl, [
+    { name: "Home", url: SITE_ORIGIN + "/" },
+    { name: "Remote RN Jobs", url: SITE_ORIGIN + HUB_ROUTE },
+    { name: roleLabel, url: SITE_ORIGIN + rolePath },
+    { name: safeText(job.title), url: pageUrl },
+  ]);
+  const jsonLd = buildJobPostingJsonLd(job, pageUrl);
+  const html = renderJobShellHtml(shell.html, {
+    title: title,
+    description: description,
+    canonical: pageUrl,
+    indexable: true,
+    headGraph: headGraph,
+    bodyHtml: jobDetailBodyHtml(job, pageUrl),
+    jsonLdScript: jsonLd,
+  });
+  let remaining = Infinity;
+  const lv = parseTs(job.last_verified_at);
+  const vu = parseTs(job.valid_until);
+  if (!isNaN(lv) && !isNaN(vu)) {
+    const now = Date.now();
+    remaining = Math.min(vu - now, lv + TTL_MS - now);
+  }
+  const headers = Object.assign({
+    "Cache-Control": shell.ok ? cacheControlFor(remaining) : "no-store",
+    "X-CompactIndex-SSR": "job",
+  }, SSR_SECURITY_HEADERS);
+  return htmlResponse(html, headers, method);
+}
+
+// ---------------------------------------------------------------------------
+// Dynamic jobs sitemap.xml handler
+// ---------------------------------------------------------------------------
+export function buildJobsSitemapXml(jobs) {
+  const lines = ['<?xml version="1.0" encoding="UTF-8"?>'];
+  if (!jobs.length) {
+    lines.push('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+    return lines.join("\n") + "\n";
+  }
+  lines.push('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+  const entries = [];
+  const seenLoc = new Set();
+  for (const job of jobs) {
+    const slug = jobSlug(job);
+    if (!slug) continue;
+    const loc = SITE_ORIGIN + JOB_DETAIL_PREFIX + slug + "/";
+    if (seenLoc.has(loc)) continue;
+    seenLoc.add(loc);
+    const lv = parseTs(job.last_verified_at);
+    const lastmod = isNaN(lv) ? "" : new Date(lv).toISOString().slice(0, 10);
+    entries.push({
+      loc: loc,
+      lastmod: lastmod,
+    });
+  }
+  entries.sort(function (a, b) { return a.loc < b.loc ? -1 : (a.loc > b.loc ? 1 : 0); });
+  for (const e of entries) {
+    lines.push("  <url>");
+    lines.push("    <loc>" + escapeXml(e.loc) + "</loc>");
+    if (e.lastmod) lines.push("    <lastmod>" + escapeXml(e.lastmod) + "</lastmod>");
+    lines.push("  </url>");
+  }
+  lines.push("</urlset>");
+  return lines.join("\n") + "\n";
+}
+
+export async function handleJobSitemapRequest(context, method) {
+  const request = context && context.request ? context.request : null;
+  const m = String(method || (request && request.method) || "GET").toUpperCase();
+  if (m !== "GET" && m !== "HEAD") return methodNotAllowedResponse();
+  let jobs = [];
+  let cacheControl = "no-store";
+  const loaded = await loadSnapshotResult(context);
+  if (!loaded.kvFailure && loaded.result && loaded.result.httpStatus === 200 &&
+      loaded.result.payload && Array.isArray(loaded.result.payload.jobs) &&
+      loaded.result.payload.jobs.length) {
+    jobs = loaded.result.payload.jobs;
+    cacheControl = loaded.result.cacheControl;
+  }
+  const xml = buildJobsSitemapXml(jobs);
+  const headers = {
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": jobs.length ? cacheControl : "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
+    "Permissions-Policy": PERMISSIONS_POLICY,
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+  };
+  return new Response(m === "HEAD" ? null : xml, { status: 200, headers: headers });
 }

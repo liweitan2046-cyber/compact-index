@@ -3276,6 +3276,56 @@ STATE_PATHS = {'AK': [[(154.3, 509.2), (155.0, 508.8), (155.3, 508.9), (155.5, 5
          (152.1, 112.7),
          (153.2, 106.1)]]}
 
+def _point_line_distance(point, start, end):
+    """Perpendicular distance from point to segment start-end."""
+    px, py = point
+    x1, y1 = start
+    x2, y2 = end
+    dx, dy = x2 - x1, y2 - y1
+    if dx == 0 and dy == 0:
+        return ((px - x1) ** 2 + (py - y1) ** 2) ** 0.5
+    t = ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)
+    t = max(0.0, min(1.0, t))
+    nx, ny = x1 + t * dx, y1 + t * dy
+    return ((px - nx) ** 2 + (py - ny) ** 2) ** 0.5
+
+
+def _douglas_peucker(ring, tolerance):
+    if len(ring) <= 4:
+        return list(ring)
+    # Rings are implicitly closed; anchor on the two extreme endpoints and
+    # split the chain recursively, preserving closure.
+    first, last = ring[0], ring[-1]
+    max_dist = -1.0
+    index = 0
+    for i in range(1, len(ring) - 1):
+        dist = _point_line_distance(ring[i], first, last)
+        if dist > max_dist:
+            max_dist = dist
+            index = i
+    if max_dist > tolerance:
+        left = _douglas_peucker(ring[: index + 1], tolerance)
+        right = _douglas_peucker(ring[index:], tolerance)
+        return left[:-1] + right
+    return [first, last]
+
+
+def _simplify_ring(ring, tolerance=0.7, min_points=4):
+    if len(ring) <= 12:
+        return list(ring)
+    simplified = _douglas_peucker(ring, tolerance)
+    if len(simplified) < min_points:
+        return list(ring)
+    # Keep original 1-decimal coordinates to avoid float drift in SVG output.
+    return [(round(x, 1), round(y, 1)) for x, y in simplified]
+
+
+def _simplify_state_paths(paths, tolerance=0.7):
+    return {code: [_simplify_ring(ring, tolerance) for ring in rings] for code, rings in paths.items()}
+
+
+STATE_PATHS = _simplify_state_paths(STATE_PATHS)
+
 STATE_LABELS = {'AL': (386.8, 269.9),
  'AR': (325.8, 246.5),
  'AZ': (125.0, 241.7),

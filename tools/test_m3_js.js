@@ -21,6 +21,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 const checkerSource = fs.readFileSync(CHECKER_PATH, "utf8");
 const rnSource = fs.readFileSync(RN_PATH, "utf8");
+const validitySource = fs.readFileSync(VALIDITY_PATH, "utf8");
 const validity = require(VALIDITY_PATH);
 const rn = require(RN_PATH);
 const data = JSON.parse(fs.readFileSync(DATA_PATH, "utf8"));
@@ -54,7 +55,12 @@ function makeContainer() {
     innerHTML: "",
     attrs: {},
     setAttribute(k, v) { this.attrs[k] = String(v); },
-    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; }
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    removeAttribute(k) { delete this.attrs[k]; },
+    insertAdjacentHTML(pos, html) {
+      if (String(pos).toLowerCase() === "beforeend") this.innerHTML += String(html);
+      else this.innerHTML = String(html) + this.innerHTML;
+    }
   };
 }
 
@@ -326,10 +332,14 @@ async function main() {
       const box = makeContainer();
       T.renderResult(box, r, p.compact, p.home, p.target);
       const all = anchors(box.innerHTML);
+      const linkBlock = /<div class="result-links">([\s\S]*?)<\/div>/.exec(box.innerHTML);
+      const policyAnchors = linkBlock ? anchors(linkBlock[1]) : [];
       const unique = Object.keys(r.links.reduce((acc, l) => { acc[l.href] = 1; return acc; }, {})).length;
       return jobsBlocks(box.innerHTML) === 1 && box.getAttribute("data-jobs-context") === "sample" &&
         box.innerHTML.indexOf(r.verdict.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").slice(0, 20)) !== -1 &&
-        all.length === unique + 1 && box.innerHTML.indexOf('data-jobs-kind="' + r.type + '"') !== -1;
+        policyAnchors.length === unique &&
+        all.length >= unique + 1 && all[all.length - 1].href === "/jobs/remote-rn/" &&
+        box.innerHTML.indexOf('data-jobs-kind="' + r.type + '"') !== -1;
     });
     add("C06", "sample_no_and_not_yet_render_one_neutral_entry_and_keep_policy_result", checks.every(Boolean), checks.join(","));
   }
@@ -573,8 +583,8 @@ async function main() {
   // ---- R03 expired job ids never keep expanded state -------------------------
   {
     const validJobs = [{ employer_id: "acme", source_job_id: "1" }, { employer_id: "acme", source_job_id: "2" }];
-    const ids = rn.cleanExpandedIds(["rn-detail-acme-1", "rn-detail-expired-9", 42, "rn-detail-acme-1"], validJobs);
-    const ok = JSON.stringify(ids) === JSON.stringify(["rn-detail-acme-1"]) && rn.domIdFor({ employer_id: "acme", source_job_id: "1" }) === "rn-detail-acme-1";
+    const ids = rn.cleanExpandedIds(["rn-detail-acme--1", "rn-detail-expired--9", 42, "rn-detail-acme--1"], validJobs);
+    const ok = JSON.stringify(ids) === JSON.stringify(["rn-detail-acme--1"]) && rn.domIdFor({ employer_id: "acme", source_job_id: "1" }) === "rn-detail-acme--1";
     add("R03", "expanded_ids_filtered_to_currently_valid_jobs", ok, JSON.stringify(ids));
   }
 
@@ -606,6 +616,395 @@ async function main() {
       typeof validity.jobTrusted === "function" && typeof validity.MAX_CLOCK_SKEW_MS === "number" &&
       typeof validity.ttlMsFrom === "function";
     add("R06", "jobs_validity_core_exposes_shared_payload_trust_api", ok, Object.keys(validity).join(","));
+  }
+
+  // ---- Wave 2 rework: remote-rn.js browser behaviour (fake DOM) -------------
+  const RN_DOM = (function () {
+    function matchesSel(el, sel) {
+      if (!el || el.nodeType !== 1) return false;
+      sel = String(sel).trim();
+      if (sel.indexOf(",") !== -1) return sel.split(",").some(function (s) { return matchesSel(el, s); });
+      if (sel.charAt(0) === ".") return (" " + (el.className || "") + " ").indexOf(" " + sel.slice(1) + " ") !== -1;
+      const m = /^([a-z0-9]+)?(?:\[([a-z0-9-]+)(?:="([^"]*)")?\])?$/.exec(sel);
+      if (!m) return false;
+      if (m[1] && el.tagName !== m[1].toUpperCase()) return false;
+      if (m[2]) {
+        const v = el.getAttribute(m[2]);
+        if (m[3] !== undefined) return v === m[3];
+        return v !== null;
+      }
+      return !!m[1];
+    }
+    function findAll(root, sel) {
+      const out = [];
+      const walk = function (node) {
+        (node.children || []).forEach(function (c) {
+          if (c && c.nodeType === 1) {
+            if (matchesSel(c, sel)) out.push(c);
+            walk(c);
+          }
+        });
+      };
+      walk(root);
+      return out;
+    }
+    function makeEl(tag) {
+      const el = {
+        tagName: String(tag || "div").toUpperCase(),
+        nodeType: 1,
+        children: [],
+        attrs: {},
+        className: "",
+        value: "",
+        checked: false,
+        disabled: false,
+        hidden: false,
+        open: false,
+        style: {},
+        parentNode: null,
+        nextSibling: null,
+        _text: "",
+        _listeners: {}
+      };
+      el.classList = {
+        add: function (c) {
+          const s = el.className ? el.className.split(/\s+/).filter(Boolean) : [];
+          if (s.indexOf(c) === -1) s.push(c);
+          el.className = s.join(" ");
+        },
+        remove: function (c) {
+          el.className = (el.className ? el.className.split(/\s+/).filter(function (x) { return x && x !== c; }) : []).join(" ");
+        },
+        contains: function (c) {
+          return (" " + (el.className || "") + " ").indexOf(" " + c + " ") !== -1;
+        }
+      };
+      el.setAttribute = function (k, v) { if (k === "class") el.className = String(v); else el.attrs[k] = String(v); };
+      el.getAttribute = function (k) {
+        if (k === "class") return el.className || null;
+        return Object.prototype.hasOwnProperty.call(el.attrs, k) ? el.attrs[k] : null;
+      };
+      el.removeAttribute = function (k) { delete el.attrs[k]; };
+      el.appendChild = function (c) { if (c && typeof c === "object") c.parentNode = el; el.children.push(c); return c; };
+      el.insertBefore = function (c, ref) {
+        if (c && typeof c === "object") c.parentNode = el;
+        const i = el.children.indexOf(ref);
+        if (i === -1) el.children.push(c); else el.children.splice(i, 0, c);
+        return c;
+      };
+      el.removeChild = function (c) {
+        const i = el.children.indexOf(c);
+        if (i !== -1) el.children.splice(i, 1);
+        if (c) c.parentNode = null;
+        return c;
+      };
+      el.addEventListener = function (t, fn) { (el._listeners[t] = el._listeners[t] || []).push(fn); };
+      el.dispatch = function (t, ev) {
+        const e = ev || { preventDefault: function () {}, target: el };
+        (el._listeners[t] || []).forEach(function (fn) { fn.call(el, e); });
+      };
+      el.focus = function () {};
+      el.select = function () {};
+      el.scrollIntoView = function () {};
+      el.getBoundingClientRect = function () { return { top: 0, left: 0 }; };
+      el.contains = function (n) {
+        if (n === el) return true;
+        return el.children.some(function (c) { return c && c.contains && c.contains(n); });
+      };
+      el.querySelector = function (sel) { const all = findAll(el, sel); return all.length ? all[0] : null; };
+      el.querySelectorAll = function (sel) { return findAll(el, sel); };
+      Object.defineProperty(el, "textContent", {
+        get: function () {
+          return el._text + el.children.map(function (c) {
+            if (typeof c === "string") return c;
+            if (!c) return "";
+            if (!c.tagName) return c.textContent || "";
+            return (c._text || "") + c.children.map(function (cc) { return typeof cc === "string" ? cc : ""; }).join("");
+          }).join("");
+        },
+        set: function (v) { el._text = String(v); el.children = []; }
+      });
+      return el;
+    }
+    function makeSignal() {
+      const sig = { aborted: false, reason: null, _l: {} };
+      sig.addEventListener = function (t, fn) { if (t === "abort") (sig._l.abort = sig._l.abort || []).push(fn); };
+      sig.removeEventListener = function (t, fn) {
+        if (t === "abort" && sig._l.abort) sig._l.abort = sig._l.abort.filter(function (x) { return x !== fn; });
+      };
+      sig._fire = function () { (sig._l.abort || []).slice().forEach(function (fn) { fn(); }); };
+      return sig;
+    }
+    function FakeAbortController() {
+      this.signal = makeSignal();
+      this.aborted = false;
+    }
+    FakeAbortController.prototype.abort = function () {
+      if (this.signal.aborted) return;
+      this.aborted = true;
+      this.signal.aborted = true;
+      this.signal._fire();
+    };
+    function liveJob() {
+      const now = Date.now();
+      return {
+        employer_id: "acme", employer_name: "Acme Health", source_job_id: "1",
+        title: "Utilization Review Nurse", role_family: "utilization_review",
+        canonical_url: "https://jobs.acme.example/1/x/",
+        apply_url: "https://jobs.acme.example/1/apply",
+        remote_type: "fully_remote", compact_rule: "accepted", compact_preferred: false,
+        specified_licenses: "Compact RN license",
+        residence_rule: "not_stated", residence_scope: "not_stated", residence_parse_status: "not_stated",
+        allowed_residence_state_codes: [], excluded_residence_state_codes: [],
+        work_timezone: "Eastern Time", weekend_rule: "unclear",
+        required_experience: "2+ years", posted_at: "2026-12-08",
+        salary_text: "USD 40/hr", location_label: "Remote",
+        last_verified_at: new Date(now - 60 * 1000).toISOString(),
+        valid_until: new Date(now + 24 * 3600 * 1000).toISOString(),
+      };
+    }
+    function livePayload(job) {
+      const now = Date.now();
+      return {
+        generated_at: new Date(now).toISOString(),
+        valid_until: new Date(now + 24 * 3600 * 1000).toISOString(),
+        status: "ok", total: 1, employer_count: 1, jobs: [job],
+      };
+    }
+    function flush(ms) {
+      return new Promise(function (resolve) {
+        let n = 0;
+        const tick = function () {
+          n++;
+          if (n > 8) { setTimeout(resolve, ms || 5); return; }
+          Promise.resolve().then(tick);
+        };
+        tick();
+      });
+    }
+    function loadRn(opts) {
+      opts = opts || {};
+      const RealDate = Date;
+      let offset = 0;
+      function FakeDate() {
+        const args = Array.prototype.slice.call(arguments);
+        if (!args.length) return new RealDate(RealDate.now() + offset);
+        return new (Function.prototype.bind.apply(RealDate, [null].concat(args)))();
+      }
+      FakeDate.now = function () { return RealDate.now() + offset; };
+      FakeDate.parse = RealDate.parse;
+      FakeDate.UTC = RealDate.UTC;
+      FakeDate.prototype = RealDate.prototype;
+
+      const els = {
+        browser: makeEl("section"),
+        list: makeEl("div"), state: makeEl("div"), count: makeEl("p"), summary: makeEl("p"),
+        active: makeEl("div"), fields: makeEl("div"), form: makeEl("form"), toggle: makeEl("button"),
+        badge: makeEl("span"), search: makeEl("input"), sort: makeEl("select"),
+        clearAll: makeEl("button"), done: makeEl("button"), quick: makeEl("div"),
+        compareBar: makeEl("div"), comparePanel: makeEl("div"), compareStatus: makeEl("p"),
+      };
+      els.toggle.setAttribute("aria-expanded", "false");
+      const selMap = {
+        "[data-jobs-list]": els.list, "[data-jobs-state]": els.state, "[data-jobs-count]": els.count,
+        "[data-jobs-active]": els.active, "[data-jobs-filter-fields]": els.fields,
+        "[data-jobs-filters]": els.form, "[data-jobs-filter-toggle]": els.toggle,
+        "[data-jobs-filter-badge]": els.badge, "[data-jobs-search]": els.search,
+        "[data-jobs-sort]": els.sort, "[data-jobs-clear-all]": els.clearAll,
+        "[data-jobs-filter-done]": els.done, "[data-jobs-quick-filters]": els.quick,
+        "[data-jobs-compare-bar]": els.compareBar, "[data-jobs-compare-panel]": els.comparePanel,
+        "[data-jobs-compare-status]": els.compareStatus,
+      };
+      const browserAttrs = Object.assign({
+        "data-jobs-mode": opts.mode || "live",
+        "data-jobs-api": "/api/jobs/remote-rn",
+        "data-jobs-ttl-hours": "48",
+        "data-jobs-refresh-minutes": "5",
+        "data-jobs-timeout-ms": "30000",
+      }, opts.browserAttrs || {});
+      els.browser.getAttribute = function (k) {
+        return Object.prototype.hasOwnProperty.call(browserAttrs, k) ? browserAttrs[k] : null;
+      };
+      els.browser.setAttribute = function (k, v) { browserAttrs[k] = String(v); };
+      els.browser.querySelector = function (sel) {
+        return Object.prototype.hasOwnProperty.call(selMap, sel) ? selMap[sel] : null;
+      };
+
+      const docListeners = {};
+      const winListeners = {};
+      const document = {
+        readyState: "complete",
+        visibilityState: "visible",
+        documentElement: makeEl("html"),
+        createElement: function (tag) { return makeEl(tag); },
+        createTextNode: function (t) { return { nodeType: 3, textContent: String(t), _text: String(t), children: [] }; },
+        querySelector: function (sel) {
+          if (sel === "[data-jobs-browser]") return els.browser;
+          if (sel === "[data-jobs-summary]") return els.summary;
+          if (sel === "[data-jobs-data]" && opts.embeddedJobs) return { textContent: JSON.stringify(opts.embeddedJobs) };
+          return null;
+        },
+        querySelectorAll: function () { return []; },
+        addEventListener: function (t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
+      };
+      const fetchCalls = [];
+      const fetchImpl = function (url, init) {
+        const call = { url: url, signal: init && init.signal, resolve: null, reject: null };
+        call.promise = new Promise(function (res, rej) { call.resolve = res; call.reject = rej; });
+        fetchCalls.push(call);
+        return call.promise;
+      };
+      const storage = {
+        _m: {},
+        getItem: function (k) { return Object.prototype.hasOwnProperty.call(this._m, k) ? this._m[k] : null; },
+        setItem: function (k, v) { this._m[k] = String(v); },
+        removeItem: function (k) { delete this._m[k]; },
+      };
+      const root = {
+        location: { pathname: "/jobs/remote-rn/", search: opts.search || "", hash: "", origin: "https://compactindex.com", href: "https://compactindex.com/jobs/remote-rn/" },
+        history: { state: null, replaceState: function () {}, pushState: function () {} },
+        navigator: {},
+        innerWidth: 1200,
+        scrollY: 0,
+        pageYOffset: 0,
+        scrollTo: function () {},
+        addEventListener: function (t, fn) { (winListeners[t] = winListeners[t] || []).push(fn); },
+        CompactJobsValidity: validity,
+        AbortController: FakeAbortController,
+      };
+      const timers = [];
+      const sandbox = {
+        window: root,
+        self: root,
+        document: document,
+        fetch: fetchImpl,
+        AbortController: FakeAbortController,
+        URL: URL,
+        URLSearchParams: URLSearchParams,
+        Date: FakeDate,
+        Promise: Promise,
+        sessionStorage: storage,
+        console: console,
+        setTimeout: function (fn, ms) { const t = setTimeout(fn, ms); if (t && t.unref) t.unref(); timers.push(t); return t; },
+        clearTimeout: function (t) { clearTimeout(t); },
+        setInterval: function (fn, ms) { const t = setInterval(fn, ms); if (t && t.unref) t.unref(); timers.push(t); return t; },
+        clearInterval: function (t) { clearInterval(t); },
+      };
+      sandbox.globalThis = sandbox;
+      vm.createContext(sandbox);
+      vm.runInContext(validitySource, sandbox, { filename: "jobs-validity.js" });
+      vm.runInContext(rnSource, sandbox, { filename: "remote-rn.js" });
+      return {
+        els: els, docListeners: docListeners, winListeners: winListeners, fetchCalls: fetchCalls,
+        root: root, document: document, sandbox: sandbox,
+        advance: function (ms) { offset += ms; },
+        flush: flush,
+        fireWin: function (t, ev) { (winListeners[t] || []).slice().forEach(function (fn) { fn.call(root, ev || {}); }); },
+        fireDoc: function (t, ev) { (docListeners[t] || []).slice().forEach(function (fn) { fn.call(document, ev || {}); }); },
+      };
+    }
+    return { loadRn: loadRn, liveJob: liveJob, livePayload: livePayload, makeEl: makeEl };
+  })();
+
+  // ---- R07 focus -> visibilitychange must not abort the fresh revalidation ---
+  {
+    const h = RN_DOM.loadRn();
+    const job = RN_DOM.liveJob();
+    const payload = RN_DOM.livePayload(job);
+    const okBoot = h.fetchCalls.length === 1;
+    // While the initial payload is in flight the filter toggle is disabled and
+    // clicking it is ignored.
+    const busyDisabled = h.els.toggle.disabled === true;
+    h.els.toggle.dispatch("click");
+    const guarded = h.els.toggle.getAttribute("aria-expanded") === "false";
+    h.fetchCalls[0].resolve({ status: 200, ok: true, json: function () { return Promise.resolve(payload); } });
+    await h.flush(10);
+    const ready = h.els.toggle.disabled === false && h.els.list.children.length >= 1;
+    h.els.toggle.dispatch("click");
+    const opened = h.els.toggle.getAttribute("aria-expanded") === "true";
+    // More than 8s later focus triggers a background revalidation fetch.
+    h.advance(9000);
+    h.fireWin("focus");
+    const focusFetch = h.fetchCalls.length === 2 ? h.fetchCalls[1] : null;
+    const focusInFlight = !!focusFetch && !!focusFetch.signal && focusFetch.signal.aborted === false;
+    // visibilitychange fires right after focus: the dedupe gate must skip
+    // without aborting the request focus just started.
+    h.document.visibilityState = "visible";
+    h.fireDoc("visibilitychange");
+    const afterVis = {
+      calls: h.fetchCalls.length,
+      stillNotAborted: !!focusFetch && focusFetch.signal.aborted === false,
+      focusControllerLive: focusFetch && focusFetch.signal && focusFetch.signal.reason !== "aborted",
+    };
+    const ok = okBoot && busyDisabled && guarded && ready && opened &&
+      focusInFlight && afterVis.calls === 2 && afterVis.stillNotAborted && afterVis.focusControllerLive;
+    add("R07", "focus_then_visibilitychange_keeps_revalidation_inflight_and_toggle_busy", ok,
+      JSON.stringify({ okBoot, busyDisabled, guarded, ready, opened, focusInFlight, afterVis }));
+    // Resolve the pending request so timers/promises settle.
+    if (focusFetch) {
+      focusFetch.resolve({ status: 200, ok: true, json: function () { return Promise.resolve(payload); } });
+      await h.flush(10);
+    }
+  }
+
+  // ---- R08 live detail links carry rn-job-link rn-job-detail-link ------------
+  {
+    const h = RN_DOM.loadRn();
+    const job = RN_DOM.liveJob();
+    h.fetchCalls[0].resolve({ status: 200, ok: true, json: function () { return Promise.resolve(RN_DOM.livePayload(job)); } });
+    await h.flush(10);
+    const anchors = [];
+    const walk = function (node) {
+      (node.children || []).forEach(function (c) {
+        if (c && c.nodeType === 1) {
+          if (c.tagName === "A") anchors.push(c);
+          walk(c);
+        }
+      });
+    };
+    walk(h.els.list);
+    const detailLinks = anchors.filter(function (a) {
+      const cls = " " + (a.className || "") + " ";
+      return cls.indexOf(" rn-job-link ") !== -1 && cls.indexOf(" rn-job-detail-link ") !== -1;
+    });
+    const ok = detailLinks.length >= 1 &&
+      detailLinks[0].getAttribute("href") === "/jobs/remote-rn/job/acme--1/" &&
+      detailLinks[0].textContent === "View job details";
+    add("R08", "live_client_detail_link_has_ssr_parity_classes", ok,
+      JSON.stringify({ count: detailLinks.length, href: detailLinks[0] && detailLinks[0].getAttribute("href"), cls: detailLinks[0] && detailLinks[0].className }));
+  }
+
+  // ---- R09 sample mode never renders a /job/.. detail link ------------------
+  {
+    const job = RN_DOM.liveJob();
+    const h = RN_DOM.loadRn({ mode: "sample", embeddedJobs: [job] });
+    await h.flush(10);
+    const anchors = [];
+    const walk = function (node) {
+      (node.children || []).forEach(function (c) {
+        if (c && c.nodeType === 1) {
+          if (c.tagName === "A") anchors.push(c);
+          walk(c);
+        }
+      });
+    };
+    walk(h.els.list);
+    const bad = anchors.filter(function (a) {
+      const href = a.getAttribute("href") || "";
+      return href.indexOf("/jobs/remote-rn/job/") !== -1 || (" " + (a.className || "") + " ").indexOf(" rn-job-detail-link ") !== -1;
+    });
+    const cardsRendered = h.els.list.children.length >= 1;
+    add("R09", "sample_mode_renders_no_detail_links", cardsRendered && bad.length === 0 && h.fetchCalls.length === 0,
+      JSON.stringify({ cards: h.els.list.children.length, bad: bad.length, fetches: h.fetchCalls.length }));
+  }
+
+  // ---- R10 CSS: homepage detail link rule targets the real .job-row card ----
+  {
+    const css = fs.readFileSync(path.join(ROOT, "site", "static", "site.css"), "utf8");
+    const ok = css.indexOf(".job-card") === -1 &&
+      css.indexOf(".job-row .job-detail-links") !== -1 &&
+      css.indexOf(".job-row .job-detail-link") !== -1;
+    add("R10", "home_detail_link_css_targets_job_row_not_dead_job_card", ok, "");
   }
 }
 

@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import csv
+import hashlib
 import html
 import json
 import os
@@ -51,6 +52,7 @@ BRAND = SITE["brand"]
 SUPPORT_EMAIL = SITE["support_email"]
 CANONICAL_DEFINITION = SITE["canonical_definition"]
 DATA_AS_OF = SITE["data_as_of"]
+BUILD_UTC_DATE = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 MONTH_NAMES_LONG = (
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -129,6 +131,19 @@ BUILD_STATS = {"html": 0}
 # ---------------------------------------------------------------------------
 # Basic helpers
 # ---------------------------------------------------------------------------
+def _clamp_meta_description(text: str, limit: int = 160) -> str:
+    cleaned = re.sub(r"\s+", " ", text or "").strip()
+    if len(cleaned) <= limit:
+        return cleaned
+    cut = cleaned[: limit + 1]
+    if " " in cut:
+        cut = cut[: cut.rfind(" ")]
+    cut = cut.rstrip(" ,;:.—–-(")
+    if len(cut) >= limit:
+        cut = cut[: limit - 1].rstrip(" ,;:.—–-(")
+    return cut + "…"
+
+
 def esc(value) -> str:
     return html.escape("" if value is None else str(value), quote=True)
 
@@ -279,15 +294,27 @@ def _dedupe_urls(items) -> list[str]:
     return out
 
 
+def _is_channel_url(url: str) -> bool:
+    """Channel/video social links belong on the brand Organization, not the Dataset."""
+    host = (urlparse(url).hostname or "").lower()
+    return host in ("youtube.com", "www.youtube.com", "youtu.be", "www.youtu.be")
+
+
 def entity_links() -> dict[str, object]:
+    """Entity links for JSON-LD and the dataset archive block.
+
+    Environment configuration is merged with (never overrides) the channel and
+    entity links stored in data/site.json, so Organization.sameAs keeps the
+    YouTube channel while the Dataset exposes archive mirrors only.
+    """
     cfg = SITE.get("entity_links") or {}
+    site_items = cfg.get("same_as") if isinstance(cfg.get("same_as"), list) else []
     same_env_name = cfg.get("same_as_env") or "COMPACT_SAME_AS_URLS"
     env_same_as = os.environ.get(same_env_name)
-    if env_same_as is not None and env_same_as.strip():
-        raw_items = env_same_as.split(",")
-    else:
-        raw_items = cfg.get("same_as") if isinstance(cfg.get("same_as"), list) else []
-    same_as = _dedupe_urls(valid_entity_url(item) for item in raw_items)
+    env_items = env_same_as.split(",") if env_same_as is not None and env_same_as.strip() else []
+    merged = _dedupe_urls(valid_entity_url(item) for item in list(site_items) + list(env_items))
+    organization_same_as = [url for url in merged if url]
+    dataset_same_as = [url for url in organization_same_as if not _is_channel_url(url)]
     doi_env_name = cfg.get("doi_env") or "COMPACT_DATASET_DOI_URL"
     env_doi = os.environ.get(doi_env_name)
     if env_doi is not None and env_doi.strip():
@@ -295,8 +322,8 @@ def entity_links() -> dict[str, object]:
     else:
         doi = valid_doi_url(cfg.get("doi"))
         if not doi:
-            doi = next((url for url in same_as if valid_doi_url(url)), None)
-    return {"same_as": same_as, "doi": doi}
+            doi = next((url for url in merged if valid_doi_url(url)), None)
+    return {"same_as": organization_same_as, "dataset_same_as": dataset_same_as, "doi": doi}
 
 
 def cta_link(kind: str, external_label: str, fallback_label: str, cls: str, fallback_href: str = "/pricing/") -> str:
@@ -487,6 +514,32 @@ def source_domain(url: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
+IMLC_READER_HOME_URL = "https://imlcc.com/"
+
+
+def reader_source_url(url: str, compact_slug: str | None = None, *, fee: bool = False) -> str:
+    """Return a human-readable official page URL for reader-facing links.
+
+    Archival provenance keeps machine-only collection endpoints (for example the
+    IMLC ``map.php?map.js`` feed). Pages must not send readers to that endpoint.
+    """
+    if not url:
+        return url
+    raw = str(url)
+    low = raw.lower()
+    if "map.php" in low or "/wp-content/themes/" in low:
+        return IMLC_FEE_SOURCE_URL if fee else IMLC_READER_HOME_URL
+    return raw
+
+
+def compact_name_has_duplicate_short(comp: dict) -> bool:
+    return comp["short_name"].strip().lower() == comp["name"].strip().lower()
+
+
+def compact_full_label(comp: dict) -> str:
+    return comp["name"] if compact_name_has_duplicate_short(comp) else f"{comp['name']} ({comp['short_name']})"
+
+
 def role_label(record: dict) -> str | None:
     role = record.get("special_role")
     if not role:
@@ -628,7 +681,15 @@ def faq_node(url_path: str, qas: list[tuple[str, str]]) -> dict:
     }
 
 
-def webpage_node(url_path: str, title: str, desc: str, page_type: str = "WebPage") -> dict:
+def webpage_node(url_path: str, title: str, desc: str, page_type: str = "WebPage", lastmod: str | None = None) -> dict:
+    effective = lastmod
+    if not effective:
+        try:
+            effective = page_lastmod_dates().get(url_path)
+        except NameError:
+            effective = None
+        if not effective:
+            effective = max(DATA_AS_OF, PAGE_CONTENT_UPDATES.get(url_path, DATA_AS_OF))
     node = {
         "@type": page_type,
         "@id": SITE_URL + url_path + "#webpage",
@@ -636,7 +697,7 @@ def webpage_node(url_path: str, title: str, desc: str, page_type: str = "WebPage
         "name": title,
         "description": desc,
         "inLanguage": "en-US",
-        "dateModified": DATA_AS_OF,
+        "dateModified": effective,
         "isPartOf": {"@id": SITE_URL + "/#website"},
         "publisher": {"@id": SITE_URL + "/#organization"},
     }
@@ -971,6 +1032,9 @@ def _job_card(job: dict, *, sample: bool, sample_date: str = "") -> str:
 # M2: Remote RN Job Requirements comparison page (/jobs/remote-rn/)
 # ---------------------------------------------------------------------------
 JOBS_PAGE_PATH = "/jobs/remote-rn/"
+# Wave 2: internal edge-render template fetched from ASSETS for single-job
+# detail pages. Never listed in sitemap.xml and never indexable.
+JOB_SHELL_PATH = "/jobs/remote-rn/_job-shell.html"
 JOBS_PAGE_TITLE = "Remote RN Job Requirements: License, Shifts & Experience | Compact Index"
 JOBS_PAGE_DESC = (
     "Compare remote RN job requirements before you apply: compact license wording, residency limits, "
@@ -1266,7 +1330,8 @@ JOBS_ROLE_PAGES = [
         "guide_title": "What remote utilization review roles ask for",
         "guide_html": (
             "<p>Utilization review nurses at remote health plans and medical management companies compare "
-            "treatment requests with the employer&rsquo;s review criteria and the patient&rsquo;s active license. "
+            "treatment requests with the employer&rsquo;s review criteria and the patient&rsquo;s health plan, "
+            "while holding an active RN license where required. "
             "Before applying, read the posting&rsquo;s license wording carefully. Some employers accept an active "
             "multistate license issued through the Nurse Licensure Compact, some require a single-state license "
             "where you live, and others say a compact license is preferred but not required. Each listing keeps "
@@ -1393,7 +1458,7 @@ def _jobs_role_guide(role: dict) -> str:
 
 
 def page_remote_rn() -> str:
-    """M2: the only new HTML route — /jobs/remote-rn/ (noindex, follow).
+    """Remote RN job comparison page — /jobs/remote-rn/ (indexable in sample/live).
 
     sample: dated research examples rendered in static HTML (readable without
             JavaScript) plus an embedded JSON copy for the interactive filters.
@@ -1425,7 +1490,7 @@ def page_remote_rn() -> str:
         static_cards = "".join(_rn_sample_card(j) for j in samples)
         embedded = f'<script type="application/json" data-jobs-data>{_json_for_script(_sample_embedded_jobs(samples))}</script>'
         state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
-        noscript_note = '<noscript><p class="jobs-footnote">Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.</p></noscript>'
+        noscript_note = '<!-- SSR_NOSCRIPT_START --><noscript><p class="jobs-footnote">Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.</p></noscript><!-- SSR_NOSCRIPT_END -->'
         count_text = f"Showing {len(samples)} of {len(samples)} research examples"
         summary_attr = 'data-jobs-summary data-static="1"'
     else:
@@ -1434,9 +1499,9 @@ def page_remote_rn() -> str:
         embedded = ""
         state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
         noscript_note = (
-            '<noscript><div class="jobs-notice jobs-noscript"><strong>Live job listings need JavaScript.</strong> '
+            '<!-- SSR_NOSCRIPT_START --><noscript><div class="jobs-notice jobs-noscript"><strong>Live job listings need JavaScript.</strong> '
             'Openings are shown only after a live validity check against the employer&rsquo;s official posting, so none are displayed here. '
-            'You can still read the <a href="/compacts/nlc/">NLC rules</a> or open the <a href="/tools/checker/?compact=nlc">license checker</a>.</div></noscript>'
+            'You can still read the <a href="/compacts/nlc/">NLC rules</a> or open the <a href="/tools/checker/?compact=nlc">license checker</a>.</div></noscript><!-- SSR_NOSCRIPT_END -->'
         )
         count_text = "Verified openings load in your browser."
         summary_attr = 'data-jobs-summary'
@@ -1507,7 +1572,7 @@ def page_remote_rn() -> str:
     <div class="jobs-compare-status" data-jobs-compare-status role="status" aria-live="polite" hidden></div>
     <div class="jobs-compare-panel" id="jobs-compare-panel" data-jobs-compare-panel role="region" aria-label="Selected roles side by side" hidden></div>
     {state_html}
-    <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite"><!-- SSR_LIST_START -->{static_cards}<!-- SSR_LIST_END --></div>
+    <div class="jobs-list rn-job-list" data-jobs-list><!-- SSR_LIST_START -->{static_cards}<!-- SSR_LIST_END --></div>
   </section>
 
   {method_html}
@@ -1562,7 +1627,7 @@ def page_remote_rn_role(role: dict) -> str:
         static_cards = "".join(_rn_sample_card(j) for j in samples)
         embedded = f'<script type="application/json" data-jobs-data>{_json_for_script(_sample_embedded_jobs(samples))}</script>'
         state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
-        noscript_note = '<noscript><p class="jobs-footnote">Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.</p></noscript>'
+        noscript_note = '<!-- SSR_NOSCRIPT_START --><noscript><p class="jobs-footnote">Filters and requirement details need JavaScript. Each research example above shows its license, residency, schedule and experience without JavaScript.</p></noscript><!-- SSR_NOSCRIPT_END -->'
         count_text = f"Showing {len(samples)} of {len(samples)} research examples"
         summary_attr = 'data-jobs-summary data-static="1"'
     else:
@@ -1574,9 +1639,9 @@ def page_remote_rn_role(role: dict) -> str:
         embedded = ""
         state_html = '<div class="jobs-state" data-jobs-state data-state="loading" role="status" aria-live="polite" hidden></div>'
         noscript_note = (
-            '<noscript><div class="jobs-notice jobs-noscript"><strong>Live job listings need JavaScript.</strong> '
+            '<!-- SSR_NOSCRIPT_START --><noscript><div class="jobs-notice jobs-noscript"><strong>Live job listings need JavaScript.</strong> '
             'Openings are shown only after a live validity check against the employer&rsquo;s official posting, so none are displayed here. '
-            'You can still read the <a href="/compacts/nlc/">NLC rules</a> or open the <a href="/tools/checker/?compact=nlc">license checker</a>.</div></noscript>'
+            'You can still read the <a href="/compacts/nlc/">NLC rules</a> or open the <a href="/tools/checker/?compact=nlc">license checker</a>.</div></noscript><!-- SSR_NOSCRIPT_END -->'
         )
         count_text = "Verified openings load in your browser."
         summary_attr = 'data-jobs-summary'
@@ -1647,7 +1712,7 @@ def page_remote_rn_role(role: dict) -> str:
     <div class="jobs-compare-status" data-jobs-compare-status role="status" aria-live="polite" hidden></div>
     <div class="jobs-compare-panel" id="jobs-compare-panel" data-jobs-compare-panel role="region" aria-label="Selected roles side by side" hidden></div>
     {state_html}
-    <div class="jobs-list rn-job-list" data-jobs-list aria-live="polite"><!-- SSR_LIST_START -->{static_cards}<!-- SSR_LIST_END --></div>
+    <div class="jobs-list rn-job-list" data-jobs-list><!-- SSR_LIST_START -->{static_cards}<!-- SSR_LIST_END --></div>
   </section>
 
   {_jobs_role_guide(role)}
@@ -1666,6 +1731,35 @@ def page_remote_rn_role(role: dict) -> str:
         page_path, role["title"], role["description"], body,
         current="jobs", jsonld_nodes=nodes, extra_scripts=extra_scripts,
         body_class="page-jobs",
+    )
+
+
+def page_job_shell() -> str:
+    """Internal edge-render shell for single-job detail pages.
+
+    Served on the same origin as a static file, but carries noindex/nofollow
+    meta and is never added to sitemap.xml or BUILD_STATS["html"]. The edge
+    Function fills the SSR_JOB_BODY_* and SSR_JSONLD_SLOT markers per job.
+    """
+    # The detail/error body fragments (edge_render.js jobDetailBodyHtml /
+    # jobErrorBodyHtml) already provide the single .wrap.jobs-wrap container,
+    # matching minimalJobShell(); no extra wrapper belongs in the shell.
+    body = (
+        '  <!-- SSR_JOB_BODY_START --><!-- SSR_JOB_BODY_END --><!-- SSR_JSONLD_SLOT -->'
+    )
+    html = render_shell(
+        JOBS_PAGE_PATH,
+        "Remote RN Job Details | Compact Index",
+        "Remote RN job requirements, license wording, residency limits and application link.",
+        body,
+        current="jobs",
+        jsonld_nodes=[],
+        body_class="page-jobs",
+        noindex=True,
+    )
+    return html.replace(
+        '<meta name="robots" content="noindex,follow">',
+        '<meta name="robots" content="noindex, nofollow">',
     )
 
 
@@ -1789,6 +1883,86 @@ def site_footer() -> str:
 </footer>"""
 
 
+ASSET_HASH_CACHE: dict[str, str] = {}
+
+
+def _css_minify(text: str) -> str:
+    """Conservative quote-aware CSS minify.
+
+    Single pass that strips /* comments */, collapses whitespace and drops
+    spaces around { } ; , only outside quoted strings. String contents (e.g.
+    content: "a, b; c { d }", URLs with /* inside a string, data:image/svg+xml)
+    and calc() operator spacing stay byte-for-byte intact.
+    """
+    tokens: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            start = i
+            i += 1
+            while i < n:
+                c = text[i]
+                if c == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                i += 1
+                if c == quote:
+                    break
+            tokens.append(text[start:i])
+            continue
+        if ch in " \t\r\n\f":
+            j = i + 1
+            while j < n and text[j] in " \t\r\n\f":
+                j += 1
+            tokens.append(" ")
+            i = j
+            continue
+        tokens.append(ch)
+        i += 1
+    skip = "{};,"
+    out: list[str] = []
+    for idx, tok in enumerate(tokens):
+        if tok == " ":
+            prev = out[-1] if out else ""
+            nxt = tokens[idx + 1] if idx + 1 < len(tokens) else ""
+            if not prev or (len(prev) == 1 and prev in skip):
+                continue
+            if not nxt or (len(nxt) == 1 and nxt in skip):
+                continue
+            out.append(" ")
+        else:
+            out.append(tok)
+    compact = "".join(out).replace(";}", "}").strip()
+    return compact + ("\n" if compact else "")
+
+
+def _asset_output_bytes(name: str) -> bytes:
+    src = STATIC_DIR / name
+    if not src.is_file():
+        src = STATIC_DIR / "jobs" / name
+    raw = src.read_bytes()
+    if name == "site.css":
+        return _css_minify(raw.decode("utf-8")).encode("utf-8")
+    return raw
+
+
+def asset_url(path: str) -> str:
+    name = path.rsplit("/", 1)[-1]
+    version = ASSET_HASH_CACHE.get(name)
+    if not version:
+        digest = hashlib.sha256(_asset_output_bytes(name)).hexdigest()[:8]
+        ASSET_HASH_CACHE[name] = digest
+        version = digest
+    return f"{path}?v={version}"
+
+
 def render_shell(
     url_path: str,
     title: str,
@@ -1820,29 +1994,22 @@ def render_shell(
     # Dependency scripts (e.g. /assets/jobs-validity.js) load before checker.js
     # so the checker's live jobs trust check always finds the shared core.
     for src in (extra_scripts or []):
-        js += f'\n  <script src="{esc(src)}" defer></script>'
+        js += f'\n  <script src="{esc(asset_url(src))}" defer></script>'
     # V2-UX-NAV-FILTERS: only pages with a filter toolbar, page TOC or jump bar
     # load the tiny progressive-enhancement script (the home page never does).
     if 'class="table-toolbar"' in body or 'class="page-toc-rail"' in body or 'class="page-jump-bar"' in body:
-        js += '\n  <script src="/assets/explore.js" defer></script>'
+        js += f'\n  <script src="{asset_url("/assets/explore.js")}" defer></script>'
     if needs_js:
-        js += (
-            '\n  <script>(function(){function load(){if(window.__ciCheckerLoaded)return;'
-            'window.__ciCheckerLoaded=true;var s=document.createElement("script");'
-            's.src="/assets/checker.js";document.head.appendChild(s);}'
-            'function idle(){if(window.requestIdleCallback)window.requestIdleCallback(load,{timeout:900});'
-            'else setTimeout(load,60);}'
-            'if(window.PerformanceObserver){try{var po=new PerformanceObserver(function(){po.disconnect();idle();});'
-            'po.observe({type:"paint",buffered:true});}catch(err){window.addEventListener("load",function(){setTimeout(idle,0);},{once:true});}}'
-            'else{window.addEventListener("load",function(){setTimeout(idle,0);},{once:true});}})();</script>'
-        )
+        # Wave 2: plain deferred script after dependency scripts (jobs-validity.js)
+        # so checker.js always runs in document order; no idle-callback injection.
+        js += f'\n  <script src="{asset_url("/assets/checker.js")}" defer></script>'
     body_cls = f' class="{body_class}"' if body_class else ""
     return f"""<!DOCTYPE html>
 <html lang="en-US" class="no-js">
 <head>
   <meta charset="utf-8">
-  <script>document.documentElement.className=document.documentElement.className.replace("no-js","has-js");</script>
-  <meta name="referrer" content="origin">
+  <script src="{asset_url("/assets/no-js.js")}"></script>
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}">
@@ -1864,9 +2031,9 @@ def render_shell(
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/newsreader-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/plus-jakarta-sans-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/site.css">
-  <script src="/assets/nav.js" defer></script>
-  <script src="/assets/funnel.js" defer></script>{js}
+  <link rel="stylesheet" href="{asset_url("/assets/site.css")}">
+  <script src="{asset_url("/assets/nav.js")}" defer></script>
+  <script src="{asset_url("/assets/funnel.js")}" defer></script>{js}
   {ld}
 </head>
 <body{body_cls}>
@@ -1880,6 +2047,35 @@ def render_shell(
 """
 
 
+_WRITTEN_OUTPUTS: set[str] = set()
+
+
+def _mark_written(path: Path) -> Path:
+    _WRITTEN_OUTPUTS.add(str(Path(path).resolve()))
+    return path
+
+
+def _prune_stale_outputs() -> None:
+    """Remove files in DIST that this build did not write (mode switches etc.).
+
+    Replaces a full recursive wipe so a clean build never mass-deletes files.
+    """
+    if not DIST.is_dir():
+        return
+    keep = _WRITTEN_OUTPUTS
+    for root, dirs, files in os.walk(DIST, topdown=False):
+        for name in files:
+            p = Path(root) / name
+            if str(p.resolve()) not in keep:
+                p.unlink()
+        for name in dirs:
+            d = Path(root) / name
+            try:
+                d.rmdir()
+            except OSError:
+                pass
+
+
 def write_page(url_path: str, html_text: str, *, priority: str = "0.6", changefreq: str = "weekly", indexable: bool = True, lastmod: str | None = None) -> None:
     if url_path == "/":
         rel = Path("index.html")
@@ -1890,9 +2086,10 @@ def write_page(url_path: str, html_text: str, *, priority: str = "0.6", changefr
     target = DIST / rel
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html_text, encoding="utf-8")
+    _mark_written(target)
     BUILD_STATS["html"] += 1
     if indexable and url_path != "/404.html":
-        SITEMAP_ENTRIES.append({"url": SITE_URL + url_path, "path": url_path, "file": str(rel).replace("\\", "/"), "priority": priority, "changefreq": changefreq, "lastmod": lastmod or DATA_AS_OF})
+        SITEMAP_ENTRIES.append({"url": SITE_URL + url_path, "path": url_path, "file": str(rel).replace("\\", "/"), "priority": priority, "changefreq": changefreq, "lastmod": lastmod or ""})
 
 
 def toc_list_html(items: list[tuple[str, str]]) -> str:
@@ -1943,7 +2140,9 @@ def breadcrumbs(crumbs: list[tuple[str, str | None]]) -> str:
 
 def checker_form(prefix: str = "home") -> str:
     compact_opts = '<option value="">Select a compact...</option>' + "".join(
-        f'<option value="{c["slug"]}">{esc(c["profession"])} &mdash; {esc(c["short_name"])} ({esc(c["name"])})</option>'
+        f'<option value="{c["slug"]}">{esc(c["profession"])} &mdash; {esc(c["short_name"])}'
+        + ("" if compact_name_has_duplicate_short(c) else f' ({esc(c["name"])})')
+        + '</option>'
         for c in COMPACTS
     )
     home_opts = '<option value="">Select your home state...</option>' + "".join(
@@ -2121,7 +2320,7 @@ def _home_jobs_section(mode: str) -> str:
   <noscript>
     <div class="jobs-notice jobs-live-noscript"><strong>Live job summaries need JavaScript.</strong> Listings are shown only after a live validity check, so none are displayed here. The license checker above works without JavaScript.</div>
   </noscript>
-  <div class="job-list" data-jobs-live-list aria-live="polite"></div>
+  <div class="job-list" data-jobs-live-list></div>
 </div>
 <p class="jobs-footnote">Each summary shows the date it was last verified. Roles are removed after {ttl} hours or at the employer&rsquo;s stated deadline. Remote does not mean open nationwide, and &ldquo;Compact accepted&rdquo; does not confirm you meet the employer&rsquo;s requirements. Confirm details with the employer and the relevant board. <a href="/tools/checker/?compact=nlc">Check NLC rules</a>.</p>'''
         heading_sub = "Verified remote RN summaries with license wording, residence limits and the date each role was last checked."
@@ -2569,14 +2768,15 @@ def correction_hint() -> str:
 
 
 def quote_block(quote: str, source_url: str, checked_at: str, label: str = "Official source excerpt", *, small: bool = False, code: bool = False) -> str:
-    cls = "quote-block" + (" small" if small else "") + (" code-quote" if code else "")
+    quote_cls = "quote-block" + (" small" if small else "") + (" code-quote" if code else "")
+    resolved_url = reader_source_url(source_url, fee=("fee" in (label or "").lower()))
     return f"""
-<div class="{cls}">
+<div class="{quote_cls}">
   <p class="quote-text">{esc(quote)}</p>
   <div class="quote-meta">
     <span>{esc(label)}</span>
     <span>Checked {fmt_date(checked_at)}</span>
-    <a href="{esc(source_url)}" target="_blank" rel="noopener">{esc(source_domain(source_url))} &nearr;</a>
+    <a href="{esc(resolved_url)}" target="_blank" rel="noopener">{esc(source_domain(resolved_url))} &nearr;</a>
     {correction_hint()}
   </div>
 </div>"""
@@ -2653,6 +2853,7 @@ def page_compact(slug: str) -> str:
         rec = rows[st["code"]]
         role = role_label(rec)
         role_html = f'<span class="role-label">{esc(role)}</span>' if role else ""
+        src_url = reader_source_url(rec['evidence']['source_url'], slug)
         trs.append(f"""
 <tr data-state="{esc(st['name'])}" data-code="{esc(st['code'])}" data-status="{esc(rec['status'])}">
   <td class="state-cell"><a href="/compacts/{slug}/{st['slug']}/">{esc(st['name'])}</a><small>{esc(st['code'])}</small></td>
@@ -2660,8 +2861,8 @@ def page_compact(slug: str) -> str:
   <td>{role_html}<span class="cell-note">{esc(rec['note'])}</span></td>
   <td class="date-cell">{fmt_date(rec['enacted_date'])}</td>
   <td class="date-cell">{fmt_date(rec['effective_date'])}</td>
-  <td class="fee-cell">{fmt_fee(rec['state_fee_usd'])}</td>
-  <td><a class="source-link" href="{esc(rec['evidence']['source_url'])}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain(rec['evidence']['source_url']))}</span></td>
+  <td class="fee-cell">{state_fee_display(rec)}</td>
+  <td><a class="source-link" href="{esc(src_url)}" target="_blank" rel="noopener">Official source &nearr;</a><span class="source-domain">{esc(source_domain(src_url))}</span></td>
 </tr>""")
 
     # Legend
@@ -2716,7 +2917,7 @@ def page_compact(slug: str) -> str:
     if slug == "social-work":
         qas[0] = ("Is the Social Work Licensure Compact issuing multistate licenses?", bluf)
 
-    title = f"{comp['name']} ({comp['short_name']}) States & Rules | Compact Index"
+    title = f"{compact_full_label(comp)} States & Rules | Compact Index"
     desc = f"{comp['name']}: {ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member across 51 jurisdictions. Official map, fees, requirements and exact quotes."
     url_path = f"/compacts/{slug}/"
     compact_jobs_section = ""
@@ -2760,12 +2961,16 @@ def page_compact(slug: str) -> str:
     ]
     if compact_jobs_section:
         toc_items.append(("rn-job-requirements", "Remote RN jobs"))
+    compact_h1_extra = (
+        "" if compact_name_has_duplicate_short(comp)
+        else f' <span style="color:var(--teal);">({esc(comp["short_name"])})</span>'
+    )
     hero_html = f"""
 <section class="page-hero compact-tone">
   <div class="wrap">
     {breadcrumbs([('Home', '/'), ('Compacts', '/compacts/'), (comp['name'], None)])}
     <span class="eyebrow">{esc(comp['profession'])} compact &middot; Verified reference</span>
-    <h1>{esc(comp['name'])} <span style="color:var(--teal);">({esc(comp['short_name'])})</span></h1>
+    <h1>{esc(comp['name'])}{compact_h1_extra}</h1>
     <p class="lead">{esc(bluf)}</p>
     <div class="hero-meta">
       <span class="badge badge-{'active' if comp['compact_operational_status'] == 'active' else 'implementing'} badge-lg">{'Active compact' if comp['compact_operational_status'] == 'active' else 'Implementing only'}</span>
@@ -2796,7 +3001,8 @@ def page_compact(slug: str) -> str:
       </div>
       <div class="map-frame">{map_svg}</div>
       <div class="map-caption">
-        <span>Official status verified {fmt_date_long()}. Alaska and Hawaii are inset; nine small jurisdictions use leader lines.</span>
+        <span class="map-caption-desktop">Official status verified {fmt_date_long()}. Alaska and Hawaii are inset; nine small jurisdictions use leader lines.</span>
+        <span class="map-caption-mobile">Official status verified {fmt_date_long()}. 51-jurisdiction tile grid: tap a state tile to open its record.</span>
         <span>Color key: active, implementing, pending, not a member.</span>
       </div>
     </div>
@@ -2905,7 +3111,7 @@ def page_compact(slug: str) -> str:
     _vn = video_embed_node(url_path)
     if _vn:
         nodes.append(_vn)
-    return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=True, body_class="page-compact")
+    return render_shell(url_path, title, desc, body, current="compacts", jsonld_nodes=nodes, needs_js=False, body_class="page-compact")
 
 
 # ---------------------------------------------------------------------------
@@ -3188,7 +3394,7 @@ def page_state(state: dict) -> str:
   <td>{f'<span class="role-label">{esc(role)}</span>' if role else '<span class="muted">—</span>'}<span class="cell-note">{esc(rec['note'])}</span></td>
   <td class="date-cell">{fmt_date(rec['enacted_date'])}</td>
   <td class="date-cell">{fmt_date(rec['effective_date'])}</td>
-  <td class="fee-cell">{fmt_fee(rec['state_fee_usd'])}</td>
+  <td class="fee-cell">{state_fee_display(rec)}</td>
   <td><a class="source-link" href="/compacts/{cs}/{slug}/">Open record &rarr;</a></td>
 </tr>""")
 
@@ -3219,7 +3425,7 @@ def page_state(state: dict) -> str:
                 entry_note = '<span class="cell-note">Official page lists Path A and Path B; compare both before choosing a form.</span>'
             source_domain_text = source_domain(e['evidence']['source_url'])
             if e['evidence'].get('form_path'):
-                source_domain_text += f" &middot; {e['evidence']['form_path']} packet"
+                source_domain_text += f" · {e['evidence']['form_path']} packet"
             end_rows.append(f"""
 <tr>
   <td><strong><a href="/compacts/{ecomp['slug']}/{slug}/" style="text-decoration:none;color:var(--ink);">{esc(ecomp['name'])}</a></strong><small style="display:block;color:var(--muted);font-weight:700;">{esc(ecomp['short_name'])}</small></td>
@@ -3393,7 +3599,8 @@ def display_quote_for_record(rec: dict) -> tuple[str, str | None, str]:
 def quote_for_record_html(rec: dict) -> str:
     display, exact, label = display_quote_for_record(rec)
     evd = rec["evidence"]
-    html_parts = [quote_block(display, evd["source_url"], evd["checked_at"], label=label, small=False)]
+    source_url = reader_source_url(evd["source_url"], rec.get("compact_slug"))
+    html_parts = [quote_block(display, source_url, evd["checked_at"], label=label, small=False)]
     if exact is not None and exact != display:
         clean_exact = _strip_source_markup(exact)
         if clean_exact and clean_exact != display and "<font" not in clean_exact.lower():
@@ -3410,6 +3617,23 @@ def _imlc_fee_breakdown_sorted(rec: dict) -> list[dict]:
     breakdown = rec.get("state_fee_breakdown") or []
     order = {"MD": 0, "DO": 1, "MD/DO": 2}
     return sorted(breakdown, key=lambda part: (order.get(part.get("credential", ""), 9), part.get("board", "")))
+
+
+def state_fee_display(rec: dict) -> str:
+    """Table-cell state fee text; MD/DO dual-fee states show both published amounts."""
+    fee = rec.get("state_fee_usd")
+    if fee is not None:
+        return fmt_fee(fee)
+    if rec.get("compact_slug") == "imlc":
+        breakdown = _imlc_fee_breakdown_sorted(rec)
+        if breakdown:
+            fees = {part.get("fee_usd") for part in breakdown}
+            if len(fees) == 1:
+                return fmt_fee(breakdown[0].get("fee_usd"))
+            return " / ".join(
+                f"{fmt_fee(part.get('fee_usd'))} {part.get('credential')}" for part in breakdown
+            )
+    return fmt_fee(fee)
 
 
 def imlc_fee_state_display(rec: dict) -> str | None:
@@ -3507,7 +3731,7 @@ def detail_what_it_means(comp: dict, rec: dict, state: dict) -> str:
         elif slug == "pt":
             text = (
                 f"{name} is an active PT Compact state. Physical therapists and physical therapist assistants who hold a valid "
-                "home-state license may purchase a compact privilege for {name}; state fee and jurisprudence rules apply."
+                f"home-state license may purchase a compact privilege for {name}; state fee and jurisprudence rules apply."
             )
         elif slug == "imlc":
             if rec.get("special_role") == "non_spl_member":
@@ -3952,9 +4176,11 @@ def page_detail(comp: dict, state: dict) -> str:
             desc = f"{ans} Status, dates, fees, official excerpt and independent state board application guidance for {state['name']} and the {comp['name']}."
     else:
         desc = f"{ans} Status, dates, fees, official excerpt and licensing guidance for {state['name']} and the {comp['name']}."
-    # Keep meta description under ~165 where possible.
-    if len(desc) > 170:
-        desc = f"{ans} Status, dates, fees and official source for {state['name']} and the {comp['name']}."
+    # Every detail meta description must stay within 160 characters.
+    if len(desc) > 160:
+        fallback = f"{ans} Status, dates, fees and official source for {state['name']}."
+        desc = fallback if len(fallback) <= 160 else ans
+    desc = _clamp_meta_description(desc, 160)
     role = role_label(rec) or "Standard"
     if status == "not_member":
         fee_label = f"{comp['short_name']} fee"
@@ -4264,12 +4490,6 @@ def page_checker() -> str:
   </div>
 </nav>
 
-<section class="section section-tight checker-metrics-section" id="key-numbers">
-  <div class="wrap">
-    <div class="evidence-metrics" aria-label="{esc(metrics_aria)}">{metrics_html}</div>
-  </div>
-</section>
-
 <section class="section section-tight" id="checker">
   <div class="wrap">
     <div class="checker-page-grid">
@@ -4295,6 +4515,12 @@ def page_checker() -> str:
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="section section-tight checker-metrics-section" id="key-numbers">
+  <div class="wrap">
+    <div class="evidence-metrics" aria-label="{esc(metrics_aria)}">{metrics_html}</div>
   </div>
 </section>
 
@@ -4571,6 +4797,15 @@ def page_terms() -> str:
     terms_mode = jobs_mode()
     terms_jobs_use = ""
     terms_jobs_privacy = ""
+    if terms_mode == "live":
+        terms_endpoint_intro = " When live remote RN jobs are enabled, the listing page requests job summaries from the same-origin address /api/jobs/remote-rn, and individual job detail pages are server-rendered under /jobs/remote-rn/."
+        terms_api_sentence = " The listing page requests job summaries from the same-origin address /api/jobs/remote-rn, and individual job detail pages are server-rendered under /jobs/remote-rn/."
+    elif terms_mode == "sample":
+        terms_endpoint_intro = " Job listings in the current example mode are static dated research examples embedded in the page; no job API request is made."
+        terms_api_sentence = " In this example mode the listed roles are static dated research examples embedded in the page; no job API request is made and no employer feed is contacted."
+    else:
+        terms_endpoint_intro = ""
+        terms_api_sentence = ""
     if terms_mode != "off":
         jobs_label = "RN Job Examples" if terms_mode == "sample" else "Remote RN Jobs"
         sample_note = (
@@ -4582,7 +4817,7 @@ def page_terms() -> str:
       <p>When the <a href="{JOBS_PAGE_PATH}">{jobs_label}</a> feature is available, Compact Index summarizes requirements stated in employers&rsquo; public job postings for general reference.{sample_note} Listings are not licensure advice and are not an employer&rsquo;s offer, decision or endorsement; Compact Index is not affiliated with any employer or state board. Applications are completed on the employer&rsquo;s own website under the employer&rsquo;s terms. Listings may close at any time and are removed when a re-check fails, when a stated deadline passes, or after 48 hours without re-verification. Employer requirements are separate from compact rules; confirm both with the employer and the relevant state board.</p>"""
         terms_jobs_privacy = f"""
       <h3>Job listing search and browser storage</h3>
-      <p>When the remote RN job listing page or a job comparison entry is available, the controlled filters and sorting you choose are kept in the page URL so the view can be shared or restored. Free-text search is different: it is kept only in page memory and in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; for the current tab (cleared when the browser tab is closed) and is never written to the URL. If you open an older link that carries a free-text search parameter, the page applies it once and immediately removes it from the address bar. A stored copy of the view &mdash; the URL query, scroll position, any expanded job cards, shortlisted comparison items, a timestamp and any free-text search &mdash; is kept in sessionStorage under the same key; if your browser blocks sessionStorage, filtering and search still work for the current page view. The listing page requests job summaries from the same-origin address /api/jobs/remote-rn. Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
+      <p>When the remote RN job listing page or a job comparison entry is available, the controlled filters and sorting you choose are kept in the page URL so the view can be shared or restored. Free-text search is different: it is kept only in page memory and in your browser&rsquo;s sessionStorage under the key &ldquo;compact-rn-jobs-view&rdquo; for the current tab (cleared when the browser tab is closed) and is never written to the URL. If you open an older link that carries a free-text search parameter, the page applies it once and immediately removes it from the address bar. A stored copy of the view &mdash; the URL query, scroll position, any expanded job cards, shortlisted comparison items, a timestamp and any free-text search &mdash; is kept in sessionStorage under the same key; if your browser blocks sessionStorage, filtering and search still work for the current page view.{terms_api_sentence} Opening an employer&rsquo;s posting or application link takes you to the employer&rsquo;s website under its own privacy policy; Compact Index does not add your search text or filters to that link. We do not ask for a r&eacute;sum&eacute;, license number or account for this feature.</p>"""
     hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
@@ -4625,14 +4860,14 @@ def page_terms() -> str:
 
     <article class="panel content-block legal-block" id="privacy-policy">
       <h2>Privacy Policy</h2>
-      <p>Compact Index is primarily a static reference website. There are no user accounts, no login and no user database. Most pages are pre-built static files, and two same-origin dynamic endpoints are used: the remote RN job comparison page requests /api/jobs/remote-rn, and a few pages send the same-origin funnel requests described under Analytics. This policy describes what the site and its service providers process when you visit, email us, or buy the optional Playbook.</p>
+      <p>Compact Index is primarily a static reference website. There are no user accounts, no login and no user database. Most pages are pre-built static files.{terms_endpoint_intro} This policy describes what the site and its service providers process when you visit, email us, or buy the optional Playbook.</p>
       <h3>Website operator and contact</h3>
       <p>Compact Index is operated as an independent reference project by an independent developer. A separate registered company name or postal address is not published on this site. Privacy questions and requests can be sent to <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>.</p>
       <h3>Hosting and access logs</h3>
       <p>The site is hosted on Cloudflare Pages. As hosting and content-delivery provider, Cloudflare processes standard technical request data &mdash; such as IP address, request headers, browser or device type, requested URL and timestamps &mdash; in its network and security logs to deliver the site and protect it against abuse. Compact Index does not keep its own server-side visitor database. Cloudflare's handling of that data is governed by Cloudflare's own privacy policy and terms.</p>
       <h3>Analytics</h3>
       <p>Cloudflare Web Analytics is enabled on the production site. It is configured to measure aggregate page views and traffic patterns without cookies and without tracking visitors across other websites. Cloudflare Web Analytics is designed not to build an advertising profile of you, and we do not run third-party advertising trackers or sell personal data. The hosting and access-log statement above still applies: because any web request involves technical data processed by our hosting provider, this policy does not claim that no personal data or technical request data is ever processed. The absence of cookies does not mean that no technical request data is processed.</p>
-      <p>The site also sends a small number of same-origin funnel requests to /__funnel/pricing_view, /__funnel/pricing_click, /__funnel/creem_checkout_click and /__funnel/checker_result. They are used only for aggregate path counting in our hosting provider&rsquo;s zone analytics: they do not confirm that a purchase was completed, and they do not send your search terms, order number or checkout identifier. The browser sends these requests with a no-referrer policy, so the page URL and any query string are not included in a Referer header. The matching browser-side event records (for example in window.dataLayer) contain only the page path and never the full checkout URL or query string.</p>{terms_jobs_privacy}
+      <p>The site loads a small first-party funnel script, /assets/funnel.js, on every page. When you open the pricing page, click a pricing link or the Creem checkout link, or finish a checker result, that script sends a same-origin funnel request to /__funnel/pricing_view, /__funnel/pricing_click, /__funnel/creem_checkout_click or /__funnel/checker_result. These requests are used only for aggregate path counting in our hosting provider&rsquo;s zone analytics: they do not confirm that a purchase was completed, and they do not send your search terms, order number or checkout identifier. The browser sends these requests with a no-referrer policy, so the page URL and any query string are not included in a Referer header. The matching browser-side event records (for example in window.dataLayer) contain only the page path and never the full checkout URL or query string.</p>{terms_jobs_privacy}
       <h3>Email, corrections and support</h3>
       <p>When you email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> for support, a correction report or a privacy request, we receive your email address, message content and any attachments or links you choose to send. We use that information to answer the request, investigate the reported error and keep a record of corrections. Please do not send patient information, license numbers, identity documents or personal application files; if you have sent any of these by mistake, email us and ask us to delete that support correspondence. Our email service provider processes messages sent to the support mailbox on our behalf.</p>
       <h3>Orders, checkout and refunds</h3>
@@ -4692,7 +4927,7 @@ def page_thanks() -> str:
 {breadcrumbs([('Home', '/'), ('Delivery help', None)])}
 <span class="eyebrow">Delivery help</span>
 <h1>Looking for your Playbook download?</h1>
-<p class="lead">Looking for your download? If your payment was successful, check the receipt email from Creem for your State-to-State Licensure Playbook zip download link.</p>
+<p class="lead">If your payment was successful, check the receipt email from Creem for your State-to-State Licensure Playbook zip download link.</p>
 </div></section>
 <section class="section section-tight"><div class="wrap">
 <article class="panel content-block">
@@ -4745,6 +4980,30 @@ def pricing_included_routes_html() -> tuple[str, dict]:
             f'</tr>'
         )
     return "".join(rows), counts
+
+
+def indexable_page_count() -> int:
+    """Count indexable public pages produced by build() for the current jobs mode."""
+    total = (
+        1  # home
+        + 1  # /compacts/
+        + len(COMPACTS)
+        + 1  # /states/
+        + len(STATES)
+        + len(COMPACTS) * len(STATES)
+        + 1  # /tools/checker/
+        + 1  # /changes/
+        + 1  # /pricing/
+        + 1  # /guides/
+        + 6  # free guide detail pages
+        + 1  # /dataset/
+        + 1  # /method/
+        + 1  # /brandpack/
+        + 1  # /terms/
+    )
+    if jobs_mode() != "off":
+        total += 1 + len(JOBS_ROLE_PAGES)
+    return total
 
 
 def page_pricing() -> str:
@@ -4854,7 +5113,7 @@ def page_pricing() -> str:
     )
     free_vs_paid_rows = [
         ("File type", "Online web pages, interactive checker and public CSV/JSON downloads", "Offline print-ready HTML manual (print or save as PDF from a browser; not an interactive form), plus CSV worksheets and a CSV status matrix that you fill in locally with a spreadsheet tool"),
-        ("Scope", "374 public pages, 306 state-compact records, 26 state board records and the free five-step California RN checklist", "The same public facts packaged for offline use, plus CSV fill-in worksheets for 25 verified state licensing routes, the 306-row six-compact status matrix, conditional fee breakdowns and a pre-application verification checklist"),
+        ("Scope", f"{indexable_page_count()} public pages, 306 state-compact records, 26 state board records and the free five-step California RN checklist", "The same public facts packaged for offline use, plus CSV fill-in worksheets for 25 verified state licensing routes, the 306-row six-compact status matrix, conditional fee breakdowns and a pre-application verification checklist"),
         ("Who it is for", "Anyone checking compact status, state pairs, official sources or the free California RN checklist online", "U.S.-trained practitioners who already hold an active out-of-state license and want a printable, fill-in planning workbook"),
         ("Who it is not for", "Readers who need an offline printable workbook or fill-in worksheets", "International nursing education, first-time exam candidates, LVNs and APRNs; anyone expecting 25 separately written state-by-state application guides, filing or representation services, eligibility assessments, approval promises or processing-time estimates"),
         ("What is not included", "Offline printable files or fill-in worksheets", "State board fees; legal or licensure advice; applications submitted on your behalf; personalized eligibility decisions"),
@@ -4864,8 +5123,10 @@ def page_pricing() -> str:
         for a, b, c in free_vs_paid_rows
     )
     disclaimer_line = (
-        'Board fees are separate. This guide does not determine eligibility or guarantee approval. '
-        '14-day refund policy.'
+        '$39 one-time purchase. Board fees are separate. This guide does not determine eligibility or guarantee approval. '
+        'Review what is included and scope before purchase; see the '
+        '<a href="/terms/#refund-policy">14-day refund policy</a> &middot; '
+        '<a href="#supported-scope">What is included and scope</a>.'
     )
     included_routes_html, included_route_counts = pricing_included_routes_html()
     route_state_counts = {
@@ -4898,7 +5159,7 @@ def page_pricing() -> str:
           <button type="button" class="filter-chip" data-chip data-value="endorsement" aria-pressed="false">Endorsement ({included_route_counts["endorsement"]})</button>
           <button type="button" class="filter-chip" data-chip data-value="single_state_application" aria-pressed="false">State application ({included_route_counts["single_state_application"]})</button>
         </div>
-        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search profession, compact or state board" aria-label="Search routes by profession, compact or state board" autocomplete="off">
+        <input type="search" class="toolbar-input" data-filter="search" placeholder="Search profession, compact or board" aria-label="Search routes by profession, compact or state board" autocomplete="off">
         <button type="button" class="btn btn-ghost btn-sm filter-reset" data-reset>Reset</button>
         <span class="filter-count" data-filter-count aria-live="polite">Showing {included_route_counts["total"]} of {included_route_counts["total"]} routes</span>
         <div class="table-empty" data-filter-empty hidden><p><strong>No routes match these filters.</strong> Try a different state, route type or search term.</p><button type="button" class="btn btn-ghost btn-sm" data-reset>Reset filters</button></div>
@@ -4940,8 +5201,7 @@ def page_pricing() -> str:
     hero_html = f"""
 <section class="page-hero">
   <div class="wrap">
-    <div id="checkout-thanks" class="panel content-block" hidden role="status"><h2>Looking for your Playbook download?</h2><p>Looking for your download? If your payment was successful, check the receipt email from Creem for your Playbook zip download link. If it has not arrived within a few minutes, check your spam, junk and promotions folders, search for &ldquo;Creem&rdquo; or &ldquo;Compact Index&rdquo;, or email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number and the email address used at checkout. <a href="/thanks/">Delivery help</a> &middot; <a href="/terms/#refund-policy">14-day refund policy</a></p></div>
-    <script>try{{var ciCheckoutId=new URLSearchParams(location.search).get('checkout_id');if(ciCheckoutId&&ciCheckoutId.trim()){{document.getElementById('checkout-thanks').hidden=false;}}}}catch(e){{}}</script>
+    <div id="checkout-thanks" class="panel content-block" hidden role="status"><h2>Looking for your Playbook download?</h2><p>If your payment was successful, check the receipt email from Creem for your Playbook zip download link. If it has not arrived within a few minutes, check your spam, junk and promotions folders, search for &ldquo;Creem&rdquo; or &ldquo;Compact Index&rdquo;, or email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number and the email address used at checkout. <a href="/thanks/">Delivery help</a> &middot; <a href="/terms/#refund-policy">14-day refund policy</a></p></div>
     {breadcrumbs([('Home', '/'), ('Pricing', None)])}
     <span class="status-note">{status_note}</span>
     <h1>One $39 playbook. Public facts stay free.</h1>
@@ -4969,7 +5229,7 @@ def page_pricing() -> str:
           <li>Official excerpts and source links</li>
           <li>Verified changes timeline and free Atom feed</li>
           <li>Open dataset downloads under CC BY 4.0</li>
-          <li>Free 1-row executable checklist sample below</li>
+          <li>Free {len(checklist_rows)}-row executable checklist sample below</li>
           <li><a href="/guides/">All six free official-source guides</a></li>
           <li><a href="/guides/california-rn-endorsement/">Free California RN endorsement checklist</a></li>
           <li><a href="/guides/new-york-rn-endorsement/">Free New York RN endorsement Form 1 guide</a></li>
@@ -5000,7 +5260,7 @@ def page_pricing() -> str:
         <div class="price-action">
           <p class="price-action-links"><a href="#included-routes">See the 25 included routes</a> &middot; <a href="#supported-scope">Supported scope &amp; exclusions</a> &middot; <a href="#free-checklist-sample">Free checklist sample</a></p>
           {playbook_action}
-          <p class="purchase-disclaimer">{disclaimer_line} $39 one-time purchase. Board fees are separate. Review what is included and refund terms before purchase. <a href="/terms/#refund-policy">Refund policy details</a> &middot; <a href="#supported-scope">What is included and scope</a>.</p>
+          <p class="purchase-disclaimer">{disclaimer_line}</p>
         </div>
       </article>
     </div>
@@ -5083,14 +5343,14 @@ def page_pricing() -> str:
     <div class="section-head">
       <div>
         <span class="eyebrow">Free sample &middot; no email required</span>
-        <h2>One real checklist row, fully expanded.</h2>
-        <p>One complete task from the 5-column Executable Action Checklist is shown in full on this page. The remaining rows show the same structure included in the $39 guide. Need the complete free five-step version for California? Open the <a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a>.</p>
+        <h2>{len(checklist_rows)} real checklist rows, fully expanded.</h2>
+        <p>All {len(checklist_rows)} sample tasks from the 5-column Executable Action Checklist are shown in full on this page. Need the complete free five-step version for California? Open the <a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a>.</p>
       </div>
     </div>
     <div class="table-panel">
       <div class="table-wrap-head">
         <div><h3 style="font-family:var(--font-sans);font-size:14px;margin:0;">California RN Endorsement — executable checklist sample</h3><p>Task | Owner | Prerequisite | Proof of Completion | Verify Before Paying</p></div>
-        <span class="table-count"><b>4</b> rows shown</span>
+        <span class="table-count"><b>{len(checklist_rows)}</b> rows shown</span>
       </div>
       <div class="table-scroll">
         <table class="data-table checklist-table">
@@ -5162,6 +5422,7 @@ def page_pricing() -> str:
         "@id": SITE_URL + url_path + "#product",
         "name": "Compact Index — State-to-State Licensure Playbook",
         "url": SITE_URL + url_path,
+        "image": SITE_URL + "/assets/images/playbook-manual-preview.webp",
         "brand": {"@id": SITE_URL + "/#organization"},
         "description": (
             "The $39 one-time State-to-State Licensure Playbook is an offline, print-ready HTML manual plus CSV fill-in worksheets "
@@ -5184,7 +5445,7 @@ def page_pricing() -> str:
         faq_node(url_path, faqs),
         product_node,
     ]
-    return render_shell(url_path, title, desc, body, current="pricing", jsonld_nodes=nodes)
+    return render_shell(url_path, title, desc, body, current="pricing", jsonld_nodes=nodes, extra_scripts=["/assets/checkout-thanks.js"])
 
 # ---------------------------------------------------------------------------
 # Dataset exports + dataset page
@@ -5206,6 +5467,9 @@ PUBLIC_FIELDS = [
     ("source_url", "url", "Official commission or official map URL supporting the record."),
     ("official_quote", "string", "Exact official excerpt supporting the record."),
     ("checked_at", "date", f"Date the official source was checked ({DATA_AS_OF})."),
+    ("state_fee_breakdown", "array|null", "Itemized official state fee rows (board, credential, fee_usd) where the official map publishes a breakdown, otherwise null."),
+    ("bill_number", "string|null", "Official enacted bill number when the commission map publishes one, otherwise null."),
+    ("official_map_date", "date|null", "Date printed next to the record on the official commission map when published, otherwise null."),
 ]
 
 ENDORSEMENT_PUBLIC_FIELDS = [
@@ -5259,6 +5523,9 @@ def public_record(rec: dict) -> dict:
         "source_url": rec["evidence"]["source_url"],
         "official_quote": display_quote_for_record(rec)[0],
         "checked_at": rec["evidence"]["checked_at"],
+        "state_fee_breakdown": rec.get("state_fee_breakdown"),
+        "bill_number": rec.get("bill_number"),
+        "official_map_date": rec.get("official_map_date"),
     }
 
 
@@ -5344,15 +5611,18 @@ def build_exports() -> dict:
     pub_compacts = [public_compact(c) for c in COMPACTS]
 
     # CSV
-    csv_path = data_out / "compact-states.csv"
+    csv_path = _mark_written(data_out / "compact-states.csv")
     with csv_path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=[f[0] for f in PUBLIC_FIELDS], lineterminator="\n")
         writer.writeheader()
         for r in pub_records:
-            writer.writerow({k: ("" if v is None else v) for k, v in r.items()})
+            writer.writerow({
+                k: ("" if v is None else (json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v))
+                for k, v in r.items()
+            })
 
     # JSONL
-    jsonl_path = data_out / "compact-states.jsonl"
+    jsonl_path = _mark_written(data_out / "compact-states.jsonl")
     with jsonl_path.open("w", encoding="utf-8", newline="\n") as fh:
         for r in pub_records:
             fh.write(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -5366,7 +5636,7 @@ def build_exports() -> dict:
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "compacts": pub_compacts,
     }
-    (data_out / "compacts.json").write_text(json.dumps(compacts_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _mark_written(data_out / "compacts.json").write_text(json.dumps(compacts_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # checker.json — lean front-end data
     checker_payload = {
@@ -5406,18 +5676,18 @@ def build_exports() -> dict:
                 "board_name": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_name"),
                 "board_url": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("board_url"),
                 "endorsement_url": (ENDORSEMENT_BY.get((r["compact_slug"], r["state_code"])) or {}).get("endorsement_url"),
-                "source_url": r["evidence"]["source_url"],
+                "source_url": reader_source_url(r["evidence"]["source_url"], r["compact_slug"]),
                 "detail_url": f"/compacts/{r['compact_slug']}/{r['state_slug']}/",
                 "checked_at": r["evidence"]["checked_at"],
             }
             for r in RECORDS
         ],
     }
-    (data_out / "checker.json").write_text(json.dumps(checker_payload, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
+    _mark_written(data_out / "checker.json").write_text(json.dumps(checker_payload, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
 
     # endorsements.csv and endorsements.json (public cleaned state board data)
     pub_endorsements = [public_endorsement(e) for e in ENDORSEMENTS]
-    end_csv_path = data_out / "endorsements.csv"
+    end_csv_path = _mark_written(data_out / "endorsements.csv")
     with end_csv_path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=[f[0] for f in ENDORSEMENT_PUBLIC_FIELDS], lineterminator="\n")
         writer.writeheader()
@@ -5435,7 +5705,7 @@ def build_exports() -> dict:
         "records": pub_endorsements,
     }
     end_json_path = data_out / "endorsements.json"
-    end_json_path.write_text(json.dumps(end_json_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _mark_written(end_json_path).write_text(json.dumps(end_json_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # datapackage.json
     def size_of(p: Path) -> int:
@@ -5526,7 +5796,7 @@ def build_exports() -> dict:
         },
     }
     dp_path = data_out / "datapackage.json"
-    dp_path.write_text(json.dumps(datapackage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _mark_written(dp_path).write_text(json.dumps(datapackage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     EXPORT_STATS.clear()
     for p in sorted(data_out.iterdir()):
@@ -5598,8 +5868,8 @@ def page_dataset() -> str:
         "distribution": distributions,
     }
     links = entity_links()
-    if links["same_as"]:
-        dataset_node["sameAs"] = list(links["same_as"])
+    if links.get("dataset_same_as"):
+        dataset_node["sameAs"] = list(links["dataset_same_as"])
     if links["doi"]:
         dataset_node["identifier"] = {
             "@type": "PropertyValue",
@@ -5609,7 +5879,7 @@ def page_dataset() -> str:
     if links["doi"]:
         archive_links = "".join(
             f'<li><a href="{esc(url)}" target="_blank" rel="noopener">{esc(url)} &nearr;</a></li>'
-            for url in links["same_as"]
+            for url in links.get("dataset_same_as", [])
         )
         archive_list = f'<ul class="small muted" style="margin:10px 0 0;padding-left:20px;">{archive_links}</ul>' if archive_links else ""
         release_block = f"""
@@ -6142,8 +6412,12 @@ def page_guide_ca_rn() -> str:
       <span class="eyebrow">Related guides</span>
       <h2>Other official-source next-step guides</h2>
       <ul>
+        <li><a href="/guides/">All six Compact Index guides</a> &mdash; browse every free official-source guide by profession and state.</li>
         <li><a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> &mdash; NYSED Form 1 fee, verification and coursework requirements for the other large non-NLC state.</li>
         <li><a href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline and state routes</a> &mdash; what to do while the data system is still being built.</li>
+        <li><a href="/guides/illinois-rn-license-endorsement/">Illinois RN license by endorsement guide</a> &mdash; IDFPR application fee, temporary permit and Live Scan TCN steps.</li>
+        <li><a href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN license by reciprocity and endorsement</a> &mdash; Board of Registration in Nursing application and background-check steps.</li>
+        <li><a href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements</a> &mdash; BHEC independent application steps where Texas does not offer endorsement for LPCs.</li>
       </ul>
     </div>
   </div>
@@ -6412,8 +6686,12 @@ def page_guide_ny_rn_endorsement() -> str:
       <span class="eyebrow">Related guides</span>
       <h2>Other official-source next-step guides</h2>
       <ul>
+        <li><a href="/guides/">All six Compact Index guides</a> &mdash; browse every free official-source guide by profession and state.</li>
         <li><a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> &mdash; BRN application, fee and fingerprint options for the other large non-NLC state.</li>
         <li><a href="/guides/social-work-compact-2027-timeline/">Social Work Compact 2027 timeline and state routes</a> &mdash; what to do while the data system is still being built.</li>
+        <li><a href="/guides/illinois-rn-license-endorsement/">Illinois RN license by endorsement guide</a> &mdash; IDFPR application fee, temporary permit and Live Scan TCN steps.</li>
+        <li><a href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN license by reciprocity and endorsement</a> &mdash; Board of Registration in Nursing application and background-check steps.</li>
+        <li><a href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements</a> &mdash; BHEC independent application steps where Texas does not offer endorsement for LPCs.</li>
       </ul>
     </div>
   </div>
@@ -6704,8 +6982,12 @@ def page_guide_social_work_2027_timeline() -> str:
       <span class="eyebrow">Related guides</span>
       <h2>Other official-source next-step guides</h2>
       <ul>
+        <li><a href="/guides/">All six Compact Index guides</a> &mdash; browse every free official-source guide by profession and state.</li>
         <li><a href="/guides/california-rn-endorsement/">California RN license by endorsement checklist</a> &mdash; official BRN steps, fees and fingerprint options.</li>
         <li><a href="/guides/new-york-rn-endorsement/">New York RN license by endorsement: Form 1 guide</a> &mdash; NYSED fees, verification and coursework requirements.</li>
+        <li><a href="/guides/illinois-rn-license-endorsement/">Illinois RN license by endorsement guide</a> &mdash; IDFPR application fee, temporary permit and Live Scan TCN steps.</li>
+        <li><a href="/guides/massachusetts-rn-license-endorsement/">Massachusetts RN license by reciprocity and endorsement</a> &mdash; Board of Registration in Nursing application and background-check steps.</li>
+        <li><a href="/guides/texas-lpc-license-requirements/">Texas LPC license requirements</a> &mdash; BHEC independent application steps where Texas does not offer endorsement for LPCs.</li>
       </ul>
     </div>
   </div>
@@ -6761,56 +7043,70 @@ def page_guides_index() -> str:
     il = ENDORSEMENT_BY[("nlc", "IL")]
     ma = ENDORSEMENT_BY[("nlc", "MA")]
     sw = COMPACT_BY_SLUG["social-work"]
-    cards = [
-        _guide_hub_card(
-            "/guides/california-rn-endorsement/", "Nursing &middot; California",
-            "California RN License by Endorsement Checklist", "Registered Nurse (RN)",
-            "California &mdash; NLC non-member state; BRN endorsement required",
-            "Official BRN application fee", fmt_fee(ca.get("application_fee_usd")),
-            _endorsement_checked(ca) or DATA_AS_OF,
-            "For U.S.-trained RNs licensed in another state who need the BRN application, the $350 fee and Live Scan or $49 fingerprint card steps.",
+    guide_specs = [
+        dict(
+            state="CA",
+            href="/guides/california-rn-endorsement/", eyebrow="Nursing · California",
+            title="California RN License by Endorsement Checklist", profession="Registered Nurse (RN)",
+            scope="California — NLC non-member state; BRN endorsement required",
+            fee_label="Official BRN application fee", fee=fmt_fee(ca.get("application_fee_usd")),
+            verified=_endorsement_checked(ca) or DATA_AS_OF,
+            use="For U.S.-trained RNs licensed in another state who need the BRN application, the $350 fee and Live Scan or $49 fingerprint card steps.",
         ),
-        _guide_hub_card(
-            "/guides/new-york-rn-endorsement/", "Nursing &middot; New York",
-            "New York RN License by Endorsement: Form 1 Guide", "Registered Nurse (RN)",
-            "New York &mdash; NLC non-member state; NYSED Form 1",
-            "Official Form 1 application fee", fmt_fee(ny.get("application_fee_usd")),
-            _endorsement_checked(ny) or DATA_AS_OF,
-            "For out-of-state RNs applying to NYSED with Form 1, the optional Limited Permit and verification and coursework requirements.",
+        dict(
+            state="NY",
+            href="/guides/new-york-rn-endorsement/", eyebrow="Nursing · New York",
+            title="New York RN License by Endorsement: Form 1 Guide", profession="Registered Nurse (RN)",
+            scope="New York — NLC non-member state; NYSED Form 1",
+            fee_label="Official Form 1 application fee", fee=fmt_fee(ny.get("application_fee_usd")),
+            verified=_endorsement_checked(ny) or DATA_AS_OF,
+            use="For out-of-state RNs applying to NYSED with Form 1, the optional Limited Permit and verification and coursework requirements.",
         ),
-        _guide_hub_card(
-            "/guides/social-work-compact-2027-timeline/", "Social Work &middot; Compact timeline",
-            "Social Work Compact 2027 Timeline & State Routes", "Licensed Social Worker",
-            "Social Work Compact &mdash; 35 states enacted, 0 states issuing multistate licenses",
-            "Published multistate license fee", "Not published",
-            sw.get("checked_at") or DATA_AS_OF,
-            "For social workers comparing enacted status with actual availability, the Spring 2027 data-system estimate and five verified state licensing routes.",
+        dict(
+            state=None,
+            href="/guides/social-work-compact-2027-timeline/", eyebrow="Social Work · Compact timeline",
+            title="Social Work Compact 2027 Timeline & State Routes", profession="Licensed Social Worker",
+            scope="Social Work Compact — 35 states enacted, 0 states issuing multistate licenses",
+            fee_label="Published multistate license fee", fee="Not published",
+            verified=sw.get("checked_at") or DATA_AS_OF,
+            use="For social workers comparing enacted status with actual availability, the Spring 2027 data-system estimate and five verified state licensing routes.",
         ),
-        _guide_hub_card(
-            "/guides/texas-lpc-license-requirements/", "Counseling &middot; Texas",
-            "Texas LPC License Requirements", "Licensed Professional Counselor (LPC)",
-            "Texas &mdash; Counseling Compact non-member state; no endorsement route",
-            "Published BHEC application fee", fmt_fee(tx.get("application_fee_usd")),
-            _endorsement_checked(tx) or DATA_AS_OF,
-            "For counselors licensed in another jurisdiction: Texas does not offer licensure by endorsement for LPCs; follow the BHEC independent application requirements.",
+        dict(
+            state="TX",
+            href="/guides/texas-lpc-license-requirements/", eyebrow="Counseling · Texas",
+            title="Texas LPC License Requirements", profession="Licensed Professional Counselor (LPC)",
+            scope="Texas — Counseling Compact non-member state; no endorsement route",
+            fee_label="Published BHEC application fee", fee=fmt_fee(tx.get("application_fee_usd")),
+            verified=_endorsement_checked(tx) or DATA_AS_OF,
+            use="For counselors licensed in another jurisdiction: Texas does not offer licensure by endorsement for LPCs; follow the BHEC independent application requirements.",
         ),
-        _guide_hub_card(
-            "/guides/illinois-rn-license-endorsement/", "Nursing &middot; Illinois",
-            "Illinois RN License by Endorsement Guide", "Registered Nurse (RN)",
-            "Illinois &mdash; NLC non-member state; IDFPR Board of Nursing",
-            "Official endorsement application fee", fmt_fee(il.get("application_fee_usd")),
-            _endorsement_checked(il) or DATA_AS_OF,
-            "For out-of-state RNs applying to IDFPR: the $50 endorsement fee, optional $25 temporary permit and 16-character Live Scan TCN fingerprint steps.",
+        dict(
+            state="IL",
+            href="/guides/illinois-rn-license-endorsement/", eyebrow="Nursing · Illinois",
+            title="Illinois RN License by Endorsement Guide", profession="Registered Nurse (RN)",
+            scope="Illinois — NLC non-member state; IDFPR Board of Nursing",
+            fee_label="Official endorsement application fee", fee=fmt_fee(il.get("application_fee_usd")),
+            verified=_endorsement_checked(il) or DATA_AS_OF,
+            use="For out-of-state RNs applying to IDFPR: the $50 endorsement fee, optional $25 temporary permit and 16-character Live Scan TCN fingerprint steps.",
         ),
-        _guide_hub_card(
-            "/guides/massachusetts-rn-license-endorsement/", "Nursing &middot; Massachusetts",
-            "Massachusetts RN License by Reciprocity & Endorsement", "Registered Nurse (RN)",
-            "Massachusetts &mdash; NLC enacted, not yet issuing; Board of Registration in Nursing",
-            "Official application fee per application", fmt_fee(ma.get("application_fee_usd")),
-            _endorsement_checked(ma) or DATA_AS_OF,
-            "For out-of-state RNs applying to the Massachusetts Board of Registration in Nursing: the $275 application fee, $30 per-license verification fee and background-check checklist.",
+        dict(
+            state="MA",
+            href="/guides/massachusetts-rn-license-endorsement/", eyebrow="Nursing · Massachusetts",
+            title="Massachusetts RN License by Reciprocity & Endorsement", profession="Registered Nurse (RN)",
+            scope="Massachusetts — NLC enacted, not yet issuing; Board of Registration in Nursing",
+            fee_label="Official application fee per application", fee=fmt_fee(ma.get("application_fee_usd")),
+            verified=_endorsement_checked(ma) or DATA_AS_OF,
+            use="For out-of-state RNs applying to the Massachusetts Board of Registration in Nursing: the $275 application fee, $30 per-license verification fee and background-check checklist.",
         ),
     ]
+    cards = [
+        _guide_hub_card(
+            s["href"], s["eyebrow"], s["title"], s["profession"], s["scope"],
+            s["fee_label"], s["fee"], s["verified"], s["use"],
+        )
+        for s in guide_specs
+    ]
+    states_covered_in_depth = len({s["state"] for s in guide_specs if s.get("state")})
     collection_node = {
         "@type": "CollectionPage",
         "@id": SITE_URL + url_path + "#collection",
@@ -6837,8 +7133,8 @@ def page_guides_index() -> str:
     <h1>Licensure Compact &amp; State Endorsement Guides</h1>
     <p class="lead">Six free, official-source guides for nurses, professional counselors and social workers moving a license between states. Each guide lists the official application route, the published fee or &ldquo;Not published&rdquo;, the records to keep and the exact official excerpt behind the facts.</p>
     <div class="hero-meta">
-      <span class="meta-pill"><b>6</b> free guides</span>
-      <span class="meta-pill"><b>4</b> states covered in depth</span>
+      <span class="meta-pill"><b>{len(guide_specs)}</b> free guides</span>
+      <span class="meta-pill"><b>{states_covered_in_depth}</b> states covered in depth</span>
       <span class="meta-pill"><b>1</b> compact timeline</span>
       <span class="meta-pill">Checked <b>{fmt_date_long()}</b></span>
     </div>
@@ -6873,9 +7169,10 @@ def page_guides_index() -> str:
   </div>
 </section>
 """
+    guides_node = webpage_node(url_path, title, desc, page_type="CollectionPage")
+    guides_node["hasPart"] = collection_node["hasPart"]
     nodes = [
-        webpage_node(url_path, title, desc),
-        collection_node,
+        guides_node,
         breadcrumb_node(url_path, [("Home", "/"), ("Guides", url_path)]),
     ]
     return render_shell(url_path, title, desc, body, current="guides", jsonld_nodes=nodes)
@@ -7783,7 +8080,14 @@ def build_robots() -> str:
     lines += ["# Low-value automated crawlers blocked", ""]
     for bot in BLOCKED_BOTS:
         lines += [f"User-agent: {bot}", "Disallow: /", ""]
-    lines += ["Sitemap: " + SITE_URL + "/sitemap.xml", ""]
+    lines += [
+        "Sitemap: " + SITE_URL + "/sitemap.xml",
+    ]
+    # The dynamic jobs sitemap is served by a Pages Function only in live mode;
+    # sample/off builds must not advertise a URL that returns nothing.
+    if jobs_mode() == "live":
+        lines.append("Sitemap: " + SITE_URL + "/jobs/remote-rn/sitemap.xml")
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -7792,6 +8096,9 @@ def build_headers() -> str:
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
 
 /__funnel/*
   X-Robots-Tag: noindex, nofollow
@@ -7822,6 +8129,19 @@ def build_headers() -> str:
 /assets/remote-rn.js
   Cache-Control: public, max-age=3600
 
+/assets/funnel.js
+  Cache-Control: public, max-age=3600
+
+/assets/no-js.js
+  Cache-Control: public, max-age=3600
+
+/assets/checkout-thanks.js
+  Cache-Control: public, max-age=3600
+
+# Static fallback Cache-Control for the four Remote RN list pages. These rules
+# apply only when a page is served as a static asset (off/sample builds); in
+# live mode Pages Functions intercept these four routes and set their own
+# no-store/must-revalidate headers, so these entries are simply not reached.
 /jobs/remote-rn/
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -7832,6 +8152,10 @@ def build_headers() -> str:
   Cache-Control: public, max-age=0, must-revalidate
 
 /jobs/remote-rn/triage/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/jobs/remote-rn/_job-shell.html
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/favicon.svg
@@ -7848,6 +8172,9 @@ def build_headers() -> str:
 
 /assets/diagrams/*
   Cache-Control: public, max-age=86400
+
+/assets/video-thumbs/*
+  Cache-Control: public, max-age=86400
 """
 
 
@@ -7856,7 +8183,10 @@ def build_routes() -> dict:
 
     Single source of truth lives in tools/production_commerce_gate.routes_config
     (shared with the production gate and tools/build_m52_preview.py):
-    - live: only the exact /api/jobs/remote-rn path may invoke a Function.
+    - live: Wave 2 keeps the five list/API routes (/api/jobs/remote-rn, the
+      /jobs/remote-rn/ hub and its three role-family pages) plus the single-job
+      detail catch-all (/jobs/remote-rn/job/*) and the dynamic jobs sitemap
+      (/jobs/remote-rn/sitemap.xml) — 7 include rules, all backed by Functions.
     - off/sample: a schema-valid config whose include rule never matches the
       API path, so Functions are never invoked and /api/jobs/remote-rn returns
       the genuine static 404 (instead of the Function's 503).
@@ -7874,7 +8204,8 @@ def build_sitemap() -> bytes:
     for entry in ordered:
         url = ET.SubElement(root, f"{{{ns}}}url")
         ET.SubElement(url, f"{{{ns}}}loc").text = entry["url"]
-        ET.SubElement(url, f"{{{ns}}}lastmod").text = entry["lastmod"]
+        if (entry.get("lastmod") or "").strip():
+            ET.SubElement(url, f"{{{ns}}}lastmod").text = entry["lastmod"].strip()
         ET.SubElement(url, f"{{{ns}}}changefreq").text = entry["changefreq"]
         ET.SubElement(url, f"{{{ns}}}priority").text = entry["priority"]
     ET.indent(root, space="  ")
@@ -7975,7 +8306,7 @@ def build_llms() -> str:
             note = f"38 active, 3 implementing, 2 pending, 8 not a member in the 51-jurisdiction matrix; official count is 38 active plus 3 enacted (41 total)."
         else:
             note = f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member in the 51-jurisdiction matrix; official total is {c['official_member_total']}."
-        lines.append(f"- [{c['name']} ({c['short_name']})](https://compactindex.com/compacts/{c['slug']}/): {note}")
+        lines.append(f"- [{compact_full_label(c)}](https://compactindex.com/compacts/{c['slug']}/): {note}")
     lines += [
         "",
         "## Guides",
@@ -8005,9 +8336,16 @@ def build_llms() -> str:
             "",
             "## Remote RN job listings (separate from policy data)",
             jobs_line,
+            "- [Utilization review RN roles](https://compactindex.com/jobs/remote-rn/utilization-review/): remote utilization review roles filtered to that job family.",
+            "- [Case management RN roles](https://compactindex.com/jobs/remote-rn/case-management/): remote case management roles filtered to that job family.",
+            "- [Telephone triage RN roles](https://compactindex.com/jobs/remote-rn/triage/): remote telephone triage roles filtered to that job family.",
             "- Policy counts, the Atom changes feed and the open dataset cover state-compact policy records only. Job listings are employment research, not part of the policy dataset, and are not counted as policy records.",
             "- Employer postings may add their own license, residency and schedule requirements. Remote work does not mean an employer accepts applicants from every state, and a compact rule is not an employer hiring decision.",
         ]
+        if jobs_mode_now == "live":
+            lines.append(
+                "- [Dynamic jobs sitemap](https://compactindex.com/jobs/remote-rn/sitemap.xml): lists currently verified job detail pages generated from the live snapshot; it contains no job data when the snapshot is unavailable or empty."
+            )
     lines += [
         "",
         "## Data downloads",
@@ -8078,7 +8416,7 @@ def build_llms_full() -> str:
         territories = comp.get("territories_note") or ""
         lines += [
             "",
-            f"### {comp['name']} ({comp['short_name']})",
+            f"### {compact_full_label(comp)}",
             f"- Profession: {comp['profession']}",
             f"- Official commission: {comp['official_commission_name']}",
             f"- Official website: {comp['official_home_url']}",
@@ -8099,14 +8437,14 @@ def build_llms_full() -> str:
         rows = [r for r in RECORDS if r["compact_slug"] == slug]
         lines += [
             "",
-            f"### {comp['name']} ({comp['short_name']}) — {len(rows)} records",
+            f"### {compact_full_label(comp)} — {len(rows)} records",
             "| State code | State | Status | Special role | Published state fee | Official legislation | Compact Index record | Official source |",
             "| --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for r in rows:
             role = ROLE_LABELS.get(r.get("special_role") or "", "") or "Standard"
             record_url = f"{SITE_URL}/compacts/{slug}/{r['state_slug']}/"
-            source_url = (r.get("evidence") or {}).get("source_url", "")
+            source_url = reader_source_url((r.get("evidence") or {}).get("source_url", ""), r["compact_slug"])
             fee_summary = _llms_fee_summary(r)
             legislation = r.get("bill_number") or "Not published"
             lines.append(
@@ -8159,16 +8497,23 @@ def build_llms_full() -> str:
 def copy_static_assets() -> None:
     assets = DIST / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    for name in ("site.css", "checker.js", "nav.js", "funnel.js", "explore.js", "home-jobs.js", "favicon.svg", "og-default.png"):
-        shutil.copy2(STATIC_DIR / name, assets / name)
+    for name in ("site.css", "checker.js", "nav.js", "funnel.js", "no-js.js", "checkout-thanks.js", "explore.js", "home-jobs.js", "favicon.svg", "og-default.png"):
+        if name == "site.css":
+            _mark_written(assets / name).write_bytes(_asset_output_bytes(name))
+        else:
+            shutil.copy2(STATIC_DIR / name, assets / name)
+            _mark_written(assets / name)
     shutil.copy2(STATIC_DIR / "jobs" / "jobs-validity.js", assets / "jobs-validity.js")
+    _mark_written(assets / "jobs-validity.js")
     shutil.copy2(STATIC_DIR / "jobs" / "remote-rn.js", assets / "remote-rn.js")
+    _mark_written(assets / "remote-rn.js")
     thumbs_src = STATIC_DIR / "video-thumbs"
     if thumbs_src.is_dir():
         thumbs_dst = assets / "video-thumbs"
         thumbs_dst.mkdir(parents=True, exist_ok=True)
         for thumb in sorted(thumbs_src.glob("*.webp")):
             shutil.copy2(thumb, thumbs_dst / thumb.name)
+            _mark_written(thumbs_dst / thumb.name)
     # V2-EDITORIAL-POLISH: self-hosted fonts, Playbook previews and information diagrams
     fonts_src = STATIC_DIR / "fonts"
     if fonts_src.is_dir():
@@ -8176,24 +8521,27 @@ def copy_static_assets() -> None:
         fonts_dst.mkdir(parents=True, exist_ok=True)
         for font in sorted(fonts_src.glob("*.woff2")):
             shutil.copy2(font, fonts_dst / font.name)
+            _mark_written(fonts_dst / font.name)
     images_src = STATIC_DIR / "images"
     if images_src.is_dir():
         images_dst = assets / "images"
         images_dst.mkdir(parents=True, exist_ok=True)
         for image in sorted(images_src.glob("*.webp")):
             shutil.copy2(image, images_dst / image.name)
+            _mark_written(images_dst / image.name)
     diagrams_src = STATIC_DIR / "diagrams"
     if diagrams_src.is_dir():
         diagrams_dst = assets / "diagrams"
         diagrams_dst.mkdir(parents=True, exist_ok=True)
         for diagram in sorted(diagrams_src.glob("*.svg")):
             shutil.copy2(diagram, diagrams_dst / diagram.name)
+            _mark_written(diagrams_dst / diagram.name)
     # Funnel beacon paths: lightweight same-origin 200 endpoints counted by
     # Cloudflare zone analytics (GET avoids the Pages 405 console error on POST).
     funnel_dir = DIST / "__funnel"
     funnel_dir.mkdir(parents=True, exist_ok=True)
     for name in ("pricing_view", "creem_checkout_click", "pricing_click", "checker_result"):
-        (funnel_dir / name).write_text("ok\n", encoding="utf-8", newline="\n")
+        _mark_written(funnel_dir / name).write_text("ok\n", encoding="utf-8", newline="\n")
 
 def _max_date(dates) -> str | None:
     valid = [d for d in dates if isinstance(d, str) and d and d <= DATA_AS_OF]
@@ -8278,12 +8626,19 @@ def page_lastmod_dates() -> dict[str, str]:
     for path, updated in PAGE_CONTENT_UPDATES.items():
         if updated > dates.get(path, DATA_AS_OF):
             dates[path] = updated
+    # Daily remote RN job pages are refreshed on every build. Their JSON-LD
+    # dateModified uses the build UTC date, while sitemap.xml omits <lastmod>
+    # for them (the live job snapshot changes independently of this build).
+    if jobs_mode() != "off":
+        dates[JOBS_PAGE_PATH] = BUILD_UTC_DATE
+        for role_page in JOBS_ROLE_PAGES:
+            dates[role_page["path"]] = BUILD_UTC_DATE
     return dates
 
 
 def build() -> dict:
-    if DIST.exists():
-        shutil.rmtree(DIST)
+    _WRITTEN_OUTPUTS.clear()
+    ASSET_HASH_CACHE.clear()
     DIST.mkdir(parents=True, exist_ok=True)
     SITEMAP_ENTRIES.clear()
     BUILD_STATS["html"] = 0
@@ -8291,7 +8646,7 @@ def build() -> dict:
     export_stats = build_exports()
     lastmods = page_lastmod_dates()
 
-    # 1 + 7 + 52 + 306 + 10 + 1 = 377 HTML pages
+    # Page counts are listed dynamically in main() from the same constants used here.
     write_page("/", page_home(), priority="1.0", changefreq="daily", lastmod=lastmods["/"])
     write_page("/compacts/", page_compacts_index(), priority="0.8", lastmod=lastmods["/compacts/"])
     for comp in COMPACTS:
@@ -8329,23 +8684,31 @@ def build() -> dict:
     # M2 + Sprint 2B: jobs hub plus the three role-family subpages. Built only
     # in sample/live; all four are indexable and included in the sitemap.
     if jobs_mode() != "off":
-        write_page(JOBS_PAGE_PATH, page_remote_rn(), priority="0.5", changefreq="daily")
+        # Daily job pages omit <lastmod> in the sitemap: their live snapshot
+        # changes independently of the static build date.
+        write_page(JOBS_PAGE_PATH, page_remote_rn(), priority="0.5", changefreq="daily", lastmod=" ")
         for role_page in JOBS_ROLE_PAGES:
-            write_page(role_page["path"], page_remote_rn_role(role_page), priority="0.4", changefreq="daily")
+            write_page(role_page["path"], page_remote_rn_role(role_page), priority="0.4", changefreq="daily", lastmod=" ")
+        # Wave 2 internal edge template: written directly (not write_page) so it
+        # is excluded from sitemap.xml and HTML page counts.
+        shell_rel = Path(JOB_SHELL_PATH.lstrip("/"))
+        (DIST / shell_rel).parent.mkdir(parents=True, exist_ok=True)
+        _mark_written(DIST / shell_rel).write_text(page_job_shell(), encoding="utf-8", newline="\n")
     write_page("/404.html", page_404(), indexable=False)
 
     # Machine-readable site files
-    (DIST / "changes" / "feed.xml").write_bytes(build_atom())
-    (DIST / "sitemap.xml").write_bytes(build_sitemap())
-    (DIST / "robots.txt").write_text(build_robots(), encoding="utf-8", newline="\n")
-    (DIST / "_headers").write_text(build_headers(), encoding="utf-8", newline="\n")
-    (DIST / "_routes.json").write_text(json.dumps(build_routes(), ensure_ascii=False, indent=1) + "\n",
+    _mark_written(DIST / "changes" / "feed.xml").write_bytes(build_atom())
+    _mark_written(DIST / "sitemap.xml").write_bytes(build_sitemap())
+    _mark_written(DIST / "robots.txt").write_text(build_robots(), encoding="utf-8", newline="\n")
+    _mark_written(DIST / "_headers").write_text(build_headers(), encoding="utf-8", newline="\n")
+    _mark_written(DIST / "_routes.json").write_text(json.dumps(build_routes(), ensure_ascii=False, indent=1) + "\n",
                                       encoding="utf-8", newline="\n")
-    (DIST / "llms.txt").write_text(build_llms(), encoding="utf-8", newline="\n")
-    (DIST / "llms-full.txt").write_text(build_llms_full(), encoding="utf-8", newline="\n")
+    _mark_written(DIST / "llms.txt").write_text(build_llms(), encoding="utf-8", newline="\n")
+    _mark_written(DIST / "llms-full.txt").write_text(build_llms_full(), encoding="utf-8", newline="\n")
     # IndexNow ownership proof: plain-text key file at the root (public by design).
-    (DIST / "488156f249584bc58f30da2368bcb2d9.txt").write_text("488156f249584bc58f30da2368bcb2d9", encoding="utf-8", newline="\n")
+    _mark_written(DIST / "488156f249584bc58f30da2368bcb2d9.txt").write_text("488156f249584bc58f30da2368bcb2d9", encoding="utf-8", newline="\n")
 
+    _prune_stale_outputs()
     stats = {
         "html_pages": BUILD_STATS["html"],
         "sitemap_urls": len(SITEMAP_ENTRIES),
@@ -8390,8 +8753,32 @@ def main() -> int:
         print(f"Release commerce gate: PASS (approved $39 Playbook checkout present; no $19 / disabled fallback; jobs.mode={jobs_mode()})")
     print("Compact Index static build complete")
     print(f"Output: {DIST}")
-    jobs_extra = ", jobs page 1" if jobs_mode() != "off" else ""
-    print(f"HTML pages: {stats['html_pages']} (home 1, compacts index 1, compact pages 6, states index 1, state pages 51, detail pages 306, checker 1, changes 1, pricing 1, guides hub 1, guides 6, dataset 1, method 1, brandpack 1, terms 1{jobs_extra}, 404 1)")
+    breakdown = [
+        ("home", 1),
+        ("compacts index", 1),
+        ("compact pages", len(COMPACTS)),
+        ("states index", 1),
+        ("state pages", len(STATES)),
+        ("detail pages", len(COMPACTS) * len(STATES)),
+        ("checker", 1),
+        ("changes", 1),
+        ("pricing", 1),
+        ("guides hub", 1),
+        ("guides", 6),
+        ("dataset", 1),
+        ("method", 1),
+        ("brandpack", 1),
+        ("terms", 1),
+        ("thanks", 1),
+    ]
+    if jobs_mode() != "off":
+        breakdown.append(("jobs pages", 1 + len(JOBS_ROLE_PAGES)))
+    breakdown.append(("404", 1))
+    breakdown_total = sum(count for _name, count in breakdown)
+    breakdown_text = ", ".join(f"{name} {count}" for name, count in breakdown)
+    print(f"HTML pages: {stats['html_pages']} ({breakdown_text})" + (
+        "" if breakdown_total == stats["html_pages"] else f" [breakdown total {breakdown_total}]"
+    ))
     print(f"Sitemap URLs: {stats['sitemap_urls']}")
     print(f"Atom feed entries: {stats['feed_entries']}")
     print("Assets: " + ", ".join(stats["assets"]))

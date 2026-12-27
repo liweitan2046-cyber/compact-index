@@ -176,16 +176,18 @@ async function run() {
     add("J07", "job_without_valid_until_is_dropped", ids["jobs-list"].children.length === 0,
       "cards=" + ids["jobs-list"].children.length);
   }
-  // 8. non-https / javascript: apply link is not rendered
+  // 8. non-https / javascript: job with unsafe links is rejected; safe sibling renders https-only links
   {
-    const x = job({ apply_url: "javascript:alert(1)", canonical_url: "http://insecure.example/x" });
-    const { ids } = loadPage(async () => ({ status: 200, ok: true, json: async () => payload([x]) }));
+    const bad = job({ apply_url: "javascript:alert(1)", canonical_url: "http://insecure.example/x" });
+    const good = job();
+    const { ids } = loadPage(async () => ({ status: 200, ok: true, json: async () => payload([bad, good]) }));
     await sleep(60);
     const card = ids["jobs-list"].children[0];
     let anchors = [];
     (function walk(n) { if (n.tagName === "A") anchors.push(n); (n.children || []).forEach(walk); })(card || makeEl("div"));
-    add("J08", "unsafe_link_protocol_not_rendered", ids["jobs-list"].children.length === 1 && anchors.length === 0,
-      "anchors=" + anchors.map((a) => a.href).join(","));
+    add("J08", "unsafe_link_protocol_job_rejected_and_safe_links_only",
+      ids["jobs-list"].children.length === 1 && anchors.length >= 1 && anchors.every((a) => /^https:\/\//.test(a.href)),
+      "cards=" + ids["jobs-list"].children.length + " anchors=" + anchors.map((a) => a.href).join(","));
   }
   // 9. pageshow persisted revalidates and removes expired cached job
   {

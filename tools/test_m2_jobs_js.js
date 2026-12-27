@@ -1,9 +1,9 @@
 /* Node harness for the M2 /jobs/remote-rn/ data contract, filter matrix,
  * sorting, URL state and employer-question generator.
  *
- * Loads the real published payload (data/jobs/published/remote-rn.json, 38
- * roles / 10 employers) and the real dated samples, then exercises the pure
- * helpers exported by site/static/jobs/remote-rn.js. No browser required.
+ * Loads the real published payload (data/jobs/published/remote-rn.json) and the
+ * real dated samples, then exercises the pure helpers exported by
+ * site/static/jobs/remote-rn.js. No browser required.
  */
 "use strict";
 const fs = require("fs");
@@ -47,9 +47,9 @@ function eqSet(a, b) {
   const leaked = [];
   jobs.forEach((j) => forbidden.forEach((k) => { if (k in j) leaked.push(j.source_job_id + ":" + k); }));
   const employers = new Set(jobs.map((j) => j.employer_id)).size;
-  const ok = jobs.length === 38 && employers === 10 && missing.length === 0 && leaked.length === 0 &&
+  const ok = jobs.length === 43 && employers === 12 && missing.length === 0 && leaked.length === 0 &&
     jobs.every((j) => /^https:\/\//.test(j.canonical_url) && /^https:\/\//.test(j.apply_url) && !isNaN(Date.parse(j.valid_until)));
-  add("R01", "real_payload_shape_38_jobs_10_employers_no_internal_fields", ok, `jobs=${jobs.length} employers=${employers} missing=${missing.length} leaked=${leaked.length}`);
+  add("R01", "real_payload_shape_43_jobs_12_employers_no_internal_fields", ok, `jobs=${jobs.length} employers=${employers} missing=${missing.length} leaked=${leaked.length}`);
 }
 
 // R02 base license buckets on real data; preferred is independent, not exclusive
@@ -57,11 +57,11 @@ function eqSet(a, b) {
   const counts = {};
   jobs.forEach((j) => { const b = api.licenseBucket(j); counts[b] = (counts[b] || 0) + 1; });
   const preferred = jobs.filter((j) => api.compactPreferred(j));
-  const j167 = jobs.find((j) => j.source_job_id === "1676761");
+  const j817 = jobs.find((j) => j.source_job_id === "R81739");
   const j212 = jobs.find((j) => j.source_job_id === "JR212506");
-  const ok = counts.required === 4 && counts.accepted === 22 && counts.unclear === 12 && !counts.preferred &&
-    preferred.length === 2 && api.compactPreferred(j167) && api.compactPreferred(j212) &&
-    api.licenseBucket(j167) === "accepted" && api.licenseBucket(j212) === "unclear" &&
+  const ok = counts.required === 6 && counts.accepted === 21 && counts.unclear === 16 && !counts.preferred &&
+    preferred.length === 2 && api.compactPreferred(j817) && api.compactPreferred(j212) &&
+    api.licenseBucket(j817) === "unclear" && api.licenseBucket(j212) === "unclear" &&
     api.JOB_RULE_LABELS.preferred !== api.JOB_RULE_LABELS.accepted;
   add("R02", "base_license_counts_preferred_is_independent_flag", ok, JSON.stringify(counts) + " preferred=" + preferred.length);
 }
@@ -75,10 +75,10 @@ function eqSet(a, b) {
   const both = api.filterJobs(jobs, st({ license: ["accepted", "preferred"] }), cfg);
   const preferredIds = ids(preferred);
   const bothIds = ids(both);
-  const ok = accepted.length === 22 && required.length === 4 && preferred.length === 2 && unclear.length === 12 &&
-    ids(accepted).indexOf("1676761") !== -1 && ids(unclear).indexOf("JR212506") !== -1 &&
+  const ok = accepted.length === 21 && required.length === 6 && preferred.length === 2 && unclear.length === 16 &&
+    eqSet(preferredIds, ["R81739", "JR212506"]) &&
+    ids(unclear).indexOf("JR212506") !== -1 && ids(unclear).indexOf("R81739") !== -1 &&
     preferred.every((j) => api.compactPreferred(j) === true) &&
-    eqSet(preferredIds, ["1676761", "JR212506"]) &&
     bothIds.length === new Set(bothIds).size && both.length === 23 &&
     api.preferredLabel(preferred[0]) === "Compact preferred (not required)";
   add("R03", "accepted_includes_accepted_plus_preferred_and_preferred_is_independent", ok,
@@ -90,7 +90,7 @@ function eqSet(a, b) {
   const req = api.filterJobs(jobs, st({ weekend: ["required"] }), cfg);
   const free = api.filterJobs(jobs, st({ weekend: ["no_weekends"] }), cfg);
   const ns = api.filterJobs(jobs, st({ weekend: ["not_stated"] }), cfg);
-  const ok = req.length === 10 && free.length === 1 && ns.length === 27 &&
+  const ok = req.length === 13 && free.length === 2 && ns.length === 28 &&
     free.every((j) => j.weekend_rule === "explicitly_free") && ns.every((j) => j.weekend_rule !== "required" && j.weekend_rule !== "explicitly_free") &&
     req.length + free.length + ns.length === jobs.length;
   add("R04", "weekend_filters_do_not_mix_unknown_with_explicitly_free", ok, `required=${req.length} free=${free.length} not_stated=${ns.length}`);
@@ -103,8 +103,9 @@ function eqSet(a, b) {
   const notStated = jobs.filter((j) => api.residenceKey(j) === "not_stated");
   const anyStateMatched = notStated.filter((j) => api.ALL_STATE_CODES.some((c) => api.stateMatches(j, c, cfg)));
   const la = api.filterJobs(jobs, st({ state: "LA" }), cfg);
-  const ok = counts.required_in_state === 13 && counts.restricted_states === 6 && counts.restricted_to_posting_locations === 4 && counts.not_stated === 15 &&
-    anyStateMatched.length === 0 && la.length > 0 && la.every((j) => api.allowedStatesFor(j, cfg).states.indexOf("LA") !== -1);
+  const ok = counts.required_in_state === 8 && counts.restricted_states === 8 && counts.restricted_to_posting_locations === 4 &&
+    counts.restricted_time_zones === 2 && counts.not_stated === 21 &&
+    anyStateMatched.length === 0 && la.length === 11 && la.every((j) => api.allowedStatesFor(j, cfg).states.indexOf("LA") !== -1);
   add("R05", "residence_buckets_and_not_stated_never_matches_state_filter", ok, JSON.stringify(counts) + " LA=" + la.length);
 }
 
@@ -117,8 +118,8 @@ function eqSet(a, b) {
   const explicit = jobs.find((j) => j.allowed_residence_states === "CA; NV (within reasonable commuting distance of posted office locations)");
   const ex = explicit ? api.allowedStatesFor(explicit, cfg) : null;
   const fake = { residence_rule: "not_stated", allowed_residence_states: "", location_label: "Remote - TX", title: "Remote RN" };
-  const ok = !!ae && ae.mode === "all_except" && ae.states.indexOf("CA") !== -1 && ae.states.indexOf("AK") === -1 && ae.states.indexOf("TX") !== -1 &&
-    nlcJobs.length >= 2 && nlcAllowed.every((a) => a.mode === "nlc" && a.states.length === nlcActive.length) &&
+  const ok = !!ae && ae.mode === "all_except" && ae.states.indexOf("CA") === -1 && ae.states.indexOf("AK") !== -1 && ae.states.indexOf("TX") !== -1 &&
+    nlcJobs.length === 3 && nlcAllowed.every((a) => a.mode === "nlc" && a.states.length === nlcActive.length) &&
     !!ex && ex.mode === "explicit" && eqSet(ex.states, ["CA", "NV"]) &&
     api.allowedStatesFor(fake, cfg).mode === "unknown" && api.stateMatches(fake, "TX", cfg) === false;
   add("R06", "state_modes_explicit_all_except_nlc_and_location_label_never_implies_residence", ok,
@@ -129,7 +130,7 @@ function eqSet(a, b) {
 {
   const counts = {};
   jobs.forEach((j) => { const b = api.timezoneBucket(j.work_timezone); counts[b] = (counts[b] || 0) + 1; });
-  const ok = counts.not_stated === 19 && counts.central === 5 && counts.pacific === 4 && counts.eastern === 5 &&
+  const ok = counts.not_stated === 21 && counts.central === 4 && counts.pacific === 4 && counts.eastern === 9 &&
     counts.multiple === 4 && counts.other === 1 && !counts.mountain;
   add("R07", "timezone_buckets_real_distribution", ok, JSON.stringify(counts));
 }
@@ -142,8 +143,8 @@ function eqSet(a, b) {
   const comboExpected = jobs.filter((j) => api.licenseBucket(j) === "accepted" && api.weekendBucket(j) === "required");
   const triple = api.filterJobs(jobs, st({ license: ["accepted", "unclear"], role: ["case_management", "utilization_review"], tz: ["central", "eastern"] }), cfg);
   const tripleExpected = jobs.filter((j) => ["accepted", "unclear"].indexOf(api.licenseBucket(j)) !== -1 &&
-    ["case_management", "utilization_review"].indexOf(j.role_family) !== -1 && ["central", "eastern"].indexOf(api.timezoneBucket(j.work_timezone)) !== -1);
-  const ok = eqSet(ids(lic), ids(licUnion)) && lic.length === 26 && eqSet(ids(combo), ids(comboExpected)) && eqSet(ids(triple), ids(tripleExpected));
+    ["case_management", "utilization_review"].indexOf(j.role_family) !== -1 && api.timezoneMatches(j, ["central", "eastern"]));
+  const ok = eqSet(ids(lic), ids(licUnion)) && lic.length === 27 && eqSet(ids(combo), ids(comboExpected)) && eqSet(ids(triple), ids(tripleExpected));
   add("R08", "or_within_group_and_across_groups", ok, `lic=${lic.length} combo=${combo.length} triple=${triple.length}`);
 }
 
@@ -154,46 +155,57 @@ function eqSet(a, b) {
   const noMatch = api.filterJobs(jobs, st({ q: "zzzz-nope" }), cfg);
   const expectedEmp = jobs.filter((j) => (j.title + " " + j.employer_name).toLowerCase().indexOf("centene") !== -1);
   const expectedTitle = jobs.filter((j) => (j.title + " " + j.employer_name).toLowerCase().indexOf("triage") !== -1);
-  const ok = byEmp.length === 18 && eqSet(ids(byEmp), ids(expectedEmp)) && eqSet(ids(byTitle), ids(expectedTitle)) && byTitle.length > 0 && noMatch.length === 0;
+  const ok = byEmp.length === 16 && eqSet(ids(byEmp), ids(expectedEmp)) && eqSet(ids(byTitle), ids(expectedTitle)) && byTitle.length === 2 && noMatch.length === 0;
   add("R09", "search_matches_title_and_employer_case_insensitive", ok, `centene=${byEmp.length} triage=${byTitle.length} none=${noMatch.length}`);
 }
 
-// R10 filter options only include values with data; exclusive groups sum to 38,
-// license group counts base + preferred independently (sum may exceed 38)
+// R10 filter options only include values with data; exclusive groups sum to the
+// total; the timezone group counts multi-zone jobs in each named zone, and the
+// license group counts base + preferred independently (sum may exceed total)
 {
   const opts = api.buildFilterOptions(jobs);
-  const groups = ["tz", "weekend", "role", "exp", "residence"];
+  const groups = ["weekend", "role", "exp", "residence"];
   const bad = [];
   groups.forEach((g) => {
     const sum = opts[g].reduce((n, o) => n + o.count, 0);
     if (sum !== jobs.length) bad.push(g + ":" + sum);
     opts[g].forEach((o) => { if (!o.count) bad.push(g + ":" + o.value + "=0"); });
   });
+  opts.tz.forEach((o) => { if (!o.count) bad.push("tz:" + o.value + "=0"); });
+  const tzByValue = {};
+  opts.tz.forEach((o) => { tzByValue[o.value] = o.count; });
+  const tzSum = opts.tz.reduce((n, o) => n + o.count, 0);
+  if (tzSum !== 51 || tzSum <= jobs.length) bad.push("tz:sum=" + tzSum);
+  if (tzByValue.eastern !== 11 || tzByValue.central !== 6 || tzByValue.mountain !== 2 || tzByValue.pacific !== 6 ||
+      tzByValue.multiple !== 4 || tzByValue.not_stated !== 21 || tzByValue.other !== 1) bad.push("tz:counts=" + JSON.stringify(tzByValue));
   const licByValue = {};
   opts.license.forEach((o) => { licByValue[o.value] = o.count; if (!o.count) bad.push("license:" + o.value + "=0"); });
   const licSum = opts.license.reduce((n, o) => n + o.count, 0);
   if (opts.license.length !== 4) bad.push("license:len=" + opts.license.length);
-  if (licByValue.required !== 4 || licByValue.accepted !== 22 || licByValue.preferred !== 2 || licByValue.unclear !== 12) {
+  if (licByValue.required !== 6 || licByValue.accepted !== 21 || licByValue.preferred !== 2 || licByValue.unclear !== 16) {
     bad.push("license:counts=" + JSON.stringify(licByValue));
   }
-  if (licSum !== 40 || licSum <= jobs.length) bad.push("license:sum=" + licSum);
+  if (licSum !== 45 || licSum <= jobs.length) bad.push("license:sum=" + licSum);
   if (opts.specialty.some((o) => !o.count) || opts.employer.some((o) => !o.count)) bad.push("specialty/employer zero");
   const empSum = opts.employer.reduce((n, o) => n + o.count, 0);
-  const ok = bad.length === 0 && opts.employer.length === 10 && empSum === 38 && opts.license.length === 4 && opts.weekend.length === 3 &&
-    opts.tz.every((o) => o.value !== "mountain");
-  add("R10", "filter_options_real_counts_and_license_sum_may_exceed_total", ok, bad.length ? bad.join(",") : `employers=${opts.employer.length} license=${JSON.stringify(licByValue)} licenseSum=${licSum}`);
+  const ok = bad.length === 0 && opts.employer.length === 12 && empSum === 43 && opts.license.length === 4 && opts.weekend.length === 3 &&
+    opts.tz.some((o) => o.value === "mountain" && o.count === 2);
+  add("R10", "filter_options_real_counts_and_license_sum_may_exceed_total", ok, bad.length ? bad.join(",") : `employers=${opts.employer.length} license=${JSON.stringify(licByValue)} licenseSum=${licSum} tzSum=${tzSum}`);
 }
 
 // R11 URL query parsing ignores invalid values, round-trips valid state
+// (free-text q is intentionally never serialized into the URL)
 {
   const bad = api.parseQuery("?license=hacked&tz=central&tz=central&weekend=required,not_stated&role=bogus&state=zz&sort=evil&q=" + "x".repeat(120) + "&unknown=1");
   const p1 = api.parseQuery("?license=accepted,preferred&tz=central&state=la&q=case%20manager&sort=posted&employer=Centene");
   const q = api.toQuery(p1);
   const p2 = api.parseQuery(q);
+  const p1Comparable = Object.assign({}, p1, { q: "" });
   const ok = bad.license.length === 0 && bad.tz.length === 1 && bad.weekend.length === 2 && bad.role.length === 0 && bad.state === "" &&
     bad.sort === "verified" && bad.q.length === 80 &&
     p1.state === "LA" && p1.q === "case manager" && p1.sort === "posted" && p1.license.length === 2 &&
-    JSON.stringify(p1) === JSON.stringify(p2) && api.toQuery(api.defaultState()) === "" && api.parseQuery("") !== null;
+    q.indexOf("q=") === -1 && JSON.stringify(p1Comparable) === JSON.stringify(p2) &&
+    api.toQuery(api.defaultState()) === "" && api.parseQuery("") !== null;
   add("R11", "parse_query_ignores_invalid_and_roundtrips_valid_state", ok, q);
 }
 
@@ -213,7 +225,7 @@ function eqSet(a, b) {
   const copy = jobs.slice();
   api.sortJobs(jobs, "verified");
   const unmutated = jobs.every((j, i) => j === copy[i]);
-  const ok = verified.length === 38 && posted.length === 38 && mono(verified, "last_verified_at") && mono(posted, "posted_at") &&
+  const ok = verified.length === 43 && posted.length === 43 && mono(verified, "last_verified_at") && mono(posted, "posted_at") &&
     sv === "3,1,2,4" && sp === "2,4,3,1" && unmutated;
   add("R12", "sort_verified_and_posted_with_unknown_last_and_no_mutation", ok, `verified=${sv} posted=${sp}`);
 }
@@ -221,12 +233,7 @@ function eqSet(a, b) {
 // R13 employer questions only for real gaps; accepted+preferred gets no contradictory license question
 {
   const unclearJob = jobs.find((j) => j.source_job_id === "JR212506");
-  const acceptedPref = jobs.find((j) => j.source_job_id === "1676761");
   const unclearOnly = jobs.find((j) => api.licenseBucket(j) === "unclear" && !api.compactPreferred(j));
-  const qU = api.questionsFor(unclearOnly).map((q) => q.key);
-  const qPref = api.questionsFor(unclearJob).map((q) => q.key);
-  const qAccPref = api.questionsFor(acceptedPref).map((q) => q.key);
-  const conflictQ = api.questionsFor({ compact_rule: "required", compact_conflict: true });
   const complete = {
     compact_rule: "required", compact_preferred: false, compact_conflict: false, residence_rule: "required_in_state",
     residence_scope: "listed_states", residence_parse_status: "parsed", allowed_residence_state_codes: ["TX"],
@@ -234,6 +241,11 @@ function eqSet(a, b) {
     weekend_rule: "required", work_timezone: "Central Time", shift_text: "Monday-Friday 8am-5pm",
     required_experience: "3 years RN experience", travel: "None", patient_states: "Texas", salary_text: "USD $80,000 - $90,000 per year"
   };
+  const acceptedPref = Object.assign({}, complete, { compact_rule: "accepted", compact_preferred: true });
+  const qU = api.questionsFor(unclearOnly).map((q) => q.key);
+  const qPref = api.questionsFor(unclearJob).map((q) => q.key);
+  const qAccPref = api.questionsFor(acceptedPref).map((q) => q.key);
+  const conflictQ = api.questionsFor({ compact_rule: "required", compact_conflict: true });
   const gap = api.questionsFor({
     compact_rule: "unclear", compact_preferred: false, compact_conflict: false, residence_rule: "not_stated",
     weekend_rule: "unclear", work_timezone: "not stated", shift_text: "", required_experience: "", travel: "unknown",
@@ -243,7 +255,8 @@ function eqSet(a, b) {
   const ok = qU.indexOf("license_unclear") !== -1 && qU.indexOf("license_preferred") === -1 &&
     qPref.indexOf("license_unclear") !== -1 && qPref.indexOf("license_preferred") === -1 &&
     qAccPref.indexOf("license_unclear") === -1 && qAccPref.indexOf("license_preferred") === -1 &&
-    conflictQ.some((q) => q.key === "license_conflict") && api.questionsFor(complete).length === 0 &&
+    api.questionsFor(complete).length === 0 && api.questionsFor(undefined).length === 0 &&
+    conflictQ.some((q) => q.key === "license_conflict") &&
     texts.indexOf("Does this position accept an active multistate RN license, or is a separate state license required?") !== -1 &&
     texts.indexOf("Are there any state residency restrictions for this remote position?") !== -1 &&
     texts.indexOf("Does this role require weekend shifts or on-call availability?") !== -1 &&
@@ -260,13 +273,15 @@ function eqSet(a, b) {
   const le1 = api.filterJobs(jobs, st({ exp: ["le1"] }), cfg);
   const y24 = api.filterJobs(jobs, st({ exp: ["y2_4"] }), cfg);
   const y5 = api.filterJobs(jobs, st({ exp: ["y5plus"] }), cfg);
+  const seeReq = api.filterJobs(jobs, st({ exp: ["see_requirements"] }), cfg);
   const ns = api.filterJobs(jobs, st({ exp: ["not_stated"] }), cfg);
-  const ok = counts.le1 === 2 && counts.y2_4 === 30 && counts.y5plus === 6 && (counts.not_stated || 0) === 0 &&
-    unknown.length === (counts.not_stated || 0) && ns.length === unknown.length &&
+  const ok = counts.le1 === 1 && counts.y2_4 === 33 && counts.y5plus === 6 && counts.see_requirements === 2 &&
+    (counts.not_stated || 0) === 1 &&
+    unknown.length === (counts.not_stated || 0) && ns.length === unknown.length && seeReq.length === 2 &&
     le1.every((j) => api.minYears(j.required_experience) !== null && api.minYears(j.required_experience) <= 1) &&
     y24.every((j) => { const y = api.minYears(j.required_experience); return y !== null && y >= 2 && y <= 4; }) &&
     y5.every((j) => { const y = api.minYears(j.required_experience); return y !== null && y >= 5; }) &&
-    le1.length + y24.length + y5.length + ns.length === jobs.length &&
+    le1.length + y24.length + y5.length + seeReq.length + ns.length === jobs.length &&
     api.minYears("2\u20134 years of experience") === 2 && api.minYears("5+ years") === 5 && api.minYears("no years stated") === null;
   add("R14", "experience_buckets_unknown_never_matches_numeric_filter", ok, JSON.stringify(counts));
 }
@@ -277,11 +292,11 @@ function eqSet(a, b) {
   const opts = api.buildFilterOptions(jobs);
   const fns = {
     license: (j, v) => api.licenseMatches(j, [v]),
-    tz: (j) => api.timezoneBucket(j.work_timezone),
-    weekend: api.weekendBucket,
+    tz: (j, v) => api.timezoneMatches(j, [v]),
+    weekend: (j) => api.weekendBucket(j),
     role: (j) => j.role_family,
-    exp: api.experienceBucket,
-    residence: api.residenceKey
+    exp: (j) => api.experienceBucket(j),
+    residence: (j) => api.residenceKey(j)
   };
   Object.keys(fns).forEach((g) => {
     const vals = opts[g].map((o) => o.value);
@@ -289,14 +304,15 @@ function eqSet(a, b) {
     if (union.length !== jobs.length) failures.push(g + ":union=" + union.length);
     vals.forEach((v) => {
       const got = api.filterJobs(jobs, st({ [g]: [v] }), cfg);
-      const want = g === "license" ? jobs.filter((j) => fns.license(j, v)) : jobs.filter((j) => fns[g](j) === v);
+      const want = g === "license" ? jobs.filter((j) => fns.license(j, v))
+        : (g === "tz" ? jobs.filter((j) => fns.tz(j, v)) : jobs.filter((j) => fns[g](j) === v));
       if (!eqSet(ids(got), ids(want))) failures.push(g + ":" + v);
       const opt = opts[g].find((o) => o.value === v);
       if (!opt || opt.count !== got.length) failures.push(g + ":" + v + ":count");
     });
   });
   const emp = api.filterJobs(jobs, st({ employer: ["Centene Corporation"] }), cfg);
-  if (emp.length !== 18) failures.push("employer:Centene=" + emp.length);
+  if (emp.length !== 16) failures.push("employer:Centene=" + emp.length);
   const specOpts = opts.specialty.map((o) => o.value);
   const allSpec = api.filterJobs(jobs, st({ specialty: specOpts }), cfg);
   if (allSpec.length !== jobs.filter((j) => !api.isUnknown(j.specialty)).length) failures.push("specialty:union=" + allSpec.length);
@@ -350,27 +366,28 @@ function structuredRes(over) {
   }, over || {});
 }
 
-// R18 real snapshot counts: accepted 22, preferred 2, unclear 12, required 4; allowed sum > total
+// R18 real snapshot counts: accepted 21, preferred 2, unclear 16, required 6; allowed sum > total
 {
   const c = {};
   jobs.forEach((j) => { const b = api.licenseBucket(j); c[b] = (c[b] || 0) + 1; });
   const pref = jobs.filter((j) => api.compactPreferred(j)).length;
-  const ok = c.accepted === 22 && pref === 2 && c.unclear === 12 && c.required === 4 &&
-    (c.required + c.accepted + pref + c.unclear) === 40 && (c.required + c.accepted + pref + c.unclear) > jobs.length;
-  add("R18", "snapshot_license_counts_accepted_22_preferred_2_unclear_12", ok, JSON.stringify(Object.assign({}, c, { preferred: pref })));
+  const ok = c.accepted === 21 && pref === 2 && c.unclear === 16 && c.required === 6 &&
+    (c.required + c.accepted + pref + c.unclear) === 45 && (c.required + c.accepted + pref + c.unclear) > jobs.length;
+  add("R18", "snapshot_license_counts_accepted_21_preferred_2_unclear_16", ok, JSON.stringify(Object.assign({}, c, { preferred: pref })));
 }
 
-// R19 Centene 1676761 appears in both Accepted and Preferred, once in combined results
+// R19 preferred role R81739 appears in both Unclear and Preferred, once in combined results
 {
-  const j167 = jobs.find((j) => j.source_job_id === "1676761");
+  const j817 = jobs.find((j) => j.source_job_id === "R81739");
   const acc = api.filterJobs(jobs, st({ license: ["accepted"] }), cfg).map((j) => j.source_job_id);
+  const unclear = api.filterJobs(jobs, st({ license: ["unclear"] }), cfg).map((j) => j.source_job_id);
   const pref = api.filterJobs(jobs, st({ license: ["preferred"] }), cfg).map((j) => j.source_job_id);
-  const both = api.filterJobs(jobs, st({ license: ["accepted", "preferred"] }), cfg).map((j) => j.source_job_id);
-  const ok = acc.indexOf("1676761") !== -1 && pref.indexOf("1676761") !== -1 &&
-    both.filter((x) => x === "1676761").length === 1 && new Set(both).size === both.length &&
-    api.licenseBucket(j167) === "accepted" && api.compactPreferred(j167) === true &&
-    api.jobRuleLabel(j167) === "Compact license accepted";
-  add("R19", "job_1676761_matches_accepted_and_preferred_without_duplicate", ok, `acc=${acc.length} pref=${pref.length} both=${both.length}`);
+  const both = api.filterJobs(jobs, st({ license: ["unclear", "preferred"] }), cfg).map((j) => j.source_job_id);
+  const ok = unclear.indexOf("R81739") !== -1 && pref.indexOf("R81739") !== -1 &&
+    both.filter((x) => x === "R81739").length === 1 && new Set(both).size === both.length &&
+    acc.indexOf("R81739") === -1 && api.licenseBucket(j817) === "unclear" && api.compactPreferred(j817) === true &&
+    api.jobRuleLabel(j817) === "Compact wording unclear";
+  add("R19", "job_R81739_matches_unclear_and_preferred_without_duplicate", ok, `acc=${acc.length} pref=${pref.length} both=${both.length}`);
 }
 
 // R20 JR212506 keeps base unclear and matches Preferred
@@ -403,18 +420,19 @@ function structuredRes(over) {
   const list = api.filterJobs(jobs, st({ license: ["accepted", "unclear", "preferred"] }), cfg);
   const idList = ids(list);
   const ok = idList.length === new Set(idList).size &&
-    idList.indexOf("1676761") !== -1 && idList.indexOf("JR212506") !== -1 &&
+    idList.indexOf("R81739") !== -1 && idList.indexOf("JR212506") !== -1 &&
     list.length === jobs.filter((j) => ["accepted", "unclear"].indexOf(api.licenseBucket(j)) !== -1 || api.compactPreferred(j)).length &&
     api.filterJobs(jobs, st({ license: ["conflict"] }), cfg).length === 0;
   add("R22", "license_options_or_with_preferred_no_duplicates", ok, `len=${list.length}`);
 }
 
-// R23 cross-field AND with accepted + work time zone includes accepted+preferred role
+// R23 cross-field AND with accepted + work time zone includes multi-zone accepted roles
 {
   const combo = api.filterJobs(jobs, st({ license: ["accepted"], tz: ["central"] }), cfg);
-  const brute = jobs.filter((j) => api.licenseBucket(j) === "accepted" && api.timezoneBucket(j.work_timezone) === "central");
-  const ok = eqSet(ids(combo), ids(brute)) && ids(combo).indexOf("1676761") !== -1 && combo.length === brute.length;
-  add("R23", "cross_field_and_includes_1676761_in_accepted_central", ok, `n=${combo.length}`);
+  const brute = jobs.filter((j) => api.licenseBucket(j) === "accepted" && api.timezoneMatches(j, ["central"]));
+  const ok = eqSet(ids(combo), ids(brute)) && ids(combo).indexOf("1678060") !== -1 &&
+    ids(combo).indexOf("1679190") !== -1 && combo.length === 4 && combo.length === brute.length;
+  add("R23", "cross_field_and_includes_multi_zone_accepted_role_in_central", ok, `n=${combo.length}`);
 }
 
 // R24 state exclusion precedence: all_us_except excludes CA/TX, allows FL, DC
@@ -480,15 +498,16 @@ function structuredRes(over) {
   add("R28", "missing_structured_fields_fail_closed_no_regex_guess", ok, `matched=${matched.length}`);
 }
 
-// R29 regional restriction preserved on El Paso role (TX area note)
+// R29 regional restriction preserved on an Elevance commuting-distance role
 {
-  const job = jobs.find((j) => j.source_job_id === "102882853232");
+  const job = jobs.find((j) => j.source_job_id === "JR214567");
   const short = api.residenceShort(job);
   const a = api.allowedStatesFor(job, cfg);
-  const ok = /El Paso area/.test(short) && /not all of TX/.test(short) && api.stateMatches(job, "TX", cfg) &&
-    !api.stateMatches(job, "CA", cfg) && /El Paso area/.test(a.restrictions) &&
-    /El Paso area/.test(job.residence_evidence);
-  add("R29", "el_paso_region_limit_shown_and_tx_matches_with_warning", ok, short);
+  const ok = /within reasonable commuting distance of posted office locations/.test(short) &&
+    /not all of GA, IN, OH/.test(short) && api.stateMatches(job, "GA", cfg) &&
+    !api.stateMatches(job, "CA", cfg) && /within reasonable commuting distance of posted office locations/.test(a.restrictions) &&
+    /within reasonable commuting distance of posted office locations/.test(job.residence_evidence);
+  add("R29", "commuting_region_limit_shown_and_ga_matches_with_warning", ok, short);
 }
 
 // R30 commute limits preserved for WA / CA+NV roles
@@ -504,17 +523,17 @@ function structuredRes(over) {
   add("R30", "commuting_distance_limits_preserved_and_state_candidates_match", ok, s212.slice(0, 120));
 }
 
-// R31 license question appears only for unclear base; none for accepted+preferred
+// R31 license question appears only for unclear base; none for accepted roles
 {
   const unclearJobs = jobs.filter((j) => api.licenseBucket(j) === "unclear");
   const withLicenseQ = unclearJobs.filter((j) => api.questionsFor(j).some((q) => q.key === "license_unclear"));
   const acceptedJobs = jobs.filter((j) => api.licenseBucket(j) === "accepted");
   const acceptedWithLicenseQ = acceptedJobs.filter((j) => api.questionsFor(j).some((q) => q.key.indexOf("license_") === 0));
   const anyPreferredQ = jobs.filter((j) => api.questionsFor(j).some((q) => q.key === "license_preferred"));
-  const j167 = jobs.find((j) => j.source_job_id === "1676761");
-  const ok = unclearJobs.length === 12 && withLicenseQ.length === 12 && acceptedJobs.length === 22 &&
+  const accJob = acceptedJobs[0];
+  const ok = unclearJobs.length === 16 && withLicenseQ.length === 16 && acceptedJobs.length === 21 &&
     acceptedWithLicenseQ.length === 0 && anyPreferredQ.length === 0 &&
-    api.questionsFor(j167).every((q) => q.key.indexOf("license_") === 0 ? false : true);
+    accJob && api.questionsFor(accJob).every((q) => q.key.indexOf("license_") !== 0);
   add("R31", "license_questions_only_when_base_unclear", ok, `unclearQ=${withLicenseQ.length}/${unclearJobs.length} acceptedQ=${acceptedWithLicenseQ.length} preferredQ=${anyPreferredQ.length}`);
 }
 
@@ -532,9 +551,9 @@ function structuredRes(over) {
   });
   const parsed = jobs.filter((j) => j.residence_parse_status === "parsed").length;
   const notStated = jobs.filter((j) => j.residence_parse_status === "not_stated").length;
-  const ok = bad.length === 0 && parsed === 23 && notStated === 15 && parsed + notStated === 38 &&
-    jobs.filter((j) => j.residence_parse_status === "ambiguous").length === 0;
-  add("R32", "structured_residence_fields_valid_on_real_snapshot", ok, `parsed=${parsed} not_stated=${notStated} bad=${bad.slice(0, 4).join(",")}`);
+  const ambiguous = jobs.filter((j) => j.residence_parse_status === "ambiguous").length;
+  const ok = bad.length === 0 && parsed === 20 && notStated === 21 && ambiguous === 2 && parsed + notStated + ambiguous === 43;
+  add("R32", "structured_residence_fields_valid_on_real_snapshot", ok, `parsed=${parsed} not_stated=${notStated} ambiguous=${ambiguous} bad=${bad.slice(0, 4).join(",")}`);
 }
 
 // R33 combined accepted + preferred + residence filter returns unique jobs
@@ -558,6 +577,148 @@ function structuredRes(over) {
   add("R34", "preferred_roles_keep_accurate_base_membership", ok, `pref=${pref.length} wrong=${wrong.length}`);
 }
 
-const passed = results.filter((r) => r.pass).length;
-console.log(JSON.stringify({ suite: "M2 remote RN jobs data/filter JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, nlcActiveStates: nlcActive.length, cases: results }, null, 1));
-process.exit(passed === results.length ? 0 : 1);
+// ===========================================================================
+// Wave 2 regressions (R35+): slug parity with edge SSR, residence summary
+// parity, sort tie-break parity, state matcher, timezone casing/dashes, domId
+// separator, whitespace search.
+// ===========================================================================
+(async function main() {
+  const { pathToFileURL } = require("url");
+  let edge = null;
+  let edgeErr = "";
+  try {
+    edge = await import(pathToFileURL(path.join(ROOT, "tools", "jobs", "edge_render.js")).href);
+  } catch (e) { edgeErr = String((e && e.message) || e); }
+
+  // R35 slug + detail path parity with edge_render.js
+  {
+    const slugs = jobs.map((j) => api.jobSlug(j));
+    const ok = !!edge && edgeErr === "" &&
+      jobs.every((j, i) => slugs[i] === edge.jobSlug(j) && slugs[i] && edge.isValidJobSlug(slugs[i]) &&
+        api.jobDetailPath(j) === "/jobs/remote-rn/job/" + slugs[i] + "/" && api.jobDetailPath(slugs[i]) === api.jobDetailPath(j)) &&
+      slugs.every((s) => /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s)) &&
+      api.jobDetailPath({ employer_id: "", source_job_id: "1" }) === "" && api.jobSlug(null) === "" &&
+      api.slugPart("Centene Corporation") === "centene-corporation";
+    add("R35", "job_slug_and_detail_path_match_edge_render", ok, edgeErr || `n=${slugs.length} sample=${slugs[0]}`);
+  }
+
+  // R36 residenceSummary parity with edge_render.js on all real + synthetic cases
+  {
+    const synthetic = [
+      { source_job_id: "TZ", residence_rule: "restricted_time_zones", residence_scope: "unknown", residence_parse_status: "ambiguous", allowed_residence_state_codes: [], excluded_residence_state_codes: [], residence_restrictions_text: "", residence_evidence: "" },
+      { source_job_id: "NS", residence_rule: "not_stated", residence_scope: "not_stated", residence_parse_status: "not_stated", allowed_residence_state_codes: [], excluded_residence_state_codes: [], residence_restrictions_text: "", residence_evidence: "" },
+      { source_job_id: "ALL", residence_rule: "restricted_states", residence_scope: "all_us_except", residence_parse_status: "parsed", allowed_residence_state_codes: ["TX"], excluded_residence_state_codes: ["CA"], residence_restrictions_text: "", residence_evidence: "" }
+    ];
+    const all = jobs.concat(synthetic);
+    const diffs = !edge ? ["no_edge"] : all.filter((j) => api.residenceSummary(j) !== edge.residenceSummary(j) ||
+      api.residenceText(j) !== api.residenceSummary(j) || api.residenceShort(j) !== api.residenceSummary(j));
+    const tzJob = jobs.find((j) => j.source_job_id === "R3832");
+    const ok = !!edge && edgeErr === "" && diffs.length === 0 && !!tzJob &&
+      /^Restricted by time zone/.test(api.residenceSummary(tzJob)) &&
+      api.residenceSummary(synthetic[0]) === "Restricted by time zone \u2014 confirm with employer" &&
+      api.residenceSummary(synthetic[1]) === "Not stated" &&
+      api.residenceSummary(synthetic[2]) === "All states except CA";
+    add("R36", "residence_summary_matches_edge_render_including_time_zone_rule", ok, `diffs=${diffs.map((j) => j.source_job_id || j).join(",")}`);
+  }
+
+  // R37 default sort parity with edge SSR incl. employer_name -> source_job_id tie-break
+  {
+    const base = jobs[0];
+    const mk = (over) => Object.assign({}, base, { last_verified_at: "2026-12-20T10:00:00Z", posted_at: "2026-12-10", valid_until: "2026-12-22T10:00:00Z" }, over);
+    const list = [
+      mk({ employer_id: "b", employer_name: "Beta", source_job_id: "2" }),
+      mk({ employer_id: "a", employer_name: "Alpha", source_job_id: "10" }),
+      mk({ employer_id: "a", employer_name: "Alpha", source_job_id: "2" }),
+      mk({ employer_id: "c", employer_name: "Gamma", source_job_id: "1", posted_at: "2026-12-11" })
+    ];
+    const snap = { schema: "compactindex.jobs.public_sync.v1", status: "ok", generated_at: "2026-12-20T10:32:06Z", jobs: list, revoked_job_keys: [] };
+    const edgeRes = edge ? edge.evaluateSnapshot(snap, Date.parse("2026-12-20T12:00:00Z")) : null;
+    const edgeOrder = edgeRes && edgeRes.payload ? edgeRes.payload.jobs.map((j) => api.jobSlug(j)).join(",") : "";
+    const clientOrder = api.sortJobs(list, "verified").map((j) => api.jobSlug(j)).join(",");
+    const expected = "c--1,a--10,a--2,b--2";
+    const ok = clientOrder === expected && edgeOrder === expected && clientOrder === edgeOrder;
+    add("R37", "sort_verified_matches_edge_with_employer_name_then_source_id_tiebreak", ok, `client=${clientOrder} edge=${edgeOrder}`);
+  }
+
+  // R38 state name matcher: West Virginia only WV; Washington, D.C./DC only DC; Kansas City not Kansas
+  {
+    const got = {
+      wv: api.licenseStatesFor({ specified_licenses: "Active West Virginia RN license" }),
+      va: api.licenseStatesFor({ specified_licenses: "Active Virginia RN license" }),
+      dcComma: api.licenseStatesFor({ specified_licenses: "Washington, D.C. or Compact" }),
+      dcPlain: api.licenseStatesFor({ specified_licenses: "Washington DC license" }),
+      kc: api.licenseStatesFor({ specified_licenses: "Kansas City, Missouri-based RN" }),
+      both: api.licenseStatesFor({ specified_licenses: "West Virginia or Virginia" })
+    };
+    const ok = JSON.stringify(got.wv) === '["WV"]' && JSON.stringify(got.va) === '["VA"]' &&
+      JSON.stringify(got.dcComma) === '["DC"]' && JSON.stringify(got.dcPlain) === '["DC"]' &&
+      JSON.stringify(got.kc) === '["MO"]' && JSON.stringify(got.both) === '["VA","WV"]';
+    add("R38", "license_state_matcher_longest_first_masks_and_handles_dc_and_kansas_city", ok, JSON.stringify(got));
+  }
+
+  // R39 timezone parser: uppercase AM/PM with ET/CT/PT/EST and hyphen/en dash/em dash
+  {
+    const variants = ["8:00 AM - 5:00 PM ET", "8:00 AM \u2013 5:00 PM ET", "8:00 AM \u2014 5:00 PM ET"];
+    const buckets = variants.map((v) => api.timezoneBucket(v));
+    const other = [api.timezoneBucket("9:00 AM \u2013 4:30 PM CT"), api.timezoneBucket("8 AM \u2014 5 PM PT"), api.timezoneBucket("8:00 AM - 5:00 PM EST")];
+    const ok = buckets.every((b) => b === "eastern") && JSON.stringify(other) === '["central","pacific","eastern"]';
+    add("R39", "timezone_parser_accepts_uppercase_ampm_and_dash_variants", ok, JSON.stringify(buckets.concat(other)));
+  }
+
+  // R40 domIdFor double hyphen separator prevents collisions
+  {
+    const id1 = api.domIdFor({ employer_id: "a-b", source_job_id: "c" });
+    const id2 = api.domIdFor({ employer_id: "a", source_job_id: "b-c" });
+    const ok = id1 === "rn-detail-a-b--c" && id1 !== id2 &&
+      api.domIdFor({ employer_id: "acme", source_job_id: "1" }) === "rn-detail-acme--1" &&
+      api.cleanCompareIds([id1, id1, "bad id"], [{ employer_id: "a-b", source_job_id: "c" }]).join(",") === id1;
+    add("R40", "dom_id_double_hyphen_separator_is_collision_free", ok, `${id1} vs ${id2}`);
+  }
+
+  // R41 whitespace-only search counts as no active filter and renders no chip
+  {
+    const st1 = api.defaultState(); st1.q = "   ";
+    const blank = api.activeCount(st1) === 0 && api.toQuery(st1) === "" && api.filterJobs(jobs, st1, cfg).length === jobs.length;
+    const st2 = api.defaultState(); st2.q = "  triage  ";
+    const ok = blank && api.activeCount(st2) === 1 && api.filterJobs(jobs, st2, cfg).length === 2 &&
+      api.chipLabel(st1, "q", "", {}) === "Search: "; 
+    add("R41", "whitespace_only_search_counts_as_no_active_filter", ok, `blank=${blank} triage=${api.filterJobs(jobs, st2, cfg).length}`);
+  }
+
+  // R42 safeHttpsUrl refuses protocol-relative and non-https URLs (URL parser without base)
+  {
+    function extractFn(src, name) {
+      const start = src.indexOf("function " + name + "(");
+      if (start === -1) return "";
+      const open = src.indexOf("{", start);
+      let depth = 0;
+      for (let i = open; i < src.length; i++) {
+        if (src[i] === "{") depth++;
+        else if (src[i] === "}") {
+          depth--;
+          if (depth === 0) return src.slice(start, i + 1);
+        }
+      }
+      return "";
+    }
+    function checkFile(file) {
+      const src = fs.readFileSync(path.join(ROOT, "site", "static", "jobs", file), "utf8");
+      const fnText = extractFn(src, "safeHttpsUrl");
+      if (!fnText) return false;
+      const fn = (0, eval)("(" + fnText + ")");
+      return fn("//evil.example/x") === null &&
+        fn("http://evil.example/x") === null &&
+        fn("javascript:alert(1)") === null &&
+        fn("/relative/path") === null &&
+        fn("https://jobs.example.com/a") === "https://jobs.example.com/a";
+    }
+    const remoteOk = checkFile("remote-rn.js");
+    const legacyOk = checkFile("jobs.js");
+    add("R42", "safeHttpsUrl_rejects_protocol_relative_and_non_https", remoteOk && legacyOk,
+      `remote=${remoteOk} legacy=${legacyOk}`);
+  }
+
+  const passed = results.filter((r) => r.pass).length;
+  console.log(JSON.stringify({ suite: "M2 remote RN jobs data/filter JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, nlcActiveStates: nlcActive.length, cases: results }, null, 1));
+  process.exit(passed === results.length ? 0 : 1);
+})();

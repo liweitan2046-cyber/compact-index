@@ -225,7 +225,10 @@ class EditorialPolishTests(unittest.TestCase):
                 self.assertIn(attr, tag, f"{name} missing {attr}")
             alt = re.search(r'alt="([^"]*)"', tag).group(1)
             self.assertGreater(len(alt.split()), 6, f"{name} alt should be descriptive")
-        self.assertEqual(self.pricing.count("playbook-manual-preview.webp"), 1)
+        # The manual preview appears once as <img> and once as Product JSON-LD image.
+        self.assertEqual(self.pricing.count('src="/assets/images/playbook-manual-preview.webp"'), 1)
+        self.assertEqual(self.pricing.count("playbook-manual-preview.webp"), 2)
+        self.assertIn('"image":"https://compactindex.com/assets/images/playbook-manual-preview.webp"', self.pricing)
         self.assertEqual(self.pricing.count("playbook-csv-preview.webp"), 1)
         # Commerce path, $39 wording and the 25-route table stay intact.
         self.assertIn(f'href="{PUBLIC_PLAYBOOK_URL}" target="_blank" rel="noopener">Get the Playbook — $39', self.pricing)
@@ -327,18 +330,20 @@ class EditorialPolishTests(unittest.TestCase):
         for token in ('fonts_src.glob("*.woff2")', 'images_src.glob("*.webp")', 'diagrams_src.glob("*.svg")'):
             self.assertIn(token, src)
 
-    # 7) Read-only CI step follows V2-UI-BUGFIX and keeps contents: read
+    # 7) Read-only CI step delegates to the shared gate runner and keeps contents: read
     def test_ci_workflow_has_readonly_editorial_polish_step(self):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)
-        bugfix = self.ci.index('"V2-UI-BUGFIX checks"')
-        editorial = self.ci.index('"V2-EDITORIAL-POLISH checks"')
-        gates = self.ci.index('"Offline data gates (CI mode)"')
+        self.assertIn("python -B -X utf8 tools/run_ci_gates.py", self.ci)
+        self.assertIn("requirements-ci.txt", self.ci)
+        runner = (ROOT / "tools" / "run_ci_gates.py").read_text(encoding="utf-8")
+        self.assertIn("tools/test_v2_editorial_polish.py", runner)
+        self.assertIn("tools/test_v2_ui_bugfix.py", runner)
+        bugfix = runner.index("tools/test_v2_ui_bugfix.py")
+        editorial = runner.index("tools/test_v2_editorial_polish.py")
+        gates = runner.index("tools/test_data_gates.py")
         self.assertLess(bugfix, editorial)
         self.assertLess(editorial, gates)
-        self.assertIn("run: python -B -X utf8 tools/test_v2_editorial_polish.py", self.ci)
-        run_steps = re.findall(r"^\s+run:", self.ci, flags=re.M)
-        self.assertEqual(len(run_steps), 22, "pr-ci.yml must have exactly 22 run steps")
         try:
             import yaml
         except Exception:
@@ -346,10 +351,7 @@ class EditorialPolishTests(unittest.TestCase):
         parsed = yaml.safe_load(self.ci)
         self.assertEqual(parsed.get("permissions"), {"contents": "read"})
         steps = parsed["jobs"]["pr-ci"]["steps"]
-        self.assertEqual(len(steps), 25, "pr-ci.yml must have exactly 25 total steps")
-        names = [s.get("name") for s in steps]
-        self.assertLess(names.index("V2-UI-BUGFIX checks"), names.index("V2-EDITORIAL-POLISH checks"))
-        self.assertLess(names.index("V2-EDITORIAL-POLISH checks"), names.index("Offline data gates (CI mode)"))
+        self.assertTrue(any("tools/run_ci_gates.py" in str(s.get("run", "")) for s in steps))
 
 
 if __name__ == "__main__":
