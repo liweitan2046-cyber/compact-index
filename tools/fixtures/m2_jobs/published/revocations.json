@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "updated_at": "2026-12-20T12:00:00Z",
+ "revoked": {
+  "broadwayventures:FIXTURE-CLOSED": {
+   "at": "2026-12-20T12:00:00Z",
+   "status": "closed",
+   "reason": "publish_sync"
+  },
+  "broadwayventures:FIXTURE-PENDING": {
+   "at": "2026-12-20T12:00:00Z",
+   "status": "pending",
+   "reason": "publish_sync"
+  },
+  "broadwayventures:FIXTURE-REJECTED": {
+   "at": "2026-12-20T12:00:00Z",
+   "status": "rejected",
+   "reason": "publish_sync"
+  }
+ },
+ "restored": {}
+}

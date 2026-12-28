@@ -1897,11 +1897,20 @@ def _css_minify(text: str) -> str:
     tokens: list[str] = []
     i = 0
     n = len(text)
+
+    def _push_space() -> None:
+        # Single separator token: never glue two adjacent tokens together and
+        # never emit consecutive spaces (the collapse pass below drops spaces
+        # next to { } ; , so a{/*c*/color:red/*c*/} still minifies tightly).
+        if not tokens or tokens[-1] != " ":
+            tokens.append(" ")
+
     while i < n:
         ch = text[i]
         if ch == "/" and i + 1 < n and text[i + 1] == "*":
             end = text.find("*/", i + 2)
             i = n if end == -1 else end + 2
+            _push_space()
             continue
         if ch in ("'", '"'):
             quote = ch
@@ -1921,7 +1930,7 @@ def _css_minify(text: str) -> str:
             j = i + 1
             while j < n and text[j] in " \t\r\n\f":
                 j += 1
-            tokens.append(" ")
+            _push_space()
             i = j
             continue
         tokens.append(ch)
@@ -1938,8 +1947,13 @@ def _css_minify(text: str) -> str:
                 continue
             out.append(" ")
         else:
+            # Drop a statement-terminating semicolon immediately before "}" at
+            # the token level, so quoted strings such as "foo;}bar" and
+            # content:"http://a/*b*/c" are never altered by a global replace.
+            if tok == "}" and out and out[-1] == ";":
+                out.pop()
             out.append(tok)
-    compact = "".join(out).replace(";}", "}").strip()
+    compact = "".join(out).strip()
     return compact + ("\n" if compact else "")
 
 

@@ -4,11 +4,12 @@
 Used by both .github/workflows/pr-ci.yml and deploy.yml so the local and CI
 verification contract never drifts. Exits 0 only when every gate passes.
 
-On a clean GitHub runner three local-only gates depend on gitignored local
-artifacts (``data/jobs/published/remote-rn.json`` and ``.tmp/raw/manifest.json``).
-Pass ``--ci`` to skip exactly those three steps with an explicit [SKIP] entry;
-every self-contained gate still runs unconditionally. Without ``--ci`` all
-steps run, and missing local artifacts produce a clear diagnostic line.
+On a clean GitHub runner one local-only gate depends on a gitignored local
+artifact (``.tmp/raw/manifest.json``). The M2 jobs suites read a tracked static
+fixture (``tools/fixtures/m2_jobs/``) and run in both local and CI mode. Pass
+``--ci`` to skip only the Quote verification step with an explicit [SKIP]
+entry; every other gate runs unconditionally. Without ``--ci`` all steps run,
+and a missing local artifact produces a clear diagnostic line.
 """
 from __future__ import annotations
 
@@ -25,12 +26,6 @@ NODE = ["node"]
 
 # Steps that require gitignored local artifacts; skipped only with --ci.
 CI_SKIPPED = {
-    "M2 jobs JS tests": (
-        "requires gitignored local artifact data/jobs/published/remote-rn.json"
-    ),
-    "M2 jobs tests": (
-        "requires gitignored local artifact data/jobs/published/remote-rn.json"
-    ),
     "Quote verification": (
         "requires gitignored local archive .tmp/raw/manifest.json"
     ),
@@ -38,8 +33,6 @@ CI_SKIPPED = {
 
 # Local artifacts expected by the steps above (used for clear local-mode hints).
 LOCAL_ARTIFACTS = {
-    "M2 jobs JS tests": ("data/jobs/published/remote-rn.json",),
-    "M2 jobs tests": ("data/jobs/published/remote-rn.json",),
     "Quote verification": (".tmp/raw/manifest.json",),
 }
 
@@ -115,12 +108,12 @@ def steps() -> list[tuple[str, list[str], str | None]]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run all CompactIndex CI gates; --ci skips the three local-artifact steps."
+        description="Run all CompactIndex CI gates; --ci skips the Quote verification local-artifact step."
     )
     parser.add_argument(
         "--ci",
         action="store_true",
-        help="clean-runner mode: skip M2 jobs JS tests, M2 jobs tests and Quote verification",
+        help="clean-runner mode: skip Quote verification (M2 suites use the tracked fixture)",
     )
     return parser.parse_args(argv)
 

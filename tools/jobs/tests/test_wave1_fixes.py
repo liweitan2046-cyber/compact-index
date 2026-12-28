@@ -202,6 +202,8 @@ class Wave1FakeRemoteGuardTests(unittest.TestCase):
         # Wave 1.1: explicit negation of in-person visits/training is allowed.
         for text in ("No in-person visits required; 100% telephonic.",
                      "No in-person training required.",
+                     "Without any in-person visits.",
+                     "No any in-person meetings.",
                      "This role does not require in-person visits.",
                      "In-person visits are not required.",
                      "Employees are not required to attend in-person training sessions."):
@@ -215,6 +217,10 @@ class Wave1FakeRemoteGuardTests(unittest.TestCase):
             "No in-person visits required. Required in-person training sessions are provided.":
                 "remote_hybrid_or_onsite_conflict",
             "No in-person training required. Conducts in-person visits with enrollees.":
+                "field_driving_travel_required",
+            "In-person visits required.":
+                "field_driving_travel_required",
+            "Occasional in-person visits to patient homes.":
                 "field_driving_travel_required",
         }
         for text, expected in cases.items():

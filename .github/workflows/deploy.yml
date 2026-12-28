@@ -27,15 +27,15 @@ jobs:
       COMPACT_PRODUCTION_RELEASE: "1"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.13'
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
       - name: "Validate production release jobs mode (M5.2: off, sample or live)"
@@ -89,7 +89,7 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Upload built site
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: site-dist
           path: site/dist
@@ -109,20 +109,20 @@ jobs:
       COMPACT_DATASET_DOI_URL: ${{ vars.COMPACT_DATASET_DOI_URL || secrets.COMPACT_DATASET_DOI_URL }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.13'
       - name: Download built site
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: site-dist
           path: site/dist
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         env:
           COMPACT_CHECKOUT_PLAYBOOK_URL: ${{ vars.COMPACT_CHECKOUT_PLAYBOOK_URL || secrets.COMPACT_CHECKOUT_PLAYBOOK_URL }}
           COMPACT_CHECKOUT_ALERTS_URL: ${{ vars.COMPACT_CHECKOUT_ALERTS_URL || secrets.COMPACT_CHECKOUT_ALERTS_URL }}

@@ -576,7 +576,20 @@ def validate_headers(text: str) -> None:
     ):
         if directive not in csp:
             raise GateError(f"_headers: /* CSP missing {directive!r}")
-    if "script-src 'self' 'unsafe-inline'" in csp or "unsafe-eval" in csp:
+    script_src_tokens: list[str] = []
+    script_src_directives = 0
+    for raw_directive in csp.split(";"):
+        parts = raw_directive.split()
+        if parts and parts[0].lower() == "script-src":
+            script_src_directives += 1
+            script_src_tokens.extend(parts[1:])
+    if script_src_directives == 0:
+        raise GateError("_headers: /* CSP missing script-src directive")
+    bad_script_tokens = [
+        tok for tok in script_src_tokens
+        if tok.lower() in ("'unsafe-inline'", "'unsafe-eval'")
+    ]
+    if bad_script_tokens or "unsafe-eval" in csp:
         raise GateError("_headers: /* CSP script-src must not allow inline scripts or unsafe-eval")
     data_headers = blocks.get("/assets/data/*", {})
     if data_headers.get("x-robots-tag", "").lower() != "noindex, nofollow":
@@ -1535,11 +1548,11 @@ class SiteGateTests(unittest.TestCase):
             "python site/build.py",
             "python -B -X utf8 tools/run_ci_gates.py --ci",
             "requirements-ci.txt",
-            "actions/setup-python@v5",
+            "actions/setup-python@v6",
             "python-version: '3.13'",
             "COMPACT_SAME_AS_URLS",
             "COMPACT_DATASET_DOI_URL",
-            "cloudflare/wrangler-action@v3",
+            "cloudflare/wrangler-action@v4",
             "pages deploy site/dist --project-name=compact-index",
             "secrets.CLOUDFLARE_API_TOKEN",
             "secrets.CLOUDFLARE_ACCOUNT_ID",
@@ -1582,10 +1595,16 @@ class SiteGateTests(unittest.TestCase):
             "tools/checker_regression.js",
             "tools.test_policy_freshness",
             "--ci",
-            "requires gitignored local artifact data/jobs/published/remote-rn.json",
+            "tools/fixtures/m2_jobs/",
             "requires gitignored local archive .tmp/raw/manifest.json",
         ):
             self.assertIn(needle, runner, f"run_ci_gates.py missing {needle}")
+        skipped_block = runner[
+            runner.index("CI_SKIPPED = {") : runner.index("}", runner.index("CI_SKIPPED = {"))
+        ]
+        self.assertIn('"Quote verification"', skipped_block)
+        self.assertNotIn("M2 jobs", skipped_block)
+        self.assertNotIn("data/jobs/published/remote-rn.json", runner)
         pr_ci = (ROOT / ".github" / "workflows" / "pr-ci.yml").read_text(encoding="utf-8")
         self.assertIn("requirements-ci.txt", pr_ci)
         self.assertIn("python -B -X utf8 tools/run_ci_gates.py --ci", pr_ci)
@@ -3956,6 +3975,46 @@ class SiteGateTests(unittest.TestCase):
             '.x{height: calc(100dvh - var(--header-h))}',
         )
         self.assertEqual(site_build._css_minify("/* only comment */").strip(), "")
+        # Wave 3 adversarial cases: token-level trailing-semicolon removal and
+        # comment separators must never touch quoted strings or glue tokens.
+        self.assertEqual(
+            site_build._css_minify('.a{content:"foo;}bar";}').strip(),
+            '.a{content:"foo;}bar"}',
+        )
+        self.assertEqual(
+            site_build._css_minify('.b{margin:10px/*c*/20px;}').strip(),
+            '.b{margin:10px 20px}',
+        )
+        self.assertEqual(
+            site_build._css_minify(
+                '.c{content:"a, b; c { d }";content:"http://a/*b*/c";content:"a   b";}'
+            ).strip(),
+            '.c{content:"a, b; c { d }";content:"http://a/*b*/c";content:"a   b"}',
+        )
+        self.assertEqual(
+            site_build._css_minify('.d{width:calc(100% - 20px);}').strip(),
+            '.d{width:calc(100% - 20px)}',
+        )
+        # validate_headers must parse the script-src directive tokens instead of
+        # matching one fixed substring, so reordered/embedded directives fail.
+        base_headers = (DIST / "_headers").read_text(encoding="utf-8")
+        self.assertIn("script-src 'self' https://static.cloudflareinsights.com", base_headers)
+        for bad_script_src in (
+            "script-src 'unsafe-inline' 'self' https://static.cloudflareinsights.com",
+            "script-src 'self' https://static.cloudflareinsights.com 'unsafe-inline'",
+            "script-src 'self' https://example.com 'unsafe-inline' https://static.cloudflareinsights.com",
+            "script-src 'self' https://static.cloudflareinsights.com 'unsafe-eval'",
+            "script-src 'unsafe-eval' 'self' https://static.cloudflareinsights.com",
+            "script-src 'self' https://static.cloudflareinsights.com",
+        ):
+            modified = base_headers.replace(
+                "script-src 'self' https://static.cloudflareinsights.com", bad_script_src, 1
+            )
+            if bad_script_src == "script-src 'self' https://static.cloudflareinsights.com":
+                modified = base_headers.replace("script-src 'self' https://static.cloudflareinsights.com", "", 1)
+            with self.subTest(bad_script_src=bad_script_src):
+                with self.assertRaises(GateError):
+                    validate_headers(modified)
         build_src = (ROOT / "site" / "build.py").read_text(encoding="utf-8")
         build_fn = build_src[build_src.index("def build() -> dict:"):build_src.index("def build() -> dict:") + 300]
         self.assertIn("ASSET_HASH_CACHE.clear()", build_fn)

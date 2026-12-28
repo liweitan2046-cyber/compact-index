@@ -8,7 +8,7 @@ the build output and the real M5.1.1 public API:
   - noindex,follow + self canonical + CollectionPage/BreadcrumbList, no JobPosting
   - sample static cards readable without JS; live static HTML has no job data
   - nav / footer / homepage entries all point to /jobs/remote-rn/
-  - public data contract (30 public fields, no internal fields)
+  - public data contract (37 public fields incl. expires_at, no internal fields)
   - read-time API excludes closed/pending/rejected/expired jobs; timeout
     contract shared by homepage and jobs page
   - copy boundaries, internal links, headers and robots
@@ -42,7 +42,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 JOBS_DATA = DATA_DIR / "jobs"
 SAMPLE_DATA = JOBS_DATA / "samples.json"
-PUBLISHED = JOBS_DATA / "published" / "remote-rn.json"
+FIXTURE_ROOT = ROOT / "tools" / "fixtures" / "m2_jobs"
+PUBLISHED = FIXTURE_ROOT / "published" / "remote-rn.json"
+FIXTURE_STORE = FIXTURE_ROOT / "store" / "jobs.json"
 CONFIG = JOBS_DATA / "config.json"
 JOBS_PATH = "/jobs/remote-rn/"
 JOBS_TITLE = "Remote RN Job Requirements: License, Shifts & Experience | Compact Index"
@@ -388,8 +390,9 @@ class M2BuildAndSeo(M2Base):
         self.assertEqual(self.payload["employer_count"], 12)
         self.assertEqual(len(self.payload["jobs"]), 43)
         fields = self.cfg["public_fields"]
-        self.assertEqual(len(fields), 36)
+        self.assertEqual(len(fields), 37)
         for key in ("location_label", "remote_evidence_short", "rn_evidence_short", "patient_states", "compact_conflict",
+                    "expires_at",
                     "residence_scope", "allowed_residence_state_codes", "excluded_residence_state_codes",
                     "residence_restrictions_text", "residence_evidence", "residence_parse_status"):
             self.assertIn(key, fields)
@@ -437,15 +440,15 @@ class M2BuildAndSeo(M2Base):
         cfg = jobs_config.load_config()
         now = models.parse_utc("2026-12-20T12:00:00Z")
         code, headers, payload = public_api.public_response(
-            out_dir=str(JOBS_DATA / "published"), now=now, cfg=cfg,
-            store_path=str(JOBS_DATA / "store" / "jobs.json"))
+            out_dir=str(FIXTURE_ROOT / "published"), now=now, cfg=cfg,
+            store_path=str(FIXTURE_STORE))
         self.assertEqual(code, 200)
         self.assertEqual(payload["status"], "ok")
         self.assertEqual(payload["total"], 43)
         self.assertEqual(len(payload["jobs"]), 43)
         self.assertIn("must-revalidate", headers["Cache-Control"])
         self.assertEqual(set(payload["jobs"][0].keys()), set(cfg["public_fields"]))
-        store = json.loads((JOBS_DATA / "store" / "jobs.json").read_text(encoding="utf-8"))
+        store = json.loads(FIXTURE_STORE.read_text(encoding="utf-8"))
         by_key = {(r["employer_id"], r["source_job_id"]): r for r in store["records"].values()}
         served = {(j["employer_id"], j["source_job_id"]) for j in payload["jobs"]}
         for key in served:
@@ -455,14 +458,14 @@ class M2BuildAndSeo(M2Base):
         # expired by time: past the published validity window nothing is served
         later = models.parse_utc("2026-12-23T12:00:00Z")
         code2, headers2, payload2 = public_api.public_response(
-            out_dir=str(JOBS_DATA / "published"), now=later, cfg=cfg,
-            store_path=str(JOBS_DATA / "store" / "jobs.json"))
+            out_dir=str(FIXTURE_ROOT / "published"), now=later, cfg=cfg,
+            store_path=str(FIXTURE_STORE))
         self.assertEqual(code2, 200)
         self.assertEqual(payload2["jobs"], [])
         self.assertEqual(payload2["total"], 0)
         self.assertIn("max-age=0", headers2["Cache-Control"])
         # unavailable mode fails safe
-        code3, _h3, payload3 = public_api.public_response(out_dir=str(JOBS_DATA / "published"), now=now, cfg=cfg, mode="error")
+        code3, _h3, payload3 = public_api.public_response(out_dir=str(FIXTURE_ROOT / "published"), now=now, cfg=cfg, mode="error")
         self.assertEqual(code3, 503)
         self.assertEqual(payload3["status"], "unavailable")
         self.assertEqual(payload3["jobs"], [])
@@ -473,8 +476,8 @@ class M2BuildAndSeo(M2Base):
         cfg = jobs_config.load_config()
         tmp = self.tmp / "api-fixture"
         (tmp / "store").mkdir(parents=True, exist_ok=True)
-        shutil.copytree(JOBS_DATA / "published", tmp / "published", dirs_exist_ok=True)
-        shutil.copy2(JOBS_DATA / "store" / "jobs.json", tmp / "store" / "jobs.json")
+        shutil.copytree(FIXTURE_ROOT / "published", tmp / "published", dirs_exist_ok=True)
+        shutil.copy2(FIXTURE_STORE, tmp / "store" / "jobs.json")
         store_path = tmp / "store" / "jobs.json"
         store = json.loads(store_path.read_text(encoding="utf-8"))
         verified = [k for k, r in store["records"].items() if r.get("status") == "verified"]
@@ -736,6 +739,18 @@ class M2BuildAndSeo(M2Base):
         self.assertIn("Compact wording unclear", home_js)
         self.assertIn("Compact license accepted", home_js)
         self.assertIn("Compact preferred (not required)", home_js)
+
+    def test_23_mobile_compare_bar_does_not_cover_filter_done_row(self) -> None:
+        src = (ROOT / "site" / "static" / "site.css").read_text(encoding="utf-8")
+        media = src[src.index("@media (max-width: 768px)") :]
+        self.assertIn(".jobs-browser.has-compare-bar { padding-bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }", media)
+        self.assertIn(".jobs-browser.has-compare-bar .jobs-filters.is-open {\n    max-height: calc(100vh - 224px - env(safe-area-inset-bottom, 0px));\n  }", media)
+        self.assertIn("position: fixed;", media)
+        css = (self.dists["live"] / "assets" / "site.css").read_text(encoding="utf-8")
+        self.assertIn(".jobs-browser.has-compare-bar .jobs-filters.is-open{max-height: calc(100vh - 224px - env(safe-area-inset-bottom,0px))}", css)
+        # the <=900px filter panel / sticky actions declarations must stay intact
+        self.assertIn(".jobs-filters.is-open{display: block;max-height: 82vh;overflow-y: auto;overscroll-behavior: contain}", css)
+        self.assertIn(".jobs-filters.is-open .jobs-filter-actions{position: sticky;bottom: 0;", css)
 
 
 if __name__ == "__main__":

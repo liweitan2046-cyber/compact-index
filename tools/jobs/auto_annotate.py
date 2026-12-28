@@ -245,7 +245,7 @@ WEEKEND_CONDITIONAL_REQ_RE = re.compile(
 # Wave 1.1: negated in-person phrasing ("No in-person visits required",
 # "not required to attend in-person training") is not a field/hybrid requirement.
 IN_PERSON_NEGATED_RE = re.compile(
-    r"\b(?:no|not|never|zero|without|none)\s+(?:required\s+)?in[\s-]?person\s+"
+    r"\b(?:no|not|never|zero|without|none)\s+(?:any\s+)?(?:required\s+)?in[\s-]?person\s+"
     r"(?:visits?|meetings?|assessments?|evaluations?|encounters?|interactions?|"
     r"appointments?|training(?:\s+sessions?)?)\b|"
     r"\bnot\s+required\s+to\s+(?:attend|complete|conduct|perform)\s+in[\s-]?person\b|"

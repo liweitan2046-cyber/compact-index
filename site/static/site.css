@@ -1736,6 +1736,12 @@ main [id] { scroll-margin-top: 84px; }
 .jobs-compare-panel { scroll-margin-top: 84px; }
 @media (max-width: 768px) {
   .jobs-browser.has-compare-bar { padding-bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+  /* Wave 3: when the docked compare bar is active, cap the inline filter
+     panel so its sticky Done row stays above the fixed bar (panel opens at
+     ~84px below the viewport top; leave room for the ~119px bar + gap). */
+  .jobs-browser.has-compare-bar .jobs-filters.is-open {
+    max-height: calc(100vh - 224px - env(safe-area-inset-bottom, 0px));
+  }
   .jobs-compare-bar:not([hidden]) {
     position: fixed;
     left: 0;

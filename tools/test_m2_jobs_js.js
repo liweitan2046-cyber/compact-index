@@ -1,8 +1,8 @@
 /* Node harness for the M2 /jobs/remote-rn/ data contract, filter matrix,
  * sorting, URL state and employer-question generator.
  *
- * Loads the real published payload (data/jobs/published/remote-rn.json) and the
- * real dated samples, then exercises the pure helpers exported by
+ * Loads the tracked static fixture (tools/fixtures/m2_jobs/published/remote-rn.json)
+ * and the real dated samples, then exercises the pure helpers exported by
  * site/static/jobs/remote-rn.js. No browser required.
  */
 "use strict";
@@ -11,7 +11,7 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
 const api = require(path.join(ROOT, "site", "static", "jobs", "remote-rn.js"));
-const payload = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "jobs", "published", "remote-rn.json"), "utf8"));
+const payload = JSON.parse(fs.readFileSync(path.join(ROOT, "tools", "fixtures", "m2_jobs", "published", "remote-rn.json"), "utf8"));
 const samplesDoc = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "jobs", "samples.json"), "utf8"));
 const compactStates = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "compact-states.json"), "utf8")).records;
 const nlcActive = Array.from(new Set(compactStates.filter((r) => r.compact_slug === "nlc" && r.status === "active").map((r) => r.state_code))).sort();
@@ -50,7 +50,7 @@ function eqSet(a, b) {
   // Snapshot size shifts with each verified publish (43/12 -> 42/13 on 2026-12-27);
   // assert a healthy lower bound instead of pinning historical counts. Required
   // fields, HTTPS URLs, valid dates and the internal-field leak check stay strict.
-  const ok = jobs.length >= 20 && employers >= 8 && missing.length === 0 && leaked.length === 0 &&
+  const ok = jobs.length === 43 && employers === 12 && missing.length === 0 && leaked.length === 0 &&
     jobs.every((j) => /^https:\/\//.test(j.canonical_url) && /^https:\/\//.test(j.apply_url) && !isNaN(Date.parse(j.valid_until)));
   add("R01", "real_payload_shape_min_jobs_employers_no_internal_fields", ok, `jobs=${jobs.length} employers=${employers} missing=${missing.length} leaked=${leaked.length}`);
 }
@@ -93,7 +93,7 @@ function eqSet(a, b) {
   const req = api.filterJobs(jobs, st({ weekend: ["required"] }), cfg);
   const free = api.filterJobs(jobs, st({ weekend: ["no_weekends"] }), cfg);
   const ns = api.filterJobs(jobs, st({ weekend: ["not_stated"] }), cfg);
-  const ok = req.length === 13 && free.length === 2 && ns.length === 28 &&
+  const ok = req.length === 13 && free.length === 4 && ns.length === 26 &&
     free.every((j) => j.weekend_rule === "explicitly_free") && ns.every((j) => j.weekend_rule !== "required" && j.weekend_rule !== "explicitly_free") &&
     req.length + free.length + ns.length === jobs.length;
   add("R04", "weekend_filters_do_not_mix_unknown_with_explicitly_free", ok, `required=${req.length} free=${free.length} not_stated=${ns.length}`);
@@ -133,8 +133,8 @@ function eqSet(a, b) {
 {
   const counts = {};
   jobs.forEach((j) => { const b = api.timezoneBucket(j.work_timezone); counts[b] = (counts[b] || 0) + 1; });
-  const ok = counts.not_stated === 21 && counts.central === 4 && counts.pacific === 4 && counts.eastern === 9 &&
-    counts.multiple === 4 && counts.other === 1 && !counts.mountain;
+  const ok = counts.not_stated === 26 && counts.central === 4 && counts.pacific === 4 && counts.eastern === 5 &&
+    counts.multiple === 3 && counts.other === 1 && !counts.mountain;
   add("R07", "timezone_buckets_real_distribution", ok, JSON.stringify(counts));
 }
 
@@ -178,9 +178,9 @@ function eqSet(a, b) {
   const tzByValue = {};
   opts.tz.forEach((o) => { tzByValue[o.value] = o.count; });
   const tzSum = opts.tz.reduce((n, o) => n + o.count, 0);
-  if (tzSum !== 51 || tzSum <= jobs.length) bad.push("tz:sum=" + tzSum);
-  if (tzByValue.eastern !== 11 || tzByValue.central !== 6 || tzByValue.mountain !== 2 || tzByValue.pacific !== 6 ||
-      tzByValue.multiple !== 4 || tzByValue.not_stated !== 21 || tzByValue.other !== 1) bad.push("tz:counts=" + JSON.stringify(tzByValue));
+  if (tzSum !== 49 || tzSum <= jobs.length) bad.push("tz:sum=" + tzSum);
+  if (tzByValue.eastern !== 7 || tzByValue.central !== 6 || tzByValue.mountain !== 1 || tzByValue.pacific !== 5 ||
+      tzByValue.multiple !== 3 || tzByValue.not_stated !== 26 || tzByValue.other !== 1) bad.push("tz:counts=" + JSON.stringify(tzByValue));
   const licByValue = {};
   opts.license.forEach((o) => { licByValue[o.value] = o.count; if (!o.count) bad.push("license:" + o.value + "=0"); });
   const licSum = opts.license.reduce((n, o) => n + o.count, 0);
@@ -192,7 +192,7 @@ function eqSet(a, b) {
   if (opts.specialty.some((o) => !o.count) || opts.employer.some((o) => !o.count)) bad.push("specialty/employer zero");
   const empSum = opts.employer.reduce((n, o) => n + o.count, 0);
   const ok = bad.length === 0 && opts.employer.length === 12 && empSum === 43 && opts.license.length === 4 && opts.weekend.length === 3 &&
-    opts.tz.some((o) => o.value === "mountain" && o.count === 2);
+    opts.tz.some((o) => o.value === "mountain" && o.count === 1);
   add("R10", "filter_options_real_counts_and_license_sum_may_exceed_total", ok, bad.length ? bad.join(",") : `employers=${opts.employer.length} license=${JSON.stringify(licByValue)} licenseSum=${licSum} tzSum=${tzSum}`);
 }
 
