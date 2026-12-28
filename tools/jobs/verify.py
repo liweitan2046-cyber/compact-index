@@ -369,7 +369,9 @@ def structured_from_official(official, site):
             if isinstance(loc_raw, dict):
                 loc_raw = loc_raw.get("name") or ""
             st["greenhouse"] = {"title": j.get("title"), "location": loc_raw or "",
-                                "updated_at": j.get("updated_at"), "id": str(j.get("id") or ""),
+                                "updated_at": j.get("updated_at"),
+                                "first_published": j.get("first_published") or j.get("publishedAt"),
+                                "id": str(j.get("id") or ""),
                                 "absolute_url": j.get("absolute_url") or j.get("url")}
         elif site == "lever":
             st["lever"] = {"title": j.get("text"), "workplaceType": j.get("workplaceType"),
@@ -395,7 +397,8 @@ def structured_from_official(official, site):
             "jobReqId": j.get("jobReqId"), "title": j.get("title"),
             "location": j.get("location"), "additionalLocations": j.get("additionalLocations"),
             "canApply": j.get("canApply"), "externalUrl": j.get("externalUrl"),
-            "startDate": j.get("startDate"), "postedOn": j.get("postedOn"),
+            "startDate": j.get("startDate"), "endDate": j.get("endDate"),
+            "postedOn": j.get("postedOn"),
             "jobDescription": j.get("jobDescription"),
         }
         return st
@@ -407,6 +410,172 @@ def structured_from_official(official, site):
     st["page_title"] = page_title(body)
     st["visible_text"] = visible_text(body)
     return st
+
+
+# ---------------------------------------------------------------------------
+# Employer date extraction (posted_at / expires_at) and normalization
+# ---------------------------------------------------------------------------
+_DATE_ONLY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+
+
+def _valid_date_only(value):
+    """Return canonical YYYY-MM-DD only for a real calendar date, else ''."""
+    if value is None:
+        return ""
+    s = str(value).strip()
+    m = _DATE_ONLY_RE.match(s)
+    if not m:
+        return ""
+    y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    try:
+        dt = datetime(y, mo, d, tzinfo=timezone.utc)
+    except Exception:
+        return ""
+    return dt.strftime("%Y-%m-%d")
+
+
+def date_from_value(value, ms_timestamp=False):
+    """Normalize an ISO date/timestamp or epoch-ms value to a UTC YYYY-MM-DD."""
+    if value is None or isinstance(value, bool):
+        return ""
+    if isinstance(value, (int, float)) or (isinstance(value, str) and re.match(r"^\d{10,}$", value.strip())):
+        try:
+            ts = float(value)
+            if ts > 1e11:
+                ts = ts / 1000.0
+            dt = datetime.fromtimestamp(ts, tz=timezone.utc)
+            return dt.strftime("%Y-%m-%d")
+        except Exception:
+            return ""
+    s = str(value).strip()
+    if not s or s.lower() in ("unknown", "unclear", "null", "none", "not stated", "not_stated"):
+        return ""
+    direct = _valid_date_only(s)
+    if direct:
+        return direct
+    # A bare ISO date with an invalid calendar day (2026-02-30) must never be
+    # rolled into the next month by date parsing.
+    if len(s) >= 10 and _DATE_ONLY_RE.match(s[:10]) and (
+            len(s) == 10 or s[10] in ("T", " ")):
+        if not _valid_date_only(s[:10]):
+            return ""
+    dt = parse_iso_flexible(s)
+    if dt is None:
+        return ""
+    return dt.strftime("%Y-%m-%d")
+
+
+def normalize_expiry_date(value):
+    return date_from_value(value)
+
+
+def merge_expiry_date(existing, candidate):
+    """Keep the earliest valid employer deadline; never overwrite an earlier one."""
+    e = normalize_expiry_date(existing)
+    c = normalize_expiry_date(candidate)
+    if e and c:
+        return e if e <= c else c
+    if c:
+        return c
+    if e:
+        return e
+    return str(existing or "").strip()
+
+
+def _posted_is_forged(rec, value):
+    """True for the old auto_annotate synthetic fallback (today's date)."""
+    if not rec:
+        return False
+    method = str(rec.get("review_reason") or "")
+    if not method:
+        ann = rec.get("annotations") or {}
+        method = str(ann.get("review_reason") or "")
+    if method != "deterministic_auto_annotation_v1":
+        return False
+    lv = parse_iso_flexible(rec.get("last_verified_at") or "")
+    pd = date_from_value(value)
+    if lv is None or not pd:
+        return False
+    return pd == lv.strftime("%Y-%m-%d")
+
+
+def employer_structured_dates(structured):
+    """Extract employer-stated (posted_at, expires_at) dates from structured data only.
+
+    Returns {"posted_at": "YYYY-MM-DD"|"", "expires_at": "YYYY-MM-DD"|"",
+             "posted_source": "workday|greenhouse_published|greenhouse_updated|ashby|lever|"}.
+    Priority for posted date: Workday startDate -> Greenhouse publishedAt /
+    first_published (then updated_at) -> Ashby publishedAt -> Lever createdAt
+    (epoch ms). Expiry comes from Workday endDate or JSON-LD validThrough.
+    """
+    st = structured or {}
+    posted = ""
+    posted_source = ""
+    expires = ""
+    if isinstance(st.get("workday"), dict):
+        w = st["workday"]
+        posted = date_from_value(w.get("startDate"))
+        if posted:
+            posted_source = "workday"
+        expires = normalize_expiry_date(w.get("endDate"))
+    if not posted and isinstance(st.get("greenhouse"), dict):
+        gh = st["greenhouse"]
+        pub = date_from_value(gh.get("first_published") or gh.get("publishedAt")
+                              or gh.get("published_at"))
+        if pub:
+            posted = pub
+            posted_source = "greenhouse_published"
+        else:
+            upd = date_from_value(gh.get("updated_at"))
+            if upd:
+                posted = upd
+                posted_source = "greenhouse_updated"
+    if not posted and isinstance(st.get("ashby"), dict):
+        posted = date_from_value((st["ashby"] or {}).get("publishedAt"))
+        if posted:
+            posted_source = "ashby"
+    if not posted and isinstance(st.get("lever"), dict):
+        posted = date_from_value((st["lever"] or {}).get("createdAt"), ms_timestamp=True)
+        if posted:
+            posted_source = "lever"
+    if not expires:
+        for jp in st.get("jobpostings") or []:
+            if not isinstance(jp, dict):
+                continue
+            e = normalize_expiry_date(jp.get("validThrough"))
+            if e:
+                expires = e
+                break
+    return {"posted_at": posted, "expires_at": expires, "posted_source": posted_source}
+
+
+def employer_dates(structured, rec=None, now_dt=None):
+    """Employer dates with conservative fallback to a non-forged rec.posted_at.
+
+    Never synthesizes today's date or last_verified_at. Missing/invalid dates
+    stay "". Greenhouse ``updated_at`` is only a last resort: an existing
+    non-forged rec.posted_at wins over it, and publishedAt/first_published
+    always wins over it.
+    """
+    rec = rec or {}
+    st_dates = employer_structured_dates(structured)
+    posted = st_dates["posted_at"]
+    source = st_dates.get("posted_source") or ""
+    existing_posted = str(rec.get("posted_at") or "").strip()
+    existing_ok = ""
+    if existing_posted:
+        cand = date_from_value(existing_posted)
+        if cand and not _posted_is_forged(rec, existing_posted):
+            if now_dt is None:
+                existing_ok = cand
+            else:
+                pd = parse_iso_flexible(cand)
+                if pd is not None and pd <= now_dt:
+                    existing_ok = cand
+    if existing_ok and (not posted or source == "greenhouse_updated"):
+        posted = existing_ok
+    exp = merge_expiry_date(rec.get("expires_at"), st_dates["expires_at"])
+    return {"posted_at": posted, "expires_at": exp}
 
 
 def structured_remote_evidence(site, structured):
@@ -1047,6 +1216,22 @@ def evaluate_bundle(b):
         reasons.append("license_condition_conflict")
         details["quotes"]["conflict"] = conflict[:220]
 
+    # ---------- full-text conflict guards (fresh official text) ----------
+    # Re-verification of existing annotated records must apply the same
+    # offshore / hybrid-onsite / field-driving guards as auto_annotate; a
+    # fresh posting text that contradicts fully-remote can never stay verified.
+    conflict_code = ""
+    try:
+        from . import auto_annotate as _aa
+        conflicts = _aa.full_text_conflict(rec, {"official": off, "current_text": current_text,
+                                                 "structured": structured})
+        conflict_code = (conflicts or {}).get("reason") or ""
+    except Exception:  # noqa: BLE001 - guard failure must not crash evaluation
+        conflict_code = ""
+    details["conflict_guard"] = {"reject": conflict_code}
+    if conflict_code:
+        reasons.append(conflict_code)
+
     # ---------- fields / cross-field consistency ----------
     field_errors = []
     if ann.get("role_family") not in ROLE_FAMILIES:
@@ -1077,12 +1262,16 @@ def evaluate_bundle(b):
         field_errors.append("compact_rule_without_valid_evidence")
     if conflict:
         field_errors.append("license_conflict_present")
-    posted = ann.get("posted_at") or rec.get("posted_at")
-    pd = parse_iso_flexible(posted)
-    if pd is None:
-        field_errors.append("posted_at_invalid")
-    elif pd > now:
-        field_errors.append("posted_at_future")
+    posted = str(ann.get("posted_at") if ann.get("posted_at") is not None
+                 else (rec.get("posted_at") or "")).strip()
+    pd = parse_iso_flexible(posted) if posted else None
+    if posted:
+        if pd is None:
+            field_errors.append("posted_at_invalid")
+        elif pd > now:
+            field_errors.append("posted_at_future")
+    else:
+        pd = None
     if expires_at:
         ed = parse_iso_flexible(expires_at)
         if ed is None:
@@ -1110,6 +1299,10 @@ def evaluate_bundle(b):
         status = "pending"
     else:
         status = "verified"
+    # A deterministic full-text conflict is a rejection, never a pending or
+    # verified remote role (closed postings keep their terminal state).
+    if conflict_code and status != "closed":
+        status = "rejected"
 
     return {
         "status": status,

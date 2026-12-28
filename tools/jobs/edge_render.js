@@ -48,6 +48,7 @@ export const PUBLIC_FIELDS = [
   "travel",
   "salary_text",
   "posted_at",
+  "expires_at",
   "last_verified_at",
   "valid_until",
   "location_label",
@@ -173,6 +174,20 @@ function parseTs(value) {
   if (typeof value !== "string" || !value.trim()) return NaN;
   const t = Date.parse(value);
   return isNaN(t) ? NaN : t;
+}
+
+/* Employer deadline: date-only YYYY-MM-DD means 00:00:00Z; any other value
+ * must be a valid ISO timestamp with a valid calendar date. */
+function parseDeadlineDate(value) {
+  if (typeof value !== "string") return NaN;
+  const s = value.trim();
+  if (!s) return NaN;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const day = validDateOnly(s);
+    return day ? Date.parse(day + "T00:00:00Z") : NaN;
+  }
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) && !validDateOnly(s.slice(0, 10))) return NaN;
+  return parseTs(s);
 }
 
 function isoSeconds(ms) {
@@ -373,18 +388,35 @@ export function evaluateSnapshot(snapshot, nowMs) {
       filtered.push({ job_key: key, job_slug: slug, reason: "valid_until_before_verified" });
       continue;
     }
-    // Check the employer's explicit deadline first: once valid_until has
-    // passed the posting is genuinely expired (410 on the detail page). The
-    // TTL-only case (sync lag, valid_until still in the future) is a
-    // temporary feed problem (503) instead.
-    if (now >= vu) {
-      filtered.push({ job_key: key, job_slug: slug, reason: "expired_valid_until" });
-      continue;
-    }
+    // Employer deadline (expires_at, 410) and 48h verification TTL (503) are
+    // separate clocks:
+    //   - expires_at non-empty and parseable -> now >= expires_at is a real
+    //     posting expiry (410 expired_valid_until, noindex follow). Date-only
+    //     YYYY-MM-DD is 00:00:00Z.
+    //   - expires_at empty -> valid_until smaller than lv+48h is an employer
+    //     deadline (410 at now >= valid_until); otherwise now >= lv+48h
+    //     (including valid_until === lv+48h) is TTL-only sync lag (503
+    //     expired_ttl with Retry-After, never noindex).
     const ttlEnd = lv + TTL_MS;
-    if (now >= ttlEnd) {
-      filtered.push({ job_key: key, job_slug: slug, reason: "expired_ttl" });
-      continue;
+    const expTs = parseDeadlineDate(job.expires_at);
+    if (!isNaN(expTs)) {
+      if (now >= expTs) {
+        filtered.push({ job_key: key, job_slug: slug, reason: "expired_valid_until" });
+        continue;
+      }
+      if (now >= ttlEnd) {
+        filtered.push({ job_key: key, job_slug: slug, reason: "expired_ttl" });
+        continue;
+      }
+    } else {
+      if (vu < ttlEnd && now >= vu) {
+        filtered.push({ job_key: key, job_slug: slug, reason: "expired_valid_until" });
+        continue;
+      }
+      if (now >= ttlEnd) {
+        filtered.push({ job_key: key, job_slug: slug, reason: "expired_ttl" });
+        continue;
+      }
     }
     if (Object.prototype.hasOwnProperty.call(job, "residence_parse_status") &&
         !RESIDENCE_PARSE_STATUSES[job.residence_parse_status]) {
@@ -409,8 +441,8 @@ export function evaluateSnapshot(snapshot, nowMs) {
       if (Object.prototype.hasOwnProperty.call(job, f)) projected[f] = job[f];
     }
     // Always normalize valid_until to an UTC "Z" timestamp, capped by the TTL
-    // computed from last_verified_at (numeric millisecond comparison).
-    projected.valid_until = isoSeconds(Math.min(vu, ttlEnd));
+    // computed from last_verified_at and the employer deadline (expires_at).
+    projected.valid_until = isoSeconds(isNaN(expTs) ? Math.min(vu, ttlEnd) : Math.min(vu, ttlEnd, expTs));
     out.push(projected);
   }
   // Same order as the client's default "Recently verified" sort:
@@ -432,7 +464,10 @@ export function evaluateSnapshot(snapshot, nowMs) {
     const lv = parseTs(j.last_verified_at);
     const vu = parseTs(j.valid_until);
     if (!isNaN(lv) && !isNaN(vu)) {
-      nearestRemaining = Math.min(nearestRemaining, Math.min(vu - now, lv + TTL_MS - now));
+      let end = Math.min(vu, lv + TTL_MS);
+      const exp = parseDeadlineDate(j.expires_at);
+      if (!isNaN(exp)) end = Math.min(end, exp);
+      nearestRemaining = Math.min(nearestRemaining, end - now);
       earliestValidMs = Math.min(earliestValidMs, vu);
     }
   }
@@ -766,23 +801,19 @@ function validDateOnly(value) {
 export function postedDate(job) {
   if (!job || typeof job !== "object") return "";
   const raw = job.posted_at;
-  const direct = validDateOnly(raw);
-  if (direct) return direct;
-  // A bare YYYY-MM-DD that fails calendar validation (for example
-  // "2026-02-30") must fall back straight to last_verified_at: Date.parse in
-  // V8 rolls it into March instead of rejecting it.
-  const trimmed = typeof raw === "string" ? raw.trim() : "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return postedFallbackDate(job);
-  // ISO-8601 timestamp with time component -> UTC calendar date.
-  const postedTs = parseTs(raw);
-  if (!isNaN(postedTs)) return new Date(postedTs).toISOString().slice(0, 10);
-  return postedFallbackDate(job);
-}
-
-function postedFallbackDate(job) {
-  const lv = parseTs(job.last_verified_at);
-  if (!isNaN(lv)) return new Date(lv).toISOString().slice(0, 10);
-  return "";
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  // Bare YYYY-MM-DD must be a real calendar date: "2026-02-30" must never
+  // roll into March in V8, and missing/invalid/unknown dates stay "".
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return validDateOnly(trimmed);
+  // ISO-8601 timestamp with time component -> UTC calendar date. Validate the
+  // calendar date part before Date.parse can roll an invalid day forward.
+  const datePart = trimmed.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed) && !validDateOnly(datePart)) return "";
+  const postedTs = parseTs(trimmed);
+  if (isNaN(postedTs)) return "";
+  return validDateOnly(new Date(postedTs).toISOString().slice(0, 10));
 }
 
 function validThroughUtc(job) {
@@ -1115,7 +1146,9 @@ function jobDetailBodyHtml(job, pageUrl) {
   const requiredExp = experienceSummary(job);
   const preferredExp = safeText(job.preferred_experience);
   const salary = isUnknownValue(job.salary_text) ? "Not publicly stated by the employer." : safeText(job.salary_text);
-  const posted = isUnknownValue(job.posted_at) ? "Not stated" : safeText(job.posted_at);
+  const postedDay = postedDate(job);
+  const posted = postedDay || "Not stated";
+  const travel = isUnknownValue(job.travel) ? "Not stated" : safeText(job.travel);
   const locationLabel = isUnknownValue(job.location_label) ? "Not stated" : safeText(job.location_label);
   const canonical = escapeHtml(job.canonical_url);
   const apply = escapeHtml(job.apply_url);
@@ -1144,6 +1177,7 @@ function jobDetailBodyHtml(job, pageUrl) {
     "      <p>" + escapeHtml(sched.tz) + " &middot; " + escapeHtml(sched.weekend) + "</p>",
     (safeText(job.shift_text) && !isUnknownValue(job.shift_text)
       ? "      <p>Shift or hours: " + escapeHtml(safeText(job.shift_text)) + "</p>" : ""),
+    "      <p>Travel: " + escapeHtml(travel) + "</p>",
     "    </section>",
     '    <section class="rn-detail-block"><h2>Experience</h2>',
     "      <p>Required: " + escapeHtml(requiredExp) + "</p>",

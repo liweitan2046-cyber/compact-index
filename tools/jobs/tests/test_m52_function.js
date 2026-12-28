@@ -88,6 +88,7 @@ function baseJob(over) {
     travel: "not stated",
     salary_text: "USD 30/hr",
     posted_at: "2026-12-08",
+    expires_at: "",
     last_verified_at: iso(lv),
     valid_until: iso(lv + 48 * H),
     location_label: "Remote",
@@ -1131,8 +1132,9 @@ async function main() {
         htmlRobots: /<meta name="robots"/.test(html), validInDegraded: okJob.status }));
   }
 
-  // F38: TTL-only expiry (sync lag, deadline not reached) -> 503; a posting past
-  // the employer's explicit valid_until -> 410 even if the TTL also passed.
+  // F38 (Wave 1 #11): TTL-only expiry (expires_at empty, sync lag, employer
+  // deadline not reached) -> 503; an employer deadline (expires_at) or an
+  // earlier valid_until -> 410 even if the 48h TTL also passed.
   {
     const ttlOnly = baseJob({
       employer_id: "ttlemp", source_job_id: "7001", title: "TTL Sync Lag RN",
@@ -1141,6 +1143,7 @@ async function main() {
       apply_url: "https://jobs.ttlemp.example/7001/apply",
       last_verified_at: iso(okNow - 48 * H - 1000),
       valid_until: iso(okNow + 24 * H),
+      expires_at: "",
     });
     const ttlSnap = snapshot([ttlOnly], { generated_at: iso(okNow - 1000) });
     const evalTtl = fn.evaluateSnapshot(ttlSnap, okNow);
@@ -1155,17 +1158,18 @@ async function main() {
       !/<meta name="robots"/.test(html) &&
       evalTtl.filtered.some((f) => f.reason === "expired_ttl");
 
-    const pastBoth = baseJob({
+    const pastDeadline = baseJob({
       employer_id: "goneemp", source_job_id: "7002", title: "Past Deadline RN",
       employer_name: "Gone Health", role_family: "utilization_review",
       canonical_url: "https://jobs.goneemp.example/7002/x/",
       apply_url: "https://jobs.goneemp.example/7002/apply",
       last_verified_at: iso(okNow - 49 * H),
       valid_until: iso(okNow - 1 * H),
+      expires_at: iso(okNow - 1 * H),
     });
-    const bothSnap = snapshot([pastBoth], { generated_at: iso(okNow - 1000) });
+    const bothSnap = snapshot([pastDeadline], { generated_at: iso(okNow - 1000) });
     const evalBoth = fn.evaluateSnapshot(bothSnap, okNow);
-    const resGone = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(pastBoth),
+    const resGone = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(pastDeadline),
       kvFor(JSON.stringify(bothSnap)), makeAssets(DETAIL_SHELL)));
     const okGone = resGone.status === 410 &&
       resGone.headers.get("X-Robots-Tag") === "noindex, follow" &&
@@ -1246,27 +1250,134 @@ async function main() {
       JSON.stringify({ excluded, unknownAllowed, allExcluded, unknownExcluded }));
   }
 
-  // F42: postedDate falls back to last_verified_at when a bare YYYY-MM-DD is
-  // not a real calendar date (2026-02-30 must not roll into March).
+  // F42 (Wave 1 #02): postedDate never falls back to last_verified_at.
+  // Missing/unknown/invalid calendar dates return ""; the detail page still
+  // returns 200 with "Posted: Not stated" and emits ZERO JobPosting JSON-LD.
   {
-    const j = baseJob({
+    const badDateJob = baseJob({
       employer_id: "dateemp", source_job_id: "8001", title: "Bad Date RN",
       employer_name: "Date Health", posted_at: "2026-02-30",
-      last_verified_at: iso(okNow), valid_until: iso(okNow + 48 * H),
+      last_verified_at: iso(okNow), valid_until: iso(okNow + 48 * H), expires_at: "",
       residence_parse_status: "not_stated", residence_scope: "not_stated", residence_rule: "not_stated",
     });
-    const expectedFallback = new Date(okNow).toISOString().slice(0, 10);
-    const direct = fn.postedDate(j);
+    const emptyDateJob = baseJob({
+      employer_id: "dateemp2", source_job_id: "8002", title: "Empty Date RN",
+      employer_name: "Date Health Two", posted_at: "",
+      last_verified_at: iso(okNow), valid_until: iso(okNow + 48 * H), expires_at: "",
+      residence_parse_status: "not_stated", residence_scope: "not_stated", residence_rule: "not_stated",
+    });
+    const direct = fn.postedDate(badDateJob);
+    const directEmpty = fn.postedDate(emptyDateJob);
+    const directUnknown = fn.postedDate({ posted_at: "unknown", last_verified_at: iso(okNow) });
+    const directMissing = fn.postedDate({ last_verified_at: iso(okNow) });
+    const directUtil2 = fn.postedDate(jUtil2);
     const isoOk = fn.postedDate({ posted_at: "2026-12-08T23:30:00-05:00", last_verified_at: iso(okNow) }) === "2026-12-09";
-    const snapObj = snapshot([j], { generated_at: iso(okNow) });
-    const res = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(j),
+    const badIsoOk = fn.postedDate({ posted_at: "2026-02-30T10:00:00Z", last_verified_at: iso(okNow) }) === "";
+    const snapObj = snapshot([badDateJob], { generated_at: iso(okNow) });
+    const res = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(badDateJob),
       kvFor(JSON.stringify(snapObj)), makeAssets(DETAIL_SHELL)));
     const html = await res.text();
     const jp = extractJobPosting(html);
-    const ok = direct === expectedFallback && isoOk &&
-      res.status === 200 && !!jp && jp.doc.datePosted === expectedFallback;
-    check("F42", "posted_date_invalid_calendar_day_falls_back_to_last_verified", ok,
-      JSON.stringify({ direct, expectedFallback, isoOk, detailDate: jp && jp.doc && jp.doc.datePosted }));
+    const snapEmpty = snapshot([emptyDateJob], { generated_at: iso(okNow) });
+    const resEmpty = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(emptyDateJob),
+      kvFor(JSON.stringify(snapEmpty)), makeAssets(DETAIL_SHELL)));
+    const htmlEmpty = await resEmpty.text();
+    const jpEmpty = extractJobPosting(htmlEmpty);
+    const ok = direct === "" && directEmpty === "" && directUnknown === "" && directMissing === "" &&
+      directUtil2 === "" && isoOk && badIsoOk &&
+      res.status === 200 && !jp && /Posted: Not stated/.test(html) &&
+      resEmpty.status === 200 && !jpEmpty && /Posted: Not stated/.test(htmlEmpty);
+    check("F42", "posted_date_no_fallback_invalid_missing_blank_no_jobposting", ok,
+      JSON.stringify({ direct, directEmpty, directUnknown, directMissing, directUtil2, isoOk, badIsoOk,
+        status: res.status, statusEmpty: resEmpty.status,
+        hasJp: !!jp, hasJpEmpty: !!jpEmpty }));
+  }
+
+  // F46 (Wave 1 #11): production-shape valid_until === last_verified_at + 48h
+  // decouples the employer deadline (expires_at -> 410) from the 48h
+  // verification TTL (expired_ttl -> 503 + Retry-After: 300, no noindex).
+  {
+    const baseLv = Date.parse("2026-12-27T00:00:00Z");
+    const ttlClock = baseLv + 48 * H + 1000; // just past lv + 48h (2026-12-29T00:00:01Z)
+    const expClock = Date.parse("2026-12-30T00:00:00Z") + 1000; // just past expires_at
+    function prodJob(id, expires) {
+      return baseJob({
+        employer_id: "wave1" + id,
+        source_job_id: id,
+        title: "Production Shape RN " + id,
+        employer_name: "Wave One Health " + id,
+        role_family: "case_management",
+        canonical_url: "https://jobs.wave1.example/" + id + "/x/",
+        apply_url: "https://jobs.wave1.example/" + id + "/apply",
+        posted_at: "2026-12-10",
+        travel: "About 5% travel",
+        last_verified_at: iso(baseLv),
+        valid_until: iso(baseLv + 48 * H),
+        expires_at: expires,
+      });
+    }
+    async function detailAt(clockMs, jobObj, snapObj) {
+      const realNow = Date.now;
+      Date.now = () => clockMs;
+      try {
+        const res = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(jobObj),
+          kvFor(JSON.stringify(snapObj)), makeAssets(DETAIL_SHELL)));
+        const html = await res.text();
+        return {
+          status: res.status,
+          retry: res.headers.get("Retry-After"),
+          robots: res.headers.get("X-Robots-Tag"),
+          ssr: res.headers.get("X-CompactIndex-SSR"),
+          html: html,
+        };
+      } finally {
+        Date.now = realNow;
+      }
+    }
+    const jobNoExp = prodJob("4601", "");
+    const jobWithExp = prodJob("4602", "2026-12-30");
+    const freshSnapA = snapshot([jobNoExp], { generated_at: iso(baseLv + 24 * H) });
+    const freshSnapB = snapshot([jobWithExp], { generated_at: iso(baseLv + 24 * H) });
+    const evalTtlA = fn.evaluateSnapshot(freshSnapA, ttlClock);
+    const evalTtlB = fn.evaluateSnapshot(freshSnapB, ttlClock);
+    const ttlOkA = evalTtlA.payload.total === 0 && evalTtlA.filtered.some((f) => f.reason === "expired_ttl");
+    const ttlOkB = evalTtlB.payload.total === 0 && evalTtlB.filtered.some((f) => f.reason === "expired_ttl");
+    const dA = await detailAt(ttlClock, jobNoExp, freshSnapA);
+    const dB = await detailAt(ttlClock, jobWithExp, freshSnapB);
+    const ttl503A = dA.status === 503 && dA.retry === "300" && dA.robots === null &&
+      dA.ssr === "unavailable" && !/<meta name="robots"/.test(dA.html);
+    const ttl503B = dB.status === 503 && dB.retry === "300" && dB.robots === null &&
+      dB.ssr === "unavailable" && !/<meta name="robots"/.test(dB.html);
+    // Dial the clock past expires_at: now the date-only employer deadline wins
+    // -> expired_valid_until, detail 410 + noindex, follow.
+    const lateSnapB = snapshot([jobWithExp], { generated_at: iso(Date.parse("2026-12-29T12:00:00Z")) });
+    const evalExpB = fn.evaluateSnapshot(lateSnapB, expClock);
+    const expOk = evalExpB.payload.total === 0 &&
+      evalExpB.filtered.some((f) => f.reason === "expired_valid_until");
+    const dExpB = await detailAt(expClock, jobWithExp, lateSnapB);
+    const gone410 = dExpB.status === 410 && dExpB.robots === "noindex, follow" &&
+      /<meta name="robots" content="noindex, follow">/.test(dExpB.html) &&
+      !dExpB.html.includes("data-ssr-jobposting");
+    // Date-only expires_at is 00:00:00Z: one ms before is still alive at the
+    // deadline level (TTL already passed here, so it is 503, never 410).
+    const preExpSnap = snapshot([jobWithExp], { generated_at: iso(Date.parse("2026-12-29T00:00:00Z")) });
+    const preExp = fn.evaluateSnapshot(preExpSnap, Date.parse("2026-12-30T00:00:00Z") - 1);
+    const preExpOk = preExp.payload.total === 0 && preExp.filtered.some((f) => f.reason === "expired_ttl") &&
+      !preExp.filtered.some((f) => f.reason === "expired_valid_until");
+    // Alive detail page discloses Travel and Posted like the list expansion.
+    const aliveSnap = snapshot([jobWithExp], { generated_at: iso(baseLv + 23 * H) });
+    const dAlive = await detailAt(baseLv + 24 * H, jobWithExp, aliveSnap);
+    const aliveOk = dAlive.status === 200 && dAlive.html.includes("Travel: About 5% travel") &&
+      dAlive.html.includes("Posted: 2026-12-10") && dAlive.html.includes("data-ssr-jobposting");
+    const ok = ttlOkA && ttlOkB && ttl503A && ttl503B && expOk && gone410 && preExpOk && aliveOk;
+    check("F46", "expires_at_410_decoupled_from_48h_ttl_503_retry_after_no_noindex", ok,
+      JSON.stringify({ ttlOkA, ttlOkB, ttl503A, ttl503B, expOk, gone410, preExpOk, aliveOk,
+        evalTtlA: evalTtlA.filtered, evalTtlB: evalTtlB.filtered,
+        evalExpB: evalExpB.filtered, preExp: preExp.filtered,
+        dA: { s: dA.status, retry: dA.retry, robots: dA.robots },
+        dB: { s: dB.status, retry: dB.retry, robots: dB.robots },
+        dExpB: { s: dExpB.status, robots: dExpB.robots },
+        dAlive: { s: dAlive.status, travel: /Travel: [^<]*/.exec(dAlive.html) } }));
   }
 
   // F43: fetchShell rejects 3xx (redirects are not a real shell) and forces no-store

@@ -773,6 +773,18 @@ def reverify(store, sources_map, run_dir, stats, now_dt, only=None, log=None, sl
         ann.setdefault("compact_preferred", bool(rec.get("compact_preferred")))
         ann.setdefault("posted_at", rec.get("posted_at"))
         ann.setdefault("expires_at", rec.get("expires_at"))
+        # Fresh structured employer dates override/correct stored annotations:
+        # Workday startDate/endDate, Greenhouse publishedAt/updated_at, Ashby
+        # publishedAt, Lever createdAt, JSON-LD validThrough. The old synthetic
+        # "today" fallback never survives fresh evidence.
+        fresh_dates = verify.employer_dates(evd.get("structured") or {}, rec, rec_now)
+        if fresh_dates.get("posted_at"):
+            ann["posted_at"] = fresh_dates["posted_at"]
+        elif verify._posted_is_forged(rec, ann.get("posted_at")):
+            ann["posted_at"] = ""
+        if fresh_dates.get("expires_at"):
+            ann["expires_at"] = verify.merge_expiry_date(ann.get("expires_at"),
+                                                         fresh_dates["expires_at"])
         rec_eval = dict(rec)
         rec_eval["current_text"] = evd["current_text"]
         rec_eval["structured"] = evd["structured"]

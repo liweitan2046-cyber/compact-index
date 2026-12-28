@@ -306,7 +306,9 @@ class M23ResidencePublishTests(unittest.TestCase):
     def test_public_fields_whitelist_includes_structured_residence_and_blocks_private(self):
         cfg = config.load_config()
         fields = set(cfg["public_fields"])
-        self.assertEqual(len(fields), 36)
+        # Wave 1 #11 adds the employer deadline expires_at to the whitelist.
+        self.assertEqual(len(fields), 37)
+        self.assertIn("expires_at", fields)
         for f in STRUCTURED_FIELDS:
             self.assertIn(f, fields)
         job = publish.public_job(make_record(
@@ -314,6 +316,7 @@ class M23ResidencePublishTests(unittest.TestCase):
             residence_rule="required_in_state"))
         for f in STRUCTURED_FIELDS:
             self.assertIn(f, job)
+        self.assertIn("expires_at", job)
         for private in ("verification_method", "change_history", "pending_reason_codes",
                         "review_reason", "evidence_path", "source_http_status"):
             self.assertNotIn(private, job)

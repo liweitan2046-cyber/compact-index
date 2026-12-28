@@ -53,6 +53,7 @@
   "travel",
   "salary_text",
   "posted_at",
+  "expires_at",
   "last_verified_at",
   "valid_until",
   "location_label",

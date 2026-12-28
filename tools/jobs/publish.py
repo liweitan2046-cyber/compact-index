@@ -84,6 +84,7 @@ def public_job(rec):
         "travel": clean_text(rec.get("travel", "unknown"), 160),
         "salary_text": clean_text(rec.get("salary_text", "unknown"), 160),
         "posted_at": rec.get("posted_at", ""),
+        "expires_at": rec.get("expires_at") or "",
         "last_verified_at": rec.get("last_verified_at", ""),
         "valid_until": rec.get("valid_until", ""),
         # M2 business fields (explicit, public-safe projections only):

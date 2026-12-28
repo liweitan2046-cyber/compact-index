@@ -96,10 +96,14 @@ PREF_HEAD_RE = re.compile(
     r"\s*:?\s*(.*)$", re.I)
 EXIT_HEAD_RE = re.compile(
     r"^\s*(?:[-*\u2022\d.)]+\s*)?"
-    r"(required\s+qualifications?|required|minimum\s+qualifications?|minimum\s+requirements?|minimum|"
+    r"(?P<head>required\s+qualifications?|required|minimum\s+qualifications?|minimum\s+requirements?|minimum|"
     r"additional\s+information|"
     r"location|schedule|duties|responsibilities|about|benefits|requirements|qualifications|"
-    r"workstyle|training|basic\s+qualifications|minimum)\s*:?\s*(.*)$", re.I)
+    r"workstyle|training|basic\s+qualifications)"
+    # A heading word only resets the section when it is followed by a colon, a
+    # capitalised/digit content start ("Required Current State RN ..."), or the
+    # end of line; "Minimum of 3 years ..." is prose, not a heading.
+    r"(?:\s*:\s*(?P<rem>.*)|\s*$|\s+(?=(?-i:[A-Z0-9]))(?P<rem2>.*))", re.I)
 STRONG_HEAD_SPLIT_RE = re.compile(
     r"(?=(?:Preferred\s+Qualifications|Required\s+Qualifications|Minimum\s+Qualifications|"
     r"Minimum\s+Requirements|Additional\s+Information)\b)", re.I)
@@ -111,8 +115,11 @@ HYBRID_BOILERPLATE_EXTRA_RE = re.compile(
     r"home\s+or\s+hybrid\s+home/office\s+employees", re.I)
 HYBRID_PHRASE_RE = re.compile(
     r"\bhybrid\s+workforce\s+strategy\b|\bpolicy\s+on\s+hybrid\s*/\s*virtual\s+work\b|"
-    r"\bcommuting\s+distance\s+from\s+an?\s+office\b|\breasonable\s+commuting\s+distance\b|"
-    r"\bexpectations?\s+for\s+time\s+onsite\b|\brequired\s+in[- ]person\s+training\b", re.I)
+    r"\bcommuting\s+distance\b|"
+    r"\bexpectations?\s+for\s+time\s+onsite\b|"
+    r"\b(?:required\s+)?in[- ]person\s+training(?:\s+sessions?)?\b", re.I)
+# JSON key/value pairs inside embedded page state (not natural-language prose).
+_JSON_KV_RE = re.compile(r'"[A-Za-z_][A-Za-z0-9_ -]{0,40}"\s*:\s*"(?:[^"\\]|\\.)*"')
 OFFSHORE_RE = re.compile(
     r"\bregistered\s+indian\s+nurse\b|\bhyderabad\b|\bbengaluru\b|\bbangalore\b|\bmumbai\b|"
     r"\bpune\b|\bchennai\b|\bgurgaon\b|\bnoida\b|\boffice\s+in\s+india\b|\bbased\s+in\s+india\b|"
@@ -164,7 +171,21 @@ FACE_TO_FACE_OR_TB_RE = re.compile(
     r"(?:with\s+)?(?:injured\s+workers?|members?|patients?|enrollees?|clients?)\b|"
     r"\brole\s+is\s+considered\s+member[\s-]*facing\b|"
     r"\b(?:tuberculosis|tb)\s*(?:\(\s*tb\s*\))?\s*screening\s+program\b|"
-    r"\brequired\s+to\s+be\s+screened\s+for\s+(?:tb|tuberculosis)\b", re.I)
+    r"\brequired\s+to\s+be\s+screened\s+for\s+(?:tb|tuberculosis)\b|"
+    # Wave 1 #04: telephonic/in-person member contact, home visits and scheduled
+    # in-person meetings/training/commuting requirements are not fully remote.
+    r"\b(?:telephonically|telephone|by\s+phone)\s+or\s+in[\s-]?person\b|"
+    r"\bin[\s-]?person\s+(?:visits?|meetings?|assessments?|evaluations?|"
+    r"encounters?|interactions?|appointments?|training(?:\s+sessions?)?)\b|"
+    r"\bin[\s-]?person\b[^.;]{0,80}\b(?:meet(?:ing)?s?|visit(?:s|ing)?|"
+    r"assess(?:ment)?s?|evaluat(?:e|ions?)|interact(?:s|ions?)?|counsel(?:ing)?)\b"
+    r"[^.;]{0,80}\b(?:members?|clients?|patients?|enrollees?)\b|"
+    r"\b(?:members?|clients?|patients?|enrollees?)\b[^.;]{0,80}\bin[\s-]?person\b"
+    r"[^.;]{0,60}\b(?:visits?|meetings?|assessments?|evaluations?|interactions?)\b|"
+    r"\bmeet\s+(?:with\s+)?(?:members?|clients?|patients?|enrollees?)"
+    r"(?:\s*/\s*(?:members?|clients?|patients?|enrollees?))?\s+"
+    r"(?:in|at)\s+(?:their\s+)?(?:homes?|worksites?|"
+    r"physician['\u2019]?s?\s+offices?|doctor['\u2019]?s?\s+offices?)\b", re.I)
 # Sprint 2A VPS hotfix: generic "Office-Based or Remote Position" template wording.
 GENERIC_OFFICE_REMOTE_TEMPLATE_RE = re.compile(
     r"\boffice[\s-]*based\s+or\s+remote\b", re.I)
@@ -206,7 +227,32 @@ WEEKEND_NEGATED_RE = re.compile(
 WEEKEND_EXTRA_REQ_RE = re.compile(
     r"\bweekends?\s+as\s+needed\b|\bweekends?\s+(?:required|may\s+be\s+required)\b|"
     r"\bsaturday\b[^.]{0,45}\bsunday\b|\bsunday\b[^.]{0,45}\bsaturday\b", re.I)
+# Wave 1 #03: conditional / occasional / on-call weekend requirements must win
+# over a "Monday-Friday" schedule phrase (never explicitly_free).
+WEEKEND_CONDITIONAL_REQ_RE = re.compile(
+    r"\bwith\s+some\s+weekends?\b|"
+    r"\bsome\s+weekends?\b|"
+    r"\b(?:occasional|periodic|infrequent|intermittent|rotating|possible)\s+weekends?\b|"
+    r"\bon[- ]call\s+weekends?\b|\bweekends?\s+on[- ]call\b|"
+    r"\bweekends?\s+(?:depending\s+on|based\s+on)\s+business\s+needs?\b|"
+    r"\bweekends?\s+(?:depending\s+on|based\s+on)\s+(?:the\s+)?business\b|"
+    r"\bweekends?\s+as\s+(?:business\s+needs?\s+require|required|needed)\b|"
+    r"\bweekends?\s+(?:when|if)\s+needed\b|"
+    r"\b(?:may|might|could)\s+(?:require|include|need|work)\s+"
+    r"(?:some\s+|occasional\s+|possible\s+)?weekends?\b|"
+    r"\bpossible\s+weekends?\b", re.I)
 
+# Wave 1.1: negated in-person phrasing ("No in-person visits required",
+# "not required to attend in-person training") is not a field/hybrid requirement.
+IN_PERSON_NEGATED_RE = re.compile(
+    r"\b(?:no|not|never|zero|without|none)\s+(?:required\s+)?in[\s-]?person\s+"
+    r"(?:visits?|meetings?|assessments?|evaluations?|encounters?|interactions?|"
+    r"appointments?|training(?:\s+sessions?)?)\b|"
+    r"\bnot\s+required\s+to\s+(?:attend|complete|conduct|perform)\s+in[\s-]?person\b|"
+    r"\b(?:does|do|will|would|is|are)\s+not\s+(?:require|need)\s+(?:any\s+)?in[\s-]?person\b|"
+    r"\bin[\s-]?person\s+(?:visits?|meetings?|assessments?|evaluations?|encounters?|"
+    r"interactions?|appointments?|training(?:\s+sessions?)?)\s+(?:are|is)\s+not\s+required\b",
+    re.I)
 WEEKEND_FREE_RE = re.compile(
     r"\b(?:no|off|closed)\s+(?:on\s+)?(?:weekends?|evenings?|saturdays?|sundays?)\b"
     r"(?:(?:\s*[,/&]\s*|\s+(?:or|and)\s+)(?:weekends?|saturdays?|sundays?)\b)*|"
@@ -259,12 +305,21 @@ SALARY_PREFIX_RE = re.compile(
     r"rate\s+of\s+pay\s*:?)\s*$", re.I)
 # Salary amount + range + optional currency/period suffix; matched standalone so
 # trailing company blurbs, bonus notes or benefit paragraphs are never absorbed.
+_SALARY_UNIT_FRAG = (
+    r"(?:per\s+(?:hour|year|week|month)|an?\s+(?:hour|year|week)|"
+    r"/\s*(?:hr|hour|yr|year|wk|week)|hourly|annually|yearly|monthly|weekly|USD)")
+# Wave 1 #6: allow an optional unit after the first amount before a range
+# separator, e.g. "$38.50/hr - $45.00/hr" / "$38.50 per hour to $45.00 per hour".
 SALARY_CORE_RE = re.compile(
     r"(?:(?:USD\s+)?\$\s?\d[\d,.]*(?:\s*[Kk])?"
-    r"(?:\s*(?:-|\u2013|\u2014|to)\s*(?:USD\s+)?\$?\s?\d[\d,.]*(?:\s*[Kk])?)?"
-    r"|\bUSD\s+\d[\d,.]*(?:\s*[Kk])?(?:\s*(?:-|\u2013|\u2014|to)\s*\$?\s?\d[\d,.]*(?:\s*[Kk])?)?)"
-    r"(?P<unit>\s*(?:USD|per\s+(?:hour|year|week|month)|an?\s+(?:hour|year|week)|"
-    r"/\s*(?:hr|hour|yr|year|wk|week)|hourly|annually|yearly|monthly|weekly)\b)?", re.I)
+    r"(?:\s*" + _SALARY_UNIT_FRAG + r"\b)?"
+    r"(?:\s*(?:-|\u2013|\u2014|to)\s*(?:USD\s+)?\$?\s?\d[\d,.]*(?:\s*[Kk])?"
+    r"(?:\s*" + _SALARY_UNIT_FRAG + r"\b)?)?"
+    r"|\bUSD\s+\d[\d,.]*(?:\s*[Kk])?"
+    r"(?:\s*" + _SALARY_UNIT_FRAG + r"\b)?"
+    r"(?:\s*(?:-|\u2013|\u2014|to)\s*(?:USD\s+)?\$?\s?\d[\d,.]*(?:\s*[Kk])?"
+    r"(?:\s*" + _SALARY_UNIT_FRAG + r"\b)?)?)"
+    r"(?P<unit>\s*" + _SALARY_UNIT_FRAG + r"\b)?", re.I)
 TIMEZONE_RE = re.compile(
     r"\b(Eastern|Central|Mountain|Pacific|Alaska|Hawaii)\s*"
     r"(?:Standard\s+|Daylight\s+)?(?:Time|Time\s+Zone|TZ)?\b", re.I)
@@ -293,8 +348,13 @@ def sentences(text):
 # ---------------------------------------------------------------------------
 def _decode_block_html(raw):
     """HTML (or escaped JSON string) -> non-empty block-level text lines."""
-    b = re.sub(r"<style.*?</style>", " ", raw or "", flags=re.S | re.I)
-    b = re.sub(r"</?script[^>]*>", " ", b, flags=re.I)
+    b = re.sub(r"<style\b.*?</style>", " ", raw or "", flags=re.S | re.I)
+    b = re.sub(r"<(noscript|template)\b.*?</\1>", " ", b, flags=re.S | re.I)
+    # Site chrome (mega-menu country lists, nav, footers) is never job evidence.
+    # Script bodies are kept: legacy Phenom pages carry the job description there.
+    for tag in ("header", "nav", "footer"):
+        b = re.sub(r"<" + tag + r"\b.*?</" + tag + r">", " ", b, flags=re.S | re.I)
+    b = re.sub(r"</?script\b[^>]*>", " ", b, flags=re.I)
     b = verify.decode_escapes(b)
     for _ in range(2):
         b = html.unescape(b)
@@ -305,6 +365,75 @@ def _decode_block_html(raw):
         n = verify.norm(ln)
         if n:
             out.append(n)
+    return out
+
+
+def _is_heading_line(line):
+    """Standalone section heading line (e.g. 'Required', 'Preferred', 'Minimum')."""
+    s = (line or "").strip()
+    if not s:
+        return False
+    m = PREF_HEAD_RE.match(s)
+    if m and not (m.group(2) or "").strip():
+        return True
+    m = EXIT_HEAD_RE.match(s)
+    if m:
+        gd = m.groupdict()
+        rest = gd.get("rem") if gd.get("rem") is not None else gd.get("rem2")
+        if not (rest or "").strip():
+            return True
+    return False
+
+
+def _is_label_line(line):
+    """A short heading/label line (colon-terminated or ALL-CAPS) that owns the next value."""
+    s = (line or "").strip()
+    if not s:
+        return False
+    if s.endswith(":"):
+        return True
+    letters = [ch for ch in s if ch.isalpha()]
+    return bool(letters) and s.isupper() and len(s) <= 60
+
+
+def _merge_short_lines(lines):
+    """Attach sub-minimum fragment lines to their label or next clause.
+
+    HTML blocks split labels and values across separate lines
+    ("Pay Range Minimum:" / "$72,700.00", "Minimum" / "of 3 years ...") and the
+    min-length filter would otherwise drop the values. Merged text stays a
+    verbatim substring of the normalized current_text (adjacent DOM text).
+    Standalone section-heading lines are never merged: split_clauses toggles
+    required/preferred section state on them.
+    """
+    out = []
+    pending = ""
+    for idx, ln in enumerate(lines):
+        nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
+        # "Minimum" / "of 3 years ..." is a split sentence, not a heading.
+        split_label = len(ln) < CLAUSE_MIN_LEN and nxt[:1].islower()
+        if _is_heading_line(ln) and not split_label:
+            if pending:
+                out.append(pending)
+                pending = ""
+            out.append(ln)
+            continue
+        if len(ln) < CLAUSE_MIN_LEN:
+            if pending:
+                pending = pending + " " + ln
+            elif out and _is_label_line(out[-1]):
+                out[-1] = out[-1] + " " + ln
+            else:
+                pending = ln
+            continue
+        text = (pending + " " + ln).strip() if pending else ln
+        pending = ""
+        out.append(text)
+    if pending:
+        if out:
+            out[-1] = out[-1] + " " + pending
+        else:
+            out.append(pending)
     return out
 
 
@@ -399,7 +528,15 @@ def _high_travel_hit(text):
                 continue
             if pct < 25 or pct > 100:
                 continue
+            # "100% remote" / "50% onsite" describe work location, not travel.
+            if re.match(r"\s*(?:remote|virtual|telehealth|telecommut|work\s+from\s+home|wfh|"
+                        r"hybrid|on[- ]?site|in[- ]office|in[- ]person)\b",
+                        cleaned[m.end():m.end() + 24], re.I):
+                continue
             window = cleaned[max(0, m.start() - 70):min(len(cleaned), m.end() + 70)]
+            # "related field" / "field of study" are degree wording, not field travel.
+            window = re.sub(r"\b(?:related\s+field|in\s+the\s+field\s+of|field\s+of\s+study)\b",
+                            " ", window, flags=re.I)
             if re.search(r"\btravel|\bfield\b", window, re.I):
                 return True
     return False
@@ -453,6 +590,7 @@ def split_clauses(evd, rec=None):
     decoded_lines = []
     for raw in _official_raw_sources(official, site):
         decoded_lines.extend(_decode_block_html(raw))
+    decoded_lines = _merge_short_lines(decoded_lines)
     # Isolate multi-sub-plan conditional notes ("For <Plan> Only: ...") whose
     # mentioned state(s) do not match this job's location (or when the posting
     # carries conditional notes for several different states).
@@ -490,7 +628,9 @@ def split_clauses(evd, rec=None):
                 m = EXIT_HEAD_RE.match(seg)
                 if m:
                     section = "required"
-                    rem = (m.group(2) or "").strip()
+                    gd = m.groupdict()
+                    rest_head = gd.get("rem") if gd.get("rem") is not None else gd.get("rem2")
+                    rem = (rest_head or "").strip()
                 else:
                     rem = seg
             if not rem:
@@ -522,13 +662,18 @@ def _offshore_hit(rec, clauses):
     hay = [rec.get("title") or "", rec.get("location_label") or "", rec.get("raw_location") or ""]
     hay.extend(_clause_texts(clauses))
     for h in hay:
-        if OFFSHORE_RE.search(h or ""):
+        if not isinstance(h, str):
+            h = str(h)
+        if OFFSHORE_RE.search(h):
             return h
     return ""
 
 
 def _hybrid_hit(clauses):
     for s in _clause_texts(clauses):
+        # Embedded JSON metadata ("remote":"Remote/Hybrid") is not posting prose.
+        s = _JSON_KV_RE.sub(" ", s)
+        s = _in_person_negation_cleaned(s)
         if HYBRID_PHRASE_RE.search(s):
             return s
         if HYBRID_BOILERPLATE_EXTRA_RE.search(s) or verify.HYBRID_BOILERPLATE_RE.search(s):
@@ -543,8 +688,12 @@ def _title_field_hit(title):
     return bool(FIELD_RE.search(t))
 
 
+def _in_person_negation_cleaned(text):
+    return IN_PERSON_NEGATED_RE.sub(" ", text or "")
+
+
 def _field_driving_hit(text):
-    t = text or ""
+    t = _in_person_negation_cleaned(text)
     if FIELD_TRAVEL_HARD_RE.search(t):
         return True
     if _high_travel_hit(t):
@@ -601,6 +750,24 @@ def classify_candidate(rec, src=None):
     if not (RN_TITLE_RE.search(title) or re.search(r"nurse|clinical|triage|review", title, re.I)):
         return "human_review", "non_rn_title"
     return "auto_enrich", "explicit_remote_signal"
+
+
+def full_text_conflict(rec, evd):
+    """Return {"reason": code} for offshore / hybrid-onsite / field-driving conflicts.
+
+    Uses block clauses with ``plan_conditional`` excluded; shared by
+    auto_annotate and verify.evaluate_bundle (reverify path).
+    """
+    clauses = split_clauses(evd or {}, rec or {})
+    main_clauses = [c for c in clauses if c.get("section") != "plan_conditional"]
+    main_text = " ".join(_clause_texts(main_clauses))
+    if _offshore_hit(rec or {}, main_clauses):
+        return {"reason": "non_us_offshore_role"}
+    if _hybrid_hit(main_clauses):
+        return {"reason": "remote_hybrid_or_onsite_conflict"}
+    if _field_driving_hit(main_text):
+        return {"reason": "field_driving_travel_required"}
+    return {"reason": ""}
 
 
 # ---------------------------------------------------------------------------
@@ -681,7 +848,7 @@ def pick_remote_quote(clauses, current_text, structured, site):
             score += 4
         elif re.search(r"remote", s, re.I):
             score += 2
-        if HYBRID_PHRASE_RE.search(s):
+        if HYBRID_PHRASE_RE.search(_in_person_negation_cleaned(s)):
             continue
         if verify.hybrid_matches(s) and not HYBRID_BOILERPLATE_EXTRA_RE.search(s):
             score -= 5
@@ -931,11 +1098,44 @@ def weekend_rule(text, title=""):
         return "unclear"
     # Remove negated weekend/day phrases before looking for mandatory weekend work.
     positive = WEEKEND_NEGATED_RE.sub(" ", t)
+    # Conditional / occasional weekend wording takes precedence over a
+    # Monday-Friday schedule phrase: never return explicitly_free here.
+    if WEEKEND_CONDITIONAL_REQ_RE.search(positive):
+        return "required"
     if WEEKEND_REQ_RE.search(positive) or WEEKEND_EXTRA_REQ_RE.search(positive):
         return "required"
-    if WEEKEND_FREE_RE.search(t):
+    if _weekend_free_hit(t):
         return "explicitly_free"
     return "unclear"
+
+
+# Wave 1.1: support/help-line hours ("Recruitment Services hours of operation
+# are 7 a.m. to 7 p.m. CT, Monday through Friday", ADA accommodation hotlines)
+# are not the job's work schedule.
+WEEKEND_FREE_NON_SCHEDULE_RE = re.compile(
+    r"\brecruitment\s+services?\b|\bapplicant\s+services?\b|\bhours?\s+of\s+operation\b|"
+    r"\bfor\s+assistance\b|\breasonable\s+accommodation\b|\bcall\s+1?-?8\d{2}\b|"
+    r"\btoll[- ]free\b|\bcontact\s+(?:hr|human\s+resources|recruiting|recruitment|support)\b",
+    re.I)
+
+
+def _weekend_free_hit(text):
+    """True for real weekend-free wording; ignores support hours and training-only M-F."""
+    t = text or ""
+    for m in WEEKEND_FREE_RE.finditer(t):
+        ctx = t[max(0, m.start() - 120):min(len(t), m.end() + 60)]
+        if WEEKEND_FREE_NON_SCHEDULE_RE.search(ctx):
+            continue
+        nearby = t[max(0, m.start() - 70):m.start()]
+        if re.search(r"\b(?:training|orientation|onboarding)\s+"
+                     r"(?:schedule|period|hours|program|week)\b|"
+                     r"\b(?:training|orientation|onboarding)\s+"
+                     r"(?:is|are|will\s+be|may\s+be|would\s+be|runs?)\s*$", nearby, re.I):
+            # "training schedule is Monday-Friday ... before switching to the
+            # main schedule" does not make the regular shifts weekend-free.
+            continue
+        return True
+    return False
 
 
 def extract_timezone(text):
@@ -976,6 +1176,25 @@ def extract_salary(text):
     raw = text or ""
     if not raw:
         return ""
+    # Split-label form used by some Workday tenants:
+    # "Pay Range Minimum: $72,700.00 Pay Range Maximum: $118,900.00 per year".
+    m_minmax = re.search(
+        r"\bpay\s+range\s+min(?:imum)?\s*:\s*(?P<lo>(?:USD\s+)?\$?\s?\d[\d,.]*(?:\s*[Kk])?)"
+        r"(?:\s*(?P<u1>" + _SALARY_UNIT_FRAG + r")\b)?"
+        r"[^$]{0,120}?"
+        r"\bpay\s+range\s+max(?:imum)?\s*:\s*(?P<hi>(?:USD\s+)?\$?\s?\d[\d,.]*(?:\s*[Kk])?)"
+        r"(?:\s*(?P<u2>" + _SALARY_UNIT_FRAG + r")\b)?",
+        raw, re.I)
+    if m_minmax:
+        lo = re.sub(r"\s+", "", m_minmax.group("lo"))
+        hi = re.sub(r"\s+", "", m_minmax.group("hi"))
+        unit = (m_minmax.group("u2") or m_minmax.group("u1") or "").strip()
+        if "$" in lo and "$" not in hi:
+            hi = "$" + hi
+        if "$" in hi and "$" not in lo:
+            lo = "$" + lo
+        clause = f"{lo} - {hi}" + (f" {unit}" if unit else "")
+        return _truncate_words(clause, 200)
     for m in SALARY_CORE_RE.finditer(raw):
         core = m.group(0).strip()
         if not core:
@@ -996,18 +1215,111 @@ def extract_salary(text):
     return ""
 
 
-def extract_experience(text):
+_EXPERIENCE_YEARS_RE = re.compile(
+    r"(?<!\blast )(?<!\bpast )(?<!\bnext )(?:"
+    r"\b(?:\d+\+?|\d+\s*-\s*\d+)\s*\+?\s*years?\b|"
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:\(\d+\)\s*)?\+?\s*years?\b"
+    r"(?=[^.;]{0,90}\bexperience\b)|"
+    r"\byears?\s+of\s+(?:recent\s+)?experience\b)",
+    re.I)
+# Residency / background-check tenure is not clinical experience.
+_EXPERIENCE_NON_REQ_RE = re.compile(
+    r"\bresidency\s+(?:rule|requirement)\b|\blived\s+in\s+the\s+united\s+states\b|"
+    r"\bout\s+of\s+the\s+last\s+\d+\s+years\b", re.I)
+
+
+def _experience_units(text, clauses=None):
+    """Split block/clause-level segments so license lists never glue onto years."""
+    raw_units = []
+    if clauses:
+        for c in clauses:
+            t = c.get("text") if isinstance(c, dict) else str(c or "")
+            if t:
+                raw_units.append(t)
+    if not raw_units:
+        raw = str(text or "")
+        raw = re.sub(r"</?(?:p|div|li|ul|ol|h[1-6]|tr|td|th|br|hr|section|article|"
+                     r"blockquote|table|thead|tbody)\b[^>]*>", "\n", raw, flags=re.I)
+        raw_units = re.split(r"\n+", raw)
+    units = []
+    for chunk in raw_units:
+        chunk = verify.norm(chunk)
+        if not chunk:
+            continue
+        # HTML list/block residues and bullets are hard boundaries.
+        for part in re.split(r"(?<=[.!?])\s+|\s*[\u2022]\s*|\s*\|\s*", chunk):
+            part = part.strip(" -;\u2022*")
+            if not part:
+                continue
+            for sub in re.split(r"\s*;\s*", part):
+                sub = sub.strip(" -;\u2022*")
+                if sub:
+                    units.append(sub)
+    return units
+
+
+def _clip_experience_clause(unit, match, limit=180):
+    """Keep <= limit chars and guarantee the years expression stays inside."""
+    u = (unit or "").strip()
+    if len(u) <= limit:
+        return u
+    # Prefer starting at the sub-clause boundary containing the years phrase.
+    boundary = -1
+    for sep in (";", ":", "\u2022", "\n", "|"):
+        idx = u.rfind(sep, 0, match.start())
+        if idx > boundary:
+            boundary = idx
+    start = boundary + 1 if boundary >= 0 and (match.start() - boundary) <= 120 else match.start()
+    # Never start on a dangling connective ("of 3 years ...", "and 2+ years ...").
+    while start < match.start():
+        m_conn = re.match(r"(?:of|in|on|at|the|with|and|or|a|an|to|minimum|least)\s+",
+                          u[start:], re.I)
+        if m_conn and start + m_conn.end() <= match.start():
+            start += m_conn.end()
+        else:
+            break
+    while start < len(u) and u[start] in " \t-*\u2022":
+        start += 1
+    if start > match.start():
+        start = match.start()
+    # If the tail from `start` is too long, cut on a word boundary near limit.
+    seg = u[start:]
+    suffix = "\u2026" if len(seg) > limit else ""
+    if suffix:
+        budget = max(1, limit - 1)
+        cut = seg[:budget]
+        sp = cut.rfind(" ")
+        if sp > max(20, budget // 2):
+            cut = cut[:sp]
+        cut = cut.rstrip(" ,;:-.")
+        seg = cut + suffix
+    if not _EXPERIENCE_YEARS_RE.search(seg):
+        seg = u[match.start():match.start() + limit - 1].rstrip() + "\u2026"
+    if len(seg) > limit:
+        seg = seg[:limit - 1].rstrip() + "\u2026"
+    return seg
+
+
+def extract_experience(text, clauses=None):
     req = ""
     pref = ""
-    for s in sentences(text):
+    for s in _experience_units(text, clauses=clauses):
+        if _EXPERIENCE_NON_REQ_RE.search(s):
+            continue
+        m = _EXPERIENCE_YEARS_RE.search(s)
+        if not m:
+            continue
         low = s.lower()
-        if not re.search(r"\b(?:\d+\+?|\d+\s*-\s*\d+)\s*years?\b|years?\s+of\s+(?:recent\s+)?experience", low):
-            continue
-        if ("preferred" in low or "a plus" in low) and not pref:
-            pref = _truncate_words(s, 180)
-            continue
-        if not req and not ("preferred" in low or "a plus" in low):
-            req = _truncate_words(s, 180)
+        # Prefer the sub-clause that actually carries the years requirement
+        # when one long block contains several list items.
+        is_pref = ("preferred" in low or "a plus" in low) and "required" not in low
+        if is_pref:
+            if not pref:
+                pref = _clip_experience_clause(s, m, 180)
+        elif not req:
+            req = _clip_experience_clause(s, m, 180)
+        if req and pref:
+            break
     return req, pref
 
 
@@ -1062,12 +1374,9 @@ def build_annotations(rec, src, evd, now_s):
     main_clauses = [c for c in clauses if c.get("section") != "plan_conditional"]
     main_text = " ".join(_clause_texts(main_clauses))
     # 1) deterministic full-text guards (offshore / hybrid-onsite / field driving)
-    if _offshore_hit(rec, main_clauses):
-        return {"ann": None, "reason": "non_us_offshore_role", "reject": True}
-    if _hybrid_hit(main_clauses):
-        return {"ann": None, "reason": "remote_hybrid_or_onsite_conflict", "reject": True}
-    if _field_driving_hit(main_text):
-        return {"ann": None, "reason": "field_driving_travel_required", "reject": True}
+    conflict = full_text_conflict(rec, evd)
+    if conflict.get("reason"):
+        return {"ann": None, "reason": conflict["reason"], "reject": True}
     remote_quote = pick_remote_quote(main_clauses, text, structured, site)
     if not remote_quote:
         return {"ann": None, "reason": "remote_evidence_insufficient"}
@@ -1080,14 +1389,12 @@ def build_annotations(rec, src, evd, now_s):
     res = pick_residence(main_clauses)
     if res.get("error"):
         return {"ann": None, "reason": res["error"]}
-    req_exp, pref_exp = extract_experience(main_text)
+    req_exp, pref_exp = extract_experience(main_text, main_clauses)
     role_family = infer_role_family(rec.get("title") or "", main_text)
     title = rec.get("title") or ""
-    posted = str(rec.get("posted_at") or "").strip()
     now_dt = models.parse_utc(now_s)
-    pd = models.parse_utc(posted) if posted else None
-    if pd is None or (now_dt is not None and pd > now_dt):
-        posted = (now_s or "")[:10]
+    # Employer real dates only; never synthesize today's date / last_verified_at.
+    dates = verify.employer_dates(structured, rec, now_dt)
     ann = {
         "role_family": role_family,
         "remote_quote": remote_quote,
@@ -1118,8 +1425,8 @@ def build_annotations(rec, src, evd, now_s):
         }.get(role_family, "Case management"),
         "travel": extract_travel(main_text),
         "salary_text": extract_salary(main_text) or "not stated",
-        "posted_at": posted,
-        "expires_at": rec.get("expires_at") or "",
+        "posted_at": dates.get("posted_at") or "",
+        "expires_at": dates.get("expires_at") or "",
         "review_reason": ANNOTATION_METHOD,
     }
     return {"ann": ann, "reason": ""}
