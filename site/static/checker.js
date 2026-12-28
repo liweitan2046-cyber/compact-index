@@ -848,9 +848,22 @@
       catch (err) { return "/tools/checker/"; }
     }
 
+    function partialQuery() {
+      var slug = String(compactSel.value || "").trim().toLowerCase();
+      if (!compacts[slug]) return "";
+      var parts = ["compact=" + encodeURIComponent(slug)];
+      var homeCode = String(homeSel.value || "").toUpperCase();
+      var targetCode = String(targetSel.value || "").toUpperCase();
+      if (stateByCode[homeCode]) parts.push("home=" + encodeURIComponent(homeCode));
+      if (stateByCode[targetCode]) parts.push("target=" + encodeURIComponent(targetCode));
+      return "?" + parts.join("&");
+    }
+
     function syncUrl() {
-      var query = canonicalQuery();
-      if (!query) return;
+      // Wave 2 (#06): a complete query is canonical; an incomplete selection
+      // keeps only still-valid leading parameters (or a clean pathname) so a
+      // refresh can never revive a previous result from stale URL params.
+      var query = canonicalQuery() || partialQuery();
       try {
         if (typeof window === "undefined" || !window.history || typeof window.history.replaceState !== "function") return;
         var loc = window.location || {};
@@ -861,6 +874,54 @@
         var path = loc.pathname || "/";
         window.history.replaceState(window.history.state || null, "", path + query + (loc.hash || ""));
       } catch (err) { /* history unavailable */ }
+    }
+
+    function stickyOcclusionBottom() {
+      var safeTop = 116;
+      try {
+        if (typeof document === "undefined" || typeof document.querySelector !== "function") return safeTop;
+        var selectors = [".site-header", ".page-jump-bar"];
+        for (var i = 0; i < selectors.length; i++) {
+          var el = document.querySelector(selectors[i]);
+          if (!el || typeof el.getBoundingClientRect !== "function") continue;
+          var rect = el.getBoundingClientRect();
+          if (!rect || typeof rect.bottom !== "number" || typeof rect.height !== "number" || rect.height <= 0) continue;
+          var style = (typeof window !== "undefined" && window && typeof window.getComputedStyle === "function")
+            ? window.getComputedStyle(el)
+            : null;
+          if (style && style.position !== "sticky" && style.position !== "fixed") continue;
+          if (rect.bottom > safeTop) safeTop = Math.ceil(rect.bottom);
+        }
+      } catch (err) { /* layout unavailable */ }
+      return safeTop;
+    }
+
+    // Wave 2 (#05): keep the result box below both sticky bars on mobile and
+    // only scroll when it is actually obscured or outside the viewport.
+    function scrollResultIntoView() {
+      try {
+        if (!resultBox || resultBox.hidden) return;
+        if (typeof resultBox.getBoundingClientRect !== "function") return;
+        if (typeof window === "undefined" || !window) return;
+        var rect = resultBox.getBoundingClientRect();
+        if (!rect || typeof rect.top !== "number" || typeof rect.bottom !== "number") return;
+        var viewH = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+        var topLimit = stickyOcclusionBottom();
+        var obscured = rect.top < topLimit;
+        var belowViewport = viewH > 0 && rect.bottom > viewH;
+        if (!obscured && !belowViewport) return;
+        var currentY = typeof window.scrollY === "number" ? window.scrollY : (window.pageYOffset || 0);
+        var targetY = Math.max(0, Math.floor(currentY + rect.top - topLimit));
+        if (typeof window.scrollTo === "function") {
+          try {
+            window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
+          } catch (err2) {
+            window.scrollTo(0, targetY);
+          }
+          return;
+        }
+        if (typeof resultBox.scrollIntoView === "function") resultBox.scrollIntoView({ block: "start" });
+      } catch (err) { /* layout unavailable */ }
     }
 
     function run(presetId) {
@@ -877,6 +938,7 @@
         resultBox.innerHTML = "";
         resultBox.hidden = true;
         showInitialHint("Choose a compact, home state, and target state to see the pathway.");
+        syncUrl();
         return;
       }
       var result = buildResult(compact, h, t);
@@ -894,9 +956,7 @@
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       run("");
-      // Keep the verdict in view on short viewports (mobile, 200% zoom).
-      // "nearest" is a no-op when the result is already fully visible.
-      if (!resultBox.hidden) resultBox.scrollIntoView({ block: "nearest" });
+      scrollResultIntoView();
     });
     [compactSel, homeSel, targetSel].forEach(function (sel) {
       sel.addEventListener("change", function () {
@@ -904,8 +964,12 @@
         clearCopyStatus();
         if (sel === compactSel) syncHomeHint();
         if (sel === compactSel) syncNlcLicense(false);
+        if (sel === homeSel) syncNlcLicense(true);
         syncToolsUi();
-        if (form.dataset.touched === "true") run("");
+        if (form.dataset.touched === "true") {
+          run("");
+          scrollResultIntoView();
+        }
       });
     });
     if (nlcSel) {
@@ -929,7 +993,7 @@
         syncToolsUi();
         syncCompactUi(true);
         run(preset.id);
-        resultBox.scrollIntoView({ block: "nearest" });
+        scrollResultIntoView();
       });
     }
 
@@ -1089,14 +1153,22 @@
         if (!homeValue && !targetValue) return;
         homeSel.value = targetValue;
         targetSel.value = homeValue;
+        if (homeSel.value !== homeValue) {
+          // Wave 2 (#07): the primary residence state changed, so an NLC
+          // single-state/multistate answer from the previous home state is
+          // stale and must be reset before re-running.
+          syncNlcLicense(true);
+        }
         setPresetState(form, "");
         clearCopyStatus();
         syncToolsUi();
         if (compactSel.value && homeSel.value && targetSel.value) {
           form.dataset.touched = "true";
           run("");
+          scrollResultIntoView();
         } else if (form.dataset.touched === "true") {
           run("");
+          scrollResultIntoView();
         }
       });
     }

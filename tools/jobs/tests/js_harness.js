@@ -817,6 +817,41 @@ async function run() {
       `roleAttr=${src.indexOf('getAttribute("data-jobs-role-lock")') !== -1} hiddenRole=${src.indexOf('sp.group !== "role"') !== -1}`);
   }
 
+  // J43: Wave 2 #08 — stored view is scoped to pathname: same path restores
+  // q/expanded/scrollY/compare (including returning from a detail page), while
+  // another list path never inherits the old search.
+  {
+    const now = 1790000000000;
+    const listPath = "/jobs/remote-rn/";
+    const triagePath = "/jobs/remote-rn/triage/";
+    const raw = RN.buildStoredView("", 300, now, ["rn-detail-a--1"], "Humana", ["rn-detail-a--1", "rn-detail-b--2"], listPath);
+    const parsed = JSON.parse(raw);
+    const samePath = RN.sanitizeStoredView(raw, "", now + 1000, listPath);
+    const sameNoSlash = RN.sanitizeStoredView(raw, "", now + 1000, "/jobs/remote-rn");
+    const crossPath = RN.sanitizeStoredView(raw, "", now + 1000, triagePath);
+    const crossNoSlash = RN.sanitizeStoredView(raw, "", now + 1000, "/jobs/remote-rn/triage");
+    const mem = (() => {
+      const m = {};
+      return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } };
+    })();
+    const wroteList = RN.storeView(mem, raw, listPath);
+    const restoredBack = RN.loadStoredView(mem, "", now + 1000, listPath);
+    const restoredTriage = RN.loadStoredView(mem, "", now + 1000, triagePath);
+    const legacyRaw = RN.buildStoredView("?license=required", 40, now, [], "q1");
+    const wroteLegacy = RN.storeView(mem, legacyRaw);
+    const legacyLoad = RN.loadStoredView(mem, "?license=required", now + 1000);
+    const ok = wroteList === true && parsed.path === listPath &&
+      !!samePath && samePath.q === "Humana" && samePath.scrollY === 300 &&
+      samePath.expanded.join(",") === "rn-detail-a--1" && samePath.compare.length === 2 &&
+      !!sameNoSlash && sameNoSlash.q === "Humana" &&
+      crossPath === null && crossNoSlash === null &&
+      !!restoredBack && restoredBack.q === "Humana" && restoredTriage === null &&
+      RN.viewKeyFor(listPath) !== RN.viewKeyFor(triagePath) &&
+      wroteLegacy === true && !!legacyLoad && legacyLoad.q === "q1";
+    add("J43", "stored_view_scoped_by_pathname_same_path_restore_cross_path_isolated", ok,
+      `path=${parsed.path} same=${samePath ? samePath.q : "null"} cross=${crossPath === null} triage=${restoredTriage === null} keys=${RN.viewKeyFor(listPath)}|${RN.viewKeyFor(triagePath)}`);
+  }
+
   const passed = results.filter((r) => r.pass).length;
   console.log(JSON.stringify({ suite: "M5.1.1 frontend JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, cases: results }, null, 1));
   process.exit(passed === results.length ? 0 : 1);

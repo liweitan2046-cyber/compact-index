@@ -236,32 +236,57 @@
 
   var VIEW_KEY = "compact-rn-jobs-view";
 
+  // Wave 2 (#08): scope the stored view to the current list pathname so a
+  // search made on /jobs/remote-rn/ is never restored on /jobs/remote-rn/triage/.
+  function normalizeViewPath(pathname) {
+    var p = typeof pathname === "string" ? pathname.trim() : "";
+    if (!p) return "";
+    p = p.split("?")[0].split("#")[0];
+    if (p.charAt(0) !== "/") p = "/" + p;
+    p = p.replace(/\/{2,}/g, "/");
+    if (p.length > 1) p = p.replace(/\/+$/, "") + "/";
+    return p;
+  }
+
+  function viewKeyFor(pathname) {
+    var p = normalizeViewPath(pathname);
+    return p ? VIEW_KEY + ":" + p : VIEW_KEY;
+  }
+
   function cleanStoredQ(q) {
     if (typeof q !== "string") return "";
     return q.replace(/\s+/g, " ").trim().slice(0, 80);
   }
 
-  function buildStoredView(search, scrollY, at, expandedIds, q, compareIds) {
+  function buildStoredView(search, scrollY, at, expandedIds, q, compareIds, pathname) {
     var clean = [];
     (Array.isArray(expandedIds) ? expandedIds : []).forEach(function (id) {
       if (typeof id === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(id) && clean.indexOf(id) === -1) clean.push(id);
     });
-    return JSON.stringify({
+    var view = {
       search: typeof search === "string" ? search : "",
       scrollY: typeof scrollY === "number" && isFinite(scrollY) && scrollY >= 0 ? scrollY : 0,
       at: typeof at === "number" && isFinite(at) ? at : 0,
       expanded: clean.slice(0, 40),
       q: cleanStoredQ(q),
       compare: cleanCompareList(compareIds)
-    });
+    };
+    var p = normalizeViewPath(pathname);
+    if (p) view.path = p;
+    return JSON.stringify(view);
   }
 
-  function sanitizeStoredView(raw, search, now) {
+  function sanitizeStoredView(raw, search, now, pathname) {
     if (typeof raw !== "string" || !raw) return null;
     var v;
     try { v = JSON.parse(raw); } catch (e) { return null; }
     if (!v || typeof v !== "object") return null;
     if (v.search !== (typeof search === "string" ? search : "")) return null;
+    var expectedPath = normalizeViewPath(pathname);
+    if (expectedPath) {
+      var storedPath = normalizeViewPath(typeof v.path === "string" ? v.path : "");
+      if (storedPath !== expectedPath) return null;
+    }
     if (typeof v.at !== "number" || !isFinite(v.at)) return null;
     var age = (typeof now === "number" ? now : Date.now()) - v.at;
     if (age < 0 || age >= 6 * 3600 * 1000) return null;
@@ -279,21 +304,22 @@
   }
 
   // Storage access always degrades gracefully: a blocked sessionStorage must
-  // never break filtering or search.
-  function storeView(storage, value) {
+  // never break filtering or search. pathname is optional for backward
+  // compatibility with legacy callers (which keep using the shared key).
+  function storeView(storage, value, pathname) {
     try {
       if (!storage || typeof storage.setItem !== "function") return false;
-      storage.setItem(VIEW_KEY, String(value));
+      storage.setItem(viewKeyFor(pathname), String(value));
       return true;
     } catch (e) { return false; }
   }
 
-  function loadStoredView(storage, search, now) {
+  function loadStoredView(storage, search, now, pathname) {
     try {
       if (!storage || typeof storage.getItem !== "function") return null;
-      var raw = storage.getItem(VIEW_KEY);
+      var raw = storage.getItem(viewKeyFor(pathname));
       if (!raw) return null;
-      return sanitizeStoredView(raw, search, now);
+      return sanitizeStoredView(raw, search, now, pathname);
     } catch (e) { return null; }
   }
 
@@ -1249,6 +1275,7 @@
     RESIDENCE_SCOPE_LABELS: RESIDENCE_SCOPE_LABELS, RESIDENCE_STATUS_LABELS: RESIDENCE_STATUS_LABELS,
     defaultState: defaultState, parseQuery: parseQuery, toQuery: toQuery,
     hasQParam: hasQParam, stripQParam: stripQParam, storeView: storeView, loadStoredView: loadStoredView,
+    normalizeViewPath: normalizeViewPath, viewKeyFor: viewKeyFor,
     activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
     sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
     chipLabel: chipLabel, domIdFor: domIdFor, licenseStatesFor: licenseStatesFor,
@@ -1380,6 +1407,48 @@
     }
 
     function nowMs() { return Date.now(); }
+
+    // Wave 2 (#09): helpers for the mobile bottom compare bar and panel scroll.
+    function toggleClass(el, name, on) {
+      try {
+        if (!el) return;
+        if (el.classList && typeof el.classList.toggle === "function") { el.classList.toggle(name, !!on); return; }
+        var cur = String(el.className || "").split(/\s+/).filter(function (x) { return !!x; });
+        var idx = cur.indexOf(name);
+        if (on && idx === -1) cur.push(name);
+        if (!on && idx !== -1) cur.splice(idx, 1);
+        el.className = cur.join(" ");
+      } catch (e) { /* ignore */ }
+    }
+
+    function scrollComparePanelIntoView() {
+      try {
+        var panel = els.comparePanel;
+        if (!panel || panel.hidden) return;
+        if (typeof panel.getBoundingClientRect !== "function") return;
+        var rect = panel.getBoundingClientRect();
+        if (!rect || typeof rect.top !== "number" || typeof rect.height !== "number") return;
+        var headerBottom = 0;
+        try {
+          var header = document.querySelector ? document.querySelector(".site-header") : null;
+          if (header && typeof header.getBoundingClientRect === "function") {
+            var hr = header.getBoundingClientRect();
+            if (hr && typeof hr.bottom === "number" && hr.bottom > 0) headerBottom = hr.bottom;
+          }
+        } catch (e1) { /* ignore */ }
+        var safeTop = Math.max(headerBottom, 58) + 12;
+        var viewH = root.innerHeight || 0;
+        if (rect.top >= safeTop && (!viewH || rect.bottom <= viewH || rect.top < viewH)) return;
+        var currentY = typeof root.scrollY === "number" ? root.scrollY : (root.pageYOffset || 0);
+        var target = Math.max(0, Math.round(currentY + rect.top - safeTop));
+        if (typeof root.scrollTo === "function") {
+          try { root.scrollTo({ top: target, left: 0, behavior: "instant" }); }
+          catch (e2) { root.scrollTo(0, target); }
+          return;
+        }
+        if (typeof panel.scrollIntoView === "function") panel.scrollIntoView({ block: "start" });
+      } catch (e) { /* ignore */ }
+    }
 
     function h(tag, attrs, kids) {
       var n = document.createElement(tag);
@@ -1835,6 +1904,7 @@
         } else {
           els.compareBar.hidden = true;
         }
+        toggleClass(browser, "has-compare-bar", selected.length > 0);
       }
       if (els.comparePanel) {
         els.comparePanel.id = "jobs-compare-panel";
@@ -2398,13 +2468,15 @@
         Object.keys(expanded).forEach(function (id) {
           if (expanded[id] && allowed[id]) openIds.push(id);
         });
-        storeView(sessionStorage, buildStoredView(root.location.search, root.scrollY || 0, Date.now(), openIds, filterState.q, cleanCompareIds(compareIds, valid)));
+        var viewPath = root.location ? root.location.pathname : "";
+        var value = buildStoredView(root.location.search, root.scrollY || 0, Date.now(), openIds, filterState.q, cleanCompareIds(compareIds, valid), viewPath);
+        storeView(sessionStorage, value, viewPath);
       } catch (e) { /* storage unavailable */ }
     }
 
     function storedViewNow() {
       try {
-        return loadStoredView(sessionStorage, root.location.search, Date.now());
+        return loadStoredView(sessionStorage, root.location.search, Date.now(), root.location ? root.location.pathname : "");
       } catch (e) { return null; }
     }
 
@@ -2583,13 +2655,16 @@
         if (rm) { removeCompare(rm.getAttribute("data-compare-remove")); return; }
         if (closestAttr(ev.target, "data-compare-clear")) { clearCompare(); return; }
         if (closestAttr(ev.target, "data-compare-open")) {
+          var justOpened = false;
           if (compareIds.length >= 2) {
             comparePanelOpen = !comparePanelOpen;
             setCompareNotice("");
+            justOpened = comparePanelOpen;
           } else {
             setCompareNotice("Select one more role to compare side by side.");
           }
           renderCompare();
+          if (justOpened) scrollComparePanelIntoView();
         }
       });
     }

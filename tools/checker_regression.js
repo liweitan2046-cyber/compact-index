@@ -1161,6 +1161,11 @@ function createDomSandbox(opts) {
   const targetSel = makeFakeEl("select");
   const resultBox = makeFakeEl("div");
   resultBox.hidden = true; // server-rendered markup ships the result box hidden
+  if (opts.resultRect) {
+    resultBox.getBoundingClientRect = function () {
+      return typeof opts.resultRect === "function" ? opts.resultRect() : opts.resultRect;
+    };
+  }
   const initialHint = makeFakeEl("p");
   const hintEl = makeFakeEl("p");
   const homeLabel = makeFakeEl("label");
@@ -1204,12 +1209,31 @@ function createDomSandbox(opts) {
     querySelectorAll: function (sel) { return sel === "[data-checker]" ? [form] : []; },
     querySelector: function (sel) {
       if (sel === "[data-checker-jobs]" && opts.jobsCfg) return { textContent: JSON.stringify(opts.jobsCfg) };
+      if (opts.obstruction && (sel === ".site-header" || sel === ".page-jump-bar")) {
+        var bottom = sel === ".site-header" ? opts.obstruction.headerBottom : opts.obstruction.jumpBottom;
+        if (typeof bottom !== "number") return null;
+        return {
+          getBoundingClientRect: function () {
+            var top = sel === ".site-header" ? 0 : (opts.obstruction.headerBottom || 0);
+            return { top: top, bottom: bottom, height: bottom - top, left: 0, right: 390, width: 390 };
+          }
+        };
+      }
       return null;
     }
   };
   const historyCalls = [];
   const historyStates = [];
+  const scrollCalls = [];
   const win = {
+    innerHeight: typeof opts.innerHeight === "number" ? opts.innerHeight : 844,
+    scrollY: typeof opts.scrollY === "number" ? opts.scrollY : 0,
+    scrollTo: function () {
+      scrollCalls.push(Array.prototype.slice.call(arguments));
+      var arg = arguments[0];
+      if (typeof arg === "number") win.scrollY = arguments[1];
+      else if (arg && typeof arg.top === "number") win.scrollY = arg.top;
+    },
     location: {
       search: opts.search || "",
       pathname: opts.pathname || "/tools/checker/",
@@ -1275,6 +1299,7 @@ function createDomSandbox(opts) {
     },
     historyCalls: historyCalls,
     historyStates: historyStates,
+    scrollCalls: scrollCalls,
     copied: copied,
     fetchState: fetchState,
     sandbox: sandbox
@@ -1433,6 +1458,103 @@ async function runWave2DomScenarios() {
   p.api.jobsAvailable(probeCfg, function (v) { av3 = v; });
   await flushAsync();
   w2(av3 === true && p.fetchState.calls === 2, "dom_probe_refetches_after_ttl", "av=" + av3 + " calls=" + p.fetchState.calls);
+
+  // (h) Wave 2 #05: result scroll clears both sticky bars, no-op when visible.
+  {
+    const rect = { top: 38, bottom: 320 };
+    const h = createDomSandbox({
+      search: "?compact=nlc&home=TX&target=CA",
+      pathname: "/tools/checker/",
+      innerHeight: 844,
+      scrollY: 200,
+      resultRect: function () { return rect; },
+      obstruction: { headerBottom: 58, jumpBottom: 103 }
+    });
+    h.api.initChecker(data);
+    h.scrollCalls.length = 0;
+    rect.top = 38; rect.bottom = 320;
+    h.els.targetSel.value = "FL";
+    h.els.targetSel.dispatch("change");
+    const first = h.scrollCalls.length ? h.scrollCalls[h.scrollCalls.length - 1] : null;
+    const firstTop = first ? (typeof first[0] === "object" ? (first[0] && first[0].top) : first[1]) : null;
+    // 200 + 38 - 116 = 122; the 116px floor clears the 103px two-bar stack.
+    w2(firstTop === 122, "dom_scroll_moves_obscured_result_below_sticky_bars", "top=" + firstTop);
+    h.scrollCalls.length = 0;
+    rect.top = 120; rect.bottom = 420;
+    h.els.targetSel.value = "CA";
+    h.els.targetSel.dispatch("change");
+    w2(h.scrollCalls.length === 0, "dom_scroll_noop_when_result_fully_visible", "calls=" + h.scrollCalls.length);
+    h.scrollCalls.length = 0;
+    h.sandbox.window.scrollY = 200;
+    rect.top = 400; rect.bottom = 900;
+    h.els.targetSel.value = "FL";
+    h.els.targetSel.dispatch("change");
+    const second = h.scrollCalls.length ? h.scrollCalls[h.scrollCalls.length - 1] : null;
+    const secondTop = second ? (typeof second[0] === "object" ? (second[0] && second[0].top) : second[1]) : null;
+    w2(secondTop === 484, "dom_scroll_aligns_result_below_viewport_bottom", "top=" + secondTop);
+  }
+
+  // (i) Wave 2 #06: clearing selections removes stale URL params; refresh never revives the verdict.
+  {
+    const t = createDomSandbox({ search: "?compact=nlc&home=TX&target=CA" });
+    t.api.initChecker(data);
+    t.els.targetSel.value = "";
+    t.els.targetSel.dispatch("change");
+    w2(t.els.resultBox.hidden === true && t.sandbox.window.location.search === "?compact=nlc&home=TX",
+      "dom_clear_target_cleans_stale_url_and_hides_result", "search=" + t.sandbox.window.location.search);
+    const reloaded = createDomSandbox({ search: t.sandbox.window.location.search });
+    reloaded.api.initChecker(data);
+    w2(reloaded.els.resultBox.hidden === true && !/result-verdict/.test(reloaded.els.resultBox.innerHTML),
+      "dom_cleared_target_reload_does_not_revive_result", "hidden=" + reloaded.els.resultBox.hidden);
+
+    const h2 = createDomSandbox({ search: "?compact=nlc&home=TX&target=CA" });
+    h2.api.initChecker(data);
+    h2.els.homeSel.value = "";
+    h2.els.homeSel.dispatch("change");
+    const h2Search = h2.sandbox.window.location.search;
+    const h2Reload = createDomSandbox({ search: h2Search });
+    h2Reload.api.initChecker(data);
+    w2(h2Search === "?compact=nlc&target=CA" && h2Reload.els.resultBox.getAttribute("data-result-type") === "idle" &&
+      /One more state needed/.test(h2Reload.els.resultBox.innerHTML) && !/from Texas to California/.test(h2Reload.els.resultBox.innerHTML),
+      "dom_clear_home_keeps_partial_link_without_old_verdict", "search=" + h2Search);
+
+    const c2 = createDomSandbox({ search: "?compact=nlc&home=TX&target=CA" });
+    c2.api.initChecker(data);
+    c2.els.compactSel.value = "";
+    c2.els.compactSel.dispatch("change");
+    w2(c2.sandbox.window.location.search === "", "dom_clear_compact_removes_all_query_params", "search=" + c2.sandbox.window.location.search);
+
+    const deep = createDomSandbox({ search: "?compact=nlc&target=CA" });
+    deep.api.initChecker(data);
+    w2(deep.els.compactSel.value === "nlc" && deep.els.targetSel.value === "CA" && /One more state needed/.test(deep.els.resultBox.innerHTML),
+      "dom_partial_deep_link_target_only_preserved", deep.els.resultBox.innerHTML.slice(0, 90));
+  }
+
+  // (j) Wave 2 #07: NLC license answer resets when the home state changes or states swap.
+  {
+    const s = createDomSandbox({ search: "?compact=nlc&home=TX&target=FL" });
+    s.api.initChecker(data);
+    s.els.nlcSel.value = "single_state";
+    s.els.nlcSel.dispatch("change");
+    w2(s.els.nlcSel.value === "single_state" && /result-nlc-license/.test(s.els.resultBox.innerHTML),
+      "dom_nlc_single_state_note_shown", "nlc=" + s.els.nlcSel.value);
+    const swap = findFakeByAttr(s.els.formInner, "data-checker-swap");
+    if (swap) swap.dispatch("click");
+    const expected = s.api.buildResult(nlcCompact, lookup("nlc", "FL"), lookup("nlc", "TX"));
+    const swapOk = !!swap && s.els.homeSel.value === "FL" && s.els.targetSel.value === "TX" &&
+      s.els.nlcSel.value === "" && s.els.resultBox.innerHTML.indexOf(expected.verdict) !== -1 &&
+      !/result-nlc-license/.test(s.els.resultBox.innerHTML);
+    w2(swapOk, "dom_swap_resets_nlc_license_and_uses_new_home_state",
+      "nlc=" + s.els.nlcSel.value + " home=" + s.els.homeSel.value + " target=" + s.els.targetSel.value);
+
+    s.els.nlcSel.value = "single_state";
+    s.els.nlcSel.dispatch("change");
+    s.els.homeSel.value = "CA";
+    s.els.homeSel.dispatch("change");
+    const homeChangeOk = s.els.nlcSel.value === "" && s.els.homeSel.value === "CA" &&
+      /California/.test(s.els.resultBox.innerHTML) && !/result-nlc-license/.test(s.els.resultBox.innerHTML);
+    w2(homeChangeOk, "dom_home_change_resets_nlc_license", "nlc=" + s.els.nlcSel.value);
+  }
 }
 
 (async function main() {
