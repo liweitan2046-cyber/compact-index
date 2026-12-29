@@ -2494,7 +2494,7 @@ class SiteGateTests(unittest.TestCase):
         pricing_nodes = graph("pricing/index.html")
         product = node_by_type(pricing_nodes, "Product")
         self.assertEqual(product.get("name"), "Compact Index — State-to-State Licensure Playbook")
-        self.assertEqual(product.get("brand"), {"@id": SITE_URL + "/#organization"})
+        self.assertEqual(product.get("brand"), {"@type": "Brand", "name": "Compact Index"})
         offer = product.get("offers")
         self.assertIsInstance(offer, dict)
         self.assertEqual(offer.get("@type"), "Offer")
@@ -2506,6 +2506,19 @@ class SiteGateTests(unittest.TestCase):
             offer.get("availability"),
             "https://schema.org/InStock" if checkout.get("playbook") else "https://schema.org/OutOfStock",
         )
+        return_policy = offer.get("hasMerchantReturnPolicy")
+        self.assertIsInstance(return_policy, dict)
+        self.assertEqual(return_policy.get("@type"), "MerchantReturnPolicy")
+        self.assertEqual(return_policy.get("applicableCountry"), "US")
+        self.assertEqual(
+            return_policy.get("returnPolicyCategory"),
+            "https://schema.org/MerchantReturnFiniteReturnWindow",
+        )
+        self.assertEqual(return_policy.get("merchantReturnDays"), 14)
+        self.assertEqual(return_policy.get("returnFees"), "https://schema.org/FreeReturn")
+        self.assertNotIn("review", product)
+        self.assertNotIn("aggregateRating", product)
+        self.assertNotIn("shippingDetails", offer)
         self.assertEqual(product.get("image"), SITE_URL + "/assets/images/playbook-manual-preview.webp")
         self.assertTrue((DIST / "assets" / "images" / "playbook-manual-preview.webp").is_file())
         self.assertIn("State-to-State Licensure Playbook", product.get("description", ""))

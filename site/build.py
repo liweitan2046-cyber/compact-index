@@ -5437,7 +5437,7 @@ def page_pricing() -> str:
         "name": "Compact Index — State-to-State Licensure Playbook",
         "url": SITE_URL + url_path,
         "image": SITE_URL + "/assets/images/playbook-manual-preview.webp",
-        "brand": {"@id": SITE_URL + "/#organization"},
+        "brand": {"@type": "Brand", "name": "Compact Index"},
         "description": (
             "The $39 one-time State-to-State Licensure Playbook is an offline, print-ready HTML manual plus CSV fill-in worksheets "
             "for 25 verified state licensing routes (fill in the CSV locally with a spreadsheet tool), the six-compact by "
@@ -5451,6 +5451,13 @@ def page_pricing() -> str:
             "priceCurrency": "USD",
             "url": playbook_offer_url,
             "availability": "https://schema.org/InStock" if urls["playbook"] else "https://schema.org/OutOfStock",
+            "hasMerchantReturnPolicy": {
+                "@type": "MerchantReturnPolicy",
+                "applicableCountry": "US",
+                "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+                "merchantReturnDays": 14,
+                "returnFees": "https://schema.org/FreeReturn",
+            },
         },
     }
     nodes = organization_nodes() + [
