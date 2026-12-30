@@ -5457,6 +5457,7 @@ def page_pricing() -> str:
                 "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
                 "merchantReturnDays": 14,
                 "returnFees": "https://schema.org/FreeReturn",
+                "returnMethod": "https://schema.org/ReturnByMail",
             },
         },
     }
