@@ -1922,9 +1922,9 @@ def site_header(current: str) -> str:
 <div class="topline">
   <div class="wrap">
     <span class="topline-dot" aria-hidden="true"></span>
-    <span class="topline-source">Official-source licensure data</span>
+    <span class="topline-source">Compiled from official board sources</span>
     <span class="topline-sep">/</span>
-    <span>Licensure data verified {fmt_date_long()}</span>
+    <span><a class="topline-link" href="/method/">Licensure data verified {fmt_date_long()}</a></span>
     <span class="topline-right">Independent reference &middot; Not affiliated with any commission</span>
   </div>
 </div>
@@ -5265,6 +5265,28 @@ def page_pricing() -> str:
         '<a href="#supported-scope">What is included and scope</a>.'
     )
     included_routes_html, included_route_counts = pricing_included_routes_html()
+    csv_preview_keys = [("nlc", "CA"), ("nlc", "NY"), ("nlc", "IL")]
+    csv_preview_rows_html = []
+    for _cslug, _scode in csv_preview_keys:
+        _rec = ENDORSEMENT_BY[(_cslug, _scode)]
+        _rkind = route_kind(_rec)
+        _rlabel = PRICING_ROUTE_TYPE_LABELS[_rkind]
+        _fee_val = _rec.get("application_fee_usd")
+        _fee_cell = fmt_fee(_fee_val) if _fee_val is not None else "Not published"
+        csv_preview_rows_html.append(
+            f'<tr>'
+            f'<td><strong>{esc(_rec["state_code"])}</strong></td>'
+            f'<td>{esc(_rlabel)} (RN)</td>'
+            f'<td>{esc(_rec["board_name"])}</td>'
+            f'<td class="fee-cell">{esc(_fee_cell)}</td>'
+            f'<td class="date-cell">{esc(_endorsement_checked(_rec))}</td>'
+            f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
+            f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
+            f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
+            f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
+            f'</tr>'
+        )
+    csv_preview_html = "".join(csv_preview_rows_html)
     route_state_counts = {
         code: sum(1 for r in pricing_route_records() if r["state_code"] == code)
         for code in PRICING_ROUTE_STATE_ORDER
@@ -5429,6 +5451,34 @@ def page_pricing() -> str:
         </a>
         <figcaption><b>25-route CSV worksheet</b><span>Fill in preparation status, application date, receipt numbers and next review dates locally in any spreadsheet tool.</span></figcaption>
       </figure>
+    </div>
+    <div class="table-panel playbook-csv-sample">
+      <div class="table-wrap-head">
+        <div>
+          <h3>Readable 3-row CSV worksheet preview (California RN first)</h3>
+          <p>Three real RN rows from <code>state-licensing-worksheets-ca-ny-fl-il-ma.csv</code> (out of 25 verified routes). The last four columns ship blank so you can track status locally in Excel or Google Sheets.</p>
+        </div>
+        <span class="table-count"><b>3</b> of 25 rows shown</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table csv-preview-table">
+          <thead>
+            <tr>
+              <th>State</th>
+              <th>Licensing route</th>
+              <th>State board</th>
+              <th>Application fee</th>
+              <th>Verified date</th>
+              <th>Preparation status</th>
+              <th>Application date</th>
+              <th>Receipt number</th>
+              <th>Next review date</th>
+            </tr>
+          </thead>
+          <tbody>{csv_preview_html}</tbody>
+        </table>
+      </div>
+      <p class="table-footnote"><strong>California RN note:</strong> the $350 California BRN application fee appears in the Application fee column; the conditional $49 manual fingerprint card fee (and Live Scan distinction) is documented in the worksheet&rsquo;s fee note and fingerprint/background columns. State board fees are paid directly to the board.</p>
     </div>
   </div>
 </section>

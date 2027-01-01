@@ -1006,6 +1006,39 @@ async function main() {
       css.indexOf(".job-row .job-detail-link") !== -1;
     add("R10", "home_detail_link_css_targets_job_row_not_dead_job_card", ok, "");
   }
+
+  // ---- R11 R3: card footer has 2 actions (View details + Compare) + license hint ----
+  {
+    const h = RN_DOM.loadRn();
+    const job = RN_DOM.liveJob();
+    h.fetchCalls[0].resolve({ status: 200, ok: true, json: function () { return Promise.resolve(RN_DOM.livePayload(job)); } });
+    await h.flush(10);
+    const findAllByClass = function (root, clsName) {
+      const out = [];
+      const walk = function (node) {
+        (node && node.children || []).forEach(function (c) {
+          if (c && c.nodeType === 1) {
+            if ((" " + (c.className || "") + " ").indexOf(" " + clsName + " ") !== -1) out.push(c);
+            walk(c);
+          }
+        });
+      };
+      walk(root);
+      return out;
+    };
+    const footBars = findAllByClass(h.els.list, "rn-job-foot-actions");
+    const footTexts = footBars.length ? footBars[0].children.map((c) => c.textContent) : [];
+    const hints = findAllByClass(h.els.fields, "rn-license-hint");
+    const ok = footBars.length === 1 &&
+      footTexts.length === 2 &&
+      footTexts[0] === "View details" &&
+      footTexts[1] === "Compare" &&
+      hints.length === 1 &&
+      hints[0].textContent.indexOf("Compact accepted") !== -1 &&
+      hints[0].textContent.indexOf("Compact required") !== -1;
+    add("R11", "r3_card_footer_two_buttons_and_license_micro_hint", ok,
+      JSON.stringify({ footTexts: footTexts, hintCount: hints.length }));
+  }
 }
 
 main().then(function () {

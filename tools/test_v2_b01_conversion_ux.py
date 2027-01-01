@@ -534,6 +534,42 @@ console.log(JSON.stringify(out));
         self.assertNotIn("compare", r["query"])
         self.assertNotIn("needle", r["query"])
 
+    def test_r3_ux_backlog_topline_hero_jobs_and_pricing_csv_preview(self):
+        # 1) Topline wording + /method/ verification link
+        header = self.build.site_header("home")
+        self.assertIn("Compiled from official board sources", header)
+        self.assertNotIn("Official-source licensure data", header)
+        self.assertRegex(header, r'<a class="topline-link" href="/method/">Licensure data verified [^<]+</a>')
+        self.assertIn(".topline-link {", self.css)
+
+        # 2) Home hero RN link visual de-emphasis (quiet secondary link)
+        self.assertIn("border-left: 1px solid var(--m1-line-strong);", self.css)
+        self.assertIn(".home-rn-link { font-size: 13.5px; font-weight: 600; color: var(--m1-ink-2);", self.css)
+
+        # 3) Jobs card footer simplified to View details + Compare + license micro-hint
+        rn_js = JOBS_JS.read_text(encoding="utf-8")
+        self.assertIn("var footActions = [btn, compareBtn];", rn_js)
+        self.assertIn('text: "View details"', rn_js)
+        self.assertIn('btn.textContent = "Hide details"', rn_js)
+        self.assertIn("rn-license-hint", rn_js)
+        self.assertIn("Compact accepted = multistate license is accepted as an option; Compact required = employer states an active compact license is required.", rn_js)
+
+        # 4) /pricing/ directly readable 3-row CA RN CSV HTML preview table
+        pricing = self.build.page_pricing()
+        self.assertIn('class="table-panel playbook-csv-sample"', pricing)
+        self.assertIn('class="data-table csv-preview-table"', pricing)
+        m = re.search(r'<table class="data-table csv-preview-table">.*?<tbody>(.*?)</tbody>', pricing, re.S)
+        self.assertIsNotNone(m)
+        tbody = m.group(1)
+        rows = re.findall(r"<tr>.*?</tr>", tbody, re.S)
+        self.assertEqual(len(rows), 3)
+        self.assertIn("<strong>CA</strong>", rows[0])
+        self.assertIn("California Board of Registered Nursing", rows[0])
+        self.assertIn("$350", rows[0])
+        self.assertIn("<strong>NY</strong>", rows[1])
+        self.assertIn("<strong>IL</strong>", rows[2])
+        self.assertIn("Fill locally", tbody)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

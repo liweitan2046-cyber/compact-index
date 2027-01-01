@@ -1732,6 +1732,10 @@
         fieldset("weekend", GROUP_LABELS.weekend, options.weekend)
       ]);
       els.fields.appendChild(firstRow);
+      els.fields.appendChild(h("p", {
+        class: "rn-filter-hint rn-license-hint",
+        text: "Compact accepted = multistate license is accepted as an option; Compact required = employer states an active compact license is required."
+      }));
 
       var stateSel = h("select", { id: "rn-state-filter", "data-filter-state": "" }, [h("option", { value: "", text: "Any state" })]);
       cfg.states.forEach(function (s) {
@@ -2192,6 +2196,10 @@
       if (live && applyLink && safeHttpsUrl(job.apply_url) !== safeHttpsUrl(job.canonical_url)) {
         actions.appendChild(h("a", { class: "btn btn-outline", href: safeHttpsUrl(job.apply_url), target: "_blank", rel: "noopener noreferrer nofollow", "data-external": "", text: "Open application" }));
       }
+      var detailHref = live ? jobDetailPath(job) : "";
+      if (detailHref) {
+        actions.appendChild(h("a", { class: "btn btn-outline rn-job-link rn-job-detail-link", href: detailHref, text: "View job details" }));
+      }
       var textLinks = h("p", { class: "rn-next-links" });
       textLinks.appendChild(h("a", { href: "/compacts/nlc/", text: "Check NLC rules" }));
       textLinks.appendChild(document.createTextNode(" \u00b7 "));
@@ -2309,7 +2317,7 @@
       // Sample builds have no live detail Pages Function route: never render a
       // detail link that would 404.
       var detailPath = live ? jobDetailPath(job) : "";
-      var btn = h("button", { type: "button", class: "rn-job-toggle", "data-job-toggle": "", "aria-expanded": "false", "aria-controls": domId, text: "View requirements" });
+      var btn = h("button", { type: "button", class: "rn-job-toggle", "data-job-toggle": "", "aria-expanded": "false", "aria-controls": domId, text: "View details" });
       var inCompare = compareIds.indexOf(domId) !== -1;
       var compareBtn = h("button", {
         type: "button",
@@ -2318,11 +2326,7 @@
         "aria-pressed": inCompare ? "true" : "false",
         text: inCompare ? "In compare" : "Compare"
       });
-      var footActions = [];
-      if (detailPath) {
-        footActions.push(h("a", { class: "rn-job-link rn-job-detail-link", href: detailPath, text: "View job details" }));
-      }
-      footActions.push(compareBtn, btn);
+      var footActions = [btn, compareBtn];
       var foot = h("div", { class: "rn-job-foot" }, [
         h("span", { class: "rn-job-posted", text: postedText }),
         h("div", { class: "rn-job-foot-actions" }, footActions)
@@ -2347,7 +2351,7 @@
       if (expanded[domId]) {
         detail.hidden = false;
         btn.setAttribute("aria-expanded", "true");
-        btn.textContent = "Hide requirements";
+        btn.textContent = "Hide details";
       } else {
         detail.hidden = true;
       }
@@ -2893,7 +2897,7 @@
           expanded[id] = open;
           detail.hidden = !open;
           toggle.setAttribute("aria-expanded", open ? "true" : "false");
-          toggle.textContent = open ? "Hide requirements" : "View requirements";
+          toggle.textContent = open ? "Hide details" : "View details";
           saveView();
           return;
         }
