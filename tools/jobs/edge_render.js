@@ -663,8 +663,41 @@ export function residenceSummary(job) {
   return prefix + codes;
 }
 
+function shiftTimezoneFallback(shiftText) {
+  const s = safeText(shiftText);
+  if (isUnknownValue(s)) return "";
+  const map = {
+    EST: "Eastern Time (EST)", EDT: "Eastern Time (EDT)", ET: "Eastern Time (ET)", EASTERN: "Eastern Time",
+    CST: "Central Time (CST)", CDT: "Central Time (CDT)", CT: "Central Time (CT)", CENTRAL: "Central Time",
+    MST: "Mountain Time (MST)", MDT: "Mountain Time (MDT)", MT: "Mountain Time (MT)", MOUNTAIN: "Mountain Time",
+    PST: "Pacific Time (PST)", PDT: "Pacific Time (PDT)", PT: "Pacific Time (PT)", PACIFIC: "Pacific Time",
+  };
+  const found = [];
+  const seen = {};
+  for (const seg of s.split(/[;\n]+/)) {
+    const clean = seg.trim();
+    if (!clean) continue;
+    if (/\b(located in|reside|resides|residing|residents?|must live|live in|lives in|residency|based in|must be based)\b/i.test(clean)) continue;
+    const re3 = /\b(eastern|est|edt|central|cst|cdt|mountain|mst|mdt|pacific|pst|pdt)\b/gi;
+    let m;
+    while ((m = re3.exec(clean)) !== null) {
+      const k = m[1].toUpperCase();
+      const label = map[k];
+      if (label && !seen[label]) { seen[label] = true; found.push(label); }
+    }
+    const reClock = /\b(?:\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)|\d{1,2}:\d{2})(?:\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)?)?\s+(ET|CT|MT|PT)\b/g;
+    while ((m = reClock.exec(clean)) !== null) {
+      const label = map[m[1]];
+      if (label && !seen[label]) { seen[label] = true; found.push(label); }
+    }
+  }
+  if (!found.length) return "";
+  return found.length === 1 ? found[0] : "Multiple time zones";
+}
+
 function scheduleSummary(job) {
-  const tz = safeText(job.work_timezone) || "Time zone not stated";
+  const rawTz = safeText(job.work_timezone);
+  const tz = (!isUnknownValue(rawTz) ? rawTz : shiftTimezoneFallback(job.shift_text)) || "Time zone not stated";
   const weekend = WEEKEND_RULE_LABELS[String(job.weekend_rule || "unclear")] || WEEKEND_RULE_LABELS.unclear;
   return { tz: tz, weekend: weekend };
 }
@@ -674,14 +707,81 @@ function experienceSummary(job) {
   return isUnknownValue(req) ? "Not stated" : req;
 }
 
+function isPreferredOnlyExpClause(p) {
+  const pref = /\b(preferred|preferably|desirable|a plus|nice to have|bonus)\b/i.test(p);
+  const req = /\b(required|require|requires|minimum|min\.?|at least|must)\b/i.test(p);
+  return pref && !req;
+}
+
+function stripPreferredExp(s) {
+  const t = s.replace(/\bor\s+(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:years?|yrs?|months?|mos?)[^,.;]*\b(preferred|preferably|desirable|a plus)\b/gi, "");
+  const clauses = [];
+  for (const clause of t.split(/;\s*/)) {
+    const c = clause.trim();
+    if (!c) continue;
+    const rawParts = c.split(/,\s*/);
+    if (rawParts.length === 1) {
+      if (!isPreferredOnlyExpClause(c)) clauses.push(c);
+      continue;
+    }
+    const kept = [];
+    for (let i = 0; i < rawParts.length; i++) {
+      const part = rawParts[i].trim();
+      if (!part) continue;
+      if (isPreferredOnlyExpClause(part)) {
+        if (i > 0) break;
+        continue;
+      }
+      kept.push(part);
+    }
+    if (kept.length) clauses.push(kept.join(", "));
+  }
+  return clauses.join("; ");
+}
+
+function isComplexExp(s) {
+  const t = s.replace(/\([^)]*\)/g, " ").replace(/,\s*or\s+(?:an?\s+)?equivalent combination of education and experience/gi, "");
+  const durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)";
+  const dur = "\\b" + durWord + "\\s*(?:years?|yrs?|months?|mos?)\\b";
+  if (new RegExp(dur + "[^.;]*\\bor\\b[^.;]*?" + dur, "i").test(t)) return true;
+  if (/\b\d+\s+or\s+\d+\s*(?:years?|yrs?|months?|mos?)\b/i.test(t)) return true;
+  const reClause = /,\s*or\s+([^,.;]+)/gi;
+  let m;
+  while ((m = reClause.exec(t)) !== null) {
+    const rhs = m[1].trim();
+    if (/\b(degree|bachelor|master|bsn|msn|associate|diploma|graduate|education|equivalent)\b/i.test(rhs)) continue;
+    if (/\b(experience|years?|yrs?|months?)\b/i.test(rhs)) return true;
+  }
+  const durs = t.match(new RegExp(dur, "gi")) || [];
+  if (durs.length >= 2 && /\b(including|of which|thereof|within which)\b/i.test(t)) return true;
+  return false;
+}
+
 function experienceCardSummary(job) {
+  const st = safeText(job.experience_parse_status).toLowerCase();
+  if (st === "see_requirements" || st === "complex" || st === "ambiguous" || st === "conflict" || st === "needs_review" || st === "unclear") {
+    return "See employer requirements";
+  }
+  if (st === "not_stated" || st === "none") return "Not stated";
   const req = safeText(job.required_experience);
   if (!isUnknownValue(req)) {
     const normalized = req.replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
-    const range = normalized.match(/(\d+(?:\.\d+)?)\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b/i);
-    if (range) return range[1] + "\u2013" + range[2] + " years";
-    const single = normalized.match(/(\d+(?:\.\d+)?)\s*(\+)?\s*(?:years?|yrs?)\b/i);
-    if (single) return single[1] + (single[2] ? "+" : "") + " years";
+    const cleaned = stripPreferredExp(normalized);
+    if (!cleaned) return "Not stated";
+    if (isComplexExp(cleaned)) return "See employer requirements";
+    const re = /(\d+(?:\.\d+)?)(?:\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?))?\s*(\+)?\s*(?:years?|yrs?)\b/gi;
+    let best = null;
+    let m;
+    while ((m = re.exec(cleaned)) !== null) {
+      const low = parseFloat(m[1]);
+      if (!isFinite(low)) continue;
+      if (!best || low > best.low) best = { low, lowStr: m[1], highStr: m[2] || "", plus: !!m[3] };
+    }
+    if (best) {
+      if (best.highStr) return best.lowStr + "\u2013" + best.highStr + " years";
+      if (best.plus) return best.lowStr + "+ years";
+      return best.lowStr + (best.low === 1 ? " year" : " years");
+    }
   }
   return experienceSummary(job);
 }
@@ -1196,7 +1296,7 @@ function jobDetailBodyHtml(job, pageUrl) {
     (evidence ? '      <blockquote class="job-quote">' + escapeHtml(evidence) + "</blockquote>" : ""),
     "    </section>",
     '    <section class="rn-detail-block"><h2>Residency</h2>',
-    "      <p>" + escapeHtml(residenceSummary(job)) + "</p>",
+    "      <p>" + residenceCardHtml(job) + "</p>",
     "      <p class=\"rn-detail-note\">Remote does not mean the employer accepts applicants from every state. Confirm the restriction with the employer.</p>",
     "    </section>",
     '    <section class="rn-detail-block"><h2>Schedule and time zone</h2>',

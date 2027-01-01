@@ -428,10 +428,16 @@
       value: residenceShort(job),
       extra: resExtra.join(" \u00b7 ")
     });
+    var tzInfoCmp = timezoneInfo(job);
+    var shiftCmp = jobValue(job.shift_text, "");
+    var tzCmp = jobValue(job.work_timezone,
+      (tzInfoCmp.bucket !== "not_stated" && tzInfoCmp.bucket !== "other")
+        ? timezoneShiftLabel(tzInfoCmp)
+        : (shiftCmp ? "Time zone not stated" : "Not stated"));
     rows.push({
       key: "schedule",
       label: "Work time zone & schedule",
-      value: jobValue(job.work_timezone, "Not stated") + " \u00b7 " + jobValue(job.shift_text, "Not stated")
+      value: tzCmp + " \u00b7 " + (shiftCmp || "Not stated")
     });
     rows.push({ key: "weekend", label: "Weekends", value: weekendText(job) });
     var expParts = [experienceLabel(job)];
@@ -621,7 +627,10 @@
         if (source === "none") source = "structured";
       }
     }
-    if (isUnknown(raw) && !structuredShift.length && !structuredRes.length) {
+    var shiftFallback = (isJob && isUnknown(raw) && !structuredShift.length && !structuredRes.length)
+      ? text(input.shift_text)
+      : "";
+    if (isUnknown(raw) && !structuredShift.length && !structuredRes.length && isUnknown(shiftFallback)) {
       return { bucket: "not_stated", buckets: [], residenceZones: structuredRes, shiftZones: structuredShift, residenceText: joinZoneTokens(structuredRes), shiftText: joinZoneTokens(structuredShift), shiftWindow: structuredWindow, evidence: raw, source: source };
     }
     var rawRes = [], rawShift = [], rawShiftSegs = [];
@@ -640,6 +649,18 @@
         }
       });
       if (source === "none") source = "parsed";
+    } else if (!isUnknown(shiftFallback)) {
+      shiftFallback.split(/[;\n]+/).forEach(function (seg) {
+        var s = text(seg);
+        if (!s) return;
+        var toks = timezoneTokens(s, false);
+        var residenceSeg = hasResidenceKeyword(s) || (!hasShiftIndicator(s) && /\btime\s*zones\b/i.test(s));
+        if (toks.length && !residenceSeg) {
+          rawShift = mergeZoneTokens(rawShift, toks);
+          rawShiftSegs.push(s);
+        }
+      });
+      if (rawShift.length && source === "none") source = "shift_fallback";
     }
     var resTokens = structuredRes.length ? structuredRes : rawRes;
     var shiftTokens = structuredShift.length ? structuredShift : rawShift;
@@ -650,7 +671,7 @@
     });
     keys.sort(function (a, b) { return TIMEZONE_KEYS.indexOf(a) - TIMEZONE_KEYS.indexOf(b); });
     var bucket;
-    if (keys.length === 0) bucket = resTokens.length ? "not_stated" : "other";
+    if (keys.length === 0) bucket = (resTokens.length || isUnknown(raw)) ? "not_stated" : "other";
     else if (keys.length === 1) bucket = keys[0];
     else bucket = "multiple";
     return {
@@ -796,12 +817,26 @@
     var clauses = [];
     t.split(/;\s*/).forEach(function (clause) {
       var c = clause.trim();
-      if (!c || isPreferredOnlyClause(c)) return;
-      var parts = c.split(/,\s*/).filter(function (p, idx) {
-        if (idx > 0 && isPreferredOnlyClause(p)) return false;
-        return p.trim() !== "";
-      });
-      if (parts.length) clauses.push(parts.join(", "));
+      if (!c) return;
+      var rawParts = c.split(/,\s*/);
+      if (rawParts.length === 1) {
+        if (!isPreferredOnlyClause(c)) clauses.push(c);
+        return;
+      }
+      var kept = [];
+      for (var i = 0; i < rawParts.length; i++) {
+        var part = rawParts[i].trim();
+        if (!part) continue;
+        // Once a comma sub-clause switches into preferred/preferably wording
+        // (e.g. "3+ years clinical experience, preferably in acute care, ..."),
+        // drop that preferred tail while keeping the preceding required clause.
+        if (isPreferredOnlyClause(part)) {
+          if (i > 0) break;
+          continue;
+        }
+        kept.push(part);
+      }
+      if (kept.length) clauses.push(kept.join(", "));
     });
     return clauses.join("; ");
   }
@@ -904,16 +939,34 @@
   }
 
   // List cards show a concise explicit range from the posting when one can be
-  // read; otherwise they fall back to the experience bucket label. The filter
-  // bucket itself is still computed by experienceBucket() and never changes.
+  // read and agrees with the filter bucket; complex/nested/see_requirements
+  // and not_stated postings always keep their conservative bucket label.
   function experienceCardLabel(job) {
+    var bucket = experienceBucket(job);
+    if (bucket === "see_requirements" || bucket === "not_stated") {
+      return experienceLabel(job);
+    }
     var raw = text(job && job.required_experience);
     if (raw && !isUnknown(raw)) {
-      var normalized = normalizeExperienceText(raw);
-      var range = normalized.match(/(\d+(?:\.\d+)?)\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b/i);
-      if (range) return range[1] + "\u2013" + range[2] + " years";
-      var single = normalized.match(/(\d+(?:\.\d+)?)\s*(\+)?\s*(?:years?|yrs?)\b/i);
-      if (single) return single[1] + (single[2] ? "+" : "") + " years";
+      var cleaned = stripPreferredExperience(normalizeExperienceText(raw));
+      if (cleaned && !hasComplexExperienceOr(cleaned) && !hasNestedSpecialtyYears(cleaned)) {
+        var re = /(\d+(?:\.\d+)?)(?:\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?))?\s*(\+)?\s*(?:years?|yrs?)\b/gi;
+        var best = null;
+        var m;
+        while ((m = re.exec(cleaned)) !== null) {
+          var low = parseFloat(m[1]);
+          if (!isFinite(low)) continue;
+          if (!best || low > best.low) {
+            best = { low: low, lowStr: m[1], highStr: m[2] || "", plus: !!m[3] };
+          }
+        }
+        var sy = structuredExperienceYears(job);
+        if (best && (sy === null || best.low === sy)) {
+          if (best.highStr) return best.lowStr + "\u2013" + best.highStr + " years";
+          if (best.plus) return best.lowStr + "+ years";
+          return best.lowStr + (best.low === 1 ? " year" : " years");
+        }
+      }
     }
     return experienceLabel(job);
   }
@@ -1253,7 +1306,7 @@
     if (weekendBucket(job) === "not_stated") {
       out.push({ key: "weekend", text: "Does this role require weekend shifts or on-call availability?" });
     }
-    if (isUnknown(job.work_timezone)) {
+    if (isUnknown(job.work_timezone) && timezoneInfo(job).bucket === "not_stated") {
       out.push({ key: "timezone", text: "Which time zone will this position work in?" });
     }
     if (isUnknown(job.shift_text)) {
@@ -2049,6 +2102,11 @@
       if (!resInfo.evidence && residenceKey(job) === "restricted_time_zones") {
         resEvidenceText = jobValue(job.shift_text, "") || jobValue(job.work_timezone, "Not stated");
       }
+      var shift = jobValue(job.shift_text, "");
+      var workTzDisplay = jobValue(job.work_timezone,
+        (tzInfo.bucket !== "not_stated" && tzInfo.bucket !== "other")
+          ? timezoneShiftLabel(tzInfo)
+          : (shift ? "Time zone not stated" : "Not stated"));
       var locationKids = [
         dl([
           ["Original posting location", jobValue(job.location_label, "Not stated")],
@@ -2059,7 +2117,7 @@
           ["Excluded states", resExcludedText],
           ["Regional or commuting limit", resLimitText],
           ["Residence wording (original)", resEvidenceText],
-          ["Work time zone", jobValue(job.work_timezone, "Not stated")],
+          ["Work time zone", workTzDisplay],
           ["Travel", jobValue(job.travel, "Not stated")],
           ["Patient or service area", jobValue(job.patient_states, "Not stated")]
         ]),
@@ -2073,12 +2131,11 @@
       }
 
       // 9.3 Schedule
-      var shift = jobValue(job.shift_text, "");
       var nightText = /\b(night|nights|overnight|3rd shift|third shift)\b/i.test(shift) ? "Mentioned in the shift details" : "Not stated";
       var scheduleKids = [
         dl([
           ["Shift or hours", jobValue(job.shift_text, "Not stated")],
-          ["Work time zone", jobValue(job.work_timezone, shift ? "Time zone not stated" : "Not stated")],
+          ["Work time zone", workTzDisplay],
           ["Shift time zone named", tzInfo.shiftText || "Not stated"],
           ["Shift window (original)", tzInfo.shiftWindow || "Not stated"],
           ["Weekends", weekendText(job)],

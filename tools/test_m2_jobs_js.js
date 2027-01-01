@@ -783,6 +783,49 @@ function structuredRes(over) {
       `range=${api.experienceCardLabel(jRange)} nlc=${api.residenceSummary(jNlc)} sched=${api.scheduleShort(jSched)}`);
   }
 
+  // R45 bugfix regressions: trailing preferably keeps required years, complex card
+  // stays See employer requirements, multi-clause picks highest required years,
+  // singular 1 year grammar, shift_text TZ fallback suppresses false question,
+  // and compareSummary reflects derived/stated schedule TZ.
+  {
+    const jPrefTail = {
+      required_experience: "3+ years of clinical nursing experience, preferably in acute care, care management, case management, utilization management, discharge planning, or transitional care"
+    };
+    const jComplexOr = {
+      required_experience: "5 years in any combination of clinical, case/utilization management, and/or disease condition management experience, or provider operations and/or health insurance experience."
+    };
+    const jMulti = { required_experience: "2 years case management; 5 years clinical nursing" };
+    const jOne = { required_experience: "Minimum 1 year RN experience required" };
+    const jShiftTz = {
+      compact_rule: "accepted", residence_rule: "required_in_state",
+      residence_scope: "listed_states", residence_parse_status: "parsed",
+      allowed_residence_state_codes: ["TX"], excluded_residence_state_codes: [],
+      residence_restrictions_text: "", residence_evidence: "TX",
+      weekend_rule: "explicitly_free", work_timezone: "not stated",
+      shift_text: "Schedule is Monday through Friday, 8:00 AM to 5:00 PM EST.",
+      required_experience: "3 years RN experience", travel: "None",
+      patient_states: "TX", salary_text: "$80,000"
+    };
+    const jNoTzShift = { work_timezone: "not stated", shift_text: "Monday-Friday 8am-5pm", weekend_rule: "explicitly_free" };
+    const cmpShiftTz = api.compareSummary(jShiftTz, {}).find((r) => r.key === "schedule");
+    const cmpNoTz = api.compareSummary(jNoTzShift, {}).find((r) => r.key === "schedule");
+    const ok = api.experienceBucket(jPrefTail) === "y2_4" &&
+      api.experienceCardLabel(jPrefTail) === "3+ years" &&
+      api.experienceBucket(jComplexOr) === "see_requirements" &&
+      api.experienceCardLabel(jComplexOr) === "See employer requirements" &&
+      api.experienceBucket(jMulti) === "y5plus" &&
+      api.experienceCardLabel(jMulti) === "5 years" &&
+      api.experienceBucket(jOne) === "le1" &&
+      api.experienceCardLabel(jOne) === "1 year" &&
+      api.timezoneBucket(jShiftTz) === "eastern" &&
+      api.scheduleShort(jShiftTz) === "Eastern Time (EST) · No weekends" &&
+      api.questionsFor(jShiftTz).every((q) => q.key !== "timezone") &&
+      cmpShiftTz && cmpShiftTz.value.indexOf("Eastern Time (EST)") === 0 &&
+      cmpNoTz && cmpNoTz.value === "Time zone not stated · Monday-Friday 8am-5pm";
+    add("R45", "experience_pref_tail_complex_card_singular_and_shift_tz_fallback", ok,
+      `pref=${api.experienceBucket(jPrefTail)}/${api.experienceCardLabel(jPrefTail)} complex=${api.experienceCardLabel(jComplexOr)} multi=${api.experienceCardLabel(jMulti)} one=${api.experienceCardLabel(jOne)} tz=${api.timezoneBucket(jShiftTz)}`);
+  }
+
   const passed = results.filter((r) => r.pass).length;
   console.log(JSON.stringify({ suite: "M2 remote RN jobs data/filter JS harness", total: results.length, passed, failed: results.length - passed, all_passed: passed === results.length, nlcActiveStates: nlcActive.length, cases: results }, null, 1));
   process.exit(passed === results.length ? 0 : 1);

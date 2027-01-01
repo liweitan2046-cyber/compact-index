@@ -1462,6 +1462,48 @@ async function main() {
     check("F45", "real_corpus_slugs_valid_unique_and_all_jobs_evaluated", corpusOk, JSON.stringify(info));
   }
 
+  // F47: SSR card/detail parity for experience card summary, shift_text TZ
+  // fallback, singular 1 year, and restrictive residency emphasis.
+  {
+    const jComplex = baseJob({
+      employer_id: "hm", source_job_id: "9001", title: "Senior CM RN",
+      employer_name: "Highmark Health", posted_at: "2026-12-20",
+      work_timezone: "not stated",
+      shift_text: "Schedule is Monday through Friday, 8:00 AM to 5:00 PM EST.",
+      required_experience: "5 years in any combination of clinical, case/utilization management, and/or disease condition management experience, or provider operations and/or health insurance experience.",
+      residence_rule: "required_in_state", residence_scope: "listed_states",
+      residence_parse_status: "parsed", allowed_residence_state_codes: ["PA"],
+      excluded_residence_state_codes: [],
+    });
+    const jPref = baseJob({
+      employer_id: "uhg", source_job_id: "9002", title: "Care RN",
+      employer_name: "UnitedHealth Group", posted_at: "2026-12-20",
+      required_experience: "3+ years of clinical nursing experience, preferably in acute care, care management",
+    });
+    const jOne = baseJob({
+      employer_id: "one", source_job_id: "9003", title: "Triage RN",
+      employer_name: "One Health", posted_at: "2026-12-20",
+      required_experience: "Minimum 1 year RN experience required",
+    });
+    const cComplex = fn.jobCardHtml(jComplex);
+    const cPref = fn.jobCardHtml(jPref);
+    const cOne = fn.jobCardHtml(jOne);
+    const snap = snapshot([jComplex], { generated_at: iso(okNow) });
+    const dRes = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(jComplex),
+      kvFor(JSON.stringify(snap)), makeAssets(DETAIL_SHELL)));
+    const dHtml = await dRes.text();
+    const ok = cComplex.indexOf("See employer requirements") !== -1 &&
+      cComplex.indexOf("Eastern Time (EST)") !== -1 &&
+      cPref.indexOf("3+ years") !== -1 &&
+      cOne.indexOf("1 year</dd>") !== -1 &&
+      cOne.indexOf("1 years") === -1 &&
+      dRes.status === 200 &&
+      dHtml.indexOf("Eastern Time (EST)") !== -1 &&
+      dHtml.indexOf('class="rn-res-strong"') !== -1;
+    check("F47", "ssr_experience_shift_tz_and_detail_residency_parity", ok,
+      JSON.stringify({ complexOk: cComplex.indexOf("See employer requirements") !== -1, tzOk: cComplex.indexOf("Eastern Time (EST)") !== -1, prefOk: cPref.indexOf("3+ years") !== -1, oneOk: cOne.indexOf("1 year</dd>") !== -1, detailStrong: dHtml.indexOf('class="rn-res-strong"') !== -1 }));
+  }
+
   const passed = results.filter((r) => r.pass).length;
   console.log(JSON.stringify({
     suite: "M5.2 + Sprint 2B + Wave 2 Pages Function unit tests",

@@ -296,6 +296,18 @@ class Wave1ExperienceAndSalaryTests(unittest.TestCase):
                 self.assertNotIn("Join our company", got)
                 self.assertNotIn("Benefits", got)
 
+    def test_extract_timezone_handles_shift_abbreviations(self):
+        cases = [
+            ("Position Summary Available shift: 11:30am-8:00pm EST.", "Eastern Time"),
+            ("Schedule is Monday through Friday, 8:00 AM to 5:00 PM EST.", "Eastern Time"),
+            ("Working hours 9:00 AM - 5:30 PM CST.", "Central Time"),
+            ("Shift 8:30am-5:00pm PT Monday-Friday.", "Pacific Time"),
+            ("Must live in Connecticut (CT) to apply.", ""),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(auto_annotate.extract_timezone(text), expected)
+
 
 class Wave1PublishAndReverifyTests(unittest.TestCase):
     def test_public_job_and_config_include_expires_at(self):

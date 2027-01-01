@@ -184,11 +184,17 @@
     return prefix + codes;
   }
 
+  function shiftHasExplicitTz(shift) {
+    if (!shift) return false;
+    return /\b(eastern|central|mountain|pacific|est|edt|cst|cdt|mst|mdt|pst|pdt)\b/i.test(shift) ||
+      /\b(?:\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)|\d{1,2}:\d{2})(?:\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)?)?\s+(?:ET|CT|MT|PT)\b/.test(shift);
+  }
+
   function scheduleText(job) {
     var shift = jobValue(job.shift_text, "");
     var tz = jobValue(job.work_timezone, "");
     if (shift && tz) return shift + " (" + tz + ")";
-    if (shift) return shift + " (Time zone not stated)";
+    if (shift) return shiftHasExplicitTz(shift) ? shift : (shift + " (Time zone not stated)");
     return tz || "";
   }
 

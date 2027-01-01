@@ -972,6 +972,8 @@ def _job_schedule_text(job: dict) -> str:
     if shift and tz:
         return f"{shift} ({tz})"
     if shift:
+        if _rn_shift_tz_fallback(shift):
+            return shift
         return f"{shift} (Time zone not stated)"
     return tz or "Not stated"
 
@@ -1138,8 +1140,37 @@ def _rn_residence_short(job: dict) -> str:
     return _rn_residence_label(rule)
 
 
+def _rn_shift_tz_fallback(shift_text: str) -> str:
+    if not shift_text:
+        return ""
+    tz_map = {
+        "EST": "Eastern Time (EST)", "EDT": "Eastern Time (EDT)", "ET": "Eastern Time (ET)", "EASTERN": "Eastern Time",
+        "CST": "Central Time (CST)", "CDT": "Central Time (CDT)", "CT": "Central Time (CT)", "CENTRAL": "Central Time",
+        "MST": "Mountain Time (MST)", "MDT": "Mountain Time (MDT)", "MT": "Mountain Time (MT)", "MOUNTAIN": "Mountain Time",
+        "PST": "Pacific Time (PST)", "PDT": "Pacific Time (PDT)", "PT": "Pacific Time (PT)", "PACIFIC": "Pacific Time",
+    }
+    found: list[str] = []
+    for seg in re.split(r"[;\n]+", shift_text):
+        s = seg.strip()
+        if not s:
+            continue
+        if re.search(r"\b(located in|reside|resides|residing|residents?|must live|live in|lives in|residency|based in|must be based)\b", s, re.I):
+            continue
+        for m in re.finditer(r"\b(eastern|est|edt|central|cst|cdt|mountain|mst|mdt|pacific|pst|pdt)\b", s, re.I):
+            lbl = tz_map.get(m.group(1).upper())
+            if lbl and lbl not in found:
+                found.append(lbl)
+        for m in re.finditer(r"\b(?:\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)|\d{1,2}:\d{2})(?:\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)?)?\s+(ET|CT|MT|PT)\b", s):
+            lbl = tz_map.get(m.group(1))
+            if lbl and lbl not in found:
+                found.append(lbl)
+    if not found:
+        return ""
+    return found[0] if len(found) == 1 else "Multiple time zones"
+
+
 def _rn_schedule_short(job: dict) -> str:
-    tz = _job_value(job.get("work_timezone"), "")
+    tz = _job_value(job.get("work_timezone"), "") or _rn_shift_tz_fallback(_job_value(job.get("shift_text"), ""))
     tz_text = tz if tz else "Time zone not stated"
     rule = str(job.get("weekend_rule") or "unclear")
     if rule == "required":
@@ -1171,16 +1202,92 @@ def _rn_min_years(text: str | None) -> int | None:
     return best
 
 
+def _rn_is_preferred_only_clause(part: str) -> bool:
+    pref = bool(re.search(r"\b(preferred|preferably|desirable|a plus|nice to have|bonus)\b", part, re.I))
+    req = bool(re.search(r"\b(required|require|requires|minimum|min\.?|at least|must)\b", part, re.I))
+    return pref and not req
+
+
+def _rn_strip_preferred_exp(text: str) -> str:
+    cleaned = re.sub(
+        r"\bor\s+(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:years?|yrs?|months?|mos?)[^,.;]*\b(preferred|preferably|desirable|a plus)\b",
+        "",
+        text,
+        flags=re.I,
+    )
+    clauses: list[str] = []
+    for clause in re.split(r";\s*", cleaned):
+        c = clause.strip()
+        if not c:
+            continue
+        raw_parts = re.split(r",\s*", c)
+        if len(raw_parts) == 1:
+            if not _rn_is_preferred_only_clause(c):
+                clauses.append(c)
+            continue
+        kept: list[str] = []
+        for idx, part in enumerate(raw_parts):
+            p = part.strip()
+            if not p:
+                continue
+            if _rn_is_preferred_only_clause(p):
+                if idx > 0:
+                    break
+                continue
+            kept.append(p)
+        if kept:
+            clauses.append(", ".join(kept))
+    return "; ".join(clauses)
+
+
+def _rn_is_complex_exp(text: str) -> bool:
+    t = re.sub(r"\([^)]*\)", " ", text)
+    t = re.sub(r",\s*or\s+(?:an?\s+)?equivalent combination of education and experience", "", t, flags=re.I)
+    dur = r"\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:years?|yrs?|months?|mos?)\b"
+    if re.search(dur + r"[^.;]*\bor\b[^.;]*?" + dur, t, re.I):
+        return True
+    if re.search(r"\b\d+\s+or\s+\d+\s*(?:years?|yrs?|months?|mos?)\b", t, re.I):
+        return True
+    for m in re.finditer(r",\s*or\s+([^,.;]+)", t, re.I):
+        rhs = m.group(1).strip()
+        if re.search(r"\b(degree|bachelor|master|bsn|msn|associate|diploma|graduate|education|equivalent)\b", rhs, re.I):
+            continue
+        if re.search(r"\b(experience|years?|yrs?|months?)\b", rhs, re.I):
+            return True
+    if len(re.findall(dur, t, re.I)) >= 2 and re.search(r"\b(including|of which|thereof|within which)\b", t, re.I):
+        return True
+    return False
+
+
 def _rn_experience_label(job: dict) -> str:
+    st = str(job.get("experience_parse_status") or "").strip().lower()
+    if st in {"see_requirements", "complex", "ambiguous", "conflict", "needs_review", "unclear"}:
+        return "See employer requirements"
+    if st in {"not_stated", "none"}:
+        return "Not stated"
     raw = str(job.get("required_experience") or "").strip()
     if raw and raw.lower() not in {"not stated", "not_stated", "unknown", "n/a"}:
-        normalized = re.sub(r"[\u2013\u2014]", "-", raw)
-        m = re.search(r"(\d+(?:\.\d+)?)\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b", normalized, re.I)
-        if m:
-            return f"{m.group(1)}\u2013{m.group(2)} years"
-        m = re.search(r"(\d+(?:\.\d+)?)\s*(\+)?\s*(?:years?|yrs?)\b", normalized, re.I)
-        if m:
-            return f"{m.group(1)}{'+' if m.group(2) else ''} years"
+        normalized = re.sub(r"\s+", " ", re.sub(r"[\u2013\u2014]", "-", raw)).strip()
+        cleaned = _rn_strip_preferred_exp(normalized)
+        if not cleaned:
+            return "Not stated"
+        if _rn_is_complex_exp(cleaned):
+            return "See employer requirements"
+        best = None
+        for m in re.finditer(r"(\d+(?:\.\d+)?)(?:\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?))?\s*(\+)?\s*(?:years?|yrs?)\b", cleaned, re.I):
+            try:
+                low = float(m.group(1))
+            except ValueError:
+                continue
+            if best is None or low > best[0]:
+                best = (low, m.group(1), m.group(2) or "", bool(m.group(3)))
+        if best is not None:
+            low, low_s, high_s, plus = best
+            if high_s:
+                return f"{low_s}\u2013{high_s} years"
+            if plus:
+                return f"{low_s}+ years"
+            return f"{low_s} {'year' if low == 1 else 'years'}"
     years = _rn_min_years(raw)
     if years is None:
         return "Not stated"

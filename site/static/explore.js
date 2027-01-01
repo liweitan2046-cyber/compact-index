@@ -243,13 +243,15 @@
     function update() {
       ticking = false;
       var offset = 150;
-      var active = targets[0].id;
-      for (var i = 0; i < targets.length; i += 1) {
-        if (targets[i].el.getBoundingClientRect().top <= offset) active = targets[i].id;
+      var visible = targets.filter(function (t) { return !t.el.hidden; });
+      if (!visible.length) return;
+      var active = visible[0].id;
+      for (var i = 0; i < visible.length; i += 1) {
+        if (visible[i].el.getBoundingClientRect().top <= offset) active = visible[i].id;
         else break;
       }
       var root = doc.documentElement;
-      if (window.pageYOffset + window.innerHeight >= root.scrollHeight - 4) active = targets[targets.length - 1].id;
+      if (window.pageYOffset + window.innerHeight >= root.scrollHeight - 4) active = visible[visible.length - 1].id;
       setActive(active);
     }
     function request() {

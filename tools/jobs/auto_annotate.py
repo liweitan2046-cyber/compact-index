@@ -326,6 +326,17 @@ TIMEZONE_RE = re.compile(
 TZ_EXPLICIT_RE = re.compile(
     r"\b(Eastern|Central|Mountain|Pacific|Alaska|Hawaii)\s*"
     r"(?:Standard\s+|Daylight\s+)?(?:Time|Time\s+Zone|TZ)\b", re.I)
+TZ_SHIFT_ABBREV_RE = re.compile(
+    r"\b(?:\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)|\d{1,2}:\d{2})"
+    r"(?:\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)?)?\s+"
+    r"(EST|EDT|CST|CDT|MST|MDT|PST|PDT|ET|CT|MT|PT)\b"
+    r"|\b(EST|EDT|CST|CDT|MST|MDT|PST|PDT)\b")
+TZ_ABBREV_TO_NAME = {
+    "EST": "Eastern Time", "EDT": "Eastern Time", "ET": "Eastern Time",
+    "CST": "Central Time", "CDT": "Central Time", "CT": "Central Time",
+    "MST": "Mountain Time", "MDT": "Mountain Time", "MT": "Mountain Time",
+    "PST": "Pacific Time", "PDT": "Pacific Time", "PT": "Pacific Time",
+}
 
 
 def sentences(text):
@@ -1142,6 +1153,10 @@ def extract_timezone(text):
     m = TZ_EXPLICIT_RE.search(text or "")
     if m:
         return f"{m.group(1).title()} Time"
+    m2 = TZ_SHIFT_ABBREV_RE.search(text or "")
+    if m2:
+        code = (m2.group(1) or m2.group(2) or "").upper()
+        return TZ_ABBREV_TO_NAME.get(code, "")
     return ""
 
 
