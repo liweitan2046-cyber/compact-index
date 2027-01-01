@@ -676,17 +676,21 @@
         ". Before paying, check the target state board's official single-state or endorsement checklist for the order of steps and documents. " +
         "This card does not confirm eligibility or an approval outcome; state board fees are separate, and the public data on Compact Index stays free.";
     }
+    var endorsementLine = /\bby endorsement\b/i.test((result.copy || "") + " " + (result.verdict || ""))
+      ? '<p class="result-next-step-endorsement">Endorsement means applying for a single-state license using your active out-of-state license.</p>'
+      : '';
     var pricingLine = noEndorsementTarget
       ? ""
-      : '<p class="result-next-step-actions">' + anchorTag("/pricing/", "Compare the $39 State-to-State Playbook &amp; 25-route tracker &rarr;") + '</p>';
+      : '<p class="result-next-step-actions">Optional offline workbook: ' + anchorTag("/pricing/", "Compare the $39 State-to-State Playbook &amp; 25-route tracker &rarr;") + '</p>';
     var guideLine = guide
       ? '<p class="result-next-step-guide">Free official-source guide: ' + anchorTag(guide.href, esc(guide.label) + " &rarr;") + '</p>'
       : '';
     return '<div class="result-next-step" data-checker-next-step>' +
-      '<p class="result-next-step-title">Next steps before you pay</p>' +
+      '<p class="result-next-step-title">Before you pay state board fees</p>' +
       '<p class="result-next-step-copy">' + copy + '</p>' +
-      pricingLine +
+      endorsementLine +
       guideLine +
+      pricingLine +
       '</div>';
   }
 

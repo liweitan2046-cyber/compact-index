@@ -1677,7 +1677,7 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn("<strong>Checkout and billing:</strong> The Playbook button opens Creem's external checkout in a new tab.", pricing_text)
         else:
             self.assertIn("<strong>Checkout and billing:</strong> The Playbook purchase button is disabled because no checkout link is configured", pricing_text)
-        self.assertIn("<strong>Billing:</strong> The only paid product currently offered is the $39 one-time State-to-State Licensure Playbook", pricing_text)
+        self.assertIn("<strong>Billing:</strong> The only self-serve individual product currently offered is the $39 one-time State-to-State Licensure Playbook", pricing_text)
         self.assertEqual(pricing_text.count("Checkout and billing:"), 1)
         self.assertEqual(pricing_text.count("Billing:"), 1)
         for retired in ("Preview terms:", "Billing preview:", "Checkout opens soon", "One-time guide preview", "What “preview” means"):

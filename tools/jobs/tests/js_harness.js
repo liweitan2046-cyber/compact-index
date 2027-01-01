@@ -610,9 +610,9 @@ async function run() {
   // J31: toQuery omits q entirely; controlled filters still serialize
   {
     const s1 = RN.defaultState(); s1.q = "Devoted_Privacy_Test_999";
-    const s2 = RN.defaultState(); s2.q = "Devoted_Privacy_Test_999"; s2.license = ["required"]; s2.state = "TX"; s2.sort = "posted";
+    const s2 = RN.defaultState(); s2.q = "Devoted_Privacy_Test_999"; s2.license = ["required"]; s2.state = "TX"; s2.sort = "verified";
     const ok = RN.toQuery(s1) === "" &&
-      RN.toQuery(s2) === "?license=required&state=TX&sort=posted" &&
+      RN.toQuery(s2) === "?license=required&state=TX&sort=verified" &&
       RN.toQuery(s2).indexOf("Devoted_Privacy_Test_999") === -1 &&
       RN.toQuery(s2).indexOf("q=") === -1;
     add("J31", "toQuery_never_serializes_q_keeps_controlled_filters", ok, `s1=${RN.toQuery(s1)} s2=${RN.toQuery(s2)}`);

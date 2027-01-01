@@ -936,7 +936,7 @@ COMPACT_RULE_LABELS = {
     "required": "Compact license required",
     "accepted": "Compact license accepted",
     "not_accepted": "Compact license not accepted",
-    "unclear": "Compact wording unclear",
+    "unclear": "Compact status not stated — confirm with employer",
 }
 RESIDENCE_RULE_LABELS = {
     "not_stated": "Not stated",
@@ -971,7 +971,9 @@ def _job_schedule_text(job: dict) -> str:
     tz = _job_value(job.get("work_timezone"), "")
     if shift and tz:
         return f"{shift} ({tz})"
-    return shift or tz or "Not stated"
+    if shift:
+        return f"{shift} (Time zone not stated)"
+    return tz or "Not stated"
 
 
 def _job_weekend_text(job: dict) -> str:
@@ -998,7 +1000,7 @@ def _job_decisive_text(job: dict) -> str:
 
 def _job_card(job: dict, *, sample: bool, sample_date: str = "") -> str:
     rule = str(job.get("compact_rule") or "unclear")
-    rule_label = COMPACT_RULE_LABELS.get(rule, "Compact wording unclear")
+    rule_label = COMPACT_RULE_LABELS.get(rule, "Compact status not stated — confirm with employer")
     verified = _parse_utc(job.get("last_verified_at"))
     verified_text = verified.strftime("%B %d, %Y").replace(" 0", " ") if verified else "Not stated"
     tag = f'<span class="job-tag is-sample">Research example &middot; checked {esc(verified_text)}</span>' if sample else f'<span class="job-tag is-live">Verified {esc(verified_text)}</span>'
@@ -1104,7 +1106,7 @@ def _rn_rule_label(job: dict) -> str:
         return "Compact license not accepted"
     if key == "accepted":
         return "Compact license accepted"
-    return "Compact wording unclear"
+    return "Compact status not stated — confirm with employer"
 
 
 def _rn_preferred_note(job: dict) -> str:
@@ -1170,14 +1172,29 @@ def _rn_min_years(text: str | None) -> int | None:
 
 
 def _rn_experience_label(job: dict) -> str:
-    years = _rn_min_years(job.get("required_experience"))
+    raw = str(job.get("required_experience") or "").strip()
+    if raw and raw.lower() not in {"not stated", "not_stated", "unknown", "n/a"}:
+        normalized = re.sub(r"[\u2013\u2014]", "-", raw)
+        m = re.search(r"(\d+(?:\.\d+)?)\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b", normalized, re.I)
+        if m:
+            return f"{m.group(1)}\u2013{m.group(2)} years"
+        m = re.search(r"(\d+(?:\.\d+)?)\s*(\+)?\s*(?:years?|yrs?)\b", normalized, re.I)
+        if m:
+            return f"{m.group(1)}{'+' if m.group(2) else ''} years"
+    years = _rn_min_years(raw)
     if years is None:
         return "Not stated"
     if years <= 1:
         return "1 year or less"
     if years <= 4:
-        return "2&ndash;4 years"
+        return "2\u20134 years"
     return "5 or more years"
+
+
+def _rn_residence_strong(job: dict) -> bool:
+    rule = str(job.get("residence_rule") or "not_stated")
+    scope = str(job.get("residence_scope") or "")
+    return rule in {"required_in_state", "restricted_states"} or scope == "nlc_states"
 
 
 def _rn_job_dom_id(job: dict) -> str:
@@ -1208,7 +1225,7 @@ def _rn_sample_card(job: dict) -> str:
   </div>
   <dl class="rn-job-key">
     <div class="rn-key"><dt>License</dt><dd><strong>{esc(_rn_rule_label(job))}</strong>{preferred_html}{specified_html}</dd></div>
-    <div class="rn-key"><dt>Residency</dt><dd>{esc(_rn_residence_short(job))}</dd></div>
+    <div class="rn-key"><dt>Residency</dt><dd>{('<strong class="rn-res-strong">' + esc(_rn_residence_short(job)) + '</strong>') if _rn_residence_strong(job) else esc(_rn_residence_short(job))}</dd></div>
     <div class="rn-key"><dt>Schedule</dt><dd>{_rn_schedule_short(job)}</dd></div>
     <div class="rn-key"><dt>Experience</dt><dd>{_rn_experience_label(job)}</dd></div>
   </dl>
@@ -1553,8 +1570,8 @@ def page_remote_rn() -> str:
       <button type="button" class="jobs-clear-all" data-jobs-clear-all hidden>Clear all</button>
       <label class="jobs-sort" for="jobs-sort">Sort
         <select id="jobs-sort" data-jobs-sort>
+          <option value="posted" selected>Newest posted</option>
           <option value="verified">Recently verified</option>
-          <option value="posted">Newest posted</option>
         </select>
       </label>
     </div>
@@ -1693,8 +1710,8 @@ def page_remote_rn_role(role: dict) -> str:
       <button type="button" class="jobs-clear-all" data-jobs-clear-all hidden>Clear all</button>
       <label class="jobs-sort" for="jobs-sort">Sort
         <select id="jobs-sort" data-jobs-sort>
+          <option value="posted" selected>Newest posted</option>
           <option value="verified">Recently verified</option>
-          <option value="posted">Newest posted</option>
         </select>
       </label>
     </div>
@@ -4898,7 +4915,7 @@ def page_terms() -> str:
     <article class="panel content-block legal-block" id="refund-policy">
       <h2>Digital Products &amp; Refund Policy</h2>
       <p><b>$39 State-to-State Licensure Playbook.</b> This is a one-time digital download. If you are dissatisfied with the files or have questions, email <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a> with your order number within 14 days of purchase to request a full refund.</p>
-      <p><b>One-time Playbook only; no annual subscription.</b> The only paid product currently offered is the $39 one-time State-to-State Licensure Playbook. No auto-renewing annual plan is on sale. Change tracking remains free through the verified changes page and Atom feed. If a future paid plan is introduced, its terms and refund rules will be published here before any billing starts.</p>
+      <p><b>One-time Playbook only; no annual subscription.</b> The only self-serve individual product currently offered is the $39 one-time State-to-State Licensure Playbook. No auto-renewing annual plan is on sale. Change tracking remains free through the verified changes page and Atom feed. If a future paid plan is introduced, its terms and refund rules will be published here before any billing starts.</p>
       <p><b>B2B custom data agreements.</b> Refunds and terms for custom data feeds and webhook agreements follow the signed written agreement for that engagement.</p>
     </article>
 
@@ -5057,7 +5074,7 @@ def page_pricing() -> str:
             "can be collected from this page. Compact Index does not host a payment form or collect card data on this site."
         )
     billing_note = (
-        "The only paid product currently offered is the $39 one-time State-to-State Licensure Playbook; change tracking "
+        "The only self-serve individual product currently offered is the $39 one-time State-to-State Licensure Playbook; change tracking "
         "stays free through the verified changes page and Atom feed, and no auto-renewing subscription is on sale. "
         "Team data pilots start at $199–$499 per month by inquiry."
     )
@@ -5070,7 +5087,7 @@ def page_pricing() -> str:
             "is collected on this site. The free public reference and product details remain available."
         )),
         ("What stays free?", "The 51-jurisdiction status tables, the practice checker, official excerpts, the verified changes timeline, the Atom change feed, the open dataset and the full five-step California RN checklist remain free to read and use."),
-        ("Is there a subscription?", "No. The only paid product is the $39 one-time State-to-State Licensure Playbook. Change tracking is free through the verified changes page and Atom feed; no auto-renewing subscription is on sale."),
+        ("Is there a subscription?", "No. The only self-serve individual product currently offered is the $39 one-time State-to-State Licensure Playbook. Change tracking is free through the verified changes page and Atom feed; no auto-renewing subscription is on sale."),
         ("What does the $39 Playbook include?", "The one-time download includes an offline, print-ready HTML manual (open it in a browser and print it or save it as PDF; the HTML file is a static document, not an interactive form, and it does not accept typed input or save entries), a CSV worksheet file for 25 verified state licensing routes that you can fill in locally with Excel, Google Sheets or any spreadsheet tool (preparation status, application date, receipt number, outstanding materials and next review date), the six-compact by 51-jurisdiction status matrix, conditional fee breakdowns, a 5-column executable action checklist, a pre-application verification checklist, official state board links, source excerpts and verification dates. It is a practitioner aid, not legal advice. It is not 25 separately written state-by-state application guides."),
         ("What is the difference between the free California RN guide and the Playbook?", "The free California RN guide contains the complete five-step, five-column checklist for the California RN endorsement route and stays online at no cost. The Playbook is an offline, print-ready workbook that packages that checklist structure with CSV fill-in worksheets for 25 verified state licensing routes, the 306-record status matrix and fee breakdowns for planning across states. Print the HTML manual or fill in the CSV locally with a spreadsheet tool; neither file collects or saves your entries."),
         ("Who is the Playbook not for?", "It is not a filing or representation service, does not assess individual eligibility, does not write 25 separate state-by-state application guides and does not pay state fees. International nursing education, first-time exam candidates, LVNs and APRNs must use the corresponding state board application route."),
@@ -5127,10 +5144,8 @@ def page_pricing() -> str:
     )
     free_vs_paid_rows = [
         ("File type", "Online web pages, interactive checker and public CSV/JSON downloads", "Offline print-ready HTML manual (print or save as PDF from a browser; not an interactive form), plus CSV worksheets and a CSV status matrix that you fill in locally with a spreadsheet tool"),
-        ("Scope", f"{indexable_page_count()} public pages, 306 state-compact records, 26 state board records and the free five-step California RN checklist", "The same public facts packaged for offline use, plus CSV fill-in worksheets for 25 verified state licensing routes, the 306-row six-compact status matrix, conditional fee breakdowns and a pre-application verification checklist"),
         ("Who it is for", "Anyone checking compact status, state pairs, official sources or the free California RN checklist online", "U.S.-trained practitioners who already hold an active out-of-state license and want a printable, fill-in planning workbook"),
         ("Who it is not for", "Readers who need an offline printable workbook or fill-in worksheets", "International nursing education, first-time exam candidates, LVNs and APRNs; anyone expecting 25 separately written state-by-state application guides, filing or representation services, eligibility assessments, approval promises or processing-time estimates"),
-        ("What is not included", "Offline printable files or fill-in worksheets", "State board fees; legal or licensure advice; applications submitted on your behalf; personalized eligibility decisions"),
     ]
     free_vs_paid_html = "".join(
         f"<tr><td><strong>{esc(a)}</strong></td><td>{esc(b)}</td><td>{esc(c)}</td></tr>"
@@ -5154,8 +5169,8 @@ def page_pricing() -> str:
       <div class="table-wrap-head">
         <div>
           <span class="eyebrow">Included in the $39 Playbook</span>
-          <h2>25 verified state licensing routes, listed up front</h2>
-          <p>These are the {included_route_counts["total"]} routes covered by the Playbook CSV worksheets and checklist rows in California, New York, Florida, Illinois and Massachusetts. The table is generated from the same verified state board records as the public state pages.</p>
+          <h2>25 routes across 5 states (CA, NY, FL, IL, MA)</h2>
+          <p>These are the {included_route_counts["total"]} verified state licensing routes covered by the Playbook CSV worksheets and checklist rows in California, New York, Florida, Illinois and Massachusetts. The table is generated from the same verified state board records as the public state pages.</p>
         </div>
         <span class="table-count"><b>{included_route_counts["total"]}</b> routes &middot; {included_route_counts["endorsement"]} endorsement + {included_route_counts["single_state_application"]} state license application</span>
       </div>
@@ -5192,15 +5207,15 @@ def page_pricing() -> str:
           <li><strong>26 state board records</strong> on the public site cover the 25 state licensing routes above plus one Texas Counseling record for the Texas BHEC, where the board uses an independent application with no endorsement route.</li>
           <li><strong>25 verified state licensing routes</strong> are the Playbook worksheets: {included_route_counts["endorsement"]} endorsement routes and {included_route_counts["single_state_application"]} state license application routes. They are verified application worksheets and reference sheets, not 25 separately written state-by-state application guides.</li>
         </ul>
-        <p class="table-footnote"><strong>Route Type:</strong> <em>Endorsement route</em> means the state board publishes a license-by-endorsement pathway for that compact profession. <em>State license application</em> means the state issues its own single-state license through a state board application rather than a compact endorsement pathway. Documented fees are state application fees only; board fees are separate and paid directly to the official board. Verify each fee and requirement on the linked state page and the official board site before paying. {correction_link()}</p>
+        <p class="table-footnote"><strong>Route Type:</strong> <em>Endorsement route</em> means the state board publishes a license-by-endorsement pathway for that compact profession. <em>State license application</em> means the state issues its own single-state license through a state board application rather than a compact endorsement pathway. Documented fees are state application fees only. Verify each fee and requirement on the linked state page and the official board site before paying. {correction_link()}</p>
       </div>
     </div>
   </div>
 </section>
 """
     url_path = "/pricing/"
-    title = "Pricing: $39 One-Time State-to-State Licensure Playbook | Compact Index"
-    desc = "Free official-source licensure reference plus the $39 one-time State-to-State Licensure Playbook: offline printable manual, 25 route worksheets, 306-record matrix and fee breakdowns. No subscription."
+    title = "Pricing: $39 One-Time Playbook \u2014 25 routes across 5 states (CA, NY, FL, IL, MA) | Compact Index"
+    desc = "Free official-source licensure reference plus the $39 one-time State-to-State Licensure Playbook covering 25 routes across 5 states (CA, NY, FL, IL, MA): offline printable manual, route worksheets, 306-record matrix and fee breakdowns. No subscription."
     pricing_toc = [
         ("plans", "Plans"),
         ("playbook-preview", "Inside the Playbook"),
@@ -5219,7 +5234,7 @@ def page_pricing() -> str:
     {breadcrumbs([('Home', '/'), ('Pricing', None)])}
     <span class="status-note">{status_note}</span>
     <h1>One $39 playbook. Public facts stay free.</h1>
-    <p class="lead">The 51-jurisdiction status tables, practice checker, official excerpts, verified changes, Atom feed and open dataset stay free. The only paid product is the $39 one-time State-to-State Licensure Playbook.</p>
+    <p class="lead">The 51-jurisdiction status tables, practice checker, official excerpts, verified changes, Atom feed and open dataset stay free. The only self-serve individual product currently offered is the $39 one-time State-to-State Licensure Playbook.</p>
     <p class="canonical-definition">{esc(CANONICAL_DEFINITION)}</p>
     <div class="hero-meta">
       <span class="meta-pill"><b>$39</b> one-time playbook</span>
@@ -5275,6 +5290,7 @@ def page_pricing() -> str:
           <p class="price-action-links"><a href="#included-routes">See the 25 included routes</a> &middot; <a href="#supported-scope">Supported scope &amp; exclusions</a> &middot; <a href="#free-checklist-sample">Free checklist sample</a></p>
           {playbook_action}
           <p class="purchase-disclaimer">{disclaimer_line}</p>
+          <p class="purchase-tax">Applicable local sales tax or VAT is calculated at checkout by billing address.</p>
         </div>
       </article>
     </div>
@@ -5293,11 +5309,17 @@ def page_pricing() -> str:
     </div>
     <div class="preview-grid">
       <figure class="preview-card">
-        <img src="/assets/images/playbook-manual-preview.webp" width="1004" height="808" loading="lazy" decoding="async" alt="Interior page of the print-ready State-to-State Licensure Playbook showing the six-compact status table and official commission fees.">
+        <a class="preview-fullsize" href="/assets/images/playbook-manual-preview.webp" target="_blank" rel="noopener" aria-label="Open full-size sample of the offline HTML manual">
+          <img src="/assets/images/playbook-manual-preview.webp" width="1004" height="808" loading="lazy" decoding="async" alt="Interior page of the print-ready State-to-State Licensure Playbook showing the six-compact status table and official commission fees.">
+          <span class="preview-open-label">Open full-size sample &nearr;</span>
+        </a>
         <figcaption><b>Offline HTML manual</b><span>Print-ready interior pages with compact status counts, official fees and source notes.</span></figcaption>
       </figure>
       <figure class="preview-card">
-        <img src="/assets/images/playbook-csv-preview.webp" width="1316" height="580" loading="lazy" decoding="async" alt="CSV worksheet preview listing California and New York licensing routes with route type, state board and application fee columns.">
+        <a class="preview-fullsize" href="/assets/images/playbook-csv-preview.webp" target="_blank" rel="noopener" aria-label="Open full-size sample of the 25-route CSV worksheet">
+          <img src="/assets/images/playbook-csv-preview.webp" width="1316" height="580" loading="lazy" decoding="async" alt="CSV worksheet preview listing California and New York licensing routes with route type, state board and application fee columns.">
+          <span class="preview-open-label">Open full-size sample &nearr;</span>
+        </a>
         <figcaption><b>25-route CSV worksheet</b><span>Fill in preparation status, application date, receipt numbers and next review dates locally in any spreadsheet tool.</span></figcaption>
       </figure>
     </div>
@@ -5316,7 +5338,6 @@ def page_pricing() -> str:
           <tbody>{free_vs_paid_html}</tbody>
         </table>
       </div>
-      <p class="table-footnote"><strong>Deliverable boundary:</strong> the Playbook contains 25 verified state-level application record worksheets and reference material. It does not contain 25 separately written, state-by-state application guides. Board fees are separate. {correction_link()}</p>
     </div>
   </div>
 </section>

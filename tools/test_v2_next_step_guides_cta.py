@@ -401,6 +401,25 @@ console.log(JSON.stringify(out));
             self.assertIn('data-checker-next-step', r["txCaSw"]["card"], mode)
             self.assertIn(f'href="{SW_GUIDE}"', r["txCaSw"]["inner"], mode)
             self.assertIn("Compare the $39 State-to-State Playbook &amp; 25-route tracker", r["txNy"]["inner"], mode)
+            self.assertIn("Before you pay state board fees", r["txNy"]["inner"], mode)
+            self.assertNotIn("Next steps before you pay", r["txNy"]["inner"], mode)
+            self.assertIn("Optional offline workbook:", r["txNy"]["inner"], mode)
+            self.assertIn("Free official-source guide:", r["txNy"]["inner"], mode)
+            self.assertLess(
+                r["txNy"]["inner"].index("Free official-source guide:"),
+                r["txNy"]["inner"].index("Compare the $39 State-to-State Playbook"),
+                f"{mode}: free official-source guide must appear before the $39 Playbook link",
+            )
+            self.assertIn(
+                "Endorsement means applying for a single-state license using your active out-of-state license.",
+                r["txCa"]["inner"],
+                mode,
+            )
+            self.assertIn(
+                "Endorsement means applying for a single-state license using your active out-of-state license.",
+                r["txNy"]["inner"],
+                mode,
+            )
             self.assertIn("does not confirm eligibility", r["txNy"]["inner"], mode)
             self.assertIn("state board fees are separate", r["txNy"]["inner"], mode)
             self.assertIn("public data on Compact Index stays free", r["txNy"]["inner"], mode)

@@ -1090,7 +1090,7 @@ async function main() {
       ["restricted_states", { residence_rule: "restricted_states", residence_scope: "listed_states", residence_parse_status: "parsed", allowed_residence_state_codes: ["CA", "NV"] }, "Restricted to: CA, NV"],
       ["restricted_to_posting_locations", { residence_rule: "restricted_to_posting_locations", residence_scope: "listed_states", residence_parse_status: "parsed", allowed_residence_state_codes: ["GA", "IN"], residence_restrictions_text: "within commuting distance" }, "Near posted locations: GA, IN \u2014 within commuting distance (not all of GA, IN)"],
       ["all_us_except", { residence_rule: "restricted_states", residence_scope: "all_us_except", residence_parse_status: "parsed", excluded_residence_state_codes: ["NY"] }, "All states except NY"],
-      ["nlc_states", { residence_rule: "restricted_states", residence_scope: "nlc_states", residence_parse_status: "parsed" }, "Restricted to: NLC member states"],
+      ["nlc_states", { residence_rule: "restricted_states", residence_scope: "nlc_states", residence_parse_status: "parsed" }, "Must live in an active NLC state"],
       ["not_stated", { residence_rule: "not_stated", residence_scope: "not_stated", residence_parse_status: "not_stated" }, "Not stated"],
       ["ambiguous", { residence_rule: "required_in_state", residence_scope: "listed_states", residence_parse_status: "ambiguous" }, "Wording unclear \u2014 confirm with employer"],
     ];

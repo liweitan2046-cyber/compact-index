@@ -24,7 +24,7 @@
     accepted: "Compact accepted",
     preferred: "Compact preferred",
     not_accepted: "Compact not accepted",
-    unclear: "Compact wording unclear",
+    unclear: "Compact not stated",
     conflict: "Verify with employer (conflicting wording)"
   };
   var LICENSE_ORDER = ["required", "accepted", "preferred", "not_accepted", "unclear", "conflict"];
@@ -33,7 +33,7 @@
     accepted: "Compact license accepted",
     preferred: "Compact license preferred",
     not_accepted: "Compact license not accepted",
-    unclear: "Compact wording unclear",
+    unclear: "Compact status not stated — confirm with employer",
     conflict: "License wording conflicts \u2014 verify with employer"
   };
   var PREFERRED_NOTE = "Compact preferred (not required)";
@@ -83,7 +83,7 @@
   var GROUP_LABELS = {
     license: "License requirements", tz: "Work time zone", weekend: "Weekend schedule",
     role: "Role category", exp: "Experience", residence: "Residence requirements",
-    state: "Live in state", specialty: "Specialty", employer: "Employer", q: "Search"
+    state: "State you live in", specialty: "Specialty", employer: "Employer", q: "Search"
   };
 
   // -------------------------------------------------------------------------
@@ -743,7 +743,7 @@
     var exc = r.excluded.join(", ");
     var note = r.restrictions ? " (" + r.restrictions + ")" : "";
     if (r.scope === "all_us_except") return "All states except " + (exc || "none listed") + note;
-    if (r.scope === "nlc_states") return "Restricted to: NLC member states" + note;
+    if (r.scope === "nlc_states") return "Must live in an active NLC state" + note;
     if (r.scope === "nlc_states_except") return "Restricted to: NLC member states except " + (exc || "none listed") + note;
     var prefix = {
       required_in_state: "Must live in: ",
@@ -903,6 +903,21 @@
     return EXPERIENCE_LABELS[experienceBucket(job)] || EXPERIENCE_LABELS.not_stated;
   }
 
+  // List cards show a concise explicit range from the posting when one can be
+  // read; otherwise they fall back to the experience bucket label. The filter
+  // bucket itself is still computed by experienceBucket() and never changes.
+  function experienceCardLabel(job) {
+    var raw = text(job && job.required_experience);
+    if (raw && !isUnknown(raw)) {
+      var normalized = normalizeExperienceText(raw);
+      var range = normalized.match(/(\d+(?:\.\d+)?)\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b/i);
+      if (range) return range[1] + "\u2013" + range[2] + " years";
+      var single = normalized.match(/(\d+(?:\.\d+)?)\s*(\+)?\s*(?:years?|yrs?)\b/i);
+      if (single) return single[1] + (single[2] ? "+" : "") + " years";
+    }
+    return experienceLabel(job);
+  }
+
   function scheduleShort(job) {
     var tzText = timezoneShiftLabel(timezoneInfo(job || {}));
     var we = weekendBucket(job) === "required" ? "Weekends required" : (weekendBucket(job) === "no_weekends" ? "No weekends" : "Weekends not stated");
@@ -938,7 +953,7 @@
   }
 
   function defaultState() {
-    return { q: "", license: [], tz: [], weekend: [], role: [], exp: [], residence: [], state: "", specialty: [], employer: [], sort: "verified" };
+    return { q: "", license: [], tz: [], weekend: [], role: [], exp: [], residence: [], state: "", specialty: [], employer: [], sort: "posted" };
   }
 
   function queryKey(pair) {
@@ -1019,7 +1034,7 @@
     ["license", "tz", "weekend", "role", "exp", "residence"].forEach(function (k) { addList(k, state[k]); });
     if (state.state) add("state", state.state);
     ["specialty", "employer"].forEach(function (k) { addList(k, state[k]); });
-    if (state.sort && state.sort !== "verified") add("sort", state.sort);
+    if (state.sort && state.sort !== "posted") add("sort", state.sort);
     return parts.length ? "?" + parts.join("&") : "";
   }
 
@@ -1092,6 +1107,9 @@
       list.sort(function (a, b) {
         var c = cmpTimeDesc(ts(a.posted_at), ts(b.posted_at));
         if (c) return c;
+        var ua = licenseBucket(a) === "unclear" ? 1 : 0;
+        var ub = licenseBucket(b) === "unclear" ? 1 : 0;
+        if (ua !== ub) return ua - ub;
         c = cmpTimeDesc(ts(a.last_verified_at), ts(b.last_verified_at));
         if (c) return c;
         return cmpJobTie(a, b);
@@ -1106,6 +1124,32 @@
       });
     }
     return list;
+  }
+
+  // Fix 4: when a state filter yields zero results, check whether other active
+  // filters would match time-zone-restricted roles (which name no states).
+  function stateZeroTimezoneHint(jobs, state, cfg) {
+    if (!state || !state.state) return null;
+    var current = filterJobs(jobs, state, cfg || {});
+    if (current.length) return null;
+    var withoutState = {};
+    Object.keys(state).forEach(function (k) { withoutState[k] = state[k]; });
+    withoutState.state = "";
+    var tzCount = filterJobs(jobs, withoutState, cfg || {}).filter(function (j) {
+      return residenceKey(j) === "restricted_time_zones";
+    }).length;
+    if (!tzCount) return null;
+    return { stateCode: state.state, tzCount: tzCount };
+  }
+
+  function timezoneRestrictedState(state) {
+    var next = {};
+    Object.keys(state || {}).forEach(function (k) {
+      next[k] = Array.isArray(state[k]) ? state[k].slice() : state[k];
+    });
+    next.state = "";
+    next.residence = ["restricted_time_zones"];
+    return next;
   }
 
   function countBy(jobs, fn) {
@@ -1270,13 +1314,14 @@
     residenceText: residenceText, residenceShort: residenceShort, residenceSummary: residenceSummary,
     minYears: minYears, minYearsForJob: minYearsForJob,
     analyzeExperienceText: analyzeExperienceText,
-    experienceBucket: experienceBucket, experienceLabel: experienceLabel, scheduleShort: scheduleShort,
+    experienceBucket: experienceBucket, experienceLabel: experienceLabel, experienceCardLabel: experienceCardLabel, scheduleShort: scheduleShort,
     allowedStatesFor: allowedStatesFor, stateMatches: stateMatches, residenceStructured: residenceStructured,
     RESIDENCE_SCOPE_LABELS: RESIDENCE_SCOPE_LABELS, RESIDENCE_STATUS_LABELS: RESIDENCE_STATUS_LABELS,
     defaultState: defaultState, parseQuery: parseQuery, toQuery: toQuery,
     hasQParam: hasQParam, stripQParam: stripQParam, storeView: storeView, loadStoredView: loadStoredView,
     normalizeViewPath: normalizeViewPath, viewKeyFor: viewKeyFor,
     activeCount: activeCount, moreCount: moreCount, matches: matches, filterJobs: filterJobs,
+    stateZeroTimezoneHint: stateZeroTimezoneHint, timezoneRestrictedState: timezoneRestrictedState,
     sortJobs: sortJobs, buildFilterOptions: buildFilterOptions, questionsFor: questionsFor,
     chipLabel: chipLabel, domIdFor: domIdFor, licenseStatesFor: licenseStatesFor,
     slugPart: slugPart, jobSlug: jobSlug, jobDetailPath: jobDetailPath,
@@ -1510,6 +1555,7 @@
             var attrs = { class: "btn " + (a.action === "clear" ? "btn-teal" : "btn-outline"), type: "button", text: a.label };
             if (a.action === "retry") attrs["data-jobs-retry"] = "";
             if (a.action === "clear") attrs["data-jobs-clear-filters"] = "";
+            if (a.action === "tz-openings") attrs["data-jobs-show-tz-openings"] = "";
             wrap.appendChild(h("button", attrs));
           }
         });
@@ -1641,7 +1687,7 @@
         stateSel.appendChild(opt);
       });
       var stateField = h("div", { class: "rn-filter rn-field" }, [
-        h("label", { for: "rn-state-filter", text: "Live in state (matches employer residence wording only)" }),
+        h("label", { for: "rn-state-filter", text: "State you live in (matches employer residence wording only)" }),
         stateSel,
         h("p", { class: "rn-filter-hint", text: "Regional and commuting limits on a job still apply. This filter does not confirm your eligibility." })
       ]);
@@ -1684,8 +1730,9 @@
     function buildQuickFilters(valid) {
       if (!els.quick) return;
       els.quick.textContent = "";
-      var specs = quickFilterSpec(options || {});
-      if (roleLock) specs = specs.filter(function (sp) { return sp.group !== "role"; });
+      // Role switching lives in the role tabs and All filters; the hub quick
+      // row only carries complementary chips (license, weekend).
+      var specs = quickFilterSpec(options || {}).filter(function (sp) { return sp.group !== "role"; });
       specs.forEach(function (sp) {
         els.quick.appendChild(h("button", {
           type: "button",
@@ -1704,11 +1751,11 @@
           sel.appendChild(h("option", { value: s.value, text: s.label }));
         });
         els.quick.appendChild(h("label", { class: "rn-quick-state", for: "rn-quick-state" }, [
-          h("span", { class: "rn-quick-state-label", text: "Live in state" }),
+          h("span", { class: "rn-quick-state-label", text: "State you live in" }),
           sel
         ]));
       } else {
-        els.quick.appendChild(h("span", { class: "rn-quick-state rn-quick-state-empty", text: "Live in state: no state matches current listing wording" }));
+        els.quick.appendChild(h("span", { class: "rn-quick-state rn-quick-state-empty", text: "State you live in: no state matches current listing wording" }));
       }
     }
 
@@ -2031,7 +2078,7 @@
       var scheduleKids = [
         dl([
           ["Shift or hours", jobValue(job.shift_text, "Not stated")],
-          ["Work time zone", jobValue(job.work_timezone, "Not stated")],
+          ["Work time zone", jobValue(job.work_timezone, shift ? "Time zone not stated" : "Not stated")],
           ["Shift time zone named", tzInfo.shiftText || "Not stated"],
           ["Shift window (original)", tzInfo.shiftWindow || "Not stated"],
           ["Weekends", weekendText(job)],
@@ -2183,15 +2230,22 @@
       if (specified) licenseDd.appendChild(h("span", { class: "rn-key-sub", text: specified }));
 
       var cardTzInfo = timezoneInfo(job);
-      var resDd = h("dd", { text: residenceShort(job) });
-      if (residenceKey(job) === "restricted_time_zones" && cardTzInfo.residenceText) {
+      var resDd = h("dd");
+      var resKey = residenceKey(job);
+      var resScope = residenceStructured(job).scope;
+      if (resKey === "required_in_state" || resKey === "restricted_states" || resScope === "nlc_states") {
+        resDd.appendChild(h("strong", { class: "rn-res-strong", text: residenceShort(job) }));
+      } else {
+        resDd.textContent = residenceShort(job);
+      }
+      if (resKey === "restricted_time_zones" && cardTzInfo.residenceText) {
         resDd.appendChild(h("span", { class: "rn-key-sub", text: "Time zones named: " + cardTzInfo.residenceText }));
       }
       var key = h("dl", { class: "rn-job-key" }, [
         h("div", { class: "rn-key" }, [h("dt", { text: "License" }), licenseDd]),
         h("div", { class: "rn-key" }, [h("dt", { text: "Residency" }), resDd]),
         h("div", { class: "rn-key" }, [h("dt", { text: "Schedule" }), h("dd", { text: scheduleShort(job) })]),
-        h("div", { class: "rn-key" }, [h("dt", { text: "Experience" }), h("dd", { text: experienceLabel(job) })])
+        h("div", { class: "rn-key" }, [h("dt", { text: "Experience" }), h("dd", { text: experienceCardLabel(job) })])
       ]);
 
       var postedText = sample ? "" : (isUnknown(job.posted_at) ? "Posted date not stated" : "Posted " + formatDayShort(job.posted_at));
@@ -2335,9 +2389,21 @@
         scheduleExpiry(valid);
         ssrCardsPresent = false;
         if (els.list) els.list.textContent = "";
-        showState("no-results", "No openings match these filters.",
-          "Try removing a filter or clearing all filters to see every verified opening.",
-          [{ label: "Clear filters", action: "clear" }]);
+        var tzHint = stateZeroTimezoneHint(valid, filterState, cfg);
+        if (tzHint) {
+          var stateName = stateNames[tzHint.stateCode] || tzHint.stateCode;
+          var tzBody = "No openings explicitly list " + stateName + " by state name. However, " + tzHint.tzCount +
+            " opening" + (tzHint.tzCount === 1 ? "" : "s") +
+            " matching your other filters are restricted by time zone (confirm eligibility with the employer).";
+          showState("no-results", "No openings match these filters.", tzBody, [
+            { label: "Show time-zone-restricted openings", action: "tz-openings" },
+            { label: "Clear filters", action: "clear" }
+          ]);
+        } else {
+          showState("no-results", "No openings match these filters.",
+            "Try removing a filter or clearing all filters to see every verified opening.",
+            [{ label: "Clear filters", action: "clear" }]);
+        }
       }
       syncCompareButtons();
       renderCompare();
@@ -2734,6 +2800,11 @@
       els.state.addEventListener("click", function (ev) {
         if (closestAttr(ev.target, "data-jobs-retry")) {
           fetchJobs(true);
+          return;
+        }
+        if (closestAttr(ev.target, "data-jobs-show-tz-openings")) {
+          filterState = timezoneRestrictedState(filterState);
+          applyAndSync(true);
           return;
         }
         if (closestAttr(ev.target, "data-jobs-clear-filters")) clearFilters(true);

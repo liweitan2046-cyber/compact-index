@@ -92,7 +92,7 @@ const COMPACT_RULE_LABELS = {
   required: "Compact license required",
   accepted: "Compact license accepted",
   not_accepted: "Compact license not accepted",
-  unclear: "Compact wording unclear",
+  unclear: "Compact status not stated — confirm with employer",
   conflict: "License wording conflicts \u2014 verify with employer",
 };
 
@@ -445,12 +445,16 @@ export function evaluateSnapshot(snapshot, nowMs) {
     projected.valid_until = isoSeconds(isNaN(expTs) ? Math.min(vu, ttlEnd) : Math.min(vu, ttlEnd, expTs));
     out.push(projected);
   }
-  // Same order as the client's default "Recently verified" sort:
-  // last_verified_at DESC -> posted_at DESC -> employer_name ASC -> source_job_id ASC
+  // Same order as the client's default "Newest posted" sort:
+  // posted_at DESC -> compact_rule "unclear" last -> last_verified_at DESC
+  // -> employer_name ASC -> source_job_id ASC
   out.sort(function (a, b) {
-    let c = cmpTimeDesc(parseTs(a.last_verified_at), parseTs(b.last_verified_at));
+    let c = cmpTimeDesc(parseTs(a.posted_at), parseTs(b.posted_at));
     if (c) return c;
-    c = cmpTimeDesc(parseTs(a.posted_at), parseTs(b.posted_at));
+    const ua = compactRuleKey(a) === "unclear" ? 1 : 0;
+    const ub = compactRuleKey(b) === "unclear" ? 1 : 0;
+    if (ua !== ub) return ua - ub;
+    c = cmpTimeDesc(parseTs(a.last_verified_at), parseTs(b.last_verified_at));
     if (c) return c;
     c = cmpStrAsc(a.employer_name, b.employer_name);
     if (c) return c;
@@ -648,7 +652,7 @@ export function residenceSummary(job) {
   const exc = r.excluded.join(", ");
   const note = r.restrictions ? " (" + r.restrictions + ")" : "";
   if (r.scope === "all_us_except") return "All states except " + (exc || "none listed") + note;
-  if (r.scope === "nlc_states") return "Restricted to: NLC member states" + note;
+  if (r.scope === "nlc_states") return "Must live in an active NLC state" + note;
   if (r.scope === "nlc_states_except") return "Restricted to: NLC member states except " + (exc || "none listed") + note;
   const prefix = {
     required_in_state: "Must live in: ",
@@ -670,6 +674,18 @@ function experienceSummary(job) {
   return isUnknownValue(req) ? "Not stated" : req;
 }
 
+function experienceCardSummary(job) {
+  const req = safeText(job.required_experience);
+  if (!isUnknownValue(req)) {
+    const normalized = req.replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
+    const range = normalized.match(/(\d+(?:\.\d+)?)\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b/i);
+    if (range) return range[1] + "\u2013" + range[2] + " years";
+    const single = normalized.match(/(\d+(?:\.\d+)?)\s*(\+)?\s*(?:years?|yrs?)\b/i);
+    if (single) return single[1] + (single[2] ? "+" : "") + " years";
+  }
+  return experienceSummary(job);
+}
+
 function latestVerified(jobs) {
   let latest = 0;
   for (const j of jobs) {
@@ -677,6 +693,16 @@ function latestVerified(jobs) {
     if (!isNaN(t) && t > latest) latest = t;
   }
   return latest ? formatUtcStamp(new Date(latest).toISOString()) : "";
+}
+
+function residenceCardHtml(job) {
+  const text = residenceSummary(job);
+  const rule = residenceKey(job);
+  const scope = residenceStructured(job).scope;
+  if (rule === "required_in_state" || rule === "restricted_states" || scope === "nlc_states") {
+    return '<strong class="rn-res-strong">' + escapeHtml(text) + "</strong>";
+  }
+  return escapeHtml(text);
 }
 
 export function jobCardHtml(job) {
@@ -715,10 +741,10 @@ export function jobCardHtml(job) {
     '    <div class="rn-key"><dt>License</dt><dd><strong>' + escapeHtml(ruleLabel) + "</strong>" +
       preferred +
       (specified ? '<span class="rn-key-sub">' + escapeHtml(specified) + "</span>" : "") + "</dd></div>",
-    '    <div class="rn-key"><dt>Residency</dt><dd>' + escapeHtml(residenceSummary(job)) + "</dd></div>",
+    '    <div class="rn-key"><dt>Residency</dt><dd>' + residenceCardHtml(job) + "</dd></div>",
     '    <div class="rn-key"><dt>Schedule</dt><dd>' + escapeHtml(sched.tz) + " &middot; " +
       escapeHtml(sched.weekend) + "</dd></div>",
-    '    <div class="rn-key"><dt>Experience</dt><dd>' + escapeHtml(experienceSummary(job)) + "</dd></div>",
+    '    <div class="rn-key"><dt>Experience</dt><dd>' + escapeHtml(experienceCardSummary(job)) + "</dd></div>",
     "  </dl>",
     '  <div class="rn-job-foot">',
     '    <p class="rn-job-posted">Verified against the employer&rsquo;s official posting ' +

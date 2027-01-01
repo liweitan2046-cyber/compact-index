@@ -225,14 +225,31 @@ class EditorialPolishTests(unittest.TestCase):
                 self.assertIn(attr, tag, f"{name} missing {attr}")
             alt = re.search(r'alt="([^"]*)"', tag).group(1)
             self.assertGreater(len(alt.split()), 6, f"{name} alt should be descriptive")
-        # The manual preview appears once as <img> and once as Product JSON-LD image.
+        # The manual preview appears once as <img>, once as its full-size link,
+        # and once as the Product JSON-LD image.
         self.assertEqual(self.pricing.count('src="/assets/images/playbook-manual-preview.webp"'), 1)
-        self.assertEqual(self.pricing.count("playbook-manual-preview.webp"), 2)
+        self.assertEqual(self.pricing.count('href="/assets/images/playbook-manual-preview.webp"'), 1)
+        self.assertEqual(self.pricing.count("playbook-manual-preview.webp"), 3)
         self.assertIn('"image":"https://compactindex.com/assets/images/playbook-manual-preview.webp"', self.pricing)
-        self.assertEqual(self.pricing.count("playbook-csv-preview.webp"), 1)
+        self.assertEqual(self.pricing.count('src="/assets/images/playbook-csv-preview.webp"'), 1)
+        self.assertEqual(self.pricing.count('href="/assets/images/playbook-csv-preview.webp"'), 1)
+        self.assertEqual(self.pricing.count("playbook-csv-preview.webp"), 2)
+        for name in ("playbook-manual-preview.webp", "playbook-csv-preview.webp"):
+            link = re.search(
+                r'<a[^>]+href="/assets/images/' + re.escape(name) + r'"[^>]*>',
+                self.pricing,
+            )
+            self.assertIsNotNone(link, f"pricing missing full-size link for {name}")
+            self.assertIn('target="_blank"', link.group(0))
+            self.assertIn('rel="noopener"', link.group(0))
+        self.assertEqual(self.pricing.count("Open full-size sample &nearr;"), 2)
         # Commerce path, $39 wording and the 25-route table stay intact.
         self.assertIn(f'href="{PUBLIC_PLAYBOOK_URL}" target="_blank" rel="noopener">Get the Playbook — $39', self.pricing)
         self.assertIn('id="included-routes"', self.pricing)
+        self.assertIn("25 routes across 5 states (CA, NY, FL, IL, MA)", self.pricing)
+        self.assertNotIn("only paid product", self.pricing.lower())
+        self.assertIn("The only self-serve individual product currently offered is the $39 one-time State-to-State Licensure Playbook", self.pricing)
+        self.assertIn("Applicable local sales tax or VAT is calculated at checkout by billing address.", self.pricing)
         section = self.pricing[self.pricing.index('id="included-routes"'):]
         section = section[: section.index("</section>")]
         rows = re.findall(r'<tr data-route-state="[^"]+" data-route-kind="[^"]+">\s*<td>', section)

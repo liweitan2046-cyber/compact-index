@@ -354,6 +354,14 @@ class V2UIBugfixTests(unittest.TestCase):
         self.assertIn(".jobs-quick-filters { flex-wrap: nowrap; overflow-x: auto;", mobile)
 
     # CI: read-only V2-UI-BUGFIX step follows V2-B01 and keeps contents: read
+    def test_mobile_topline_shows_independent_disclaimer(self):
+        css = CSS_PATH.read_text(encoding="utf-8")
+        self.assertNotIn(".topline-right { display: none; }", css)
+        self.assertIn(".topline-right { display: inline; margin-left: 0; opacity: 0.88; }", css)
+        mobile = css[css.index("@media (max-width: 600px)"):]
+        self.assertIn(".topline-right { display: inline; flex: 1 0 100%; margin-left: 0; opacity: 0.88; }", mobile)
+        self.assertIn(".topline .wrap > span { min-width: 0; overflow-wrap: anywhere; }", mobile)
+
     def test_ci_workflow_has_readonly_ui_bugfix_step(self):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)

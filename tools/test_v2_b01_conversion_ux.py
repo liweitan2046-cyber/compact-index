@@ -428,6 +428,15 @@ console.log(JSON.stringify(out));
         self.assertIn(".no-js .jobs-quick-filters,", self.css)
         self.assertIn(".rn-quick-btn[aria-pressed=\"true\"]", self.css)
         self.assertIn(".rn-job-compare[aria-pressed=\"true\"]", self.css)
+        # Fix 6: hub quick-filter row omits duplicate role chips, uses the new
+        # state label, and adds a mobile horizontal-scroll fade hint.
+        self.assertIn("quickFilterSpec(options || {}).filter(function (sp) { return sp.group !== \"role\"; })", rn_js)
+        self.assertNotIn("\"Live in state\"", rn_js)
+        self.assertNotIn("Live in state:", rn_js)
+        self.assertIn("State you live in", rn_js)
+        self.assertIn("State you live in (matches employer residence wording only)", rn_js)
+        self.assertIn("-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%)", self.css)
+        self.assertIn("mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%)", self.css)
 
     def test_b01_4_jobs_js_behaviour_dates_quick_compare_and_storage(self):
         script = r"""

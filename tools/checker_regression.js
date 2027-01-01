@@ -309,14 +309,6 @@ function expectedNextStepAnchors(result, compact, home, target) {
     ? !!T.isNoEndorsementRoute(target)
     : target.route_type === "independent_application_no_endorsement";
   const anchors = [];
-  // Wave 2: the paid Playbook / 25-route tracker CTA is withheld when the
-  // target state has no endorsement route (independent_application_no_endorsement).
-  if (!noEndorsementTarget) {
-    anchors.push({
-      href: "/pricing/",
-      label: "Compare the $39 State-to-State Playbook & 25-route tracker \u2192"
-    });
-  }
   let guide = null;
   if (compact.slug === "nlc" && target.code === "CA") {
     guide = { href: "/guides/california-rn-endorsement/", label: "California RN license by endorsement checklist \u2192" };
@@ -331,7 +323,16 @@ function expectedNextStepAnchors(result, compact, home, target) {
   } else if (compact.slug === "social-work") {
     guide = { href: "/guides/social-work-compact-2027-timeline/", label: "Social Work Compact 2027 timeline and state routes \u2192" };
   }
+  // Free official-source guide first; optional $39 workbook is the quiet last line.
   if (guide) anchors.push(guide);
+  // Wave 2: the paid Playbook / 25-route tracker CTA is withheld when the
+  // target state has no endorsement route (independent_application_no_endorsement).
+  if (!noEndorsementTarget) {
+    anchors.push({
+      href: "/pricing/",
+      label: "Compare the $39 State-to-State Playbook & 25-route tracker \u2192"
+    });
+  }
   return anchors;
 }
 

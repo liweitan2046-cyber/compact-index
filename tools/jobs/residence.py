@@ -531,7 +531,7 @@ def describe_residence(job: dict, short: bool = True) -> str:
         base = "All states except " + (exc or "none listed")
         return base + (" (" + restrictions + ")" if restrictions else "")
     if scope == "nlc_states":
-        base = "Restricted to: NLC member states"
+        base = "Must live in an active NLC state"
         return base + (" (" + restrictions + ")" if restrictions else "")
     if scope == "nlc_states_except":
         base = "Restricted to: NLC member states except " + (exc or "none listed")

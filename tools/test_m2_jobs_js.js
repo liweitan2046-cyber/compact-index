@@ -205,7 +205,7 @@ function eqSet(a, b) {
   const p2 = api.parseQuery(q);
   const p1Comparable = Object.assign({}, p1, { q: "" });
   const ok = bad.license.length === 0 && bad.tz.length === 1 && bad.weekend.length === 2 && bad.role.length === 0 && bad.state === "" &&
-    bad.sort === "verified" && bad.q.length === 80 &&
+    bad.sort === "posted" && api.defaultState().sort === "posted" && bad.q.length === 80 &&
     p1.state === "LA" && p1.q === "case manager" && p1.sort === "posted" && p1.license.length === 2 &&
     q.indexOf("q=") === -1 && JSON.stringify(p1Comparable) === JSON.stringify(p2) &&
     api.toQuery(api.defaultState()) === "" && api.parseQuery("") !== null;
@@ -230,7 +230,15 @@ function eqSet(a, b) {
   const unmutated = jobs.every((j, i) => j === copy[i]);
   const ok = verified.length === 43 && posted.length === 43 && mono(verified, "last_verified_at") && mono(posted, "posted_at") &&
     sv === "3,1,2,4" && sp === "2,4,3,1" && unmutated;
-  add("R12", "sort_verified_and_posted_with_unknown_last_and_no_mutation", ok, `verified=${sv} posted=${sp}`);
+  const tie = [
+    { employer_id: "a", source_job_id: "U1", posted_at: "2026-12-10", last_verified_at: "2026-12-12T00:00:00Z", compact_rule: "unclear", employer_name: "Alpha" },
+    { employer_id: "z", source_job_id: "U2", posted_at: "2026-12-10", last_verified_at: "2026-12-11T00:00:00Z", compact_rule: "accepted", employer_name: "Zeta" }
+  ];
+  const tieOrder = api.sortJobs(tie, "posted").map((j) => j.source_job_id).join(",");
+  const defaultOrder = api.sortJobs(jobs, api.defaultState().sort).map((j) => j.source_job_id).join(",") ===
+    api.sortJobs(jobs, "posted").map((j) => j.source_job_id).join(",");
+  const okTie = sv === "3,1,2,4" && sp === "2,4,3,1" && tieOrder === "U2,U1" && defaultOrder;
+  add("R12", "sort_default_posted_with_unclear_tiebreak_and_unknown_last", ok && okTie, `verified=${sv} posted=${sp} tie=${tieOrder}`);
 }
 
 // R13 employer questions only for real gaps; accepted+preferred gets no contradictory license question
@@ -389,7 +397,8 @@ function structuredRes(over) {
   const ok = unclear.indexOf("R81739") !== -1 && pref.indexOf("R81739") !== -1 &&
     both.filter((x) => x === "R81739").length === 1 && new Set(both).size === both.length &&
     acc.indexOf("R81739") === -1 && api.licenseBucket(j817) === "unclear" && api.compactPreferred(j817) === true &&
-    api.jobRuleLabel(j817) === "Compact wording unclear";
+    api.jobRuleLabel(j817) === "Compact status not stated \u2014 confirm with employer" &&
+    api.LICENSE_LABELS.unclear === "Compact not stated";
   add("R19", "job_R81739_matches_unclear_and_preferred_without_duplicate", ok, `acc=${acc.length} pref=${pref.length} both=${both.length}`);
 }
 
@@ -401,7 +410,7 @@ function structuredRes(over) {
   const accepted = api.filterJobs(jobs, st({ license: ["accepted"] }), cfg).map((x) => x.source_job_id);
   const ok = api.licenseBucket(j) === "unclear" && api.compactPreferred(j) === true &&
     pref.indexOf("JR212506") !== -1 && unclear.indexOf("JR212506") !== -1 && accepted.indexOf("JR212506") === -1 &&
-    api.jobRuleLabel(j) === "Compact wording unclear" && api.preferredLabel(j) === "Compact preferred (not required)";
+    api.jobRuleLabel(j) === "Compact status not stated \u2014 confirm with employer" && api.preferredLabel(j) === "Compact preferred (not required)";
   add("R20", "job_JR212506_keeps_unclear_base_and_matches_preferred", ok, `unclear=${unclear.length} accepted=${accepted.length}`);
 }
 
@@ -638,9 +647,19 @@ function structuredRes(over) {
     const edgeRes = edge ? edge.evaluateSnapshot(snap, Date.parse("2026-12-20T12:00:00Z")) : null;
     const edgeOrder = edgeRes && edgeRes.payload ? edgeRes.payload.jobs.map((j) => api.jobSlug(j)).join(",") : "";
     const clientOrder = api.sortJobs(list, "verified").map((j) => api.jobSlug(j)).join(",");
+    const postedOrder = api.sortJobs(list, "posted").map((j) => api.jobSlug(j)).join(",");
     const expected = "c--1,a--10,a--2,b--2";
-    const ok = clientOrder === expected && edgeOrder === expected && clientOrder === edgeOrder;
-    add("R37", "sort_verified_matches_edge_with_employer_name_then_source_id_tiebreak", ok, `client=${clientOrder} edge=${edgeOrder}`);
+    const list2 = [
+      mk({ employer_id: "u", employer_name: "Unclear Co", source_job_id: "U1", posted_at: "2026-12-10", compact_rule: "unclear" }),
+      mk({ employer_id: "k", employer_name: "Known Co", source_job_id: "K1", posted_at: "2026-12-10", compact_rule: "accepted" })
+    ];
+    const snap2 = { schema: "compactindex.jobs.public_sync.v1", status: "ok", generated_at: "2026-12-20T10:32:06Z", jobs: list2, revoked_job_keys: [] };
+    const edgeRes2 = edge ? edge.evaluateSnapshot(snap2, Date.parse("2026-12-20T12:00:00Z")) : null;
+    const edgeOrder2 = edgeRes2 && edgeRes2.payload ? edgeRes2.payload.jobs.map((j) => api.jobSlug(j)).join(",") : "";
+    const clientPosted2 = api.sortJobs(list2, "posted").map((j) => api.jobSlug(j)).join(",");
+    const ok = clientOrder === expected && postedOrder === expected && edgeOrder === expected &&
+      edgeOrder2 === "k--k1,u--u1" && clientPosted2 === edgeOrder2;
+    add("R37", "sort_default_posted_matches_edge_with_unclear_last_and_tiebreak", ok, `client=${clientOrder} posted=${postedOrder} edge=${edgeOrder} edge2=${edgeOrder2}`);
   }
 
   // R38 state name matcher: West Virginia only WV; Washington, D.C./DC only DC; Kansas City not Kansas
@@ -719,6 +738,49 @@ function structuredRes(over) {
     const legacyOk = checkFile("jobs.js");
     add("R42", "safeHttpsUrl_rejects_protocol_relative_and_non_https", remoteOk && legacyOk,
       `remote=${remoteOk} legacy=${legacyOk}`);
+  }
+
+  // R43 state-zero timezone hint and one-click fallback state transition
+  {
+    const fjobs = [
+      { source_job_id: "TZ1", residence_rule: "restricted_time_zones", residence_scope: "unknown", residence_parse_status: "ambiguous", allowed_residence_state_codes: [], excluded_residence_state_codes: [], residence_restrictions_text: "", residence_evidence: "", weekend_rule: "explicitly_free" },
+      { source_job_id: "TZ2", residence_rule: "restricted_time_zones", residence_scope: "unknown", residence_parse_status: "ambiguous", allowed_residence_state_codes: [], excluded_residence_state_codes: [], residence_restrictions_text: "", residence_evidence: "", weekend_rule: "required" },
+      { source_job_id: "CA1", residence_rule: "required_in_state", residence_scope: "listed_states", residence_parse_status: "parsed", allowed_residence_state_codes: ["CA"], excluded_residence_state_codes: [], residence_restrictions_text: "", residence_evidence: "", weekend_rule: "explicitly_free" }
+    ];
+    const base = api.defaultState();
+    base.weekend = ["no_weekends"];
+    base.state = "WA";
+    const hint = api.stateZeroTimezoneHint(fjobs, base, {});
+    const withResult = Object.assign({}, base, { state: "CA" });
+    const noState = Object.assign({}, base, { state: "" });
+    const next = api.timezoneRestrictedState(base);
+    const nextJobs = api.filterJobs(fjobs, next, {}).map((j) => j.source_job_id);
+    const ok = hint && hint.stateCode === "WA" && hint.tzCount === 1 &&
+      api.stateZeroTimezoneHint(fjobs, withResult, {}) === null &&
+      api.stateZeroTimezoneHint(fjobs, noState, {}) === null &&
+      next.state === "" && JSON.stringify(next.residence) === '["restricted_time_zones"]' &&
+      JSON.stringify(next.weekend) === '["no_weekends"]' && nextJobs.join(",") === "TZ1" &&
+      JSON.stringify(base.residence) === "[]";
+    add("R43", "state_zero_timezone_hint_and_fallback_state_transition", ok,
+      `hint=${hint ? hint.stateCode + ":" + hint.tzCount : "null"} next=${nextJobs.join(",")}`);
+  }
+
+  // R44 card experience range, NLC residence wording, schedule timezone label
+  {
+    const jRange = { required_experience: "3-4 Years of Experience of RN Care Management", compact_rule: "accepted" };
+    const jPlus = { required_experience: "BSN; 5+ years of experience in nursing; 2+ years in care management" };
+    const jFallback = { required_experience: "see posting", experience_parse_status: "see_requirements" };
+    const jNlc = { residence_rule: "restricted_states", residence_scope: "nlc_states", residence_parse_status: "parsed", allowed_residence_state_codes: ["TX"], excluded_residence_state_codes: [], residence_restrictions_text: "", residence_evidence: "" };
+    const jSched = { work_timezone: "not stated", shift_text: "Monday-Friday 8am-5pm", weekend_rule: "explicitly_free" };
+    const ok = api.experienceCardLabel(jRange) === "3–4 years" &&
+      api.experienceBucket(jRange) === "y2_4" &&
+      api.experienceCardLabel(jPlus) === "5+ years" &&
+      api.experienceCardLabel(jFallback) === "See employer requirements" &&
+      api.residenceSummary(jNlc) === "Must live in an active NLC state" &&
+      api.scheduleShort(jSched) === "Time zone not stated · No weekends" &&
+      api.jobRuleLabel({ compact_rule: "unclear" }) === "Compact status not stated — confirm with employer";
+    add("R44", "card_experience_range_nlc_wording_and_schedule_timezone_label", ok,
+      `range=${api.experienceCardLabel(jRange)} nlc=${api.residenceSummary(jNlc)} sched=${api.scheduleShort(jSched)}`);
   }
 
   const passed = results.filter((r) => r.pass).length;

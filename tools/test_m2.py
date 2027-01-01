@@ -671,7 +671,7 @@ class M2BuildAndSeo(M2Base):
         plain = norm(strip_tags(card))
         self.assertIn("Compact license accepted", plain)
         self.assertIn("Compact preferred (not required)", plain)
-        self.assertNotIn("Compact wording unclear", plain)
+        self.assertNotIn("Compact status not stated", plain)
         home = self.home["sample"]
         cards = re.findall(r'<article class="job-row".*?</article>', home, re.S)
         home_card = [c for c in cards if "Job ID 1676761" in c]
@@ -733,10 +733,10 @@ class M2BuildAndSeo(M2Base):
             self.assertEqual((len(hcard), len(lcard)), (1, 1), sid)
             hplain = norm(strip_tags(hcard[0]))
             lplain = norm(strip_tags(lcard[0]))
-            for label in ("Compact license accepted", "Compact wording unclear", "Compact license required"):
+            for label in ("Compact license accepted", "Compact status not stated \u2014 confirm with employer", "Compact license required"):
                 self.assertEqual(label in hplain, label in lplain, f"{sid}:{label}")
         home_js = (ROOT / "site" / "static" / "home-jobs.js").read_text(encoding="utf-8")
-        self.assertIn("Compact wording unclear", home_js)
+        self.assertIn("Compact status not stated \u2014 confirm with employer", home_js)
         self.assertIn("Compact license accepted", home_js)
         self.assertIn("Compact preferred (not required)", home_js)
 

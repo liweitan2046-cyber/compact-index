@@ -80,7 +80,7 @@
     required: "Compact license required",
     accepted: "Compact license accepted",
     not_accepted: "Compact license not accepted",
-    unclear: "Compact wording unclear",
+    unclear: "Compact status not stated — confirm with employer",
     conflict: "License wording conflicts \u2014 verify with employer"
   };
   var RESIDENCE_LABELS = {
@@ -173,7 +173,7 @@
     var exc = r.excluded.join(", ");
     var note = r.restrictions ? " (" + r.restrictions + ")" : "";
     if (r.scope === "all_us_except") return "All states except " + (exc || "none listed") + note;
-    if (r.scope === "nlc_states") return "Restricted to: NLC member states" + note;
+    if (r.scope === "nlc_states") return "Must live in an active NLC state" + note;
     if (r.scope === "nlc_states_except") return "Restricted to: NLC member states except " + (exc || "none listed") + note;
     var prefix = {
       required_in_state: "Must live in: ",
@@ -188,7 +188,8 @@
     var shift = jobValue(job.shift_text, "");
     var tz = jobValue(job.work_timezone, "");
     if (shift && tz) return shift + " (" + tz + ")";
-    return shift || tz || "";
+    if (shift) return shift + " (Time zone not stated)";
+    return tz || "";
   }
 
   function weekendText(job) {
@@ -259,7 +260,7 @@
 
     var facts = el("dl", "job-facts");
 
-    var license = el("strong", "", COMPACT_RULE_LABELS[rule] || "Compact wording unclear");
+    var license = el("strong", "", COMPACT_RULE_LABELS[rule] || "Compact status not stated — confirm with employer");
     if (job.compact_preferred) {
       license.appendChild(document.createElement("br"));
       license.appendChild(el("span", "job-license", "Compact preferred (not required)"));
@@ -271,7 +272,10 @@
     }
     facts.appendChild(fact("License requirement", license));
     facts.appendChild(fact("Decisive condition", decisiveText(job)));
-    facts.appendChild(fact("Residence", residenceText(job)));
+    var resRule = String(job.residence_rule || "not_stated");
+    var resText = residenceText(job);
+    var strongRes = resRule === "required_in_state" || resRule === "restricted_states" || String(job.residence_scope || "") === "nlc_states";
+    facts.appendChild(fact("Residence", strongRes ? el("strong", "rn-res-strong", resText) : resText));
     var scheduleLine = [scheduleText(job), weekendText(job)].filter(function (s) { return s && s !== "Not stated"; }).join(" \u00b7 ");
     facts.appendChild(fact("Schedule & time zone", scheduleLine || "Not stated"));
     card.appendChild(facts);
