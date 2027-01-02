@@ -1,22 +1,22 @@
 {
  "artifact": "compact-index-m4.1-release-candidates",
- "generated_at_utc": "2027-01-02T06:00:16Z",
+ "generated_at_utc": "2027-01-02T08:04:18Z",
  "branch": "main",
- "source_commit": "4514ad2fc97cbadd044ed92963c09674ec3f1ac8",
+ "source_commit": "116ccaba47a504d56230898ab547c99ac6d6f8fa",
  "working_tree_dirty_at_build": true,
  "untracked_files_present_at_build": true,
  "approved_checkout_url": "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp",
  "checkout_url_source": "GitHub Actions variable COMPACT_CHECKOUT_PLAYBOOK_URL (public; shown on live compactindex.com/pricing/) and live production page href",
  "build_host": {
   "platform": "win32",
-  "python": "3.13.14"
+  "python": "3.13.12"
  },
  "candidate_modes": {
   "off": {
    "zip": {
     "file": "docs/M4.1/release-candidate/compact-index-v2-off.zip",
-    "bytes": 2750592,
-    "sha256": "18a1e48aff73bc656dd43914c1985ec2d29eaac5423a05e76cfaa6ca4636c5bb",
+    "bytes": 2750588,
+    "sha256": "c2d9ae5c8d8092aa33b35b795fb2dded018a646d1b5d8e9fdeced72e3ebcc282",
     "entries": 429,
     "root_contains_index_html": true,
     "publish_root": ".",
@@ -57,8 +57,8 @@
   "sample": {
    "zip": {
     "file": "docs/M4.1/release-candidate/compact-index-v2-sample.zip",
-    "bytes": 2818965,
-    "sha256": "487b2ad90fede536b6770bcf8a33efb063c8693e406d1d888292ef422b4808cd",
+    "bytes": 2818962,
+    "sha256": "dd7696955d495455119a4aa02203ad4e2bdc18cc40f84d739ecc6b53ce9eb65a",
     "entries": 434,
     "root_contains_index_html": true,
     "publish_root": ".",

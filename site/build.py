@@ -8906,7 +8906,7 @@ def copy_static_assets() -> None:
         _mark_written(funnel_dir / name).write_text("ok\n", encoding="utf-8", newline="\n")
 
 def _max_date(dates) -> str | None:
-    valid = [d for d in dates if isinstance(d, str) and d and d <= DATA_AS_OF]
+    valid = [min(d, DATA_AS_OF) for d in dates if isinstance(d, str) and d]
     return max(valid) if valid else None
 
 
@@ -8933,7 +8933,12 @@ def page_lastmod_dates() -> dict[str, str]:
     record_dates = [_record_checked(r) for r in RECORDS]
     endorsement_dates = [_endorsement_checked(e) for e in ENDORSEMENTS]
     change_dates = [c.get("checked_at") for c in CHANGES]
-    global_lastmod = _max_date(record_dates + endorsement_dates + change_dates) or DATA_AS_OF
+    compact_meta_dates = [
+        d
+        for c in COMPACTS
+        for d in (c.get("checked_at"), (c.get("commission_fees") or {}).get("checked_at"))
+    ]
+    global_lastmod = _max_date(record_dates + endorsement_dates + change_dates + compact_meta_dates) or DATA_AS_OF
     dates: dict[str, str] = {
         "/": global_lastmod,
         "/compacts/": global_lastmod,
@@ -8949,6 +8954,8 @@ def page_lastmod_dates() -> dict[str, str]:
         slug = comp["slug"]
         compact_dates = [_record_checked(r) for r in RECORDS if r["compact_slug"] == slug]
         compact_dates += [c.get("checked_at") for c in CHANGES if c.get("compact_slug") == slug]
+        compact_dates.append(comp.get("checked_at"))
+        compact_dates.append((comp.get("commission_fees") or {}).get("checked_at"))
         dates[f"/compacts/{slug}/"] = _max_date(compact_dates) or DATA_AS_OF
     for st in STATES:
         code = st["code"]
@@ -8965,19 +8972,19 @@ def page_lastmod_dates() -> dict[str, str]:
                 detail_dates.append(_endorsement_checked(end))
             dates[f"/compacts/{slug}/{st['slug']}/"] = _max_date(detail_dates) or DATA_AS_OF
     ca_end = ENDORSEMENT_BY.get(("nlc", "CA"))
-    guide_lastmod = (_endorsement_checked(ca_end) if ca_end else None) or DATA_AS_OF
+    guide_lastmod = _max_date([_endorsement_checked(ca_end) if ca_end else None]) or DATA_AS_OF
     dates["/pricing/"] = guide_lastmod
     dates["/guides/california-rn-endorsement/"] = guide_lastmod
     ny_end = ENDORSEMENT_BY.get(("nlc", "NY"))
-    dates["/guides/new-york-rn-endorsement/"] = (_endorsement_checked(ny_end) if ny_end else None) or DATA_AS_OF
+    dates["/guides/new-york-rn-endorsement/"] = _max_date([_endorsement_checked(ny_end) if ny_end else None]) or DATA_AS_OF
     sw_comp = COMPACT_BY_SLUG.get("social-work")
-    dates["/guides/social-work-compact-2027-timeline/"] = (sw_comp.get("checked_at") if sw_comp else None) or DATA_AS_OF
+    dates["/guides/social-work-compact-2027-timeline/"] = _max_date([sw_comp.get("checked_at") if sw_comp else None]) or DATA_AS_OF
     tx_end = ENDORSEMENT_BY.get(("counseling", "TX"))
-    dates["/guides/texas-lpc-license-requirements/"] = (_endorsement_checked(tx_end) if tx_end else None) or DATA_AS_OF
+    dates["/guides/texas-lpc-license-requirements/"] = _max_date([_endorsement_checked(tx_end) if tx_end else None]) or DATA_AS_OF
     il_end = ENDORSEMENT_BY.get(("nlc", "IL"))
-    dates["/guides/illinois-rn-license-endorsement/"] = (_endorsement_checked(il_end) if il_end else None) or DATA_AS_OF
+    dates["/guides/illinois-rn-license-endorsement/"] = _max_date([_endorsement_checked(il_end) if il_end else None]) or DATA_AS_OF
     ma_end = ENDORSEMENT_BY.get(("nlc", "MA"))
-    dates["/guides/massachusetts-rn-license-endorsement/"] = (_endorsement_checked(ma_end) if ma_end else None) or DATA_AS_OF
+    dates["/guides/massachusetts-rn-license-endorsement/"] = _max_date([_endorsement_checked(ma_end) if ma_end else None]) or DATA_AS_OF
     guide_date_keys = (
         "/guides/california-rn-endorsement/",
         "/guides/new-york-rn-endorsement/",

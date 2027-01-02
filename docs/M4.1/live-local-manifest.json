@@ -1,8 +1,8 @@
 {
  "mode": "live",
- "source_commit": "4514ad2fc97cbadd044ed92963c09674ec3f1ac8",
+ "source_commit": "116ccaba47a504d56230898ab547c99ac6d6f8fa",
  "branch": "main",
- "built_at_utc": "2027-01-02T06:00:16Z",
+ "built_at_utc": "2027-01-02T08:04:18Z",
  "build_command": "COMPACT_JOBS_MODE=live COMPACT_CHECKOUT_PLAYBOOK_URL=<approved public $39 product> COMPACT_RELEASE_BUILD=1 python site/build.py",
  "html_files": 387,
  "sitemap_urls": 384,
@@ -65,7 +65,7 @@
   "assets/video-thumbs/Zop-ibpI8lo.webp": "1c77ff8332edf46793ac11a1a125c8cc90ad713f7f5b57b42f5309913e3db72a",
   "brandpack/index.html": "881a17c4f42304fd2388437510fd24011d8f1c170cadc73d9c81186724aa8712",
   "changes/feed.xml": "ba2beba89901e5f04a703e5e781da3f25f5c6a1c43065d66bbf9ff6cb248e5b9",
-  "changes/index.html": "36f4063805f0f43f27ad9c1f32bd5ccebfba161a7b1dc28c70577b5278793ecb",
+  "changes/index.html": "f59ada2de68bb7771c56be759e2f8f27a9ac09a5b3dfaa12884e3c1d96b6fc9e",
   "compacts/counseling/alabama/index.html": "f832cf85a7762aa5fde79b462a2ecf6b804656649f7eb08e7d6e47ad2dcb69cf",
   "compacts/counseling/alaska/index.html": "b78d401a2c756555a14dce703298b8a22be31b521d3ae745d1b1f300606df98b",
   "compacts/counseling/arizona/index.html": "90b2a6197dc3c7779d64ef4a9ad3d1902ef80ad4fbe726cb3a594bc84e9de92d",
@@ -237,7 +237,7 @@
   "compacts/psypact/hawaii/index.html": "afc895bf7dd471e00d941b70fae94a386bc90d229c185bd0acaa119215d9f703",
   "compacts/psypact/idaho/index.html": "879e23d669133a1cc90b368c79382326daecfbdbbbc4908bcb849ec50c6001a9",
   "compacts/psypact/illinois/index.html": "8158c3fd79f403abcd75ca79bda3fd636c0882d8f199893a6fa9d2144c40e445",
-  "compacts/psypact/index.html": "2d9bd18a8d600df4153258ff1bc9ccf27125ecc7e713d877e92c4354a424b8c3",
+  "compacts/psypact/index.html": "0cefe01f46ce3a26f61335556db919e14e6ab7c93bacf1ed200cf4f29cf531f6",
   "compacts/psypact/indiana/index.html": "842c4318cc3481fdc6efee43ff22e46c0c5a7baf0c2f23c4a7f5b269c08a9628",
   "compacts/psypact/iowa/index.html": "6327023bf7f4a6dc093fa5bebe45469b5e2b4bfde64539866cd7fbdd8f661e98",
   "compacts/psypact/kansas/index.html": "f263ba7f3abb06165d7945c896bed29027ae50ffb02e11e85d471826ab7b7ba2",
@@ -398,7 +398,7 @@
   "method/index.html": "8b4069e94de762570936d26ec221d4cdc5a14945425e7416c3c91468f0e46373",
   "pricing/index.html": "592fce78021b94d0a49e7dfcf2bb5619a336dad7b417b2454c5a2d98b08d05a5",
   "robots.txt": "416f428d62c5d8c3b49628c7beb48b023101500349405b9694bc12d9a0269189",
-  "sitemap.xml": "bc7fd6504508ff0981cee4399d62bd3f4f59a6e51996de5264ad5398a2be1f84",
+  "sitemap.xml": "4d22d4179e2bd835119d6b1e8e8f57518c97d4cd1a3ccb29e86d9d2eba85c3c8",
   "states/alabama/index.html": "a752089eed6023d53965b58b8a09c95738387034808b29bc4cd06d3ccdad4ad1",
   "states/alaska/index.html": "8df1094f2781f3d6539de0c43819d4538a9c8cf04947b97db79f544583900031",
   "states/arizona/index.html": "e5662fa3abcc1d8a1bd67731024d447f3d964c27f8b8a3844fc3866fb8b261b7",
@@ -431,7 +431,7 @@
   "states/nevada/index.html": "6a6a1241683f2b9d638a888b75b8668aebe6d4e3152afa5a09dd455a144c9a83",
   "states/new-hampshire/index.html": "881aa1ed812d3c7b04f556d147d459bb31d018bb9ced51b0556d29f2c8a9051b",
   "states/new-jersey/index.html": "2c8ec007bf129e550f1de4b66be675a0252766a80e28537ecd294627ec2c5974",
-  "states/new-mexico/index.html": "233c6710ceca9c228ce55e1677cb4ecbc557bb4933361053aa52f3d5d5e419df",
+  "states/new-mexico/index.html": "90e5287d0f76fa2b45a765e6b53370a9a7689e837089043a36bdf5e44562581e",
   "states/new-york/index.html": "087efc7172a1f12c516985d3ee774538733932242801bd8ea4823dbedba7b712",
   "states/north-carolina/index.html": "b0117fa7b69a36d8010b3a71e5d86a9bc0936afd33b60f273d1185d2ec900ab9",
   "states/north-dakota/index.html": "ea3ddd6a01bd85a54fb396081bc047a7d90abfb65152e3c39737fa2604b9f6e9",
@@ -455,5 +455,5 @@
   "thanks/index.html": "89febd7fc747f881ca181da7621d8776403274bf2fc7a9b17d503e336954be70",
   "tools/checker/index.html": "84b6284f30d15e0dece41ac6afd9c135d72d76e24f72e2609ed14ad4f55f6cd4"
  },
- "file_list_sha256": "66dd39dab0548f1625bd77f3a0d453ca8111f6275d8a7cd072c0a53c381fd21b"
+ "file_list_sha256": "1aeed27eaee7a065f79638374666437e22081d4ffd697ec1f25a4d24dd77063c"
 }

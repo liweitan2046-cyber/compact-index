@@ -4145,6 +4145,30 @@ class SiteGateTests(unittest.TestCase):
         for stale in ("42 active", "3 implementing", "39 SPL"):
             self.assertNotIn(stale, gap007_text)
 
+        # P2-01 regression: _max_date() clamps dates > data_as_of to data_as_of
+        # instead of dropping them, and compact lastmod includes commission_fees.checked_at.
+        site_dir = str(ROOT / "site")
+        if site_dir not in sys.path:
+            sys.path.insert(0, site_dir)
+        import build as site_build  # type: ignore
+
+        as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
+        self.assertEqual(site_build._max_date(["2026-12-15", "2027-01-02"]), as_of)
+        tree = ET.parse(DIST / "sitemap.xml")
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        lastmods = {
+            (el.find("s:loc", ns).text or ""): (el.find("s:lastmod", ns).text or "")
+            for el in tree.findall(".//s:url", ns)
+            if el.find("s:lastmod", ns) is not None
+        }
+        for updated_path in ("/changes/", "/compacts/psypact/", "/states/new-mexico/"):
+            self.assertEqual(lastmods[SITE_URL + updated_path], as_of, updated_path)
+            rel = updated_path.strip("/") + "/index.html"
+            raw = (DIST / rel).read_text(encoding="utf-8")
+            self.assertIn(f'"dateModified":"{as_of}"', raw, rel)
+        for untouched_path in ("/compacts/nlc/", "/compacts/pt/", "/states/alabama/"):
+            self.assertEqual(lastmods[SITE_URL + untouched_path], "2026-12-15", untouched_path)
+
 
 if __name__ == "__main__":
     print(f"Compact Index site gates — dist: {DIST}")
