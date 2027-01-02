@@ -362,7 +362,7 @@ class HomepageStructureTests(M1Base):
         self.assertNotIn("findly-tools-badge", footer)
         self.assertNotIn("utm_source=compactindex", footer)
         self.assertNotIn("<img", footer)
-        self.assertIn("&copy; 2026 Compact Index", footer)
+        self.assertIn("&copy; 2027 Compact Index", footer)
         self.assertNotIn("/#rn-examples", footer, "jobs footer link must stay hidden when mode is off")
 
     def test_14_faq_and_changes_sections(self) -> None:
@@ -371,8 +371,8 @@ class HomepageStructureTests(M1Base):
         self.assertEqual(len(re.findall(r"<details class=\"faq-item\">", faq)), 6)
         self.assertIn("<summary><h3>", faq)
         changes = section(text, 'id="changes"')
-        self.assertIn("Upcoming &middot; Scheduled", changes)
-        self.assertIn('class="change-row change-row-upcoming"', changes)
+        self.assertNotIn("Upcoming &middot; Scheduled", changes)
+        self.assertNotIn('class="change-row change-row-upcoming"', changes)
         confirmed = changes.count('class="change-row"')
         self.assertEqual(confirmed, 3, "three recent confirmed changes on the homepage")
         sample_live = section(self.html["sample"], 'id="faq"')
@@ -580,7 +580,7 @@ class LinkAndSeoProtectionTests(M1Base):
         self.assertFalse(any("/jobs" in loc for loc in locs))
         home_entry = re.search(r"<url>\s*<loc>https://compactindex\.com/</loc>\s*<lastmod>(.*?)</lastmod>", sitemap)
         self.assertIsNotNone(home_entry)
-        self.assertEqual(home_entry.group(1), "2026-12-18")
+        self.assertEqual(home_entry.group(1), "2027-01-01")
         self.assertFalse((dist / "jobs").exists())
         self.assertNotIn("jobs-dist", sitemap)
         self.assertFalse((dist / "jobs-dist").exists())
@@ -590,7 +590,7 @@ class LinkAndSeoProtectionTests(M1Base):
         headers = (dist / "_headers").read_text(encoding="utf-8")
         self.assertIn("/assets/nav.js", headers)
         feed = (dist / "changes" / "feed.xml").read_text(encoding="utf-8")
-        self.assertEqual(feed.count("<entry>"), 14)
+        self.assertEqual(feed.count("<entry>"), 15)
 
     def test_32_canonical_and_noindex_unchanged(self) -> None:
         dist = self.dists["off"]

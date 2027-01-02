@@ -1,5 +1,5 @@
 {
-  "data_as_of": "2026-12-15",
+  "data_as_of": "2027-01-01",
   "count": 21,
   "gaps": [
     {
@@ -75,19 +75,19 @@
         "https://imlcc.com/what-does-it-cost/",
         "https://imlcc.com/apply/"
       ],
-      "resolution": "Initial state license fees from the official IMLC cost page are now recorded: 32 states with a single published amount or equal MD/DO amounts carry a numeric state_fee_usd plus board-level state_fee_breakdown, while 10 states with different MD and DO amounts keep state_fee_usd null and record both boards in state_fee_breakdown. The $700 Compact application fee is recorded separately and remains additional to each state license fee."
+      "resolution": "Initial state license fees from the official IMLC cost page are now recorded: 33 states with a single published amount or equal MD/DO amounts carry a numeric state_fee_usd plus board-level state_fee_breakdown, while 10 states with different MD and DO amounts keep state_fee_usd null and record both boards in state_fee_breakdown. The $700 Compact application fee is recorded separately and remains additional to each state license fee."
     },
     {
       "id": "gap-007",
       "compact_slug": "imlc",
       "field": "official_member_total",
       "status": "documented_reconciliation",
-      "issue": "The homepage banner reports 44 Member States + 2 US Territories, while map legend categories separately list 39 SPL states plus DC and Guam, 2 non-SPL states (HI, VT), 3 implementing states (AK, NM, RI), and 1 introduced state (NY).",
+      "issue": "The homepage banner reports 44 Member States + 2 US Territories, while map legend categories separately list 40 SPL states plus DC and Guam, 2 non-SPL states (HI, VT), 2 implementing states (AK, RI), and 1 introduced state (NY).",
       "checked_urls": [
         "https://imlcc.com/",
         "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js"
       ],
-      "resolution": "territories_note reconciles the banner to 46 total: 42 active matrix jurisdictions (41 states + DC), 3 implementing states, and Guam. Five matrix states are not members."
+      "resolution": "territories_note reconciles the banner to 46 total: 43 active matrix jurisdictions (42 states + DC), 2 implementing states, and Guam. Five matrix states are not members."
     },
     {
       "id": "gap-008",
@@ -136,10 +136,10 @@
       "issue": "The official map dataset identifies enacted bills but not enactment dates for most states; the July 2026 news item gives dates only for Wisconsin (April 9), West Virginia (June 9), and Alaska (July 3). No opening date for multistate licenses is published.",
       "checked_urls": [
         "https://swcompact.org/compact-map/",
-        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv",
+        "https://datawrapper.dwcdn.net/EOrL2/23/dataset.csv",
         "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/"
       ],
-      "resolution": "Official map legislation numbers are recorded for all 44 states that list legislation; only the three explicit 2026 enactment dates are recorded as enacted_date, and all other enactment and effective dates are null."
+      "resolution": "Official map legislation numbers are recorded for all 45 states that list legislation; only the three explicit 2026 enactment dates are recorded as enacted_date, and all other enactment and effective dates are null."
     },
     {
       "id": "gap-012",
@@ -149,7 +149,7 @@
       "issue": "New Mexico and South Carolina are marked \"Enacted, with material changes*\" in the official embedded dataset, but the page does not publish text explaining the asterisk or the specific changes.",
       "checked_urls": [
         "https://swcompact.org/compact-map/",
-        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv"
+        "https://datawrapper.dwcdn.net/EOrL2/23/dataset.csv"
       ],
       "resolution": "Both are counted as implementing (included in the official 35-state total) and flagged special_role=\"enacted_with_material_changes\"."
     },
@@ -162,7 +162,7 @@
       "checked_urls": [
         "https://swcompact.org/compact-jurisdictions/",
         "https://swcompact.org/compact-map/",
-        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv",
+        "https://datawrapper.dwcdn.net/EOrL2/23/dataset.csv",
         "https://swcompact.org/2026/07/07/social-work-compact-enacted-in-35-states/"
       ],
       "resolution": "Used the official embedded Compact Map dataset, which marks 33 states Enacted plus New Mexico and South Carolina as Enacted with material changes (35 total), matching the official news count."
@@ -175,7 +175,7 @@
       "issue": "The embedded map dataset contains abbreviation errors: Mississippi is coded MI, Nebraska is coded NB, and Connecticut row cites a Massachusetts legislature URL.",
       "checked_urls": [
         "https://swcompact.org/compact-map/",
-        "https://datawrapper.dwcdn.net/EOrL2/21/dataset.csv"
+        "https://datawrapper.dwcdn.net/EOrL2/23/dataset.csv"
       ],
       "resolution": "Matched rows by full state NAME, not ABBREVIATION or bill URL; no bill URL from the map dataset is republished as a citation."
     },
@@ -220,7 +220,7 @@
       "compact_slug": "all",
       "field": "verification_date",
       "status": "informational",
-      "issue": "All data reflect official pages fetched on 2026-12-15 (UTC fetch timestamps are in .tmp/raw/manifest.json).",
+      "issue": "Baseline data were fetched on 2026-12-15; key policy-change sources (social-work map data, IMLC/NLC maps, compact status pages) were refetched and updated on 2027-01-01 and 2027-01-02 (UTC fetch timestamps are in .tmp/raw/manifest.json).",
       "checked_urls": [
         "https://nursecompact.com/",
         "https://psypact.gov/",

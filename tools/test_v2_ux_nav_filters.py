@@ -380,19 +380,19 @@ class V2UxNavFiltersTests(unittest.TestCase):
         for label in (">All</button>", ">Confirmed</button>", ">Upcoming</button>"):
             self.assertIn(label, page)
         self.assertIn('data-filter="search"', page)
-        self.assertIn("Showing 14 of 14 changes", page)
+        self.assertIn("Showing 15 of 15 changes", page)
         self.assertIn("data-reset", page)
         self.assertIn("data-filter-empty hidden", page)
         self.assertIn('data-change-section="confirmed"', page)
-        self.assertIn('data-change-section="upcoming"', page)
+        self.assertNotIn('data-change-section="upcoming"', page)
         self.assertNotIn("<form", page.lower())
         cards = parse_change_cards(page)
-        self.assertEqual(len(cards), 14)
+        self.assertEqual(len(cards), 15)
         self.assertEqual(collections.Counter(c["attrs"]["data-compact"] for c in cards), {
-            "psypact": 4, "counseling": 3, "nlc": 3, "social-work": 2, "imlc": 1, "pt": 1,
+            "psypact": 5, "counseling": 3, "nlc": 3, "social-work": 2, "imlc": 1, "pt": 1,
         })
         self.assertEqual(collections.Counter(c["attrs"]["data-change-group"] for c in cards), {
-            "confirmed": 13, "upcoming": 1,
+            "confirmed": 15,
         })
 
     def test_dataset_shared_filter_markup_and_45_rows(self):
@@ -977,44 +977,58 @@ function run(doc, js) {
   root.appendChild(makeChipGroup('group', [['all', 'All'], ['confirmed', 'Confirmed'], ['upcoming', 'Upcoming']]));
   root.appendChild(makeInput());
   root.appendChild(makeReset());
-  root.appendChild(makeCount('Showing 14 of 14 changes'));
+  const totalChanges = fixture.changes.cards.length;
+  const upcomingCount = fixture.changes.cards.filter((c) => c.attrs['data-change-group'] === 'upcoming').length;
+  root.appendChild(makeCount('Showing ' + totalChanges + ' of ' + totalChanges + ' changes'));
   root.appendChild(makeEmpty('No verified changes match these filters.'));
   body.appendChild(root);
   const sections = {
     confirmed: new El('section', { 'data-change-section': 'confirmed' }),
-    upcoming: new El('section', { 'data-change-section': 'upcoming' }),
   };
+  if (upcomingCount > 0) sections.upcoming = new El('section', { 'data-change-section': 'upcoming' });
   fixture.changes.cards.forEach((c) => {
     const card = new El('article', { class: 'card timeline-item', 'data-compact': c.attrs['data-compact'], 'data-change-group': c.attrs['data-change-group'] }, c.text);
     sections[c.attrs['data-change-group']].appendChild(card);
   });
   body.appendChild(sections.confirmed);
-  body.appendChild(sections.upcoming);
+  if (sections.upcoming) body.appendChild(sections.upcoming);
   const allCards = () => doc.querySelectorAll('.timeline-item[data-change-group]');
   run(doc, fixture.js);
-  check(visible(allCards()).length === 14, 'changes initial 14');
+  check(visible(allCards()).length === totalChanges, 'changes initial ' + totalChanges);
   clickChip(root, 'compact', 'psypact');
   const psypactExpected = fixture.changes.cards.filter((c) => c.attrs['data-compact'] === 'psypact').length;
   check(visible(allCards()).length === psypactExpected && visible(allCards()).every((c) => c.getAttribute('data-compact') === 'psypact'), 'changes PSYPACT exact');
-  check(sections.upcoming.hidden === true, 'changes PSYPACT hides empty upcoming section');
+  if (sections.upcoming) check(sections.upcoming.hidden === true, 'changes PSYPACT hides empty upcoming section');
   clickChip(root, 'group', 'upcoming');
-  check(visible(allCards()).length === 0 && emptyShown(root), 'changes PSYPACT + Upcoming -> 0 and empty shown');
-  check(sections.confirmed.hidden === true && sections.upcoming.hidden === true, 'changes zero-match hides empty group sections');
-  clickReset(root);
-  check(visible(allCards()).length === 14 && !emptyShown(root) && sections.confirmed.hidden === false && sections.upcoming.hidden === false, 'changes reset -> 14 and sections visible');
-  clickChip(root, 'group', 'upcoming');
-  const up = visible(allCards());
-  check(up.length === 1 && up[0].getAttribute('data-change-group') === 'upcoming' && up[0].getAttribute('data-compact') === 'imlc', 'changes Upcoming -> 1 NM IMLC card');
-  check(sections.confirmed.hidden === true && sections.upcoming.hidden === false, 'changes Upcoming shows only upcoming section');
-  setSearch(root, 'zzzz');
-  check(visible(allCards()).length === 0 && emptyShown(root), 'changes Upcoming + no keyword -> 0');
+  if (upcomingCount > 0) {
+    check(visible(allCards()).length === 0 && emptyShown(root), 'changes PSYPACT + Upcoming -> 0 and empty shown');
+    check(sections.confirmed.hidden === true && sections.upcoming.hidden === true, 'changes zero-match hides empty group sections');
+    clickReset(root);
+    check(visible(allCards()).length === totalChanges && !emptyShown(root) && sections.confirmed.hidden === false && sections.upcoming.hidden === false, 'changes reset -> ' + totalChanges + ' and sections visible');
+    clickChip(root, 'group', 'upcoming');
+    const up = visible(allCards());
+    check(up.length === upcomingCount && up.every((c) => c.getAttribute('data-change-group') === 'upcoming'), 'changes Upcoming -> ' + upcomingCount + ' upcoming cards');
+    check(sections.confirmed.hidden === true && sections.upcoming.hidden === false, 'changes Upcoming shows only upcoming section');
+    setSearch(root, 'zzzz');
+    check(visible(allCards()).length === 0 && emptyShown(root), 'changes Upcoming + no keyword -> 0');
+  } else {
+    check(visible(allCards()).length === 0 && emptyShown(root), 'changes PSYPACT + Upcoming -> 0 and empty shown');
+    check(sections.confirmed.hidden === true, 'changes zero-match hides empty group sections');
+    clickReset(root);
+    check(visible(allCards()).length === totalChanges && !emptyShown(root) && sections.confirmed.hidden === false, 'changes reset -> ' + totalChanges + ' and sections visible');
+    clickChip(root, 'group', 'upcoming');
+    check(visible(allCards()).length === 0 && emptyShown(root), 'changes Upcoming -> 0 (no future milestones)');
+    check(sections.confirmed.hidden === true, 'changes Upcoming hides confirmed section');
+    setSearch(root, 'zzzz');
+    check(visible(allCards()).length === 0 && emptyShown(root), 'changes Upcoming + no keyword -> 0');
+  }
   clickReset(root);
   setSearch(root, 'NLC');
   const nlcExpected = fixture.changes.cards.filter((c) => c.text.toLowerCase().includes('nlc')).length;
   check(nlcExpected > 0 && visible(allCards()).length === nlcExpected, 'changes keyword NLC exact');
   check(visible(allCards()).every((c) => c.textContent.toLowerCase().includes('nlc')), 'changes keyword rows match');
   clickReset(root);
-  check(visible(allCards()).length === 14 && activeChip(root, 'compact') === 'all' && activeChip(root, 'group') === 'all', 'changes final reset -> 14');
+  check(visible(allCards()).length === totalChanges && activeChip(root, 'compact') === 'all' && activeChip(root, 'group') === 'all', 'changes final reset -> ' + totalChanges);
 })();
 
 // ---------- /dataset/ ----------

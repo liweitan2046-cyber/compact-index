@@ -1,6 +1,6 @@
 {
-  "data_as_of": "2026-12-15",
-  "count": 14,
+  "data_as_of": "2027-01-01",
+  "count": 15,
   "changes": [
     {
       "id": "chg-001",
@@ -138,12 +138,12 @@
       "id": "chg-013",
       "date": "2027-01-01",
       "compact_slug": "imlc",
-      "title": "New Mexico to begin processing IMLC applications on January 1, 2027",
-      "summary": "The IMLCC homepage announces that the New Mexico Medical Board will begin processing IMLCC applications and acting as a State of Principal License on January 1, 2027.",
+      "title": "New Mexico begins processing IMLC applications on January 1, 2027",
+      "summary": "The IMLCC official participation map now lists New Mexico as an IMLC State Issuing LOQs & Licenses with an official date of January 1, 2027, and the homepage notice states the New Mexico Medical Board will begin processing IMLCC applications for licensure in New Mexico and acting as a State of Principal License for New Mexico licensed physicians on January 1, 2027.",
       "source_url": "https://imlcc.com/",
       "raw_file": "imlc_home.txt",
       "verbatim_quote": "Item #2 - Effective January 1, 2027 - the New Mexico Medical Board will begin processing IMLCC applications for licensure in New Mexico and acting as a State of Principal License for New Mexico licensed physicians.",
-      "checked_at": "2026-12-15"
+      "checked_at": "2027-01-02"
     },
     {
       "id": "chg-014",
@@ -155,6 +155,17 @@
       "raw_file": "pt_map.txt",
       "verbatim_quote": "38 Member States Actively Issuing and Accepting Compact Privileges",
       "checked_at": "2026-12-15"
+    },
+    {
+      "id": "chg-015",
+      "date": "2027-01-01",
+      "compact_slug": "psypact",
+      "title": "PSYPACT APIT fee rises to $200 and TAP fee rises to $125 on January 1, 2027",
+      "summary": "Effective January 1, 2027, the PSYPACT APIT application fee increased to $200 with an annual renewal fee of $75, and the TAP application fee increased to $125 with an annual renewal fee of $50; a $25 late fee applies to renewals completed after the renewal date.",
+      "source_url": "https://psypact.gov/page/Application_FAQs",
+      "raw_file": "psypact_appfaq.txt",
+      "verbatim_quote": "Effective January 1, 2027, the APIT® application fee will increase to $200, and the annual renewal fee will increase to $75.",
+      "checked_at": "2027-01-02"
     }
   ]
 }

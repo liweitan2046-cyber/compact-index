@@ -99,7 +99,7 @@ class PlaybookGateTests(unittest.TestCase):
                 self.assertEqual(info.date_time, playbook.ZIP_DATE_TIME, f"non-uniform timestamp: {info.filename}")
                 self.assertEqual(info.date_time[:3], tuple(int(x) for x in playbook.DATA_AS_OF.split("-")), f"zip timestamp must follow site.json data_as_of: {info.filename}")
 
-    # 3. HTML covers all six compacts, 25 endorsements, 14 changes and key numbers
+    # 3. HTML covers all six compacts, 25 endorsements, 15 changes and key numbers
     def test_03_html_data_coverage(self) -> None:
         text = self.html_unescaped
         for c in self.compacts:
@@ -198,11 +198,13 @@ class PlaybookGateTests(unittest.TestCase):
             "No Licensure by Endorsement Notice",
             "Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License.",
             "Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License.",
-            "Scheduled — not yet confirmed",
             "Rights and attribution",
             "third-party",
         ):
             self.assertIn(heading, text, f"playbook HTML missing T06-4 token: {heading}")
+        # data_as_of=2027-01-01: no future-dated milestones remain, so no scheduled pill is expected.
+        self.assertNotIn("Scheduled — not yet confirmed", text)
+        self.assertIn("January 1, 2027", text)
         for col in ("Task", "Owner", "Prerequisite", "Proof of Completion", "Verify Before Paying"):
             self.assertIn(col, text, f"5-column checklist header missing: {col}")
         for token in (
@@ -297,7 +299,7 @@ class PlaybookGateTests(unittest.TestCase):
         self.assertEqual(ca_c["entry_label"], "Compare California LPCC application paths")
         self.assertEqual(ca_c["path_source_url"], "https://www.bbs.ca.gov/applicants/lpcc")
         self.assertEqual(ca_c["official_source_url"], "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_path_b.pdf")
-        self.assertEqual(ca_c["verification_date"], "2026-12-15")
+        self.assertEqual(ca_c["verification_date"], "2026-12-15")  # endorsement evidence not re-fetched in R2
         self.assertEqual(ca_c["path_checked_at"], "2026-12-17")
         for form_url in (
             "https://www.bbs.ca.gov/pdf/forms/lpc/lpc_app_oos_01012016.pdf",

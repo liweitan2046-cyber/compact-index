@@ -25,6 +25,7 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -181,7 +182,12 @@ class V2NextStepGuidesCtaTest(unittest.TestCase):
         self.assertEqual(counts["not_member"], 10)
         for ch in (ch008, ch009):
             self.assertIn(ch["verbatim_quote"], text)
-            self.assertIn(ch["checked_at"], text)
+            rendered = datetime.strptime(ch["checked_at"], "%Y-%m-%d")
+            rendered = f"{rendered.strftime('%b')} {rendered.day}, {rendered.year}"
+            self.assertTrue(
+                ch["checked_at"] in text or rendered in text,
+                f"change {ch['id']} checked date missing from guide: {ch['checked_at']}",
+            )
         self.assertEqual(len(comp["core_requirements"]), 5)
         for req in comp["core_requirements"]:
             self.assertIn(req["verbatim_quote"], text)

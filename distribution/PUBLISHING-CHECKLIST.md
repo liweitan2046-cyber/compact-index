@@ -28,7 +28,7 @@ This checklist covers the local CC BY 4.0 release package created by `python too
 
 1. Sign in to Zenodo and start a new dataset upload.
 2. Upload `zenodo/compact-index-dataset-v0.1.0.zip` (or the same files unpacked) and paste the deposit metadata from `zenodo/zenodo.json`.
-3. Check title, creators, license (`cc-by-4.0`), version `0.1.0`, publication date `2026-12-15`, keywords and the official source notes before publishing.
+3. Check title, creators, license (`cc-by-4.0`), version `0.1.0`, publication date `2027-01-01`, keywords and the official source notes before publishing.
 4. Publish the record only when ready. Copy the DOI URL that Zenodo issues (format `https://doi.org/10.xxxx/...`); do not type or guess a DOI before Zenodo issues it.
 
 ## Step 3 — Hugging Face Dataset

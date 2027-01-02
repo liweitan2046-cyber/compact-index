@@ -557,6 +557,10 @@ def bluf_compact(comp: dict) -> str:
     slug = comp["slug"]
     c = counts_for(slug)
     d = fmt_date_long()
+
+    def n_state(n: int) -> str:
+        return f"{n} state" if n == 1 else f"{n} states"
+
     if slug == "social-work":
         enacted_total = c["active"] + c["implementing"]
         return (
@@ -566,36 +570,51 @@ def bluf_compact(comp: dict) -> str:
         )
     if slug == "psypact":
         return (
-            f"As of {d}, PSYPACT is active in 43 of 51 jurisdictions (42 states and DC), with "
-            "3 states enacted but not yet effective, 1 state with legislation introduced, and 4 non-member "
+            f"As of {d}, PSYPACT is active in {c['active']} of 51 jurisdictions ({c['active'] - 1} states and DC), with "
+            f"{n_state(c['implementing'])} enacted but not yet effective, "
+            f"{n_state(c['pending_legislation'])} with legislation introduced, and {c['not_member']} non-member "
             "states. The official map reports 47 enacted and 44 effective jurisdictions, including the "
             "Northern Mariana Islands."
         )
     if slug == "imlc":
         return (
-            f"As of {d}, the Interstate Medical Licensure Compact is active in 42 of 51 "
-            "jurisdictions (41 states and DC), with 3 states implementing, 1 state with legislation "
-            "introduced, and 5 non-member states. The official banner reports 44 Member States + 2 U.S. "
-            "Territories (46 total), including Guam."
+            f"As of {d}, the Interstate Medical Licensure Compact is active in {c['active']} of 51 "
+            f"jurisdictions ({c['active'] - 1} states and DC), with {n_state(c['implementing'])} implementing, "
+            f"{n_state(c['pending_legislation'])} with legislation introduced, and {c['not_member']} non-member "
+            "states. The official banner reports 44 Member States + 2 U.S. Territories (46 total), including Guam."
         )
     if slug == "pt":
+        impl_verb = "has" if c["implementing"] == 1 else "have"
+        impl_are = "is" if c["implementing"] == 1 else "are"
         return (
-            f"As of {d}, the Physical Therapy Compact is active in 38 of 51 jurisdictions: "
-            "3 states have enacted legislation but are not yet issuing or accepting privileges, 2 have "
-            "introduced legislation, and 8 states are not members. The official map counts 41 enacted "
-            "jurisdictions (38 active + 3 enacted)."
+            f"As of {d}, the Physical Therapy Compact is active in {c['active']} of 51 jurisdictions: "
+            f"{n_state(c['implementing'])} {impl_verb} enacted legislation but {impl_are} not yet issuing or "
+            f"accepting privileges, {c['pending_legislation']} have introduced legislation, and "
+            f"{c['not_member']} states are not members. The official map counts "
+            f"{c['active'] + c['implementing']} enacted jurisdictions ({c['active']} active + "
+            f"{c['implementing']} enacted)."
         )
     if slug == "counseling":
+        if c["pending_legislation"] == 0:
+            pending_phrase = "no state is in pending-legislation status"
+        else:
+            pending_verb = "has" if c["pending_legislation"] == 1 else "have"
+            pending_phrase = f"{n_state(c['pending_legislation'])} {pending_verb} pending legislation"
         return (
-            f"As of {d}, the Counseling Compact is live in 11 of 51 jurisdictions: 29 member "
-            "states are still completing implementation, no state is in pending-legislation status, and 11 "
-            "states are not members. The official map lists 40 member jurisdictions in total."
+            f"As of {d}, the Counseling Compact is live in {c['active']} of 51 jurisdictions: "
+            f"{c['implementing']} member states are still completing implementation, {pending_phrase}, and "
+            f"{c['not_member']} states are not members. The official map lists "
+            f"{c['active'] + c['implementing']} member jurisdictions in total."
         )
     if slug == "nlc":
+        impl_is = "is" if c["implementing"] == 1 else "are"
+        pend_verb = "has" if c["pending_legislation"] == 1 else "have"
         return (
-            f"As of {d}, the Nurse Licensure Compact is active in 40 of 51 jurisdictions: "
-            "1 state is implementing, 2 states have pending legislation, and 8 states are not members. The "
-            "official count is 43 NLC jurisdictions, including Guam and the U.S. Virgin Islands."
+            f"As of {d}, the Nurse Licensure Compact is active in {c['active']} of 51 jurisdictions: "
+            f"{n_state(c['implementing'])} {impl_is} implementing, "
+            f"{n_state(c['pending_legislation'])} {pend_verb} pending legislation, and "
+            f"{c['not_member']} states are not members. The official count is 43 NLC jurisdictions, "
+            "including Guam and the U.S. Virgin Islands."
         )
     return ""
 
@@ -8624,13 +8643,29 @@ def build_llms() -> str:
                 f"{ctr['not_member']} not a member. Multistate licenses are not yet available."
             )
         elif c["slug"] == "psypact":
-            note = f"43 active, 3 implementing, 1 pending, 4 not a member in the 51-jurisdiction matrix; official map reports 47 enacted and 44 effective, including the Northern Mariana Islands."
+            note = (
+                f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, "
+                f"{ctr['not_member']} not a member in the 51-jurisdiction matrix; official map reports 47 enacted and "
+                "44 effective, including the Northern Mariana Islands."
+            )
         elif c["slug"] == "imlc":
-            note = f"42 active, 3 implementing, 1 pending, 5 not a member in the 51-jurisdiction matrix; official banner reports 44 Member States + 2 U.S. Territories (46 total), including Guam."
+            note = (
+                f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, "
+                f"{ctr['not_member']} not a member in the 51-jurisdiction matrix; official banner reports 44 Member "
+                "States + 2 U.S. Territories (46 total), including Guam."
+            )
         elif c["slug"] == "nlc":
-            note = f"40 active, 1 implementing, 2 pending, 8 not a member in the 51-jurisdiction matrix; official count is 43 jurisdictions including Guam and the U.S. Virgin Islands."
+            note = (
+                f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, "
+                f"{ctr['not_member']} not a member in the 51-jurisdiction matrix; official count is 43 jurisdictions "
+                "including Guam and the U.S. Virgin Islands."
+            )
         elif c["slug"] == "pt":
-            note = f"38 active, 3 implementing, 2 pending, 8 not a member in the 51-jurisdiction matrix; official count is 38 active plus 3 enacted (41 total)."
+            note = (
+                f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, "
+                f"{ctr['not_member']} not a member in the 51-jurisdiction matrix; official count is {ctr['active']} "
+                f"active plus {ctr['implementing']} enacted ({ctr['active'] + ctr['implementing']} total)."
+            )
         else:
             note = f"{ctr['active']} active, {ctr['implementing']} implementing, {ctr['pending_legislation']} pending, {ctr['not_member']} not a member in the 51-jurisdiction matrix; official total is {c['official_member_total']}."
         lines.append(f"- [{compact_full_label(c)}](https://compactindex.com/compacts/{c['slug']}/): {note}")
@@ -8676,7 +8711,7 @@ def build_llms() -> str:
     lines += [
         "",
         "## Data downloads",
-        "- [llms-full.txt](https://compactindex.com/llms-full.txt): complete pure-policy library with all six compact profiles, the 306-record status matrix, 26 state board licensing records and 14 verified official milestones.",
+        f"- [llms-full.txt](https://compactindex.com/llms-full.txt): complete pure-policy library with all six compact profiles, the 306-record status matrix, 26 state board licensing records and {len(CHANGES)} verified official milestones.",
         "- [compact-states.csv](https://compactindex.com/assets/data/compact-states.csv): 306 state-compact records in CSV.",
         "- [compact-states.jsonl](https://compactindex.com/assets/data/compact-states.jsonl): 306 records as newline-delimited JSON.",
         "- [compacts.json](https://compactindex.com/assets/data/compacts.json): six compact profiles with counts, fees, requirements, and official quotes.",

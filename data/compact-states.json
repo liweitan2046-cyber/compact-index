@@ -1,5 +1,5 @@
 {
-  "data_as_of": "2026-12-15",
+  "data_as_of": "2027-01-01",
   "count": 306,
   "records": [
     {
@@ -6490,27 +6490,42 @@
       "state_code": "NM",
       "state_slug": "new-mexico",
       "state_name": "New Mexico",
-      "status": "implementing",
-      "special_role": "implementation_in_process",
+      "status": "active",
+      "special_role": null,
       "effective_date": "2027-01-01",
       "enacted_date": "2026-01-22",
-      "state_fee_usd": null,
-      "note": "Compact enacted; implementation is in process. The New Mexico Medical Board begins processing IMLC applications on January 1, 2027. Official map legislation: SB 67; official enactment date: 2026-01-22.",
+      "state_fee_usd": 400,
+      "note": "Active IMLC member state issuing licenses through the expedited compact pathway. The New Mexico Medical Board serves as the State of Principal License and began processing IMLC applications on January 1, 2027. Initial state license fee via IMLC: $400 (MD/DO, New Mexico Medical Board), in addition to the $700 IMLC application fee. Official map legislation: SB 67; official map date: 2027-01-01.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
-        "verbatim_quote": "\"NM\":{\"url\":\"https:\\/\\/www.nmlegis.gov\\/Legislation\\/Legislation?chamber=S&legType=B&legNo=1&year=26\",\"name\":\"New Mexico SB 67\",\"colorkey\":\"delayed2\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation in Process<\\/strong><\\/font> <br\\/>Date: 1\\/22\\/2026<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
+        "verbatim_quote": "\"NM\":{\"url\":\"https:\\/\\/www.nmlegis.gov\\/Legislation\\/Legislation?chamber=S&legType=B&legNo=1&year=26\",\"name\":\"New Mexico SB 67\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/1\\/2027<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
-        "checked_at": "2026-12-15"
+        "checked_at": "2027-01-02"
+      },
+      "state_fee_breakdown": [
+        {
+          "board": "New Mexico Medical Board",
+          "credential": "MD/DO",
+          "fee_usd": 400
+        }
+      ],
+      "fee_evidence": {
+        "source_url": "https://imlcc.com/what-does-it-cost/",
+        "raw_file": "imlc_cost.txt",
+        "verbatim_quote": "NEW MEXICO MEDICAL BOARD\n$400.00\nNEW MEXICO",
+        "evidence_kind": "official_table_row",
+        "checked_at": "2027-01-02"
       },
       "bill_number": "SB 67",
       "date_evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
-        "verbatim_quote": "\"NM\":{\"url\":\"https:\\/\\/www.nmlegis.gov\\/Legislation\\/Legislation?chamber=S&legType=B&legNo=1&year=26\",\"name\":\"New Mexico SB 67\",\"colorkey\":\"delayed2\",\"description\":\"Status: <font color=\\\"#b4b1d0\\\"><strong>IMLC Passed; Implementation in Process<\\/strong><\\/font> <br\\/>Date: 1\\/22\\/2026<br\\/>Click for bill language\",\"color\":\"#b4b1d0\",\"hover_color\":\"#b4b1d0\"}",
+        "verbatim_quote": "\"NM\":{\"url\":\"https:\\/\\/www.nmlegis.gov\\/Legislation\\/Legislation?chamber=S&legType=B&legNo=1&year=26\",\"name\":\"New Mexico SB 67\",\"colorkey\":\"issuing loq\",\"description\":\"Status: <font color=\\\"#136c9a\\\"><strong>IMLC State Issuing LOQs & Licenses<\\/strong><\\/font> <br\\/>Date: 1\\/1\\/2027<br\\/>Click for bill language\",\"color\":\"#136c9a\",\"hover_color\":\"#136c9a\"}",
         "evidence_kind": "explicit_state_entry",
-        "checked_at": "2026-12-15"
-      }
+        "checked_at": "2027-01-02"
+      },
+      "official_map_date": "2027-01-01"
     },
     {
       "compact_slug": "imlc",

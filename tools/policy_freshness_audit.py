@@ -9,8 +9,6 @@ if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 from tools.policy_page_diff import collect_page_changes, is_untrusted_body, load_baseline, save_baseline
 DATA_FILES = ["compacts.json", "compact-states.json", "endorsements.json", "changes.json"]
 TRACKED_EVENTS = [
-    {"id": "psypact-fee-2027", "date": "2027-01-01", "title": "PSYPACT APIT/TAP fee change effective", "source": "data/compacts.json"},
-    {"id": "imlc-nm-2027", "date": "2027-01-01", "title": "New Mexico begins processing IMLC applications", "source": "data/changes.json"},
     {"id": "psypact-ia-2027", "date": "2027-07-01", "title": "PSYPACT Iowa effective", "source": "data/changes.json"},
     {"id": "psypact-la-2028", "date": "2028-01-01", "title": "PSYPACT Louisiana effective", "source": "data/changes.json"},
 ]
@@ -25,9 +23,11 @@ def collect_events(today, root=ROOT):
     events = [dict(e) for e in TRACKED_EVENTS]
     seen = {(e["date"], e["id"].split("-")[0]) for e in events}
     try:
-        for c in _load("changes.json", root).get("changes", []):
+        payload = _load("changes.json", root)
+        data_as_of = payload.get("data_as_of") or ""
+        for c in payload.get("changes", []):
             d = c.get("date") or ""
-            if d >= "2027-01-01" and (d, c.get("compact_slug") or "") not in seen:
+            if data_as_of and d > data_as_of and (d, c.get("compact_slug") or "") not in seen:
                 events.append({"id": c.get("id", d), "date": d, "title": c.get("title", ""), "source": "data/changes.json"})
                 seen.add((d, c.get("compact_slug") or ""))
     except Exception: pass

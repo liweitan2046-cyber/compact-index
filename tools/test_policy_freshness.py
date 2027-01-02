@@ -8,12 +8,29 @@ LONG = "The Nurse Licensure Compact allows multistate license privilege in activ
 class PolicyFreshnessTests(unittest.TestCase):
     def test_upcoming_and_expired_events_timeline(self):
         ev = {e["id"]: e for e in collect_events(date(2026,12,19))}
-        self.assertEqual(ev["psypact-fee-2027"]["kind"], "upcoming_soon"); self.assertEqual(ev["imlc-nm-2027"]["level"], "P1")
+        self.assertNotIn("psypact-fee-2027", ev); self.assertNotIn("imlc-nm-2027", ev)
+        self.assertEqual(ev["psypact-ia-2027"]["kind"], "scheduled")
+        self.assertEqual(ev["psypact-la-2028"]["level"], "scheduled")
         ev2 = {e["id"]: e for e in collect_events(date(2027,1,2))}
-        self.assertEqual(ev2["psypact-fee-2027"]["kind"], "expired_or_effective"); self.assertEqual(ev2["imlc-nm-2027"]["level"], "P0")
+        self.assertEqual(set(ev2), {"psypact-ia-2027", "psypact-la-2028"})
         r = run_audit("offline", date(2026,12,1))
-        self.assertTrue(all(e["level"]=="watch" for e in r["events"] if e["date"]=="2027-01-01"))
+        self.assertFalse(any(e["date"] == "2027-01-01" for e in r["events"]))
         self.assertFalse(any(e["level"] in ("P0","P1") for e in r["events"]))
+        self.assertFalse(r["has_actionable_alerts"])
+    def test_collect_events_only_injects_future_changes_after_data_as_of(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir(parents=True)
+            payload = {"data_as_of": "2027-01-01", "changes": [
+                {"id": "chg-done", "date": "2027-01-01", "compact_slug": "imlc", "title": "Already effective"},
+                {"id": "chg-future", "date": "2027-03-01", "compact_slug": "imlc", "title": "Future milestone"},
+            ]}
+            (root / "data" / "changes.json").write_text(json.dumps(payload), encoding="utf-8")
+            ev = {e["id"]: e for e in collect_events(date(2027,1,2), root=root)}
+            self.assertNotIn("chg-done", ev)
+            self.assertIn("chg-future", ev)
+            self.assertEqual(ev["chg-future"]["level"], "scheduled")
     def test_review_overdue_clusters_by_source(self):
         self.assertEqual(review_audit(date(2026,12,19))["overdue"], [])
         late = review_audit(date(2027,2,15)); self.assertTrue(late["overdue"]); self.assertLess(len(late["overdue"]), 100)
@@ -40,8 +57,11 @@ class PolicyFreshnessTests(unittest.TestCase):
         self.assertEqual(len(run_audit("offline", date(2026,12,19))["manual_browser_queue"]), 16)
         self.assertEqual(len([s for s in load_sources() if s["method"]=="cdp"]), 16)
     def test_alert_fingerprint_determinism(self):
-        a = run_audit("offline", date(2026,12,19)); b = run_audit("offline", date(2026,12,19))
-        self.assertEqual(a["alert_fingerprint"], b["alert_fingerprint"]); self.assertTrue(a["has_actionable_alerts"])
+        a = run_audit("offline", date(2027,1,2)); b = run_audit("offline", date(2027,1,2))
+        self.assertEqual(a["alert_fingerprint"], b["alert_fingerprint"])
+        self.assertFalse(a["has_actionable_alerts"])
+        late_a = run_audit("offline", date(2027,7,5)); late_b = run_audit("offline", date(2027,7,5))
+        self.assertEqual(late_a["alert_fingerprint"], late_b["alert_fingerprint"]); self.assertTrue(late_a["has_actionable_alerts"])
     def test_workflow_structure_and_safety_boundaries(self):
         wf = (ROOT/".github/workflows/policy-freshness.yml").read_text(encoding="utf-8")
         for n in ["0 2 1,16 * *","workflow_dispatch","policy-freshness-alert","actions/upload-artifact","actions/cache/restore","actions/cache/save"]: self.assertIn(n, wf)

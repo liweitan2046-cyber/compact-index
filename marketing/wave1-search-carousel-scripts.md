@@ -1,6 +1,6 @@
 # Wave 1 Search-Flow Carousel Scripts — TikTok / Instagram Reels / YouTube Shorts
 
-Five short-form scripts for the highest-intent Wave 1 search questions in U.S. health-profession licensure. Audience-facing copy (hooks, slides, captions, hashtags, pinned comments) is written in U.S. English and is grounded in the repository's `data/*.json` records checked December 15, 2026. Operations notes in Chinese appear only in the final section.
+Five short-form scripts for the highest-intent Wave 1 search questions in U.S. health-profession licensure. Audience-facing copy (hooks, slides, captions, hashtags, pinned comments) is written in U.S. English and is grounded in the repository's `data/*.json` records checked January 1, 2027. Operations notes in Chinese appear only in the final section.
 
 ---
 
@@ -55,7 +55,7 @@ Hashtags: #NurseLicensureCompact #NLC #RN #RegisteredNurse #NursingLicense #Cali
 Search keywords: nurse licensure compact california, texas rn to california, california rn endorsement fee, california board of registered nursing, live scan fingerprint card rn
 
 ### Pinned Comment CTA
-"Check your exact state pair free: compactindex.com/tools/checker/ — California NLC record and official board fee source: compactindex.com/compacts/nlc/california/ All data checked December 15, 2026. Always confirm final steps with the California Board of Registered Nursing."
+"Check your exact state pair free: compactindex.com/tools/checker/ — California NLC record and official board fee source: compactindex.com/compacts/nlc/california/ All data checked January 1, 2027. Always confirm final steps with the California Board of Registered Nursing."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -100,23 +100,23 @@ Search keywords: nurse licensure compact california, texas rn to california, cal
 - On-screen: "New York Board for Psychology licensure by endorsement: $294."
 - Voiceover: "If you need a New York psychology license, the NYSED New York State Board for Psychology lists a $294 licensure fee. A limited permit, if applicable, is $70 and non-refundable."
 
-**Slide 6 — The 2027 fee jump (0:31–0:40)**
-- On-screen: "PSYPACT APIT fee: $40 today → $200 on January 1, 2027."
-- Voiceover: "Right now the PSYPACT APIT application fee is $40 and annual renewal is $40, with a $25 late fee after the renewal date. Effective January 1, 2027, the APIT application fee becomes $200 and renewal $75. ASPPB prerequisite certificate fees are separate."
+**Slide 6 — The 2027 fee update (0:31–0:40)**
+- On-screen: "PSYPACT APIT fee: $200, annual renewal $75 (effective January 1, 2027)."
+- Voiceover: "Effective January 1, 2027, the PSYPACT APIT application fee is $200 and the annual renewal fee is $75. The TAP fee is $125 with a $50 annual renewal, and a $25 late fee applies after the renewal date. ASPPB prerequisite certificate fees are separate."
 
 **Slide 7 — Call to action (0:40–0:45)**
 - On-screen: "New York PSYPACT record → compactindex.com/compacts/psypact/new-york/"
 - Voiceover: "Open the New York record for the exact status and official links, and check the pricing page for the state-to-state playbook."
 
 ### Caption & Search Keywords
-New York enacted PSYPACT on November 20, 2026 — but the effective date is still to be determined. That matters for a psychologist thinking about New York to Florida practice: Florida is active, New York is still implementing. If you need a New York license, NYSED's Board for Psychology lists a $294 licensure fee (limited permit $70, if applicable). Also put the PSYPACT fee change on your calendar: the APIT application fee is $40 now, and on January 1, 2027 it becomes $200 with renewal at $75. Full New York record: compactindex.com/compacts/psypact/new-york/ Playbook preview: compactindex.com/pricing/
+New York enacted PSYPACT on November 20, 2026 — but the effective date is still to be determined. That matters for a psychologist thinking about New York to Florida practice: Florida is active, New York is still implementing. If you need a New York license, NYSED's Board for Psychology lists a $294 licensure fee (limited permit $70, if applicable). The PSYPACT fee change is now in effect: as of January 1, 2027 the APIT application fee is $200 with a $75 annual renewal, and the TAP fee is $125 with a $50 annual renewal. Full New York record: compactindex.com/compacts/psypact/new-york/ Playbook preview: compactindex.com/pricing/
 
 Hashtags: #PSYPACT #Psychology #Psychologist #Telehealth #Telepsychology #NewYorkPsychologist #FloridaPsychologist #Licensure #MentalHealth
 
-Search keywords: psypact new york effective date, new york to florida psychologist, psypact 2027 fee increase, new york psychology license endorsement
+Search keywords: psypact new york effective date, new york to florida psychologist, psypact 2027 fees, new york psychology license endorsement
 
 ### Pinned Comment CTA
-"New York PSYPACT status and official source: compactindex.com/compacts/psypact/new-york/ — pricing preview: compactindex.com/pricing/ Data checked December 15, 2026. Confirm final licensure decisions with PSYPACT and the New York State Education Department."
+"New York PSYPACT status and official source: compactindex.com/compacts/psypact/new-york/ — pricing preview: compactindex.com/pricing/ Data checked January 1, 2027. Confirm final licensure decisions with PSYPACT and the New York State Education Department."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -173,7 +173,7 @@ Hashtags: #CounselingCompact #LPC #LPCC #LMHC #ProfessionalCounselor #MentalHeal
 Search keywords: counseling compact active states, counseling compact fee, texas to colorado counselor license, counseling compact colorado, counseling compact 11 live states
 
 ### Pinned Comment CTA
-"See the 11 active versus 29 implementing split and the official fee links: compactindex.com/compacts/counseling/ Check your state pair: compactindex.com/tools/checker/ Data checked December 15, 2026. Confirm final decisions with the Counseling Compact Commission and your state board."
+"See the 11 active versus 29 implementing split and the official fee links: compactindex.com/compacts/counseling/ Check your state pair: compactindex.com/tools/checker/ Data checked January 1, 2027. Confirm final decisions with the Counseling Compact Commission and your state board."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -230,7 +230,7 @@ Hashtags: #SocialWork #SocialWorker #LCSW #LMSW #SocialWorkCompact #Licensure #S
 Search keywords: social work licensure compact active states, social work compact 35 states, social work compact spring 2027, lcsw endorsement fee california florida illinois
 
 ### Pinned Comment CTA
-"Official status and source links: compactindex.com/compacts/social-work/ Planning ahead: compactindex.com/pricing/ Data checked December 15, 2026. The compact is not issuing multistate licenses yet; confirm state licensure steps with the state board."
+"Official status and source links: compactindex.com/compacts/social-work/ Planning ahead: compactindex.com/pricing/ Data checked January 1, 2027. The compact is not issuing multistate licenses yet; confirm state licensure steps with the state board."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
@@ -262,7 +262,7 @@ Search keywords: social work licensure compact active states, social work compac
 
 **Slide 2 — IMLC scope and fee (0:03–0:11)**
 - On-screen: "IMLC: 44 Member States + 2 U.S. Territories (46 total). Initial application fee: $700."
-- Voiceover: "The IMLCC banner reports 44 Member States plus 2 U.S. Territories, 46 total, and 59 licensing boards. In the 50-state plus DC matrix, 42 are active. The initial Compact application fee is $700 and is non-refundable, plus each state board's licensing fee."
+- Voiceover: "The IMLCC banner reports 44 Member States plus 2 U.S. Territories, 46 total, and 59 licensing boards. In the 50-state plus DC matrix, 43 are active, including New Mexico as of January 1, 2027. The initial Compact application fee is $700 and is non-refundable, plus each state board's licensing fee."
 
 **Slide 3 — California (non-member) (0:11–0:19)**
 - On-screen: "California: not an IMLC state. Application fee $674 + separate $1,176 initial license fee."
@@ -281,18 +281,18 @@ Search keywords: social work licensure compact active states, social work compac
 - Voiceover: "See the Hawaii record and the full IMLC map for every active, implementing, pending and non-member state."
 
 ### Caption & Search Keywords
-Comparing the IMLC with a single-state physician license? Start with the real numbers. The IMLC initial application fee is $700 (non-refundable) plus state board licensing fees, with 44 Member States plus 2 U.S. Territories (46 total) reported by the Commission and 42 active in the 50-state plus DC matrix. California is not an IMLC member: Medical Board of California application fee $674 (includes the $49 fingerprint-processing fee) plus a separate $1,176 initial license fee. New York has only pending IMLC legislation, and the NYSED Board for Medicine lists a $735 licensure fee. One more trap: Hawaii and Vermont are active IMLC non-SPL members. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License, and the same is true for Vermont. Physicians can also verify each state medical board's independent traditional application pathway. Full map: compactindex.com/compacts/imlc/ Hawaii record: compactindex.com/compacts/imlc/hawaii/
+Comparing the IMLC with a single-state physician license? Start with the real numbers. The IMLC initial application fee is $700 (non-refundable) plus state board licensing fees, with 44 Member States plus 2 U.S. Territories (46 total) reported by the Commission and 43 active in the 50-state plus DC matrix, with New Mexico active as of January 1, 2027. California is not an IMLC member: Medical Board of California application fee $674 (includes the $49 fingerprint-processing fee) plus a separate $1,176 initial license fee. New York has only pending IMLC legislation, and the NYSED Board for Medicine lists a $735 licensure fee. One more trap: Hawaii and Vermont are active IMLC non-SPL members. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License, and the same is true for Vermont. Physicians can also verify each state medical board's independent traditional application pathway. Full map: compactindex.com/compacts/imlc/ Hawaii record: compactindex.com/compacts/imlc/hawaii/
 
 Hashtags: #IMLC #Physician #Doctor #MedicalLicense #IMLCC #PhysicianLicensure #MedStudent #Residency #HealthCare
 
 Search keywords: imlc cost $700, imlc vs california medical license, new york imlc status, imlc non-spl states, hawaii imlc, vermont imlc spl, california medical license endorsement fee
 
 ### Pinned Comment CTA
-"IMLC map overview: compactindex.com/compacts/imlc/ Hawaii non-SPL record: compactindex.com/compacts/imlc/hawaii/ Data checked December 15, 2026. Confirm your SPL and licensure path with the IMLCC and each state medical board."
+"IMLC map overview: compactindex.com/compacts/imlc/ Hawaii non-SPL record: compactindex.com/compacts/imlc/hawaii/ Data checked January 1, 2027. Confirm your SPL and licensure path with the IMLCC and each state medical board."
 
 ### 3–4 Hour Validation Rule
 - Review at hour 3–4 after posting: save rate = saves ÷ views.
-- Save rate at or above 2%: produce a follow-up on IMLC implementing states (Alaska, New Mexico, and Rhode Island) or state board fee comparisons using the same official-source format.
+- Save rate at or above 2%: produce a follow-up on IMLC implementing states (Alaska and Rhode Island), New Mexico going active on January 1, 2027, or state board fee comparisons using the same official-source format.
 - Save rate below 1%: test a cover hook built around the Hawaii/Vermont non-SPL catch; do not buy paid ads.
 - Capture comment questions about specific state boards for the next script batch.
 
@@ -300,7 +300,7 @@ Search keywords: imlc cost $700, imlc vs california medical license, new york im
 
 ## Bilingual Ops Notes (运营备注)
 
-- 以上 5 条脚本的受众文案（目标词、封面钩子、轮播页、发布文案、置顶评论、测词规则）全部为面向美国受众的英文，所有州数、费用、日期、non-SPL 口径均直接取自 `data/*.json`（数据核验日 2026-12-15），不得在拍摄或改写时自行加码或四舍五入。
+- 以上 5 条脚本的受众文案（目标词、封面钩子、轮播页、发布文案、置顶评论、测词规则）全部为面向美国受众的英文，所有州数、费用、日期、non-SPL 口径均直接取自 `data/*.json`（数据核验日 2027-01-01），不得在拍摄或改写时自行加码或四舍五入。
 - 建议在 TikTok、Instagram Reels、YouTube Shorts 同步发布同一条轮播/口播素材，标题与置顶评论保持一致，便于 3–4 小时后按搜索流汇总收藏率。
 - 测词判据：发布后 3–4 小时统计收藏率（saves ÷ views）。收藏率 >= 2% 视为搜索需求成立，可围绕同一词簇加拍迭代；< 1% 则只替换前 3 秒封面钩子与首句口播重测；1%–2% 之间先观察评论问题再决定。严禁购买付费广告或刷量。
 - 每条脚本的引流路径优先落到站内详情页与 `/tools/checker/`；`/pricing/` 目前为 Early Access Preview，不虚构已开放支付。

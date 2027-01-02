@@ -1,5 +1,5 @@
 {
-  "data_as_of": "2026-12-15",
+  "data_as_of": "2027-01-01",
   "compacts": [
     {
       "id": 1,
@@ -103,14 +103,14 @@
       "official_commission_name": "PSYPACT Commission",
       "compact_operational_status": "active",
       "commission_fees": {
-        "application_fee_usd": 40,
-        "annual_renewal_usd": 40,
+        "application_fee_usd": 200,
+        "annual_renewal_usd": 75,
         "privilege_fee_usd": null,
-        "note": "The current APIT and TAP application fee is $40 and the annual renewal fee is $40, with a $25 late fee after the renewal date. Effective January 1, 2027, the APIT application fee becomes $200 and renewal $75; the TAP application fee becomes $125 and renewal $50. ASPPB prerequisite certificate fees (E.Passport, IPC) are separate and are not published by PSYPACT.",
+        "note": "Effective January 1, 2027, the APIT application fee is $200 and the annual renewal fee is $75; the TAP application fee is $125 and the annual renewal fee is $50. A $25 late fee applies to renewals completed after the renewal date. The official Application FAQs page still shows the prior $40 fee wording alongside the January 1, 2027 fee schedule update. ASPPB prerequisite certificate fees (E.Passport, IPC) are separate and are not published by PSYPACT.",
         "source_url": "https://psypact.gov/page/Application_FAQs",
         "raw_file": "psypact_appfaq.txt",
-        "verbatim_quote": "The initial Authority to Practice Interjurisdictional Telepsychology (APIT®) application fee is $40, and the annual renewal fee is $40.",
-        "checked_at": "2026-12-15"
+        "verbatim_quote": "Effective January 1, 2027, the APIT® application fee will increase to $200, and the annual renewal fee will increase to $75.",
+        "checked_at": "2027-01-02"
       },
       "core_requirements": [
         {
@@ -316,11 +316,11 @@
         "raw_file": "sw_home.txt",
         "checked_at": "2026-12-15"
       },
-      "territories_note": "Official news reports 35 states have passed the compact; all 35 are counted as implementing because multistate licenses are not yet available. The 51-jurisdiction matrix also has 4 pending jurisdictions (DC, Massachusetts, Montana, Texas) and 12 not-member states. The official map tracks 5 territories (American Samoa, Guam, Northern Mariana Islands, Puerto Rico, U.S. Virgin Islands), all marked No Active Legislation and none counted as members. 35 implementing + 0 active + 0 territory members = 35.",
+      "territories_note": "Official news reports 35 states have passed the compact; all 35 are counted as implementing because multistate licenses are not yet available. The 51-jurisdiction matrix also has 6 pending jurisdictions (DC, Florida, Indiana, Massachusetts, Montana, Texas) and 10 not-member states. The official map tracks 5 territories (American Samoa, Guam, Northern Mariana Islands, Puerto Rico, U.S. Virgin Islands), all marked No Active Legislation and none counted as members. 35 implementing + 0 active + 0 territory members = 35.",
       "territory_members": [],
       "official_member_total": 35,
       "official_member_basis": "Official news (July 7, 2026): compact passed in 35 states; licenses not yet available.",
-      "checked_at": "2026-12-15"
+      "checked_at": "2027-01-01"
     },
     {
       "id": 5,
@@ -469,7 +469,7 @@
         "raw_file": "imlc_home.txt",
         "checked_at": "2026-12-15"
       },
-      "territories_note": "Official banner reports 44 Member States + 2 US Territories (46 total) and 59 licensing boards. The 51-jurisdiction matrix contains 42 active jurisdictions (41 states and DC), 3 implementing states (Alaska, New Mexico, Rhode Island), 1 pending state (New York), and 5 non-member states (California, Massachusetts, Oregon, South Carolina, Virginia). Guam is an active territory outside the matrix: 42 active + 3 implementing + 1 active territory = 46 total. The banner count of 44 Member States corresponds to 41 active states + 3 implementing states, and its 2 territories correspond to DC and Guam.",
+      "territories_note": "Official banner reports 44 Member States + 2 US Territories (46 total) and 59 licensing boards. The 51-jurisdiction matrix contains 43 active jurisdictions (42 states and DC), 2 implementing states (Alaska and Rhode Island), 1 pending state (New York), and 5 non-member states (California, Massachusetts, Oregon, South Carolina, Virginia). Guam is an active territory outside the matrix: 43 active + 2 implementing + 1 active territory = 46 total. The banner count of 44 Member States corresponds to 42 active states + 2 implementing states, and its 2 territories correspond to DC and Guam.",
       "territory_members": [
         {
           "code": "GU",
@@ -481,7 +481,7 @@
       ],
       "official_member_total": 46,
       "official_member_basis": "Official IMLC homepage: 44 Member States + 2 US Territories.",
-      "checked_at": "2026-12-15"
+      "checked_at": "2027-01-02"
     }
   ]
 }

@@ -1042,8 +1042,9 @@ class SiteGateTests(unittest.TestCase):
                 f"unexpected Atom entry title: {entry_title!r}",
             )
         feed_updated = feed.find("a:updated", atom).text or ""
-        self.assertLessEqual(feed_updated[:10], "2026-12-15", feed_updated)
-        confirmed_dates = [ch["date"] for ch in CHANGES if ch["date"] <= "2026-12-15"]
+        as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
+        self.assertLessEqual(feed_updated[:10], as_of, feed_updated)
+        confirmed_dates = [ch["date"] for ch in CHANGES if ch["date"] <= as_of]
         self.assertGreaterEqual(feed_updated, max(confirmed_dates))
         # llms.txt
         llms = (DIST / "llms.txt").read_text(encoding="utf-8")
@@ -1128,13 +1129,16 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(len(set(pairs)), 306)
         self.assertEqual(set(pairs), {(r["compact_slug"], r["state_code"]) for r in RECORDS})
         self.assertTrue(all(r["status"] in STATUSES for r in rows))
-        # P1-03: only the four re-verified social-work/IMLC records that were
-        # refreshed against new official sources carry checked_at 2027-01-01.
+        # P1-03/R2: only records re-verified against refreshed official sources
+        # carry the newer real recheck dates; all others keep 2026-12-15.
         refreshed_checked = Counter(r["checked_at"] for r in rows)
-        self.assertEqual(set(refreshed_checked), {"2026-12-15", "2027-01-01"})
+        self.assertEqual(set(refreshed_checked), {"2026-12-15", "2027-01-01", "2027-01-02"})
         self.assertEqual(refreshed_checked["2027-01-01"], 4)
+        self.assertEqual(refreshed_checked["2027-01-02"], 1)
         rechecked_pairs = {(r["compact_slug"], r["state_code"]) for r in rows if r["checked_at"] == "2027-01-01"}
         self.assertEqual(rechecked_pairs, {("social-work", "FL"), ("social-work", "IN"), ("social-work", "TX"), ("imlc", "NY")})
+        rechecked_r2 = {(r["compact_slug"], r["state_code"]) for r in rows if r["checked_at"] == "2027-01-02"}
+        self.assertEqual(rechecked_r2, {("imlc", "NM")})
         # JSONL
         lines = [ln for ln in (data_dir / "compact-states.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
         self.assertEqual(len(lines), 306)
@@ -1145,7 +1149,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(len(checker["compacts"]), 6)
         self.assertEqual(len(checker["states"]), 51)
         self.assertEqual(len(checker["records"]), 306)
-        self.assertEqual(checker["as_of"], "2026-12-15")
+        self.assertEqual(checker["as_of"], "2027-01-01")
         self.assertTrue(all(r["status"] in STATUSES for r in checker["records"]))
         # compacts.json
         comp_payload = json.loads((data_dir / "compacts.json").read_text(encoding="utf-8"))
@@ -2141,29 +2145,26 @@ class SiteGateTests(unittest.TestCase):
 
     # 22. /changes/ split and Atom feed updates never carry future dates
     def test_22_changes_future_dates_and_atom_updates(self) -> None:
-        as_of = "2026-12-15"
+        as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
+        self.assertEqual(as_of, "2027-01-01")
         changes_doc = json.loads((DATA_DIR / "changes.json").read_text(encoding="utf-8"))["changes"]
+        self.assertEqual(len(changes_doc), 15)
         future = [ch for ch in changes_doc if ch["date"] > as_of]
         confirmed = [ch for ch in changes_doc if ch["date"] <= as_of]
-        self.assertTrue(future and confirmed)
+        self.assertEqual(future, [], "no future scheduled milestones remain after the January 1, 2027 effective date")
+        self.assertEqual(len(confirmed), 15)
         changes_html = (DIST / "changes" / "index.html").read_text(encoding="utf-8")
-        for heading in (
-            "Confirmed Official Changes",
-            "Upcoming Scheduled Milestones",
-            "Scheduled — not yet confirmed",
-            "Scheduled / planned milestone.",
-        ):
+        for heading in ("Confirmed Official Changes", "Confirmed milestone"):
             self.assertIn(heading, changes_html)
-        # Future entries sit under the upcoming section, after the confirmed section marker.
-        upcoming_pos = changes_html.index("Upcoming Scheduled Milestones")
-        confirmed_pos = changes_html.index("Confirmed Official Changes")
-        self.assertLess(confirmed_pos, upcoming_pos)
-        for ch in future:
-            self.assertGreater(changes_html.index(f'id="{ch["id"]}"'), upcoming_pos, ch["id"])
+        self.assertNotIn("Upcoming Scheduled Milestones", changes_html)
+        self.assertNotIn('data-change-section="upcoming"', changes_html)
+        for new_id in ("chg-013", "chg-015"):
+            self.assertIn(f'id="{new_id}"', changes_html)
+            self.assertIn(f'id="{new_id}" data-compact', changes_html)
         for ch in confirmed:
-            self.assertLess(changes_html.index(f'id="{ch["id"]}"'), upcoming_pos, ch["id"])
-        self.assertIn("Confirm official implementation after Jan 1, 2027", changes_html)
-        self.assertIn('id="chg-013"', changes_html)
+            self.assertIn(f'id="{ch["id"]}"', changes_html, ch["id"])
+        self.assertIn("New Mexico begins processing IMLC applications on January 1, 2027", changes_html)
+        self.assertIn("PSYPACT APIT fee rises to $200 and TAP fee rises to $125 on January 1, 2027", changes_html)
 
         atom = {"a": "http://www.w3.org/2005/Atom"}
         feed = ET.parse(DIST / "changes/feed.xml").getroot()
@@ -2177,11 +2178,13 @@ class SiteGateTests(unittest.TestCase):
             self.assertLessEqual(updated[:10], as_of, f"entry updated is in the future: {updated}")
             self.assertGreaterEqual(updated[:10], "2024-01-01", updated)
             titles.append(entry.find("a:title", atom).text or "")
-        self.assertIn("New Mexico to begin processing IMLC applications on January 1, 2027 (Scheduled — not yet confirmed)", titles)
+        self.assertIn("New Mexico begins processing IMLC applications on January 1, 2027", titles)
+        self.assertIn("PSYPACT APIT fee rises to $200 and TAP fee rises to $125 on January 1, 2027", titles)
         feed_text = (DIST / "changes" / "feed.xml").read_text(encoding="utf-8")
-        self.assertNotIn("2027-01-01T", feed_text)
-        self.assertIn("Scheduled / not yet confirmed", feed_text)
-        self.assertFalse(any(tag.startswith("2027") for tag in re.findall(r"<updated>([^<]+)</updated>", feed_text)))
+        self.assertIn("chg-013", feed_text)
+        self.assertIn("chg-015", feed_text)
+        self.assertNotIn("Scheduled / not yet confirmed", feed_text)
+        self.assertFalse(any(tag > as_of for tag in [(m.group(1)) for m in re.finditer(r"<updated>(\d{4}-\d{2}-\d{2})T", feed_text)]))
 
     # 23. _headers resolves to exactly one Cache-Control per asset path
     def test_23_headers_single_cache_control_per_asset(self) -> None:
@@ -2269,9 +2272,9 @@ class SiteGateTests(unittest.TestCase):
             self.assertIn("&copy; 2027", shadow_home)
         finally:
             site_build.DATA_AS_OF = previous
-        self.assertEqual(site_build.DATA_AS_OF, "2026-12-15")
+        self.assertEqual(site_build.DATA_AS_OF, "2027-01-01")
         restored_home = site_build.page_home()
-        self.assertIn("December 15, 2026", restored_home)
+        self.assertIn("January 1, 2027", restored_home)
         self.assertNotIn("February 1, 2027", restored_home)
 
 
@@ -2306,7 +2309,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn("Please do not include patient information, license numbers, identity documents or personal application files.", terms_text)
         self.assertIn("Correction report", terms_text)
         self.assertIn("Public Correction Log", terms_text)
-        self.assertIn("2026-12-15", terms_text)
+        self.assertIn("2027-01-01", terms_text)
         self.assertIn("Texas LPC", terms_text)
         self.assertIn("Hawaii and Vermont", terms_text)
 
@@ -2431,7 +2434,7 @@ class SiteGateTests(unittest.TestCase):
         self.assertNotIn("Compacts tracked", home_text)
         self.assertNotIn("Verified records", home_text)
         self.assertEqual(home_text.count("verified state-compact records"), 1)
-        self.assertEqual(home_text.count(">14</b> verified changes"), 1)
+        self.assertEqual(home_text.count(">15</b> verified changes"), 1)
         self.assertEqual(home_text.count(">6</b> compacts"), 1)
         self.assertEqual(home_text.count(">51</b> U.S. jurisdictions"), 1)
         # Preset states really produce the intended checker result (TX -> FL NLC yes).
@@ -2765,25 +2768,37 @@ class SiteGateTests(unittest.TestCase):
                 for retired in ("Early Access Preview", "Checkout opens soon", "Preview terms", "One-time guide preview", "Billing preview"):
                     self.assertNotIn(retired, default_pricing)
 
-        # 3) Home milestone cards badge future scheduled dates (e.g. 2027-01-01) as Upcoming.
+        # 3) Home milestone cards badge future scheduled dates as Upcoming.
         home_raw = (DIST / "index.html").read_text(encoding="utf-8")
         data_as_of = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))["data_as_of"]
         future = [ch for ch in CHANGES if ch["date"] > data_as_of]
-        self.assertTrue(future, "expected at least one future scheduled milestone in data/changes.json")
-        for ch in future:
-            self.assertIn(f'/changes/#{ch["id"]}"', home_raw)
-        self.assertIn("Upcoming &middot; Scheduled", home_raw)
-        self.assertIn("change-row-upcoming", home_raw)
-        upcoming_block = re.search(r'<a class="change-row change-row-upcoming"[^>]*>.*?</a>', home_raw, re.S)
-        self.assertIsNotNone(upcoming_block, "home: upcoming milestone card missing visual class")
-        block_text = html_unescape(upcoming_block.group(0))
-        self.assertIn("Upcoming · Scheduled", block_text)
-        for ch in future:
-            self.assertIn(site_build.fmt_date(ch["date"]), html_unescape(home_raw))
-        # Confirmed milestones must not carry the Upcoming badge.
+        self.assertEqual(future, [], "all 15 milestones are confirmed as of 2027-01-01")
+        self.assertNotIn("Upcoming &middot; Scheduled", home_raw)
+        self.assertNotIn("change-row-upcoming", home_raw)
         confirmed_rows = re.findall(r'<a class="change-row" href="/changes/#[^"]+">.*?</a>', home_raw, re.S)
+        self.assertTrue(confirmed_rows)
         for row in confirmed_rows:
             self.assertNotIn("Upcoming", row)
+        # Synthetic future milestone still receives the Upcoming badge and class.
+        synthetic = {
+            "id": "chg-synthetic-future", "date": "2027-07-01", "compact_slug": "psypact",
+            "title": "Synthetic future milestone", "summary": "Scheduled milestone for badge verification.",
+            "source_url": "https://psypact.gov/page/psypactmap", "raw_file": "psypact_map.txt",
+            "verbatim_quote": "synthetic", "checked_at": "2027-01-02",
+        }
+        original_changes = site_build.CHANGES
+        try:
+            site_build.CHANGES = list(original_changes) + [synthetic]
+            synthetic_home = site_build.page_home()
+        finally:
+            site_build.CHANGES = original_changes
+        self.assertIn('/changes/#chg-synthetic-future"', synthetic_home)
+        self.assertIn("Upcoming &middot; Scheduled", synthetic_home)
+        self.assertIn("change-row-upcoming", synthetic_home)
+        upcoming_block = re.search(r'<a class="change-row change-row-upcoming"[^>]*>.*?</a>', synthetic_home, re.S)
+        self.assertIsNotNone(upcoming_block, "home: upcoming milestone card missing visual class")
+        self.assertIn("Upcoming · Scheduled", html_unescape(upcoming_block.group(0)))
+        self.assertIn(site_build.fmt_date(synthetic["date"]), html_unescape(synthetic_home))
 
 
     # 29. California RN guide, per-page sitemap lastmod, and search-policy cleanup
@@ -2851,9 +2866,9 @@ class SiteGateTests(unittest.TestCase):
         site_meta = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
         content_updates = site_meta.get("content_updates") or {}
         max_allowed = max([as_of] + list(content_updates.values()) + [site_meta.get("policy_updated") or as_of])
-        # P1-03: five records were re-verified after the frozen data_as_of date;
-        # their checked_at is newer than data_as_of without advancing lastmod
-        # (lastmod stays capped at data_as_of until the dataset release catches up).
+        # R2: the New Mexico record was re-verified on 2027-01-02 after the
+        # data_as_of date; its lastmod stays capped at data_as_of until the
+        # next dataset release.
         rechecked_pairs = {
             (r["compact_slug"], r["state_code"])
             for r in RECORDS
@@ -2863,10 +2878,7 @@ class SiteGateTests(unittest.TestCase):
             for e in json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
             if e["evidence"]["checked_at"] > as_of
         }
-        self.assertEqual(
-            rechecked_pairs,
-            {("social-work", "FL"), ("social-work", "IN"), ("social-work", "TX"), ("imlc", "NY"), ("imlc", "CA")},
-        )
+        self.assertEqual(rechecked_pairs, {("imlc", "NM")})
         for loc, value in lastmods.items():
             self.assertRegex(value, r"^\d{4}-\d{2}-\d{2}$", loc)
             self.assertLessEqual(value, max_allowed, f"{loc}: lastmod {value} is after latest verified content date {max_allowed}")
@@ -2879,14 +2891,27 @@ class SiteGateTests(unittest.TestCase):
         }
         expected_refreshed = {path: date for path, date in content_updates.items() if date > as_of}
         self.assertEqual(refreshed, expected_refreshed, "sitemap lastmod must only advance on substantively edited pages")
-        # Home page was substantively rebuilt in M1 (2026-12-18); the other seven pages keep their T08 dates.
-        self.assertEqual(len(refreshed), 8)
+        # All content_updates predate data_as_of=2027-01-01, so no page moves past data_as_of.
+        self.assertEqual(refreshed, {})
+        self.assertEqual(len(refreshed), 0)
+        endorsements_by_pair = {
+            (e["compact_slug"], e["state_code"]): e
+            for e in json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+        }
         for c in COMPACTS:
             for st in STATES:
                 rec = RECORD_BY[(c["slug"], st["code"])]
                 detail_path = f"/compacts/{c['slug']}/{st['slug']}/"
-                # checked_at newer than the frozen data_as_of date stays clamped to data_as_of.
-                expected = min(rec["evidence"]["checked_at"], as_of)
+                # Detail lastmod derives from the state-compact record and, when
+                # present, the verified state-board endorsement record, then is
+                # capped at data_as_of and advanced only by substantive edits.
+                detail_dates = [rec["evidence"]["checked_at"]]
+                end = endorsements_by_pair.get((c["slug"], st["code"]))
+                if end:
+                    detail_dates.append(end["evidence"]["checked_at"])
+                    if end.get("fee_evidence"):
+                        detail_dates.append(end["fee_evidence"]["checked_at"])
+                expected = min(max(detail_dates), as_of)
                 expected = max(expected, content_updates.get(detail_path, expected))
                 loc = SITE_URL + detail_path
                 self.assertEqual(lastmods[loc], expected, f"{loc}: detail lastmod must match its record checked_at or substantive content update date")
@@ -3382,7 +3407,7 @@ class SiteGateTests(unittest.TestCase):
         for token in ("Four status definitions", "active:", "implementing:", "pending_legislation:",
                       "not_member:", "imlcc.com", "CC BY 4.0", "Third-party official excerpts and marks",
                       "State-compact status matrix (306 records", "Verified state board licensing records (26)",
-                      "Verified official policy milestones (14)", "Texas does not offer licensure by endorsement for LPCs"):
+                      "Verified official policy milestones (15)", "Texas does not offer licensure by endorsement for LPCs"):
             self.assertIn(token, full, f"/llms-full.txt missing {token}")
         for comp in compacts:
             self.assertIn(comp["name"], full)
@@ -3540,18 +3565,18 @@ class SiteGateTests(unittest.TestCase):
         self.assertGreater(scanned, 380, "expected to scan the full public output set")
         self.assertEqual(font_hits, [], f"font markup remnants present: {font_hits[:8]}")
 
-        # 2) Data contract: IMLC 42 active fee evidence/breakdown; 32 single + 10 dual.
+        # 2) Data contract: IMLC 43 active fee evidence/breakdown; 33 single + 10 dual.
         matrix = json.loads((DATA_DIR / "compact-states.json").read_text(encoding="utf-8"))
         records = matrix["records"]
         imlc_active = [r for r in records if r["compact_slug"] == "imlc" and r["status"] == "active"]
-        self.assertEqual(len(imlc_active), 42)
+        self.assertEqual(len(imlc_active), 43)
         for r in imlc_active:
             ctx = f"imlc/{r['state_code']}"
             fe = r.get("fee_evidence")
             self.assertIsInstance(fe, dict, f"{ctx}: missing fee_evidence")
             self.assertEqual(fe.get("source_url"), "https://imlcc.com/what-does-it-cost/", ctx)
             self.assertEqual(fe.get("raw_file"), "imlc_cost.txt", ctx)
-            self.assertEqual(fe.get("checked_at"), "2026-12-15", ctx)
+            self.assertEqual(fe.get("checked_at"), "2027-01-02" if r["state_code"] == "NM" else "2026-12-15", ctx)
             self.assertTrue(isinstance(fe.get("verbatim_quote"), str) and fe["verbatim_quote"].strip(), ctx)
             breakdown = r.get("state_fee_breakdown")
             self.assertIsInstance(breakdown, list, f"{ctx}: missing state_fee_breakdown")
@@ -3565,7 +3590,7 @@ class SiteGateTests(unittest.TestCase):
             if isinstance(r.get("state_fee_usd"), (int, float)) and not isinstance(r.get("state_fee_usd"), bool)
         ]
         dual_fee = [r for r in imlc_active if r.get("state_fee_usd") is None]
-        self.assertEqual(len(single_fee), 32, "expected 32 single-amount IMLC states")
+        self.assertEqual(len(single_fee), 33, "expected 33 single-amount IMLC states")
         self.assertEqual(len(dual_fee), 10, "expected 10 MD/DO dual-fee IMLC states")
         self.assertEqual({r["state_code"] for r in dual_fee},
                          {"AZ", "FL", "HI", "ME", "NV", "OK", "PA", "TN", "VT", "WA"})
@@ -3577,13 +3602,13 @@ class SiteGateTests(unittest.TestCase):
         imlc_dates = [
             r for r in records
             if r["compact_slug"] == "imlc"
-            and (r.get("official_map_date") or r["state_code"] in {"AK", "NM", "RI"})
+            and (r.get("official_map_date") or r["state_code"] in {"AK", "RI"})
         ]
         self.assertEqual(len(imlc_dates), 46, "IMLC official map dates must cover 46 states")
         for r in records:
             if r["compact_slug"] != "imlc":
                 continue
-            if r["state_code"] in {"AK", "NM", "RI"}:
+            if r["state_code"] in {"AK", "RI"}:
                 self.assertRegex(r.get("enacted_date") or "", r"^\d{4}-\d{2}-\d{2}$", r["state_code"])
                 self.assertIsNone(r.get("official_map_date"), r["state_code"])
                 self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt", r["state_code"])
@@ -3594,6 +3619,9 @@ class SiteGateTests(unittest.TestCase):
             elif r["status"] == "active":
                 self.assertRegex(r.get("official_map_date") or "", r"^\d{4}-\d{2}-\d{2}$", r["state_code"])
                 self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt", r["state_code"])
+                if r["state_code"] == "NM":
+                    self.assertEqual(r.get("official_map_date"), "2027-01-01")
+                    self.assertEqual(r.get("state_fee_usd"), 400)
         sw_bills = [r for r in records if r["compact_slug"] == "social-work" and r.get("bill_number")]
         self.assertEqual(len(sw_bills), 45, "Social Work official bill numbers must cover 45 states")
         self.assertEqual(sum(1 for r in sw_bills if r["status"] == "not_member"), 4)
@@ -4088,6 +4116,34 @@ class SiteGateTests(unittest.TestCase):
         self.assertIn('closest(".nav-wrap")', nav_src)
         self.assertIn("active === document.body || active === document.documentElement", nav_src)
         self.assertIn('closest("a, button, input, select, textarea, summary")', nav_src)
+
+    # R2 independent red-team regression gates: BLUF, territories_note, llms.txt
+    # and data-gaps counts must stay in sync with the data matrix.
+    def test_r2_redteam_fact_consistency(self) -> None:
+        imlc = (DIST / "compacts/imlc/index.html").read_text(encoding="utf-8")
+        self.assertIn("43 of 51 jurisdictions (42 states and DC)", imlc)
+        self.assertIn("2 states implementing", imlc)
+        self.assertNotIn("42 of 51", imlc)
+        self.assertNotIn("3 states implementing", imlc)
+
+        sw = (DIST / "compacts/social-work/index.html").read_text(encoding="utf-8")
+        self.assertIn(
+            "6 pending jurisdictions (DC, Florida, Indiana, Massachusetts, Montana, Texas) and 10 not-member states",
+            sw,
+        )
+        self.assertNotIn("4 pending jurisdictions", sw)
+        self.assertNotIn("12 not-member", sw)
+
+        llms = (DIST / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn("43 active, 2 implementing", llms)
+        self.assertIn(f"{len(CHANGES)} verified official milestones", llms)
+        self.assertNotIn("14 verified official milestones", llms)
+
+        gaps = json.loads((DATA_DIR / "data-gaps.json").read_text(encoding="utf-8"))["gaps"]
+        gap007 = next(g for g in gaps if g["id"] == "gap-007")
+        gap007_text = json.dumps(gap007, ensure_ascii=False)
+        for stale in ("42 active", "3 implementing", "39 SPL"):
+            self.assertNotIn(stale, gap007_text)
 
 
 if __name__ == "__main__":

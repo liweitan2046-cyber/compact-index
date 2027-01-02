@@ -48,7 +48,7 @@ Counts outside the 50 states and the District of Columbia (for example Guam, the
 - Enacted legislation is never relabeled as active.
 - Unpublished dates or fees are left null and labeled "Not published" rather than estimated.
 - Public exports contain publication-ready fields only; working archive fields are excluded.
-- Dataset currency: December 15, 2026 (version 0.1.0).
+- Dataset currency: January 1, 2027 (version 0.1.0).
 
 ## License and attribution
 

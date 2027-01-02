@@ -108,7 +108,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(zenodo["upload_type"], "dataset")
         self.assertEqual(zenodo["license"], "cc-by-4.0")
         self.assertEqual(zenodo["version"], "0.1.0")
-        self.assertEqual(zenodo["publication_date"], "2026-12-15")
+        self.assertEqual(zenodo["publication_date"], "2027-01-01")
         self.assertTrue(zenodo["title"].strip())
         self.assertIn("306", zenodo["description"])
         self.assertIn("26", zenodo["description"])
@@ -139,7 +139,7 @@ class ReleaseGateTests(unittest.TestCase):
             "cff-version: 1.2.0",
             "type: dataset",
             "version: 0.1.0",
-            "date-released: 2026-12-15",
+            "date-released: 2027-01-01",
             "license: CC-BY-4.0",
             "authors:",
         ):
@@ -148,7 +148,7 @@ class ReleaseGateTests(unittest.TestCase):
             cff = yaml.safe_load(cff_text)
             self.assertIsInstance(cff, dict)
             self.assertEqual(cff["cff-version"], "1.2.0")
-            self.assertEqual(str(cff["date-released"]), "2026-12-15")
+            self.assertEqual(str(cff["date-released"]), "2027-01-01")
             self.assertEqual(cff["version"], "0.1.0")
             self.assertEqual(cff["license"], "CC-BY-4.0")
             self.assertEqual(cff["type"], "dataset")
@@ -436,9 +436,11 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn("November 20, 2026", scripts_part)
         self.assertIn("effective date", scripts_part.lower())
         psy_fee = psy_comp["commission_fees"]
-        self.assertEqual(psy_fee["application_fee_usd"], 40)
-        self.assertIn("$40", scripts_part)
+        self.assertEqual(psy_fee["application_fee_usd"], 200)
+        self.assertEqual(psy_fee["annual_renewal_usd"], 75)
         self.assertIn("$200", scripts_part)
+        self.assertIn("$75", scripts_part)
+        self.assertIn("$125", scripts_part)
         self.assertIn("January 1, 2027", scripts_part)
         self.assertIn("Florida", scripts_part)
         self.assertIn("/compacts/psypact/new-york/", scripts_part)
@@ -480,7 +482,7 @@ class ReleaseGateTests(unittest.TestCase):
         imlc_records = [r for r in self.records if r["compact_slug"] == "imlc"]
         i_active = sum(1 for r in imlc_records if r["status"] == "active")
         imlc_comp = self.compact("imlc")
-        self.assertEqual(i_active, 42)
+        self.assertEqual(i_active, 43)
         self.assertEqual(imlc_comp["official_member_total"], 46)
         self.assertIn("44 Member States + 2 US Territories (46 total)", imlc_comp["territories_note"])
         self.assertIn(f"{i_active} active", scripts_part)
@@ -506,7 +508,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn("same is true for Vermont", scripts_part)
         self.assertIn("independent traditional application pathway", scripts_part)
         imlc_implementing = sorted(r["state_name"] for r in imlc_records if r["status"] == "implementing")
-        self.assertEqual(imlc_implementing, ["Alaska", "New Mexico", "Rhode Island"])
+        self.assertEqual(imlc_implementing, ["Alaska", "Rhode Island"])
         self.assertIn("IMLC implementing states", scripts_part)
         for state_name in imlc_implementing:
             self.assertIn(state_name, scripts_part)

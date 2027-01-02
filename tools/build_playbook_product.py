@@ -223,8 +223,8 @@ def part_one(compacts: list[dict], records: list[dict]) -> str:
          "The Social Work Licensure Compact has been enacted in 35 states but is not issuing multistate licenses. Its data system is targeted for completion in Spring 2027. Do not treat enacted states as active."),
         ("Counseling: 11 live versus 29 implementing",
          "The Counseling Compact is live in 11 jurisdictions while 29 member states are still implementing. A member state that is not live cannot yet grant a compact privilege."),
-        ("PSYPACT: application fee rises January 1, 2027",
-         "The current APIT and TAP application fee is $40. Effective January 1, 2027, the APIT application fee becomes $200 and the renewal becomes $75; TAP becomes $125 with a $50 renewal."),
+        ("PSYPACT: APIT $200 and TAP $125 fees in effect",
+         "Effective January 1, 2027, the APIT application fee is $200 with an annual renewal fee of $75, and the TAP application fee is $125 with an annual renewal fee of $50. A $25 late fee applies to renewals completed after the renewal date; ASPPB prerequisite certificate fees are separate."),
         ("IMLC: Hawaii and Vermont non-SPL rules",
          "Hawaii and Vermont are active IMLC non-SPL member states. Within the IMLC, Hawaii can issue a license but cannot serve as your State of Principal License. Within the IMLC, Vermont can issue a license but cannot serve as your State of Principal License. Physicians must hold a State of Principal License in another active IMLC state; the $700 initial compact application fee is non-refundable. Physicians can also verify each state medical board's independent traditional application pathway."),
     ]
@@ -522,7 +522,7 @@ def part_three() -> str:
         "Check SPL eligibility, residence and education requirements, and whether the profession and license type are covered by the compact in that state.",
         "Confirm the fingerprint method (Live Scan versus hard card), the correct vendor or TCN, and the current official processing fee before submitting.",
         "Verify every fee line on the official board fee schedule, including separate application, licensure, verification and administrative amounts. Note which fees are non-refundable.",
-        "Recheck effective dates and any published fee changes (for example the PSYPACT APIT increase effective January 1, 2027) before you submit or renew.",
+        "Recheck effective dates and any published fee changes (for example the PSYPACT APIT and TAP fee update effective January 1, 2027) before you submit or renew.",
         "Keep copies of applications, receipts and license verification. Confirm the official board's review steps and do not start work until authority is granted.",
     ]
     lis = "".join(f"<li>{item}</li>" for item in items)
@@ -893,7 +893,7 @@ def build() -> dict[str, int]:
     changes = load_json("changes.json")["changes"]
 
     assert len(compacts) == 6 and len(records) == 306 and len(states) == 51
-    assert len(endorsements) == 26 and len(changes) == 14
+    assert len(endorsements) == 26 and len(changes) == 15
 
     files: dict[str, str] = {
         HTML_NAME: build_html(compacts, records, endorsements, changes),

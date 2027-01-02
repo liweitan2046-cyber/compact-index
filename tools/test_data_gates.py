@@ -71,7 +71,7 @@ EXPECTED_COUNTS = {
     "counseling": {"active": 11, "implementing": 29, "pending_legislation": 0, "not_member": 11, "territories": 0, "official_total": 40},
     "social-work": {"active": 0, "implementing": 35, "pending_legislation": 6, "not_member": 10, "territories": 0, "official_total": 35},
     "pt": {"active": 38, "implementing": 3, "pending_legislation": 2, "not_member": 8, "territories": 0, "official_total": 41},
-    "imlc": {"active": 42, "implementing": 3, "pending_legislation": 1, "not_member": 5, "territories": 1, "official_total": 46},
+    "imlc": {"active": 43, "implementing": 2, "pending_legislation": 1, "not_member": 5, "territories": 1, "official_total": 46},
 }
 
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
@@ -291,7 +291,7 @@ class CompactIndexDataGates(unittest.TestCase):
         self.assertEqual(self.site["site_url"], "https://compactindex.com")
         self.assertIs(self.site["site_url_is_placeholder"], False)
         self.assertEqual(self.site["build_version"], "v0.1.0")
-        self.assertEqual(self.site["data_as_of"], "2026-12-15")
+        self.assertEqual(self.site["data_as_of"], "2027-01-01")
         self.assertIn("positioning", self.site)
         self.assertIn("monetization", self.site)
         self.assertEqual(self.site["monetization"]["status"], "live_external_checkout")
@@ -301,10 +301,10 @@ class CompactIndexDataGates(unittest.TestCase):
         self.assertIn("inquiry_url", self.site["monetization"]["b2b_data"])
         self.assertEqual(self.states_payload["count"], 51)
         self.assertEqual(self.matrix_payload["count"], 306)
-        self.assertEqual(self.matrix_payload["data_as_of"], "2026-12-15")
-        self.assertEqual(self.compacts_payload["data_as_of"], "2026-12-15")
-        self.assertEqual(self.changes_payload["data_as_of"], "2026-12-15")
-        self.assertEqual(self.gaps_payload["data_as_of"], "2026-12-15")
+        self.assertEqual(self.matrix_payload["data_as_of"], "2027-01-01")
+        self.assertEqual(self.compacts_payload["data_as_of"], "2027-01-01")
+        self.assertEqual(self.changes_payload["data_as_of"], "2027-01-01")
+        self.assertEqual(self.gaps_payload["data_as_of"], "2027-01-01")
 
     # ------------------------------------------------------------------
     # 1. 51 jurisdictions: exactly 50 states + DC, unique code/slug
@@ -361,11 +361,18 @@ class CompactIndexDataGates(unittest.TestCase):
             for key in ("source_url", "raw_file", "verbatim_quote", "evidence_kind", "checked_at"):
                 self.assertIn(key, evd, f"{ctx}: evidence missing {key}")
             self.assertIn(evd["evidence_kind"], VALID_EVIDENCE_KINDS, ctx)
-            # P1-03: five records were re-verified against refreshed official
-            # sources (2027-01-01); every other record keeps the 2026-12-15 date.
+            # P1-03/R2: checked_at is a legal real-verification date; the
+            # re-verified 2027-01-01 records and the R2 New Mexico record
+            # (2027-01-02) carry their actual recheck dates, every other
+            # record keeps the original 2026-12-15 date.
+            self.assertIn(evd["checked_at"], {"2026-12-15", "2027-01-01", "2027-01-02"}, ctx)
             reverified = {("social-work", "FL"), ("social-work", "IN"), ("social-work", "TX"), ("imlc", "NY")}
-            expected_checked = "2027-01-01" if (r["compact_slug"], r["state_code"]) in reverified else "2026-12-15"
-            self.assertEqual(evd["checked_at"], expected_checked, ctx)
+            if (r["compact_slug"], r["state_code"]) == ("imlc", "NM"):
+                self.assertEqual(evd["checked_at"], "2027-01-02", ctx)
+            elif (r["compact_slug"], r["state_code"]) in reverified:
+                self.assertEqual(evd["checked_at"], "2027-01-01", ctx)
+            else:
+                self.assertEqual(evd["checked_at"], "2026-12-15", ctx)
             self.assertTrue(evd["verbatim_quote"].strip(), f"{ctx}: empty evidence quote")
             if r["status"] == "not_member":
                 self.assertEqual(evd["evidence_kind"], "absence_from_official_list", f"{ctx}: not_member must use absence evidence")
@@ -595,7 +602,7 @@ class CompactIndexDataGates(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_09_endorsement_records_26_integrity(self) -> None:
         payload = self.endorsements_payload
-        self.assertEqual(payload["data_as_of"], "2026-12-15")
+        self.assertEqual(payload["data_as_of"], "2027-01-01")
         self.assertEqual(payload["count"], 26)
         self.assertEqual(len(self.endorsements), 26)
         pairs = [(e["compact_slug"], e["state_code"]) for e in self.endorsements]

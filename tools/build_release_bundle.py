@@ -26,6 +26,7 @@ import re
 import shutil
 import sys
 import zipfile
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,9 @@ DISTRIBUTION = ROOT / "distribution"
 TMP_ROOT = ROOT / ".tmp"
 BUNDLE_DIR = TMP_ROOT / "release-v0.1.0"
 RELEASE_VERSION = "0.1.0"
-RELEASE_DATE = "2026-12-15"
+RELEASE_DATE = "2027-01-01"
+_RELEASE_DATE = date.fromisoformat(RELEASE_DATE)
+RELEASE_DATE_LONG = f"{_RELEASE_DATE.strftime('%B')} {_RELEASE_DATE.day}, {_RELEASE_DATE.year}"
 ZIP_NAME = f"compact-index-dataset-v{RELEASE_VERSION}.zip"
 
 RELEASE_DATA_FILES = (
@@ -92,7 +95,7 @@ def root_readme(counts: dict[str, int]) -> str:
 Official-source reference data for six U.S. interstate health-profession licensure compacts across the 50 states and the District of Columbia, plus 26 verified state licensing board records for California, New York, Florida, Illinois, Massachusetts and Texas (25 endorsement or single-state application routes and the Texas LPC record, which states that Texas does not offer licensure by endorsement for LPCs).
 
 - Version: {RELEASE_VERSION}
-- Data checked: December 15, 2026
+- Data checked: {RELEASE_DATE_LONG}
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 - Records: {counts['matrix_records']} state-compact records, {counts['endorsement_records']} state board licensing records, {counts['compacts']} compact profiles
 

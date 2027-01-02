@@ -53,8 +53,8 @@ SCHEMA = "compact-index-a21-m411"
 
 SAMPLE_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-sample.zip"
 OFF_ZIP = ROOT / "docs" / "M4.1" / "release-candidate" / "compact-index-v2-off.zip"
-SAMPLE_ZIP_SHA = "30174b48422ea5638a230f6123ac19beefba417c05c2196ec3b9b802e7d70567"
-OFF_ZIP_SHA = "2fc7ac5daedc8ddfc1099703f94ecc71e9917a29ab967cb67b368905a6c44156"
+SAMPLE_ZIP_SHA = "487b2ad90fede536b6770bcf8a33efb063c8693e406d1d888292ef422b4808cd"
+OFF_ZIP_SHA = "18a1e48aff73bc656dd43914c1985ec2d29eaac5423a05e76cfaa6ca4636c5bb"
 
 results: dict = {
     "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -683,11 +683,13 @@ def main() -> int:
           guard.get("env", {}).get("COMPACT_JOBS_MODE") == "${{ vars.COMPACT_JOBS_MODE }}"
           and "python tools/production_commerce_gate.py --production-mode" in guard.get("run", "")
           and "if" not in guard and guard.get("continue-on-error") in (None, False), guard)
+    job_env = wfd["jobs"]["build-and-verify"].get("env", {}) if wfd else {}
+    build_env = {**job_env, **(build.get("env", {}) or {})}
     check("production_guard", "workflow_build_uses_validated_output_only",
-          build.get("env", {}).get("COMPACT_JOBS_MODE") == "${{ steps.jobs_mode.outputs.mode }}"
-          and build.get("env", {}).get("COMPACT_RELEASE_BUILD") == "1"
-          and build.get("env", {}).get("COMPACT_PRODUCTION_RELEASE") == "1"
-          and "vars.COMPACT_JOBS_MODE" not in json.dumps(build.get("env", {})), build.get("env"))
+          build_env.get("COMPACT_JOBS_MODE") == "${{ steps.jobs_mode.outputs.mode }}"
+          and build_env.get("COMPACT_RELEASE_BUILD") == "1"
+          and build_env.get("COMPACT_PRODUCTION_RELEASE") == "1"
+          and "vars.COMPACT_JOBS_MODE" not in json.dumps(build_env), build_env)
     check("production_guard", "workflow_dist_gate_rechecks_mode_with_production_flag",
           dist_step.get("env", {}).get("COMPACT_PRODUCTION_RELEASE") == "1"
           and dist_step.get("env", {}).get("COMPACT_JOBS_MODE") == "${{ steps.jobs_mode.outputs.mode }}"
@@ -696,7 +698,7 @@ def main() -> int:
     check("production_guard", "deploy_job_depends_on_build_job",
           "build-and-verify" in str(deploy_job.get("needs", "")) and "always()" not in str(deploy_job.get("if", "")), deploy_job.get("needs"))
     check("production_guard", "workflow_no_raw_jobs_mode_env_bypass",
-          wf.count("vars.COMPACT_JOBS_MODE") == 1 and wf.count("steps.jobs_mode.outputs.mode") == 2,
+          wf.count("vars.COMPACT_JOBS_MODE") == 1 and wf.count("steps.jobs_mode.outputs.mode") == 4,
           {"vars_count": wf.count("vars.COMPACT_JOBS_MODE"), "step_output_count": wf.count("steps.jobs_mode.outputs.mode")})
     # simulate workflow guard+deploy gating: guard result gates build/deploy
     sim = {}
@@ -720,12 +722,12 @@ def main() -> int:
     p_off = run_build(bdir / "off", COMPACT_JOBS_MODE="", **release_env)
     builds["off"] = {"rc": p_off.returncode, "html": len(list((bdir / "off").rglob("*.html"))) if (bdir / "off").exists() else 0,
                      "jobs_page": (bdir / "off" / "jobs" / "remote-rn" / "index.html").is_file(), "stderr": p_off.stderr[-400:]}
-    check("build_checks", "off_release_build_ok", p_off.returncode == 0 and builds["off"]["html"] == 375 and not builds["off"]["jobs_page"], builds["off"])
+    check("build_checks", "off_release_build_ok", p_off.returncode == 0 and builds["off"]["html"] == 382 and not builds["off"]["jobs_page"], builds["off"])
 
     p_sample = run_build(bdir / "sample", COMPACT_JOBS_MODE="sample", **release_env)
     builds["sample"] = {"rc": p_sample.returncode, "html": len(list((bdir / "sample").rglob("*.html"))) if (bdir / "sample").exists() else 0,
                         "jobs_page": (bdir / "sample" / "jobs" / "remote-rn" / "index.html").is_file(), "stderr": p_sample.stderr[-400:]}
-    check("build_checks", "sample_release_build_ok", p_sample.returncode == 0 and builds["sample"]["html"] == 376 and builds["sample"]["jobs_page"], builds["sample"])
+    check("build_checks", "sample_release_build_ok", p_sample.returncode == 0 and builds["sample"]["html"] == 387 and builds["sample"]["jobs_page"], builds["sample"])
     check("build_checks", "sample_release_mode_gate_pass",
           check_release_mode(bdir / "sample", "sample") == [] and check_release_dist(bdir / "sample")["ok"])
 
@@ -746,9 +748,9 @@ def main() -> int:
     p_live_prod = run_build(bdir / "live-prod", COMPACT_JOBS_MODE="live", **release_env)
     builds["live_prod"] = {"rc": p_live_prod.returncode, "html": len(list((bdir / "live-prod").rglob("*.html"))) if (bdir / "live-prod").exists() else 0,
                            "jobs_page": (bdir / "live-prod" / "jobs" / "remote-rn" / "index.html").is_file(), "stderr": p_live_prod.stderr[-500:]}
-    check("build_checks", "production_release_live_build_ok", p_live_prod.returncode == 0 and builds["live_prod"]["html"] == 376 and builds["live_prod"]["jobs_page"], builds["live_prod"])
+    check("build_checks", "production_release_live_build_ok", p_live_prod.returncode == 0 and builds["live_prod"]["html"] == 387 and builds["live_prod"]["jobs_page"], builds["live_prod"])
     live_routes = json.loads((bdir / "live-prod" / "_routes.json").read_text(encoding="utf-8"))
-    check("build_checks", "production_live_routes_exact", live_routes == {"version": 1, "include": ["/api/jobs/remote-rn"], "exclude": []}, live_routes)
+    check("build_checks", "production_live_routes_exact", live_routes == {"version": 1, "include": ["/api/jobs/remote-rn", "/jobs/remote-rn/", "/jobs/remote-rn/utilization-review/", "/jobs/remote-rn/case-management/", "/jobs/remote-rn/triage/", "/jobs/remote-rn/job/*", "/jobs/remote-rn/sitemap.xml"], "exclude": []}, live_routes)
     check("build_checks", "production_live_dist_gate_rechecks",
           check_release_mode(bdir / "live-prod", "live", env={"COMPACT_PRODUCTION_RELEASE": "1"}) == [])
     # workflow dist CLI with live mode must pass too
@@ -764,7 +766,7 @@ def main() -> int:
     p_live = run_build(bdir / "live-local", COMPACT_RELEASE_BUILD="1", COMPACT_CHECKOUT_PLAYBOOK_URL=APPROVED_PLAYBOOK_URL, COMPACT_JOBS_MODE="live")
     builds["live_local"] = {"rc": p_live.returncode, "html": len(list((bdir / "live-local").rglob("*.html"))) if (bdir / "live-local").exists() else 0,
                             "jobs_page": (bdir / "live-local" / "jobs" / "remote-rn" / "index.html").is_file(), "stderr": p_live.stderr[-400:]}
-    check("build_checks", "local_live_build_still_available", p_live.returncode == 0 and builds["live_local"]["html"] == 376 and builds["live_local"]["jobs_page"], builds["live_local"])
+    check("build_checks", "local_live_build_still_available", p_live.returncode == 0 and builds["live_local"]["html"] == 387 and builds["live_local"]["jobs_page"], builds["live_local"])
     check("build_checks", "local_live_mode_contract_pass", check_release_mode(bdir / "live-local", "live") == [] and check_release_dist(bdir / "live-local")["ok"])
     hl = jobs_html_clean(bdir / "live-local" / "jobs" / "remote-rn" / "index.html")
     check("build_checks", "local_live_jobs_html_no_raw_schema_or_banned_terms", not hl["schema"] and not hl["banned"], hl)
@@ -810,7 +812,7 @@ def main() -> int:
         check("package_checks", f"{mode}_zip_sha256_unchanged", actual_zip_sha == expected_sha, actual_zip_sha)
         check("package_checks", f"{mode}_fresh_build_matches_candidate_zip", same, pk[mode])
         # M5.2 + funnel.js + 4 funnel beacon endpoints: dist ships _routes.json (401/402 entries)
-        check("package_checks", f"{mode}_zip_root_and_entries", root_ok and len(zh) == (401 if mode == "off" else 402) and "_routes.json" in zh, {"root_ok": root_ok, "entries": len(zh)})
+        check("package_checks", f"{mode}_zip_root_and_entries", root_ok and len(zh) == (429 if mode == "off" else 434) and "_routes.json" in zh, {"root_ok": root_ok, "entries": len(zh)})
     results["packages"] = pk
     # build outputs must be byte-identical to M4.1 prebuilt dirs if they exist
     for mode in ("off", "sample"):

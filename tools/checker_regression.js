@@ -782,8 +782,8 @@ expect(s["imlc:HI>WA"] && /cannot serve as your State of Principal License \(SPL
 expect(s["imlc:TX>HI"] && s["imlc:TX>HI"].type === "yes", "imlc_tx_hi_yes");
 expect(s["imlc:TX>HI"] && /Hawaii can issue a license but cannot serve as your State of Principal License/.test(s["imlc:TX>HI"].copy), "imlc_tx_hi_destination_role");
 expect(s["imlc:TX>HI"] && s["imlc:TX>HI"].links.some(function (l) { return l.href === "/compacts/imlc/hawaii/"; }), "imlc_tx_hi_hawaii_record");
-expect(s["imlc:TX>NM"] && s["imlc:TX>NM"].type === "not-yet", "imlc_tx_nm_not_yet");
-expect(s["imlc:TX>NM"] && /New Mexico has enacted IMLC, but is not yet issuing/.test(s["imlc:TX>NM"].verdict), "imlc_tx_nm_status");
+expect(s["imlc:TX>NM"] && s["imlc:TX>NM"].type === "yes", "imlc_tx_nm_yes");
+expect(s["imlc:TX>NM"] && /A compact pathway may be available from Texas to New Mexico/.test(s["imlc:TX>NM"].verdict), "imlc_tx_nm_status");
 expect(s["nlc:TX>FL"] && s["nlc:TX>FL"].type === "yes", "nlc_tx_fl_yes");
 expect(s["nlc:TX>FL"] && /A compact pathway may be available from Texas to Florida\./.test(s["nlc:TX>FL"].verdict), "nlc_tx_fl_hedged_verdict");
 expect(s["nlc:TX>FL"] && /primary residence/.test(s["nlc:TX>FL"].copy), "nlc_tx_fl_primary_residence");
@@ -869,6 +869,16 @@ const WAVE2_INTENTIONAL_BASELINE_REASON = "Wave 2: IMLC non-SPL home + non-activ
 // its verdict text, and a not-yet-issuing home now reports "not-yet" instead of
 // "no". Links must stay byte-identical; no other compact may drift.
 const P103_INTENTIONAL_BASELINE_REASON = "P1-03: social-work FL/IN reclassified to pending legislation (official map recheck 2027-01-01)";
+// R2: New Mexico moved from implementing to active in the IMLC official map on
+// 2027-01-01 (colorkey "issuing loq", date 1/1/2027). Only pairs involving
+// IMLC + NM may drift from the frozen M0 baseline.
+const R2_INTENTIONAL_BASELINE_REASON = "R2: IMLC New Mexico reclassified from implementing to active (official map check 2027-01-02)";
+function isR2IntentionalChange(c, b, cur) {
+  const slug = c.compact && c.compact.slug ? c.compact.slug : c.compact;
+  const homeCode = c.home && c.home.code ? c.home.code : c.home;
+  const targetCode = c.target && c.target.code ? c.target.code : c.target;
+  return slug === "imlc" && (homeCode === "NM" || targetCode === "NM");
+}
 function isP103IntentionalChange(c, b, cur) {
   const slug = c.compact && c.compact.slug ? c.compact.slug : c.compact;
   const homeCode = c.home && c.home.code ? c.home.code : c.home;
@@ -920,6 +930,9 @@ if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
     } else if (isP103IntentionalChange(c, b, cur)) {
       intentionalWeight += weight;
       intentional.push(Object.assign({ key: c.key, reason: P103_INTENTIONAL_BASELINE_REASON }, changed));
+    } else if (isR2IntentionalChange(c, b, cur)) {
+      intentionalWeight += weight;
+      intentional.push(Object.assign({ key: c.key, reason: R2_INTENTIONAL_BASELINE_REASON }, changed));
     } else {
       unexpectedWeight += weight;
       diffs.push(Object.assign({ key: c.key }, changed));
@@ -940,9 +953,11 @@ if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
     intentional_changes: intentional.length,
     intentional_change_weight: intentionalWeight,
     intentional_keys: intentional.map(function (item) { return item.key; }),
-    intentional_reason: intentional.some(function (item) { return item.reason === P103_INTENTIONAL_BASELINE_REASON; })
-      ? WAVE2_INTENTIONAL_BASELINE_REASON + " | " + P103_INTENTIONAL_BASELINE_REASON
-      : WAVE2_INTENTIONAL_BASELINE_REASON,
+    intentional_reason: [
+      WAVE2_INTENTIONAL_BASELINE_REASON,
+      ...(intentional.some(function (item) { return item.reason === P103_INTENTIONAL_BASELINE_REASON; }) ? [P103_INTENTIONAL_BASELINE_REASON] : []),
+      ...(intentional.some(function (item) { return item.reason === R2_INTENTIONAL_BASELINE_REASON; }) ? [R2_INTENTIONAL_BASELINE_REASON] : [])
+    ].join(" | "),
     unexpected_changes: unexpectedWeight,
     conclusion_diffs: typeDiffs,
     sample_diffs: diffs.slice(0, 25)
