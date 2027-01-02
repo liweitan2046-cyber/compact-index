@@ -303,5 +303,5 @@ Search keywords: imlc cost $700, imlc vs california medical license, new york im
 - 以上 5 条脚本的受众文案（目标词、封面钩子、轮播页、发布文案、置顶评论、测词规则）全部为面向美国受众的英文，所有州数、费用、日期、non-SPL 口径均直接取自 `data/*.json`（数据核验日 2027-01-01），不得在拍摄或改写时自行加码或四舍五入。
 - 建议在 TikTok、Instagram Reels、YouTube Shorts 同步发布同一条轮播/口播素材，标题与置顶评论保持一致，便于 3–4 小时后按搜索流汇总收藏率。
 - 测词判据：发布后 3–4 小时统计收藏率（saves ÷ views）。收藏率 >= 2% 视为搜索需求成立，可围绕同一词簇加拍迭代；< 1% 则只替换前 3 秒封面钩子与首句口播重测；1%–2% 之间先观察评论问题再决定。严禁购买付费广告或刷量。
-- 每条脚本的引流路径优先落到站内详情页与 `/tools/checker/`；`/pricing/` 目前为 Early Access Preview，不虚构已开放支付。
+- 每条脚本的引流路径优先落到站内详情页与 `/tools/checker/`；`/pricing/` 已开放 $39 一次性 State-to-State Licensure Playbook（覆盖 CA、NY、FL、IL、MA 5 州 25 路线），不夸大覆盖范围或虚构订阅功能。
 - 发布前先核对官方页面与本仓数据是否仍一致；若官方状态/费用变动，先更新 `data/*.json` 并通过全套闸门，再重拍对应脚本。

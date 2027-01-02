@@ -77,10 +77,10 @@ class EditorialPolishTests(unittest.TestCase):
             )
         }
         os.environ["COMPACT_CHECKOUT_PLAYBOOK_URL"] = PUBLIC_PLAYBOOK_URL
-        os.environ["COMPACT_DATASET_DOI_URL"] = "https://doi.org/10.5281/zenodo.25232227"
+        os.environ["COMPACT_DATASET_DOI_URL"] = "https://doi.org/10.5281/zenodo.25232226"
         os.environ["COMPACT_SAME_AS_URLS"] = (
             "https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0,"
-            "https://doi.org/10.5281/zenodo.25232227"
+            "https://doi.org/10.5281/zenodo.25232226"
         )
         os.environ["COMPACT_RELEASE_BUILD"] = "1"
         os.environ["COMPACT_PRODUCTION_RELEASE"] = "1"

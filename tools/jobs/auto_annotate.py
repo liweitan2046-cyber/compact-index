@@ -982,7 +982,7 @@ def pick_license_quotes(clauses, current_text):
             continue
         if verify.norm(s) not in norm_current:
             continue
-        combo = best + " " + s
+        combo = best + "; " + s
         crate, cpref, conflict, _notes = verify.classify_compact(combo)
         if conflict:
             continue
@@ -996,7 +996,7 @@ def pick_license_quotes(clauses, current_text):
                 continue
         block = s
         break
-    combined = best + (" " + block if block else "")
+    combined = best + ("; " + block if block else "")
     _rule, _pref, conflict, _notes = verify.classify_compact(combined)
     if conflict:
         return "", "", "", "compact_statement_conflict"
@@ -1401,6 +1401,17 @@ def build_annotations(rec, src, evd, now_s):
     derived_rule, derived_pref, conflict, _notes = verify.classify_compact(combined)
     if conflict:
         return {"ann": None, "reason": "compact_statement_conflict"}
+    compact_evidence_quote = ""
+    if derived_rule == "unclear":
+        title_norm = verify.norm(rec.get("title") or "")
+        if (title_norm and CLAUSE_MIN_LEN <= len(title_norm) <= CLAUSE_MAX_LEN
+                and title_norm in verify.norm(text)):
+            r2, p2, c2, _n2 = verify.classify_compact(combined + "; " + title_norm)
+            if r2 in ("required", "accepted") and not c2:
+                compact_evidence_quote = (rec.get("title") or "").strip()
+                derived_rule = r2
+                derived_pref = p2
+                combined = combined + "; " + title_norm
     res = pick_residence(main_clauses)
     if res.get("error"):
         return {"ann": None, "reason": res["error"]}
@@ -1416,12 +1427,12 @@ def build_annotations(rec, src, evd, now_s):
         "license_quote": license_quote,
         "rn_quote": license_quote,
         "license_block_quote": license_block_quote,
-        "compact_evidence_quote": "",
+        "compact_evidence_quote": compact_evidence_quote,
         "compact_rule": derived_rule,
         "compact_preferred": bool(derived_pref),
         "specified_licenses": (
             "RN with Compact / multistate license evidence in posting"
-            if re.search(r"compact|multistate|multi-state|\bnlc\b|\benlc\b", license_quote, re.I)
+            if re.search(r"compact|multistate|multi-state|\bnlc\b|\benlc\b", combined, re.I)
             else "Registered Nurse (RN) license"
         ),
         "conflict": "",

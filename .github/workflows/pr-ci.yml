@@ -20,8 +20,8 @@ jobs:
     env:
       # Public read-only values only. No deployment credentials, no KV writes.
       COMPACT_CHECKOUT_PLAYBOOK_URL: https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp
-      COMPACT_DATASET_DOI_URL: https://doi.org/10.5281/zenodo.25232227
-      COMPACT_SAME_AS_URLS: https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0,https://doi.org/10.5281/zenodo.25232227,https://www.kaggle.com/datasets/liweitan2046/us-interstate-licensure-compacts,https://huggingface.co/datasets/borderindex/us-interstate-licensure-compacts
+      COMPACT_DATASET_DOI_URL: https://doi.org/10.5281/zenodo.25232226
+      COMPACT_SAME_AS_URLS: https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0,https://doi.org/10.5281/zenodo.25232226,https://www.kaggle.com/datasets/liweitan2046/us-interstate-licensure-compacts,https://huggingface.co/datasets/borderindex/us-interstate-licensure-compacts
       COMPACT_RELEASE_BUILD: "1"
       COMPACT_PRODUCTION_RELEASE: "1"
     steps:

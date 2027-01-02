@@ -1504,6 +1504,9 @@ table.data-table.pathway-compare-table th:nth-child(3), table.data-table.pathway
 .price-action-links a { color: var(--teal-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .price-action-links a:hover { color: var(--ink); }
 table.data-table.included-routes-table { min-width: 880px; }
+table.data-table.included-routes-table th:first-child, table.data-table.included-routes-table td:first-child { position: sticky; left: 0; z-index: 2; background: #ffffff; border-right: 1px solid var(--line); box-shadow: inset -1px 0 0 var(--line), 3px 0 6px rgba(15, 36, 38, 0.12); }
+table.data-table.included-routes-table th:first-child { background: #f7f4ec; z-index: 3; }
+table.data-table.included-routes-table tbody tr:hover td:first-child { background: #fbf9f3; }
 table.data-table.included-routes-table th:nth-child(1), table.data-table.included-routes-table td:nth-child(1) { white-space: nowrap; }
 table.data-table.included-routes-table td:nth-child(5), table.data-table.included-routes-table td:nth-child(6) { white-space: nowrap; }
 .included-routes-notes { margin-top: 14px; }
@@ -1645,10 +1648,23 @@ table.data-table.csv-preview-table { min-width: 880px; font-size: 12px; }
 table.data-table.csv-preview-table th, table.data-table.csv-preview-table td { padding: 8px 9px; }
 table.data-table.csv-preview-table th:first-child, table.data-table.csv-preview-table td:first-child { position: sticky; left: 0; z-index: 2; background: #ffffff; border-right: 1px solid var(--line); box-shadow: 2px 0 4px rgba(15, 36, 38, 0.08); }
 table.data-table.csv-preview-table th:first-child { background: #f7f4ec; z-index: 3; }
+table.data-table.csv-preview-table tbody tr:hover td:first-child { background: #fbf9f3; }
 table.data-table.csv-preview-table td.csv-fill-cell { color: var(--muted); background: #fcfbf7; white-space: nowrap; }
 table.data-table.csv-preview-table td.csv-fill-cell em { font-style: italic; font-size: 11.5px; }
 @media (max-width: 720px) {
   .preview-grid { grid-template-columns: 1fr; }
+  /* /pricing/ free-vs-paid table stacks into zero-horizontal-scroll cards on phones. */
+  table.data-table.free-paid-table { min-width: 0; width: 100%; }
+  table.data-table.free-paid-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.data-table.free-paid-table tbody,
+  table.data-table.free-paid-table tr,
+  table.data-table.free-paid-table td { display: block; width: 100%; }
+  table.data-table.free-paid-table tr { border-bottom: 1px solid var(--line); margin: 0 0 10px; padding: 0 0 10px; }
+  table.data-table.free-paid-table tr:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+  table.data-table.free-paid-table td { padding: 8px 12px; border-bottom: 0; }
+  table.data-table.free-paid-table td:first-child { background: #f7f4ec; font-weight: 700; padding: 10px 12px; }
+  table.data-table.free-paid-table td:nth-child(2)::before { content: "Free public reference"; display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  table.data-table.free-paid-table td:nth-child(3)::before { content: "Playbook ($39 one-time)"; display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
 }
 
 /* V2-UX-NAV-FILTERS: progressive table filters, sticky TOC and checker jump bar */
@@ -1716,6 +1732,7 @@ main [id] { scroll-margin-top: 84px; }
   .toolbar-input { flex: 1 1 100%; max-width: 100%; }
   .toolbar-select { flex: 1 1 100%; justify-content: space-between; }
   .toolbar-select select { flex: 1 1 auto; }
+  .page-jump-bar-inner { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%); padding-right: 24px; }
 }
 
 /* Sprint 2B: role subpage navigation and edge SSR cards */

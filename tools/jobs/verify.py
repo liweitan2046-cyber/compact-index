@@ -342,7 +342,8 @@ def text_from_official(official, site, structured=None):
 
 def text_from_ats_job(site, j):
     if "greenhouse" in site:
-        return html_to_text(j.get("content") or "")
+        parts = [j.get("title") or "", html_to_text(j.get("content") or "")]
+        return norm(" ".join(str(x) for x in parts if x))
     if site == "lever":
         lists = " ".join(html_to_text(l.get("content", "")) for l in (j.get("lists") or []))
         return norm(html_to_text(j.get("description") or "") + " " + lists + " " +
@@ -716,7 +717,7 @@ def classify_compact(text):
             continue
         if (re.search(r"(reside|live|located|residency|resident)\b[^.]{0,50}(compact|nlc)", low) or
                 (re.search(r"compact (nlc )?state\b", low)
-                 and not re.search(r"compact state\s+licen[sc]", low)
+                 and not re.search(r"compact\s+state\s+(?:registered\s+nurse\s+|rn\s+|nursing\s+|multistate\s+)?licen[sc]", low)
                  and not re.search(r"compact (rn|nursing|multistate)?\s*licen[sc]e", low))):
             notes.append("residence_in_compact_state_ignored")
             continue
@@ -739,7 +740,7 @@ def classify_compact(text):
         req_word = bool(re.search(r"\brequired\b|\brequires?\b|\bmust\b", low))
         standalone = bool(
             re.search(r"\b(active|current)[^.]{0,40}compact (rn|nursing)?\s*licen[sc]e\b", low)
-            or re.search(r"\bcompact (rn|nursing) licen[sc]e\b", low)
+            or re.search(r"\bcompact (?:state )?(rn|nursing) licen[sc]e\b", low)
         )
         if alt:
             accepted_sents.append(s)
@@ -1183,7 +1184,7 @@ def evaluate_bundle(b):
     rnq_for_compact = norm(rnq) if norm(rnq) != lq else ""
     quote_parts = [q for q in (lq, lbq, ceq, rnq_for_compact) if q]
     quote_texts_ok = bool(lq) and all(q in norm(current_text) for q in quote_parts)
-    combined = " ".join(quote_parts)
+    combined = "; ".join(quote_parts)
     derived_rule, derived_pref, compact_conflict, cnotes = classify_compact(combined)
     rule = ann.get("compact_rule") or ""
     ann_pref = bool(ann.get("compact_preferred"))

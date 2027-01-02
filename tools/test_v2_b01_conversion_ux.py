@@ -587,5 +587,52 @@ console.log(JSON.stringify(out));
             self.assertNotIn('placeholder="Job title or employer"', page_html)
 
 
+    def test_p2_pricing_wide_tables_mobile_readability(self):
+        # 1) included-routes-table keeps its State column pinned while swiping.
+        self.assertIn(
+            "table.data-table.included-routes-table th:first-child, table.data-table.included-routes-table td:first-child { position: sticky; left: 0; z-index: 2; background: #ffffff; border-right: 1px solid var(--line); box-shadow: inset -1px 0 0 var(--line), 3px 0 6px rgba(15, 36, 38, 0.12); }",
+            self.css,
+        )
+        self.assertIn(
+            "table.data-table.included-routes-table th:first-child { background: #f7f4ec; z-index: 3; }",
+            self.css,
+        )
+        self.assertIn(
+            "table.data-table.included-routes-table tbody tr:hover td:first-child { background: #fbf9f3; }",
+            self.css,
+        )
+        # csv-preview-table keeps its original sticky line and gains the hover fill.
+        self.assertIn(
+            "table.data-table.csv-preview-table tbody tr:hover td:first-child { background: #fbf9f3; }",
+            self.css,
+        )
+        # 2) free-paid-table stacks into cards below 720px with zero horizontal scroll.
+        self.assertIn("table.data-table.free-paid-table { min-width: 0; width: 100%; }", self.css)
+        self.assertIn("table.data-table.free-paid-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }", self.css)
+        self.assertIn("table.data-table.free-paid-table tbody,", self.css)
+        self.assertIn("table.data-table.free-paid-table tr,", self.css)
+        self.assertIn("table.data-table.free-paid-table td { display: block; width: 100%; }", self.css)
+        self.assertIn("table.data-table.free-paid-table td:first-child { background: #f7f4ec; font-weight: 700; padding: 10px 12px; }", self.css)
+        self.assertIn(
+            'table.data-table.free-paid-table td:nth-child(2)::before { content: "Free public reference"; display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }',
+            self.css,
+        )
+        self.assertIn(
+            'table.data-table.free-paid-table td:nth-child(3)::before { content: "Playbook ($39 one-time)"; display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }',
+            self.css,
+        )
+        # Stacking lives inside the <=720px media block; desktop table stays a 3-col table.
+        media_idx = self.css.index("@media (max-width: 720px) {\n  .preview-grid { grid-template-columns: 1fr; }")
+        self.assertLess(media_idx, self.css.index("table.data-table.free-paid-table thead {"))
+        pricing = self.build.page_pricing()
+        self.assertIn('<table class="data-table free-paid-table">', pricing)
+        self.assertIn("<thead><tr><th>Dimension</th><th>Free public reference</th><th>Playbook ($39 one-time)</th></tr></thead>", pricing)
+        # 3) Mobile jump bar fades instead of hard-clipping the last chip.
+        self.assertIn(
+            ".page-jump-bar-inner { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%); padding-right: 24px; }",
+            self.css,
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

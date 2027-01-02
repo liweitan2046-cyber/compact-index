@@ -28,10 +28,10 @@ BUILD_PATH = ROOT / "site" / "build.py"
 CI_PATH = ROOT / ".github" / "workflows" / "pr-ci.yml"
 DIST_PATH = ROOT / "site" / "dist"
 PUBLIC_PLAYBOOK_URL = "https://creem.io/product/prod_5NCAGEFewuqcDvPIQoaggp"
-PUBLIC_DOI_URL = "https://doi.org/10.5281/zenodo.25232227"
+PUBLIC_DOI_URL = "https://doi.org/10.5281/zenodo.25232226"
 PUBLIC_SAME_AS = (
     "https://github.com/liweitan2046-cyber/compact-index/releases/tag/v0.1.0,"
-    "https://doi.org/10.5281/zenodo.25232227,"
+    "https://doi.org/10.5281/zenodo.25232226,"
     "https://www.kaggle.com/datasets/liweitan2046/us-interstate-licensure-compacts,"
     "https://huggingface.co/datasets/borderindex/us-interstate-licensure-compacts"
 )
