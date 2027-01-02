@@ -286,9 +286,9 @@ function eqSet(a, b) {
   const y5 = api.filterJobs(jobs, st({ exp: ["y5plus"] }), cfg);
   const seeReq = api.filterJobs(jobs, st({ exp: ["see_requirements"] }), cfg);
   const ns = api.filterJobs(jobs, st({ exp: ["not_stated"] }), cfg);
-  const ok = counts.le1 === 1 && counts.y2_4 === 33 && counts.y5plus === 6 && counts.see_requirements === 2 &&
+  const ok = counts.le1 === 1 && counts.y2_4 === 31 && counts.y5plus === 6 && counts.see_requirements === 4 &&
     (counts.not_stated || 0) === 1 &&
-    unknown.length === (counts.not_stated || 0) && ns.length === unknown.length && seeReq.length === 2 &&
+    unknown.length === (counts.not_stated || 0) && ns.length === unknown.length && seeReq.length === 4 &&
     le1.every((j) => api.minYears(j.required_experience) !== null && api.minYears(j.required_experience) <= 1) &&
     y24.every((j) => { const y = api.minYears(j.required_experience); return y !== null && y >= 2 && y <= 4; }) &&
     y5.every((j) => { const y = api.minYears(j.required_experience); return y !== null && y >= 5; }) &&
@@ -397,7 +397,7 @@ function structuredRes(over) {
   const ok = unclear.indexOf("R81739") !== -1 && pref.indexOf("R81739") !== -1 &&
     both.filter((x) => x === "R81739").length === 1 && new Set(both).size === both.length &&
     acc.indexOf("R81739") === -1 && api.licenseBucket(j817) === "unclear" && api.compactPreferred(j817) === true &&
-    api.jobRuleLabel(j817) === "Compact status not stated \u2014 confirm with employer" &&
+    api.jobRuleLabel(j817) === "Compact preferred \u2014 confirm license requirement with employer" &&
     api.LICENSE_LABELS.unclear === "Compact not stated";
   add("R19", "job_R81739_matches_unclear_and_preferred_without_duplicate", ok, `acc=${acc.length} pref=${pref.length} both=${both.length}`);
 }
@@ -410,7 +410,7 @@ function structuredRes(over) {
   const accepted = api.filterJobs(jobs, st({ license: ["accepted"] }), cfg).map((x) => x.source_job_id);
   const ok = api.licenseBucket(j) === "unclear" && api.compactPreferred(j) === true &&
     pref.indexOf("JR212506") !== -1 && unclear.indexOf("JR212506") !== -1 && accepted.indexOf("JR212506") === -1 &&
-    api.jobRuleLabel(j) === "Compact status not stated \u2014 confirm with employer" && api.preferredLabel(j) === "Compact preferred (not required)";
+    api.jobRuleLabel(j) === "Compact preferred \u2014 confirm license requirement with employer" && api.preferredLabel(j) === "Compact preferred (not required)";
   add("R20", "job_JR212506_keeps_unclear_base_and_matches_preferred", ok, `unclear=${unclear.length} accepted=${accepted.length}`);
 }
 
@@ -777,7 +777,7 @@ function structuredRes(over) {
       api.experienceCardLabel(jPlus) === "5+ years" &&
       api.experienceCardLabel(jFallback) === "See employer requirements" &&
       api.residenceSummary(jNlc) === "Must live in an active NLC state" &&
-      api.scheduleShort(jSched) === "Time zone not stated · No weekends" &&
+      api.scheduleShort(jSched) === "Time zone not stated · No weekends required" &&
       api.jobRuleLabel({ compact_rule: "unclear" }) === "Compact status not stated — confirm with employer";
     add("R44", "card_experience_range_nlc_wording_and_schedule_timezone_label", ok,
       `range=${api.experienceCardLabel(jRange)} nlc=${api.residenceSummary(jNlc)} sched=${api.scheduleShort(jSched)}`);
@@ -818,12 +818,105 @@ function structuredRes(over) {
       api.experienceBucket(jOne) === "le1" &&
       api.experienceCardLabel(jOne) === "1 year" &&
       api.timezoneBucket(jShiftTz) === "eastern" &&
-      api.scheduleShort(jShiftTz) === "Eastern Time (EST) · No weekends" &&
+      api.scheduleShort(jShiftTz) === "Eastern Time (EST) · No weekends required" &&
       api.questionsFor(jShiftTz).every((q) => q.key !== "timezone") &&
       cmpShiftTz && cmpShiftTz.value.indexOf("Eastern Time (EST)") === 0 &&
       cmpNoTz && cmpNoTz.value === "Time zone not stated · Monday-Friday 8am-5pm";
     add("R45", "experience_pref_tail_complex_card_singular_and_shift_tz_fallback", ok,
       `pref=${api.experienceBucket(jPrefTail)}/${api.experienceCardLabel(jPrefTail)} complex=${api.experienceCardLabel(jComplexOr)} multi=${api.experienceCardLabel(jMulti)} one=${api.experienceCardLabel(jOne)} tz=${api.timezoneBucket(jShiftTz)}`);
+  }
+
+  // R46 "unclear" license label has three distinct states (P2-05) and search
+  // matches the employer Job ID without leaking free text into the URL (P3-09).
+  {
+    const prefOnly = { compact_rule: "unclear", compact_preferred: true, license_evidence_short: "Active RN license in your state of residence." };
+    const mentioned = { compact_rule: "unclear", compact_preferred: false, license_evidence_short: "RN license with compact status", specified_licenses: "RN with Compact / multistate license evidence in posting" };
+    const multistate = { compact_rule: "unclear", compact_preferred: false, license_evidence_short: "Multi-state licensure is required if serving multiple states" };
+    const silent = { compact_rule: "unclear", compact_preferred: false, license_evidence_short: "Active RN license in the state of residence", specified_licenses: "Registered Nurse (RN) license" };
+    const labelPref = api.jobRuleLabel(prefOnly);
+    const labelMentioned = api.jobRuleLabel(mentioned);
+    const labelMulti = api.jobRuleLabel(multistate);
+    const labelSilent = api.jobRuleLabel(silent);
+    const byId = api.filterJobs(jobs, st({ q: "R81739" }), cfg).map((j) => j.source_job_id);
+    const byIdLower = api.filterJobs(jobs, st({ q: "jr212506" }), cfg).map((j) => j.source_job_id);
+    const qState = st({ q: "R81739" });
+    const query = api.toQuery(qState);
+    const ok = labelPref === "Compact preferred \u2014 confirm license requirement with employer" &&
+      labelMentioned === "Compact mentioned \u2014 wording unclear, confirm with employer" &&
+      labelMulti === "Compact mentioned \u2014 wording unclear, confirm with employer" &&
+      labelSilent === "Compact status not stated \u2014 confirm with employer" &&
+      new Set([labelPref, labelMentioned, labelSilent]).size === 3 &&
+      api.mentionsCompact(mentioned) === true && api.mentionsCompact(silent) === false &&
+      byId.length === 1 && byId[0] === "R81739" &&
+      byIdLower.length === 1 && byIdLower[0] === "JR212506" &&
+      query === "" && query.indexOf("R81739") === -1;
+    add("R46", "unclear_three_state_labels_and_job_id_search_not_in_url", ok,
+      `pref=${labelPref} mentioned=${labelMentioned} silent=${labelSilent} byId=${byId.join(",")} q=${query}`);
+  }
+
+  // R47 P2-07 hard regression: SSR jobCardHtml() four key fields must equal
+  // the client cardFields() model on every fixture job plus edge cases.
+  {
+    const decodeEnt = (v) => String(v)
+      .replace(/&middot;/g, "\u00b7").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&rsquo;/g, "\u2019");
+    const stripTags = (v) => decodeEnt(String(v).replace(/<[^>]*>/g, "")).trim();
+    const synthetic = [
+      Object.assign({}, jobs[0], { source_job_id: "P207TZ", residence_rule: "restricted_time_zones", residence_scope: "unknown", residence_parse_status: "ambiguous", allowed_residence_state_codes: [], excluded_residence_state_codes: [], residence_restrictions_text: "", residence_evidence: "", residence_zones: ["Eastern"], work_timezone: "Eastern Time", weekend_rule: "required", required_experience: "3+ years" }),
+      Object.assign({}, jobs[0], { source_job_id: "P207PREF", compact_rule: "unclear", compact_preferred: true, license_evidence_short: "Active RN license in your state of residence.", specified_licenses: "Not stated", weekend_rule: "explicitly_free", required_experience: "Two years of acute care experience" }),
+      Object.assign({}, jobs[0], { source_job_id: "P207COMPLEX", compact_rule: "unclear", compact_preferred: false, license_evidence_short: "RN license with compact status", specified_licenses: "Compact RN license", required_experience: "2 years med-surg plus 1 year ICU, or equivalent" })
+    ];
+    const all = jobs.concat(synthetic);
+    const diffs = [];
+    let cards = 0;
+    if (edge && edgeErr === "" && typeof edge.jobCardHtml === "function") {
+      all.forEach((j) => {
+        const html = edge.jobCardHtml(j);
+        cards++;
+        const field = (label) => {
+          const m = new RegExp('<div class="rn-key"><dt>' + label + '</dt><dd>([\\s\\S]*?)</dd></div>').exec(html);
+          return m ? m[1] : null;
+        };
+        const licHtml = field("License");
+        const resHtml = field("Residency");
+        const schedHtml = field("Schedule");
+        const expHtml = field("Experience");
+        const cf = api.cardFields(j);
+        if (!licHtml || !resHtml || !schedHtml || !expHtml) {
+          diffs.push((j.source_job_id || "?") + ":missing_dd");
+          return;
+        }
+        const licStrong = /^<strong>([\s\S]*?)<\/strong>/.exec(licHtml);
+        const licRest = licHtml.slice(licStrong ? licStrong[0].length : 0);
+        const prefSpan = /<span class="rn-key-sub rn-preferred-note">([\s\S]*?)<\/span>/.exec(licRest);
+        const licWithoutPref = licRest.replace(/<span class="rn-key-sub rn-preferred-note">[\s\S]*?<\/span>/, "");
+        const ssrLicense = stripTags(licStrong ? licStrong[1] : licHtml);
+        const ssrPref = prefSpan ? stripTags(prefSpan[1]) : "";
+        const ssrSpecified = stripTags(licWithoutPref);
+        const resStrong = /^<strong class="rn-res-strong">([\s\S]*?)<\/strong>/.exec(resHtml);
+        const resZonesM = /<span class="rn-key-sub">([\s\S]*?)<\/span>/.exec(resHtml);
+        const resText = stripTags(resHtml.replace(/<span class="rn-key-sub">[\s\S]*?<\/span>/, ""));
+        const resZones = resZonesM ? stripTags(resZonesM[1]) : "";
+        const sched = stripTags(schedHtml);
+        const exp = stripTags(expHtml);
+        const bad = [];
+        if (ssrLicense !== cf.license) bad.push("license");
+        if (ssrPref !== (cf.preferredNote || "")) bad.push("preferred");
+        if (ssrSpecified !== (cf.specified || "")) bad.push("specified");
+        if (resText !== cf.residency) bad.push("residency");
+        if (!!resStrong !== !!cf.residencyStrong) bad.push("residencyStrong");
+        if (resZones !== (cf.residencyZones || "")) bad.push("residencyZones");
+        if (sched !== cf.schedule) bad.push("schedule");
+        if (exp !== cf.experience) bad.push("experience");
+        if (bad.length) diffs.push((j.source_job_id || "?") + ":" + bad.join("+"));
+      });
+    }
+    const tzJob = all.find((j) => j.source_job_id === "P207TZ");
+    const tzSsr = tzJob && edge && edge.jobCardHtml ? edge.jobCardHtml(tzJob) : "";
+    const tzOk = tzSsr.indexOf("Time zones named: ") !== -1 && api.cardFields(tzJob).residencyZones.indexOf("Time zones named: ") === 0;
+    const ok = !!edge && edgeErr === "" && all.length === 46 && cards === 46 && diffs.length === 0 && tzOk;
+    add("R47", "ssr_job_card_four_fields_match_client_card_fields", ok,
+      edgeErr || `cards=${cards} jobs=${all.length} diffs=${diffs.slice(0, 5).join(",")} tz=${tzOk}`);
   }
 
   const passed = results.filter((r) => r.pass).length;

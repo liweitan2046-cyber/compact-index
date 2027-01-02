@@ -569,6 +569,22 @@ console.log(JSON.stringify(out));
         self.assertIn("<strong>NY</strong>", rows[1])
         self.assertIn("<strong>IL</strong>", rows[2])
         self.assertIn("Fill locally", tbody)
+        # P3-09: excerpt of the 28-column worksheet with all five local fill columns.
+        header_html = re.search(r'<table class="data-table csv-preview-table">\s*<thead>(.*?)</thead>', pricing, re.S).group(1)
+        for col in ("Preparation status", "Application date", "Receipt number", "Outstanding materials", "Next review date"):
+            self.assertIn(f"<th>{col}</th>", header_html)
+        self.assertNotIn("outstanding_materials", pricing)
+        self.assertNotIn("next_review_date", pricing)
+        self.assertEqual(tbody.count("csv-fill-cell"), 15)
+        self.assertEqual(rows[0].count("csv-fill-cell"), 5)
+        self.assertIn("Excerpt of the 28-column CSV worksheet", pricing)
+        self.assertIn("all five local tracking columns", pricing)
+        self.assertIn("position: sticky; left: 0;", self.css)
+        self.assertIn("table.data-table.csv-preview-table th:first-child, table.data-table.csv-preview-table td:first-child { position: sticky; left: 0; z-index: 2; background: #ffffff;", self.css)
+        # P3-09: search box now documents Job ID support.
+        for page_html in (self.build.page_remote_rn(), self.build.page_remote_rn_role(self.build.JOBS_ROLE_PAGES[0])):
+            self.assertIn('placeholder="Search title, employer, or Job ID" aria-label="Search title, employer, or Job ID"', page_html)
+            self.assertNotIn('placeholder="Job title or employer"', page_html)
 
 
 if __name__ == "__main__":

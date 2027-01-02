@@ -1641,7 +1641,10 @@ table.data-table.included-routes-table td:nth-child(5), table.data-table.include
 .playbook-csv-sample { margin-top: 20px; }
 .playbook-csv-sample h3 { font-family: var(--font-sans); font-size: 15px; font-weight: 750; margin: 0; }
 .playbook-csv-sample .table-wrap-head p { margin: 4px 0 0; }
-table.data-table.csv-preview-table { min-width: 760px; font-size: 12.5px; }
+table.data-table.csv-preview-table { min-width: 880px; font-size: 12px; }
+table.data-table.csv-preview-table th, table.data-table.csv-preview-table td { padding: 8px 9px; }
+table.data-table.csv-preview-table th:first-child, table.data-table.csv-preview-table td:first-child { position: sticky; left: 0; z-index: 2; background: #ffffff; border-right: 1px solid var(--line); box-shadow: 2px 0 4px rgba(15, 36, 38, 0.08); }
+table.data-table.csv-preview-table th:first-child { background: #f7f4ec; z-index: 3; }
 table.data-table.csv-preview-table td.csv-fill-cell { color: var(--muted); background: #fcfbf7; white-space: nowrap; }
 table.data-table.csv-preview-table td.csv-fill-cell em { font-style: italic; font-size: 11.5px; }
 @media (max-width: 720px) {
@@ -1755,6 +1758,33 @@ main [id] { scroll-margin-top: 84px; }
 /* Wave 2 (#09): on mobile the compare bar docks to the bottom of the viewport
    so selecting roles far down the list never hides the compare entry. */
 .jobs-compare-panel { scroll-margin-top: 84px; }
+.jobs-compare-heading { margin: 0 0 8px; font-family: var(--font-sans); font-size: 15px; font-weight: 750; line-height: 1.3; color: var(--m1-ink); }
+.jobs-compare-heading:focus { outline: none; }
+.jobs-compare-heading:focus-visible { outline: 2px solid var(--m1-accent); outline-offset: 2px; border-radius: 3px; }
+/* Wave 4: desktop (>768px) docks the compare bar to the bottom of the viewport as
+   well, so selecting the 26th/27th role never hides the compare entry. Reserve
+   page padding so the dock never covers the last cards or the footer. */
+@media (min-width: 769px) {
+  .jobs-browser.has-compare-bar { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.jobs-browser.has-compare-bar) { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .jobs-compare-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid var(--m1-line);
+    border-radius: 0;
+    background: #fff;
+    box-shadow: 0 -8px 24px rgba(15, 36, 38, 0.16);
+    box-sizing: border-box;
+  }
+}
 @media (max-width: 768px) {
   .jobs-browser.has-compare-bar { padding-bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
   /* Wave 3: when the docked compare bar is active, cap the inline filter

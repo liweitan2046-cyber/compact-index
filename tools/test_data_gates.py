@@ -69,7 +69,7 @@ EXPECTED_COUNTS = {
     "nlc": {"active": 40, "implementing": 1, "pending_legislation": 2, "not_member": 8, "territories": 2, "official_total": 43},
     "psypact": {"active": 43, "implementing": 3, "pending_legislation": 1, "not_member": 4, "territories": 1, "official_total": 47},
     "counseling": {"active": 11, "implementing": 29, "pending_legislation": 0, "not_member": 11, "territories": 0, "official_total": 40},
-    "social-work": {"active": 0, "implementing": 35, "pending_legislation": 4, "not_member": 12, "territories": 0, "official_total": 35},
+    "social-work": {"active": 0, "implementing": 35, "pending_legislation": 6, "not_member": 10, "territories": 0, "official_total": 35},
     "pt": {"active": 38, "implementing": 3, "pending_legislation": 2, "not_member": 8, "territories": 0, "official_total": 41},
     "imlc": {"active": 42, "implementing": 3, "pending_legislation": 1, "not_member": 5, "territories": 1, "official_total": 46},
 }
@@ -361,7 +361,11 @@ class CompactIndexDataGates(unittest.TestCase):
             for key in ("source_url", "raw_file", "verbatim_quote", "evidence_kind", "checked_at"):
                 self.assertIn(key, evd, f"{ctx}: evidence missing {key}")
             self.assertIn(evd["evidence_kind"], VALID_EVIDENCE_KINDS, ctx)
-            self.assertEqual(evd["checked_at"], "2026-12-15", ctx)
+            # P1-03: five records were re-verified against refreshed official
+            # sources (2027-01-01); every other record keeps the 2026-12-15 date.
+            reverified = {("social-work", "FL"), ("social-work", "IN"), ("social-work", "TX"), ("imlc", "NY")}
+            expected_checked = "2027-01-01" if (r["compact_slug"], r["state_code"]) in reverified else "2026-12-15"
+            self.assertEqual(evd["checked_at"], expected_checked, ctx)
             self.assertTrue(evd["verbatim_quote"].strip(), f"{ctx}: empty evidence quote")
             if r["status"] == "not_member":
                 self.assertEqual(evd["evidence_kind"], "absence_from_official_list", f"{ctx}: not_member must use absence evidence")
@@ -622,7 +626,9 @@ class CompactIndexDataGates(unittest.TestCase):
             ev = e["evidence"]
             for key in ("source_url", "raw_file", "verbatim_quote", "checked_at"):
                 self.assertTrue(ev.get(key), f"{ctx}: evidence missing {key}")
-            self.assertEqual(ev["checked_at"], "2026-12-15", ctx)
+            # P1-03: the California IMLC fee quote was refreshed on 2027-01-01.
+            expected_ev_checked = "2027-01-01" if (e["compact_slug"], e["state_code"]) == ("imlc", "CA") else "2026-12-15"
+            self.assertEqual(ev["checked_at"], expected_ev_checked, ctx)
             self.assertTrue(ev["raw_file"].startswith("endorse_"), f"{ctx}: evidence raw_file must be an endorsement archive")
             if e.get("fee_evidence"):
                 fe = e["fee_evidence"]

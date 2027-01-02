@@ -3058,20 +3058,20 @@
       "state_code": "FL",
       "state_slug": "florida",
       "state_name": "Florida",
-      "status": "not_member",
+      "status": "pending_legislation",
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation. Prior legislation listed on official map: HB 13 / SB 74; current status: no active legislation / not a member.",
+      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: HB 45 / SB 66.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
-        "verbatim_quote": "Florida,No Active Legislation,HB 13,https://flsenate.gov/Session/Bill/2025/27/?Tab=BillText,SB 74,http://flsenate.gov/Session/Bill/2026/74,FL",
-        "evidence_kind": "absence_from_official_list",
-        "checked_at": "2026-12-15"
+        "verbatim_quote": "Florida,Pending,HB 45,https://www.flsenate.gov/Session/Bill/2027/45/ByVersion,SB 66,https://www.flsenate.gov/Session/Bill/2027/66,FL",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2027-01-01"
       },
-      "bill_number": "HB 13 / SB 74"
+      "bill_number": "HB 45 / SB 66"
     },
     {
       "compact_slug": "social-work",
@@ -3156,19 +3156,20 @@
       "state_code": "IN",
       "state_slug": "indiana",
       "state_name": "Indiana",
-      "status": "not_member",
+      "status": "pending_legislation",
       "special_role": null,
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Not among the 35 enacted states on the official Compact Map; map status is No Active Legislation.",
+      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: SB 63.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
-        "verbatim_quote": "Indiana,No Active Legislation,,,,,IN",
-        "evidence_kind": "absence_from_official_list",
-        "checked_at": "2026-12-15"
-      }
+        "verbatim_quote": "Indiana,Pending,,,SB 63,https://iga.in.gov/legislative/2027/bills/senate/63/details,IN",
+        "evidence_kind": "explicit_state_entry",
+        "checked_at": "2027-01-01"
+      },
+      "bill_number": "SB 63"
     },
     {
       "compact_slug": "social-work",
@@ -3757,15 +3758,15 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: SB 135.",
+      "note": "Compact legislation is pending; the state has not enacted the compact. Official map legislation: SB 135 / HB 1482.",
       "evidence": {
         "source_url": "https://swcompact.org/compact-map/",
         "raw_file": "sw_compact_map_data.csv",
-        "verbatim_quote": "Texas,Pending,SB 135,https://capitol.texas.gov/tlodocs/90R/billtext/html/SB00135I.htm,,,TX",
+        "verbatim_quote": "Texas,Pending,SB 135,https://capitol.texas.gov/tlodocs/90R/billtext/html/SB00135I.htm,HB 1482,https://capitol.texas.gov/tlodocs/90R/billtext/html/HB01482I.htm,TX",
         "evidence_kind": "explicit_state_entry",
-        "checked_at": "2026-12-15"
+        "checked_at": "2027-01-01"
       },
-      "bill_number": "SB 135"
+      "bill_number": "SB 135 / HB 1482"
     },
     {
       "compact_slug": "social-work",
@@ -6521,22 +6522,22 @@
       "effective_date": null,
       "enacted_date": null,
       "state_fee_usd": null,
-      "note": "Compact legislation introduced; the state has not enacted the compact. Official map date: 2026-03-04.",
+      "note": "Compact legislation introduced; the state has not enacted the compact. Official map date: 2026-12-29.",
       "evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
-        "verbatim_quote": "\"NY\":{\"url\":\"https:\\/\\/www.nysenate.gov\\/legislation\\/bills\\/2025\\/A6362\",\"name\":\"New York\",\"colorkey\":\"issuing loq2\",\"description\":\"Status: <font color=\\\"#a0dae3\\\"><strong>IMLC Legislation Introduced<\\/strong><\\/font> <br\\/>Date: 3\\/4\\/2026<br\\/>Click for bill language\",\"color\":\"#a0dae3\",\"hover_color\":\"#a0dae3\"}",
+        "verbatim_quote": "\"NY\":{\"url\":\"https:\\/\\/www.nysenate.gov\\/legislation\\/bills\\/2027\\/S71\",\"name\":\"New York\",\"colorkey\":\"issuing loq2\",\"description\":\"Status: <font color=\\\"#a0dae3\\\"><strong>IMLC Legislation Introduced<\\/strong><\\/font> <br\\/>Date: 12\\/29\\/2026<br\\/>Click for bill language\",\"color\":\"#a0dae3\",\"hover_color\":\"#a0dae3\"}",
         "evidence_kind": "explicit_state_entry",
-        "checked_at": "2026-12-15"
+        "checked_at": "2027-01-01"
       },
       "date_evidence": {
         "source_url": "https://imlcc.com/wp-content/themes/thrive-skeleton-theme/extras/map/map.php?map.js",
         "raw_file": "imlc_map_js.txt",
-        "verbatim_quote": "\"NY\":{\"url\":\"https:\\/\\/www.nysenate.gov\\/legislation\\/bills\\/2025\\/A6362\",\"name\":\"New York\",\"colorkey\":\"issuing loq2\",\"description\":\"Status: <font color=\\\"#a0dae3\\\"><strong>IMLC Legislation Introduced<\\/strong><\\/font> <br\\/>Date: 3\\/4\\/2026<br\\/>Click for bill language\",\"color\":\"#a0dae3\",\"hover_color\":\"#a0dae3\"}",
+        "verbatim_quote": "\"NY\":{\"url\":\"https:\\/\\/www.nysenate.gov\\/legislation\\/bills\\/2027\\/S71\",\"name\":\"New York\",\"colorkey\":\"issuing loq2\",\"description\":\"Status: <font color=\\\"#a0dae3\\\"><strong>IMLC Legislation Introduced<\\/strong><\\/font> <br\\/>Date: 12\\/29\\/2026<br\\/>Click for bill language\",\"color\":\"#a0dae3\",\"hover_color\":\"#a0dae3\"}",
         "evidence_kind": "explicit_state_entry",
-        "checked_at": "2026-12-15"
+        "checked_at": "2027-01-01"
       },
-      "official_map_date": "2026-03-04"
+      "official_map_date": "2026-12-29"
     },
     {
       "compact_slug": "imlc",

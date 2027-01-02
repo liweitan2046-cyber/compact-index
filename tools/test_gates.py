@@ -924,7 +924,7 @@ class SiteGateTests(unittest.TestCase):
         endorsements = json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
         verified = {(e["compact_slug"], e["state_code"]): e for e in endorsements}
         not_members = [r for r in RECORDS if r["status"] == "not_member"]
-        self.assertEqual(len(not_members), 48)
+        self.assertEqual(len(not_members), 46)
         # (a) Texas LPC counseling: verified no-endorsement independent application template.
         tx = verified[("counseling", "TX")]
         raw = (DIST / "compacts/counseling/texas/index.html").read_text(encoding="utf-8")
@@ -987,9 +987,9 @@ class SiteGateTests(unittest.TestCase):
                     rel,
                 )
                 self.assertIn("state licensing board's independent application requirements", text, rel)
-        self.assertEqual(verified_count, 17)
-        self.assertEqual(neutral_count, 30)
-        self.assertEqual(route_counts["endorsement"], 9)
+        self.assertEqual(verified_count, 16)
+        self.assertEqual(neutral_count, 29)
+        self.assertEqual(route_counts["endorsement"], 8)
         self.assertEqual(route_counts["single_state_application"], 8)
         # Pending and active detail pages carry their distinct wording
         pending = [r for r in RECORDS if r["status"] == "pending_legislation"]
@@ -1128,7 +1128,13 @@ class SiteGateTests(unittest.TestCase):
         self.assertEqual(len(set(pairs)), 306)
         self.assertEqual(set(pairs), {(r["compact_slug"], r["state_code"]) for r in RECORDS})
         self.assertTrue(all(r["status"] in STATUSES for r in rows))
-        self.assertTrue(all(r["checked_at"] == "2026-12-15" for r in rows))
+        # P1-03: only the four re-verified social-work/IMLC records that were
+        # refreshed against new official sources carry checked_at 2027-01-01.
+        refreshed_checked = Counter(r["checked_at"] for r in rows)
+        self.assertEqual(set(refreshed_checked), {"2026-12-15", "2027-01-01"})
+        self.assertEqual(refreshed_checked["2027-01-01"], 4)
+        rechecked_pairs = {(r["compact_slug"], r["state_code"]) for r in rows if r["checked_at"] == "2027-01-01"}
+        self.assertEqual(rechecked_pairs, {("social-work", "FL"), ("social-work", "IN"), ("social-work", "TX"), ("imlc", "NY")})
         # JSONL
         lines = [ln for ln in (data_dir / "compact-states.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
         self.assertEqual(len(lines), 306)
@@ -2121,7 +2127,7 @@ class SiteGateTests(unittest.TestCase):
         # Reversal guard: home and target branches must differ for the same pair.
         self.assertNotEqual(tx_co["branch"], co_tx["branch"])
         self.assertEqual(result("social-work", "TX", "TX")["type"], "same_state")
-        self.assertEqual(result("social-work", "OH", "FL")["type"], "no")
+        self.assertEqual(result("social-work", "OH", "FL")["type"], "not-yet")
         hi_wa = result("imlc", "HI", "WA")
         self.assertEqual(hi_wa["type"], "no")
         self.assertEqual(hi_wa["branch"], "imlc-non-spl-home")
@@ -2492,6 +2498,7 @@ class SiteGateTests(unittest.TestCase):
 
         # 3. /pricing/ Product JSON-LD aligned with displayed $39 one-time offer and configured checkout.
         pricing_nodes = graph("pricing/index.html")
+        pricing_raw = (DIST / "pricing" / "index.html").read_text(encoding="utf-8")
         product = node_by_type(pricing_nodes, "Product")
         self.assertEqual(product.get("name"), "Compact Index — State-to-State Licensure Playbook")
         self.assertEqual(product.get("brand"), {"@type": "Brand", "name": "Compact Index"})
@@ -2516,6 +2523,11 @@ class SiteGateTests(unittest.TestCase):
         )
         self.assertEqual(return_policy.get("merchantReturnDays"), 14)
         self.assertEqual(return_policy.get("returnFees"), "https://schema.org/FreeReturn")
+        # P2-08: the playbook is a digital download; no physical return-by-mail
+        # method is claimed in Product structured data.
+        self.assertNotIn("returnMethod", return_policy)
+        self.assertNotIn("ReturnByMail", json.dumps(product))
+        self.assertIn("/terms/#refund-policy", pricing_raw)
         self.assertNotIn("review", product)
         self.assertNotIn("aggregateRating", product)
         self.assertNotIn("shippingDetails", offer)
@@ -2693,7 +2705,7 @@ class SiteGateTests(unittest.TestCase):
                         fee_label = f"State application fee ${e['application_fee_usd']}"
                     self.assertIn(fee_label, table_text, rel)
         self.assertTrue(tx_checked, "TX counseling comparison table was not checked")
-        self.assertEqual(neutral_count, 30, f"expected 30 unarchived non-member comparison rows, got {neutral_count}")
+        self.assertEqual(neutral_count, 29, f"expected 29 unarchived non-member comparison rows, got {neutral_count}")
 
         # 7. CSS contract for new tables and schema card.
         css = (DIST / "assets" / "site.css").read_text(encoding="utf-8")
@@ -2839,6 +2851,22 @@ class SiteGateTests(unittest.TestCase):
         site_meta = json.loads((DATA_DIR / "site.json").read_text(encoding="utf-8"))
         content_updates = site_meta.get("content_updates") or {}
         max_allowed = max([as_of] + list(content_updates.values()) + [site_meta.get("policy_updated") or as_of])
+        # P1-03: five records were re-verified after the frozen data_as_of date;
+        # their checked_at is newer than data_as_of without advancing lastmod
+        # (lastmod stays capped at data_as_of until the dataset release catches up).
+        rechecked_pairs = {
+            (r["compact_slug"], r["state_code"])
+            for r in RECORDS
+            if r["evidence"]["checked_at"] > as_of
+        } | {
+            (e["compact_slug"], e["state_code"])
+            for e in json.loads((DATA_DIR / "endorsements.json").read_text(encoding="utf-8"))["records"]
+            if e["evidence"]["checked_at"] > as_of
+        }
+        self.assertEqual(
+            rechecked_pairs,
+            {("social-work", "FL"), ("social-work", "IN"), ("social-work", "TX"), ("imlc", "NY"), ("imlc", "CA")},
+        )
         for loc, value in lastmods.items():
             self.assertRegex(value, r"^\d{4}-\d{2}-\d{2}$", loc)
             self.assertLessEqual(value, max_allowed, f"{loc}: lastmod {value} is after latest verified content date {max_allowed}")
@@ -2857,7 +2885,8 @@ class SiteGateTests(unittest.TestCase):
             for st in STATES:
                 rec = RECORD_BY[(c["slug"], st["code"])]
                 detail_path = f"/compacts/{c['slug']}/{st['slug']}/"
-                expected = rec["evidence"]["checked_at"]
+                # checked_at newer than the frozen data_as_of date stays clamped to data_as_of.
+                expected = min(rec["evidence"]["checked_at"], as_of)
                 expected = max(expected, content_updates.get(detail_path, expected))
                 loc = SITE_URL + detail_path
                 self.assertEqual(lastmods[loc], expected, f"{loc}: detail lastmod must match its record checked_at or substantive content update date")
@@ -3560,14 +3589,22 @@ class SiteGateTests(unittest.TestCase):
                 self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt", r["state_code"])
             elif r["state_code"] == "NY":
                 self.assertIsNone(r.get("enacted_date"), "NY introduced legislation must not set enacted_date")
-                self.assertEqual(r.get("official_map_date"), "2026-03-04")
+                self.assertEqual(r.get("official_map_date"), "2026-12-29")
                 self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt")
             elif r["status"] == "active":
                 self.assertRegex(r.get("official_map_date") or "", r"^\d{4}-\d{2}-\d{2}$", r["state_code"])
                 self.assertEqual(r.get("date_evidence", {}).get("raw_file"), "imlc_map_js.txt", r["state_code"])
         sw_bills = [r for r in records if r["compact_slug"] == "social-work" and r.get("bill_number")]
-        self.assertEqual(len(sw_bills), 44, "Social Work official bill numbers must cover 44 states")
-        self.assertEqual(sum(1 for r in sw_bills if r["status"] == "not_member"), 5)
+        self.assertEqual(len(sw_bills), 45, "Social Work official bill numbers must cover 45 states")
+        self.assertEqual(sum(1 for r in sw_bills if r["status"] == "not_member"), 4)
+        self.assertEqual(
+            {r["state_code"] for r in sw_bills if r["status"] == "not_member"},
+            {"CA", "IL", "NV", "OR"},
+        )
+        self.assertEqual(
+            {r["state_code"]: r["bill_number"] for r in sw_bills if r["status"] == "pending_legislation"},
+            {"DC": "DC B26-0442", "FL": "HB 45 / SB 66", "IN": "SB 63", "MA": "S 252", "MT": "LC 499 / LC 623", "TX": "SB 135 / HB 1482"},
+        )
         for r in records:
             if r["compact_slug"] == "social-work" and r["status"] == "not_member" and r.get("bill_number"):
                 self.assertIn("Prior legislation listed on official map", r["note"])
@@ -3605,14 +3642,16 @@ class SiteGateTests(unittest.TestCase):
                 self.assertIn(token, raw, f"imlc/{code} missing {token!r}")
         ny = detail("imlc", "NY")
         self.assertIn("Official map date", ny)
-        self.assertIn("2026-03-04", ny)
+        self.assertIn("2026-12-29", ny)
         self.assertNotIn("Official legislation", ny)
         for code, tokens in {
             "AL": ("Official legislation", "HB 318 / SB 208"),
             "GA": ("Official legislation", "SB 195"),
             "OH": ("Official legislation", "SB90"),
             "NY": ("Not a Member",),
-            "FL": ("Official legislation", "HB 13 / SB 74"),
+            "FL": ("Official legislation", "HB 45 / SB 66"),
+            "IN": ("Official legislation", "SB 63"),
+            "TX": ("Official legislation", "SB 135 / HB 1482"),
         }.items():
             raw = detail("social-work", code)
             for token in tokens:

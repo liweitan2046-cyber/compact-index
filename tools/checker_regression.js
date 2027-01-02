@@ -863,6 +863,22 @@ const WAVE2_INTENTIONAL_BASELINE_KEYS = {};
   WAVE2_INTENTIONAL_BASELINE_KEYS[key] = "Wave 2: IMLC non-SPL home + non-active target now states both facts and links the target record";
 });
 const WAVE2_INTENTIONAL_BASELINE_REASON = "Wave 2: IMLC non-SPL home + non-active target now states both facts and links the target record";
+// P1-03: the 2027-01-01 official-map recheck moved Florida and Indiana social
+// work from not-a-member to pending legislation (HB 45 / SB 66 and SB 63).
+// Any social-work pair whose home or target is FL or IN legitimately changes
+// its verdict text, and a not-yet-issuing home now reports "not-yet" instead of
+// "no". Links must stay byte-identical; no other compact may drift.
+const P103_INTENTIONAL_BASELINE_REASON = "P1-03: social-work FL/IN reclassified to pending legislation (official map recheck 2027-01-01)";
+function isP103IntentionalChange(c, b, cur) {
+  const slug = c.compact && c.compact.slug ? c.compact.slug : c.compact;
+  const homeCode = c.home && c.home.code ? c.home.code : c.home;
+  const targetCode = c.target && c.target.code ? c.target.code : c.target;
+  if (slug !== "social-work") return false;
+  if (["FL", "IN"].indexOf(homeCode) === -1 && ["FL", "IN"].indexOf(targetCode) === -1) return false;
+  if (cur.links_sha16 !== b.links_sha16 || cur.link_count !== b.link_count || cur.primary_href !== b.primary_href) return false;
+  if (cur.type !== b.type && !(b.type === "no" && cur.type === "not-yet")) return false;
+  return true;
+}
 let baselineReport = null;
 if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
   const baseline = loadBaseline();
@@ -901,6 +917,9 @@ if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
     if (allowed) {
       intentionalWeight += weight;
       intentional.push(Object.assign({ key: c.key, reason: WAVE2_INTENTIONAL_BASELINE_REASON }, changed));
+    } else if (isP103IntentionalChange(c, b, cur)) {
+      intentionalWeight += weight;
+      intentional.push(Object.assign({ key: c.key, reason: P103_INTENTIONAL_BASELINE_REASON }, changed));
     } else {
       unexpectedWeight += weight;
       diffs.push(Object.assign({ key: c.key }, changed));
@@ -921,7 +940,9 @@ if (baselinePath && fs.existsSync(baselinePath) && mode !== "baseline") {
     intentional_changes: intentional.length,
     intentional_change_weight: intentionalWeight,
     intentional_keys: intentional.map(function (item) { return item.key; }),
-    intentional_reason: WAVE2_INTENTIONAL_BASELINE_REASON,
+    intentional_reason: intentional.some(function (item) { return item.reason === P103_INTENTIONAL_BASELINE_REASON; })
+      ? WAVE2_INTENTIONAL_BASELINE_REASON + " | " + P103_INTENTIONAL_BASELINE_REASON
+      : WAVE2_INTENTIONAL_BASELINE_REASON,
     unexpected_changes: unexpectedWeight,
     conclusion_diffs: typeDiffs,
     sample_diffs: diffs.slice(0, 25)
@@ -1195,7 +1216,13 @@ function createDomSandbox(opts) {
   selMap["[data-checker-nlc-license]"] = nlcField;
   selMap["[data-checker-nlc-license-select]"] = nlcSel;
   selMap["[data-checker-reset]"] = resetBtn;
+  const presetButtons = (opts.presets || []).map(function (id) {
+    const b = makeFakeEl("button");
+    b.setAttribute("data-preset", id);
+    return b;
+  });
   form.querySelector = function (sel) { return Object.prototype.hasOwnProperty.call(selMap, sel) ? selMap[sel] : null; };
+  form.querySelectorAll = function (sel) { return sel === "[data-preset]" ? presetButtons : []; };
   const nativeGetAttr = form.getAttribute.bind(form);
   form.getAttribute = function (k) {
     if (k === "action") return opts.formAction || "/tools/checker/";
@@ -1226,6 +1253,7 @@ function createDomSandbox(opts) {
   const historyCalls = [];
   const historyStates = [];
   const scrollCalls = [];
+  const winListeners = {};
   const win = {
     innerHeight: typeof opts.innerHeight === "number" ? opts.innerHeight : 844,
     scrollY: typeof opts.scrollY === "number" ? opts.scrollY : 0,
@@ -1259,7 +1287,7 @@ function createDomSandbox(opts) {
       },
       pushState: noop
     },
-    addEventListener: noop,
+    addEventListener: function (t, fn) { (winListeners[t] = winListeners[t] || []).push(fn); },
     CompactJobsValidity: validityCore
   };
   const copied = [];
@@ -1296,14 +1324,15 @@ function createDomSandbox(opts) {
     els: {
       form: form, compactSel: compactSel, homeSel: homeSel, targetSel: targetSel,
       resultBox: resultBox, initialHint: initialHint, formInner: formInner,
-      nlcSel: nlcSel, resetBtn: resetBtn
+      nlcSel: nlcSel, resetBtn: resetBtn, presets: presetButtons
     },
     historyCalls: historyCalls,
     historyStates: historyStates,
     scrollCalls: scrollCalls,
     copied: copied,
     fetchState: fetchState,
-    sandbox: sandbox
+    sandbox: sandbox,
+    fireWin: function (t, ev) { (winListeners[t] || []).forEach(function (fn) { fn.call(win, ev || {}); }); }
   };
 }
 async function flushAsync() {
@@ -1555,6 +1584,77 @@ async function runWave2DomScenarios() {
     const homeChangeOk = s.els.nlcSel.value === "" && s.els.homeSel.value === "CA" &&
       /California/.test(s.els.resultBox.innerHTML) && !/result-nlc-license/.test(s.els.resultBox.innerHTML);
     w2(homeChangeOk, "dom_home_change_resets_nlc_license", "nlc=" + s.els.nlcSel.value);
+  }
+
+  // (k) P2-04: partial ?compact=X&target=Y prefill evaluates as soon as the
+  // third field is chosen, never evaluates incomplete selections, cleans URL
+  // params on clear, restores on back/forward and clears preset pressed state.
+  {
+    const p = createDomSandbox({ search: "?compact=nlc&target=CA", presets: ["tx-ca-nursing"] });
+    p.api.initChecker(data);
+    const initialOk = p.els.compactSel.value === "nlc" && p.els.targetSel.value === "CA" &&
+      p.els.homeSel.value === "" && /One more state needed/.test(p.els.resultBox.innerHTML) &&
+      p.els.resultBox.getAttribute("data-result-type") === "idle" && p.els.form.dataset.touched !== "true";
+    w2(initialOk, "p204_partial_prefill_waits_without_false_result",
+      "home=" + p.els.homeSel.value + " touched=" + p.els.form.dataset.touched);
+
+    // Choosing the missing home state completes the triplet: evaluate at once,
+    // update the URL with all three params, mark the form touched.
+    p.els.homeSel.value = "TX";
+    p.els.homeSel.dispatch("change");
+    const completedSearch = p.sandbox.window.location.search;
+    const completedOk = /result-verdict/.test(p.els.resultBox.innerHTML) &&
+      p.els.resultBox.getAttribute("data-result-type") !== "idle" &&
+      /does not authorize practice in California/.test(p.els.resultBox.innerHTML) &&
+      p.els.form.dataset.touched === "true" &&
+      completedSearch === "?compact=nlc&home=TX&target=CA" &&
+      p.historyCalls[p.historyCalls.length - 1] === "/tools/checker/?compact=nlc&home=TX&target=CA";
+    w2(completedOk, "p204_completing_home_autoruns_updates_url_and_touched",
+      "type=" + p.els.resultBox.getAttribute("data-result-type") + " search=" + completedSearch + " touched=" + p.els.form.dataset.touched);
+
+    // Back/forward (popstate) restores each state: back to the partial link,
+    // forward to the completed verdict.
+    p.sandbox.window.location.search = "?compact=nlc&target=CA";
+    p.fireWin("popstate", { state: null });
+    const backOk = p.els.compactSel.value === "nlc" && p.els.targetSel.value === "CA" &&
+      p.els.homeSel.value === "" && /One more state needed/.test(p.els.resultBox.innerHTML) &&
+      p.els.resultBox.getAttribute("data-result-type") === "idle";
+    w2(backOk, "p204_back_restores_partial_prefill_state",
+      "home=" + p.els.homeSel.value + " search=" + p.sandbox.window.location.search);
+    p.sandbox.window.location.search = "?compact=nlc&home=TX&target=CA";
+    p.fireWin("popstate", { state: null });
+    const fwdOk = p.els.homeSel.value === "TX" && /result-verdict/.test(p.els.resultBox.innerHTML) &&
+      p.els.resultBox.getAttribute("data-result-type") !== "idle" &&
+      /does not authorize practice in California/.test(p.els.resultBox.innerHTML);
+    w2(fwdOk, "p204_forward_restores_completed_result", "home=" + p.els.homeSel.value);
+
+    // A preset click then a state change clears the preset pressed state.
+    if (p.els.presets.length) p.els.presets[0].dispatch("click");
+    const presetOn = p.els.presets.length ? p.els.presets[0].getAttribute("aria-pressed") === "true" : false;
+    p.els.targetSel.value = "FL";
+    p.els.targetSel.dispatch("change");
+    const presetCleared = p.els.presets.length && p.els.presets[0].getAttribute("aria-pressed") === "false" &&
+      p.sandbox.window.location.search === "?compact=nlc&home=TX&target=FL";
+    w2(presetOn && presetCleared, "p204_state_change_clears_preset_pressed_state",
+      "pressed=" + (p.els.presets.length ? p.els.presets[0].getAttribute("aria-pressed") : "no-btn") + " search=" + p.sandbox.window.location.search);
+
+    // Clearing a state removes its URL param and hides the stale verdict.
+    p.els.targetSel.value = "";
+    p.els.targetSel.dispatch("change");
+    const clearOk = p.els.resultBox.hidden === true && !/result-verdict/.test(p.els.resultBox.innerHTML) &&
+      p.sandbox.window.location.search === "?compact=nlc&home=TX";
+    w2(clearOk, "p204_clearing_state_removes_url_param_and_hides_result",
+      "search=" + p.sandbox.window.location.search + " hidden=" + p.els.resultBox.hidden);
+
+    // Incomplete selections still never auto-calculate.
+    const q = createDomSandbox({ search: "?compact=nlc" });
+    q.api.initChecker(data);
+    q.els.homeSel.value = "TX";
+    q.els.homeSel.dispatch("change");
+    const incompleteOk = q.els.resultBox.hidden === true && q.els.resultBox.getAttribute("data-result-type") === "idle" &&
+      q.els.resultBox.innerHTML === "" && q.sandbox.window.location.search === "?compact=nlc" && q.els.form.dataset.touched !== "true";
+    w2(incompleteOk, "p204_incomplete_selection_never_autoruns",
+      "hidden=" + q.els.resultBox.hidden + " search=" + q.sandbox.window.location.search + " touched=" + q.els.form.dataset.touched);
   }
 }
 

@@ -558,10 +558,11 @@ def bluf_compact(comp: dict) -> str:
     c = counts_for(slug)
     d = fmt_date_long()
     if slug == "social-work":
+        enacted_total = c["active"] + c["implementing"]
         return (
-            f"The Social Work Licensure Compact has been enacted in 35 states, but it is not yet issuing "
-            f"multistate licenses as of {d}: 0 states are active, 35 are implementing, 4 have "
-            "pending legislation, and 12 are not members."
+            f"The Social Work Licensure Compact has been enacted in {enacted_total} states, but it is not yet issuing "
+            f"multistate licenses as of {d}: {c['active']} states are active, {c['implementing']} are implementing, "
+            f"{c['pending_legislation']} have pending legislation, and {c['not_member']} are not members."
         )
     if slug == "psypact":
         return (
@@ -938,6 +939,38 @@ COMPACT_RULE_LABELS = {
     "not_accepted": "Compact license not accepted",
     "unclear": "Compact status not stated — confirm with employer",
 }
+
+
+def _compact_mentions(job: dict) -> bool:
+    """True when the posting's own license wording names compact/multistate."""
+    for key in ("license_evidence_short", "compact_evidence_short", "specified_licenses"):
+        val = job.get(key)
+        if isinstance(val, str) and re.search(r"\b(?:compact|multi-?state)\b", val, re.I):
+            return True
+    return False
+
+
+def _compact_rule_label(job: dict) -> str:
+    """Display label with the three distinct "unclear" situations.
+
+    Identical wording in tools/jobs/edge_render.js and
+    site/static/jobs/remote-rn.js (and home-jobs.js):
+      - unclear + compact_preferred -> Compact preferred — confirm ...
+      - unclear + compact/multistate wording in evidence -> Compact mentioned — ...
+      - truly not stated -> Compact status not stated — confirm with employer
+    """
+    rule = "conflict" if job.get("compact_conflict") else str(job.get("compact_rule") or "unclear")
+    if rule == "conflict":
+        return "License wording conflicts — verify with employer"
+    if rule not in COMPACT_RULE_LABELS:
+        rule = "unclear"
+    if rule != "unclear":
+        return COMPACT_RULE_LABELS[rule]
+    if job.get("compact_preferred"):
+        return "Compact preferred — confirm license requirement with employer"
+    if _compact_mentions(job):
+        return "Compact mentioned — wording unclear, confirm with employer"
+    return COMPACT_RULE_LABELS["unclear"]
 RESIDENCE_RULE_LABELS = {
     "not_stated": "Not stated",
     "required_in_state": "Residence in a specific state required",
@@ -1002,7 +1035,7 @@ def _job_decisive_text(job: dict) -> str:
 
 def _job_card(job: dict, *, sample: bool, sample_date: str = "") -> str:
     rule = str(job.get("compact_rule") or "unclear")
-    rule_label = COMPACT_RULE_LABELS.get(rule, "Compact status not stated — confirm with employer")
+    rule_label = _compact_rule_label(job)
     verified = _parse_utc(job.get("last_verified_at"))
     verified_text = verified.strftime("%B %d, %Y").replace(" 0", " ") if verified else "Not stated"
     tag = f'<span class="job-tag is-sample">Research example &middot; checked {esc(verified_text)}</span>' if sample else f'<span class="job-tag is-live">Verified {esc(verified_text)}</span>'
@@ -1099,16 +1132,7 @@ def _rn_rule_key(job: dict) -> str:
 
 
 def _rn_rule_label(job: dict) -> str:
-    key = _rn_rule_key(job)
-    if key == "conflict":
-        return "License wording conflicts — verify with employer"
-    if key == "required":
-        return "Compact license required"
-    if key == "not_accepted":
-        return "Compact license not accepted"
-    if key == "accepted":
-        return "Compact license accepted"
-    return "Compact status not stated — confirm with employer"
+    return _compact_rule_label(job)
 
 
 def _rn_preferred_note(job: dict) -> str:
@@ -1174,9 +1198,9 @@ def _rn_schedule_short(job: dict) -> str:
     tz_text = tz if tz else "Time zone not stated"
     rule = str(job.get("weekend_rule") or "unclear")
     if rule == "required":
-        we = "Weekends required"
+        we = "Weekend availability required"
     elif rule == "explicitly_free":
-        we = "No weekends"
+        we = "No weekends required"
     else:
         we = "Weekends not stated"
     return f"{tz_text} &middot; {we}"
@@ -1240,62 +1264,160 @@ def _rn_strip_preferred_exp(text: str) -> str:
     return "; ".join(clauses)
 
 
+_EXP_NUMBER_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+    "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40,
+    "fifty": 50, "sixty": 60,
+}
+_EXP_NUM_WORD_ALT = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
+_EXP_DUR_WORD = r"(?:\d+(?:\.\d+)?|" + _EXP_NUM_WORD_ALT + r")"
+_EXP_DUR = r"\b" + _EXP_DUR_WORD + r"\s*(?:years?|yrs?|months?|mos?)\b"
+
+
+def _exp_number_token(tok) -> float | None:
+    t = str(tok or "").strip().lower()
+    if not t:
+        return None
+    if re.fullmatch(r"\d+(?:\.\d+)?", t):
+        return float(t)
+    if t in _EXP_NUMBER_WORDS:
+        return float(_EXP_NUMBER_WORDS[t])
+    return None
+
+
+def _exp_fmt_num(n: float) -> str:
+    r = round(float(n) * 100) / 100
+    return str(int(r)) if float(r).is_integer() else ("%g" % r)
+
+
+def _rn_normalize_exp(value) -> str:
+    s = str(value or "")
+    if not s:
+        return ""
+    s = re.sub(r"[\u2013\u2014]", "-", s)
+    s = re.sub(r"\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*\(\s*\d+\s*\)", lambda m: m.group(1), s, flags=re.I)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _rn_has_nested_specialty_years(s: str) -> bool:
+    t = re.sub(r"\([^)]*\)", " ", s)
+    if len(re.findall(_EXP_DUR, t, flags=re.I)) < 2:
+        return False
+    return bool(re.search(r"\b(including|of which|thereof|within which)\b", t, flags=re.I))
+
+
 def _rn_is_complex_exp(text: str) -> bool:
-    t = re.sub(r"\([^)]*\)", " ", text)
+    raw = str(text or "")
+    # A requirement ending with a colon points at a list not captured in the
+    # text; one short label cannot represent it losslessly.
+    if re.search(r":\s*$", raw.strip()):
+        return True
+    t = re.sub(r"\([^)]*\)", " ", raw)
     t = re.sub(r",\s*or\s+(?:an?\s+)?equivalent combination of education and experience", "", t, flags=re.I)
-    dur = r"\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:years?|yrs?|months?|mos?)\b"
-    if re.search(dur + r"[^.;]*\bor\b[^.;]*?" + dur, t, re.I):
+    if re.search(_EXP_DUR + r"[^.;]*\bor\b[^.;]*?" + _EXP_DUR, t, flags=re.I):
         return True
-    if re.search(r"\b\d+\s+or\s+\d+\s*(?:years?|yrs?|months?|mos?)\b", t, re.I):
+    # "2 years ... plus 2 years ..." = two separate duration requirements.
+    if re.search(_EXP_DUR + r"[^.;]*\bplus\b[^.;]*?" + _EXP_DUR, t, flags=re.I):
         return True
-    for m in re.finditer(r",\s*or\s+([^,.;]+)", t, re.I):
+    if re.search(r"\b\d+\s+or\s+\d+\s*(?:years?|yrs?|months?|mos?)\b", t, flags=re.I):
+        return True
+    for m in re.finditer(r",\s*or\s+([^,.;]+)", t, flags=re.I):
         rhs = m.group(1).strip()
-        if re.search(r"\b(degree|bachelor|master|bsn|msn|associate|diploma|graduate|education|equivalent)\b", rhs, re.I):
+        if re.search(r"\b(degree|bachelor|master|bsn|msn|associate|diploma|graduate|education|equivalent)\b", rhs, flags=re.I):
             continue
-        if re.search(r"\b(experience|years?|yrs?|months?)\b", rhs, re.I):
+        if re.search(r"\b(experience|years?|yrs?|months?)\b", rhs, flags=re.I):
             return True
-    if len(re.findall(dur, t, re.I)) >= 2 and re.search(r"\b(including|of which|thereof|within which)\b", t, re.I):
-        return True
-    return False
+    return _rn_has_nested_specialty_years(raw)
+
+
+def _exp_bucket_from_years(y) -> str:
+    if y is None:
+        return "not_stated"
+    if y <= 1:
+        return "le1"
+    if y <= 4:
+        return "y2_4"
+    return "y5plus"
+
+
+def _rn_analyze_experience_detail(value) -> dict | None:
+    normalized = _rn_normalize_exp(value)
+    if not normalized:
+        return None
+    cleaned = _rn_strip_preferred_exp(normalized)
+    if not cleaned:
+        return None
+    if _rn_is_complex_exp(cleaned):
+        return {"complex": True, "years": None, "display": ""}
+    num = r"(\d+(?:\.\d+)?|" + _EXP_NUM_WORD_ALT + r")"
+    pat = re.compile(r"\b" + num + r"\s*(?:(?:-|\bto\b)\s*" + num + r")?\s*(\+)?\s*(years?|yrs?|months?|mos?)\b", re.I)
+    best = None
+    for m in pat.finditer(cleaned):
+        low = _exp_number_token(m.group(1))
+        if low is None:
+            continue
+        unit = (m.group(4) or "").lower()
+        month = unit.startswith("month") or unit.startswith("mo")
+        years = low / 12 if month else low
+        if best is None or years > best["years"]:
+            high = _exp_number_token(m.group(2)) if m.group(2) else None
+            best = {"low": low, "high": high, "plus": bool(m.group(3)), "month": month, "years": years}
+    if best is None:
+        return {"complex": False, "years": None, "display": ""}
+    plural = "months" if best["month"] else "years"
+    unit_label = "month" if best["month"] else "year"
+    if best["high"] is not None:
+        display = f"{_exp_fmt_num(best['low'])}\u2013{_exp_fmt_num(best['high'])} {plural}"
+    elif best["plus"]:
+        display = f"{_exp_fmt_num(best['low'])}+ {plural}"
+    else:
+        display = f"{_exp_fmt_num(best['low'])} {unit_label if best['low'] == 1 else plural}"
+    return {"complex": False, "years": best["years"], "display": display}
 
 
 def _rn_experience_label(job: dict) -> str:
     st = str(job.get("experience_parse_status") or "").strip().lower()
     if st in {"see_requirements", "complex", "ambiguous", "conflict", "needs_review", "unclear"}:
         return "See employer requirements"
-    if st in {"not_stated", "none"}:
-        return "Not stated"
+    sy = job.get("experience_min_years")
+    sy_val = None
+    if sy is not None and not (isinstance(sy, str) and not sy.strip()):
+        try:
+            n = float(sy)
+            if n >= 0:
+                sy_val = n
+        except (TypeError, ValueError):
+            sy_val = None
     raw = str(job.get("required_experience") or "").strip()
-    if raw and raw.lower() not in {"not stated", "not_stated", "unknown", "n/a"}:
-        normalized = re.sub(r"\s+", " ", re.sub(r"[\u2013\u2014]", "-", raw)).strip()
-        cleaned = _rn_strip_preferred_exp(normalized)
-        if not cleaned:
-            return "Not stated"
-        if _rn_is_complex_exp(cleaned):
-            return "See employer requirements"
-        best = None
-        for m in re.finditer(r"(\d+(?:\.\d+)?)(?:\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?))?\s*(\+)?\s*(?:years?|yrs?)\b", cleaned, re.I):
-            try:
-                low = float(m.group(1))
-            except ValueError:
-                continue
-            if best is None or low > best[0]:
-                best = (low, m.group(1), m.group(2) or "", bool(m.group(3)))
-        if best is not None:
-            low, low_s, high_s, plus = best
-            if high_s:
-                return f"{low_s}\u2013{high_s} years"
-            if plus:
-                return f"{low_s}+ years"
-            return f"{low_s} {'year' if low == 1 else 'years'}"
-    years = _rn_min_years(raw)
-    if years is None:
+    raw_ok = bool(raw) and raw.lower() not in {"not stated", "not_stated", "unknown", "n/a"}
+    if sy_val is not None:
+        bucket = _exp_bucket_from_years(sy_val)
+    elif st in {"not_stated", "none"} or not raw_ok:
         return "Not stated"
-    if years <= 1:
-        return "1 year or less"
-    if years <= 4:
-        return "2\u20134 years"
-    return "5 or more years"
+    else:
+        detail = _rn_analyze_experience_detail(raw)
+        if detail and detail["complex"]:
+            return "See employer requirements"
+        bucket = _exp_bucket_from_years(detail["years"] if detail else None)
+        if bucket == "not_stated":
+            return "Not stated"
+    if bucket == "see_requirements":
+        return "See employer requirements"
+    if raw_ok:
+        detail = _rn_analyze_experience_detail(raw)
+        if (
+            detail
+            and not detail["complex"]
+            and detail["display"]
+            and _exp_bucket_from_years(detail["years"]) == bucket
+            and (sy_val is None or detail["years"] == sy_val)
+        ):
+            return detail["display"]
+    if sy_val is not None:
+        return f"{_exp_fmt_num(sy_val)}+ years"
+    return "See employer requirements"
 
 
 def _rn_residence_strong(job: dict) -> bool:
@@ -1671,7 +1793,7 @@ def page_remote_rn() -> str:
       <button type="button" class="btn btn-outline jobs-filter-toggle" data-jobs-filter-toggle aria-expanded="false" aria-controls="jobs-filters">All filters<span class="jobs-filter-badge" data-jobs-filter-badge hidden></span></button>
       <label class="jobs-search" for="jobs-search">
         <span class="jobs-search-label">Search</span>
-        <input id="jobs-search" type="search" data-jobs-search placeholder="Job title or employer" autocomplete="off">
+        <input id="jobs-search" type="search" data-jobs-search placeholder="Search title, employer, or Job ID" aria-label="Search title, employer, or Job ID" autocomplete="off">
       </label>
       <p class="jobs-count" data-jobs-count role="status" aria-live="polite"><!-- SSR_COUNT_START -->{count_text}<!-- SSR_COUNT_END --></p>
       <button type="button" class="jobs-clear-all" data-jobs-clear-all hidden>Clear all</button>
@@ -1811,7 +1933,7 @@ def page_remote_rn_role(role: dict) -> str:
       <button type="button" class="btn btn-outline jobs-filter-toggle" data-jobs-filter-toggle aria-expanded="false" aria-controls="jobs-filters">All filters<span class="jobs-filter-badge" data-jobs-filter-badge hidden></span></button>
       <label class="jobs-search" for="jobs-search">
         <span class="jobs-search-label">Search</span>
-        <input id="jobs-search" type="search" data-jobs-search placeholder="Job title or employer" autocomplete="off">
+        <input id="jobs-search" type="search" data-jobs-search placeholder="Search title, employer, or Job ID" aria-label="Search title, employer, or Job ID" autocomplete="off">
       </label>
       <p class="jobs-count" data-jobs-count role="status" aria-live="polite"><!-- SSR_COUNT_START -->{count_text}<!-- SSR_COUNT_END --></p>
       <button type="button" class="jobs-clear-all" data-jobs-clear-all hidden>Clear all</button>
@@ -4528,7 +4650,7 @@ def page_checker() -> str:
         ("TX → CO Counseling", "Counseling", "No pathway yet — Texas is not a Counseling Compact state, and Colorado has enacted the compact but is not yet issuing.", "/compacts/counseling/colorado/"),
         ("TX → FL Nursing", "NLC", "A compact pathway may be available — both Texas and Florida are active NLC states; verify your multistate license and primary residence.", "/compacts/nlc/florida/"),
         ("CA → TX Medicine", "IMLC", "No — California is not an IMLC member and cannot serve as a State of Principal License.", "/compacts/imlc/california/"),
-        ("OH → FL Social Work", "Social Work", "No pathway yet — Florida is not a member and Ohio is not yet issuing.", "/compacts/social-work/ohio/"),
+        ("OH → FL Social Work", "Social Work", "No pathway yet — Ohio has enacted the compact but is not yet issuing, and Florida has pending legislation.", "/compacts/social-work/ohio/"),
     ]
     rows_html = "".join(
         f'<tr><td><strong>{esc(a)}</strong></td><td>{esc(b)}</td><td>{esc(c)}</td><td><a class="source-link" href="{d}">Open record &rarr;</a></td></tr>'
@@ -5284,6 +5406,7 @@ def page_pricing() -> str:
             f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
             f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
             f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
+            f'<td class="csv-fill-cell"><em>Fill locally</em></td>'
             f'</tr>'
         )
     csv_preview_html = "".join(csv_preview_rows_html)
@@ -5455,8 +5578,8 @@ def page_pricing() -> str:
     <div class="table-panel playbook-csv-sample">
       <div class="table-wrap-head">
         <div>
-          <h3>Readable 3-row CSV worksheet preview (California RN first)</h3>
-          <p>Three real RN rows from <code>state-licensing-worksheets-ca-ny-fl-il-ma.csv</code> (out of 25 verified routes). The last four columns ship blank so you can track status locally in Excel or Google Sheets.</p>
+          <h3>Excerpt of the 28-column CSV worksheet (California RN first)</h3>
+          <p>Three real RN rows from <code>state-licensing-worksheets-ca-ny-fl-il-ma.csv</code> (out of 25 verified routes; the full worksheet ships 28 columns). This excerpt shows the key route fields plus all five local tracking columns &mdash; preparation status, application date, receipt number, outstanding materials and next review date &mdash; which ship blank so you can track status locally in Excel or Google Sheets.</p>
         </div>
         <span class="table-count"><b>3</b> of 25 rows shown</span>
       </div>
@@ -5472,6 +5595,7 @@ def page_pricing() -> str:
               <th>Preparation status</th>
               <th>Application date</th>
               <th>Receipt number</th>
+              <th>Outstanding materials</th>
               <th>Next review date</th>
             </tr>
           </thead>
@@ -5635,7 +5759,6 @@ def page_pricing() -> str:
                 "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
                 "merchantReturnDays": 14,
                 "returnFees": "https://schema.org/FreeReturn",
-                "returnMethod": "https://schema.org/ReturnByMail",
             },
         },
     }
@@ -8495,7 +8618,11 @@ def build_llms() -> str:
     for c in COMPACTS:
         ctr = counts_for(c["slug"])
         if c["slug"] == "social-work":
-            note = f"enacted in 35 states; 0 active, 35 implementing (not yet issuing), 4 pending, 12 not a member. Multistate licenses are not yet available."
+            note = (
+                f"enacted in {ctr['active'] + ctr['implementing']} states; {ctr['active']} active, "
+                f"{ctr['implementing']} implementing (not yet issuing), {ctr['pending_legislation']} pending, "
+                f"{ctr['not_member']} not a member. Multistate licenses are not yet available."
+            )
         elif c["slug"] == "psypact":
             note = f"43 active, 3 implementing, 1 pending, 4 not a member in the 51-jurisdiction matrix; official map reports 47 enacted and 44 effective, including the Northern Mariana Islands."
         elif c["slug"] == "imlc":
@@ -8753,9 +8880,13 @@ def _record_checked(rec: dict) -> str | None:
 
 
 def _endorsement_checked(e: dict) -> str | None:
+    # Unclamped verification date: a re-verified record may legitimately carry a
+    # checked_at newer than the frozen data_as_of release date. Sitemap lastmod
+    # still caps this through _max_date().
     ev = e.get("evidence") or {}
     fe = e.get("fee_evidence") or {}
-    return _max_date([ev.get("checked_at"), fe.get("checked_at")])
+    valid = [d for d in (ev.get("checked_at"), fe.get("checked_at")) if isinstance(d, str) and d]
+    return max(valid) if valid else None
 
 
 def page_lastmod_dates() -> dict[str, str]:

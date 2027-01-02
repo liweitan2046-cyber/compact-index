@@ -620,6 +620,7 @@ async function main() {
 
   // ---- Wave 2 rework: remote-rn.js browser behaviour (fake DOM) -------------
   const RN_DOM = (function () {
+    let activeDoc = null;
     function matchesSel(el, sel) {
       if (!el || el.nodeType !== 1) return false;
       sel = String(sel).trim();
@@ -703,13 +704,24 @@ async function main() {
         const e = ev || { preventDefault: function () {}, target: el };
         (el._listeners[t] || []).forEach(function (fn) { fn.call(el, e); });
       };
-      el.focus = function () {};
+      el.focus = function () {
+        el._focusCount = (el._focusCount || 0) + 1;
+        if (activeDoc) activeDoc.activeElement = el;
+      };
       el.select = function () {};
       el.scrollIntoView = function () {};
       el.getBoundingClientRect = function () { return { top: 0, left: 0 }; };
       el.contains = function (n) {
         if (n === el) return true;
         return el.children.some(function (c) { return c && c.contains && c.contains(n); });
+      };
+      el.closest = function (sel) {
+        let cur = el;
+        while (cur) {
+          if (cur.nodeType === 1 && matchesSel(cur, sel)) return cur;
+          cur = cur.parentNode;
+        }
+        return null;
       };
       el.querySelector = function (sel) { const all = findAll(el, sel); return all.length ? all[0] : null; };
       el.querySelectorAll = function (sel) { return findAll(el, sel); };
@@ -805,6 +817,8 @@ async function main() {
         compareBar: makeEl("div"), comparePanel: makeEl("div"), compareStatus: makeEl("p"),
       };
       els.toggle.setAttribute("aria-expanded", "false");
+      els.compareBar.setAttribute("data-jobs-compare-bar", "");
+      els.comparePanel.setAttribute("data-jobs-compare-panel", "");
       const selMap = {
         "[data-jobs-list]": els.list, "[data-jobs-state]": els.state, "[data-jobs-count]": els.count,
         "[data-jobs-active]": els.active, "[data-jobs-filter-fields]": els.fields,
@@ -832,10 +846,13 @@ async function main() {
 
       const docListeners = {};
       const winListeners = {};
+      const bodyEl = makeEl("body");
       const document = {
         readyState: "complete",
         visibilityState: "visible",
         documentElement: makeEl("html"),
+        body: bodyEl,
+        activeElement: bodyEl,
         createElement: function (tag) { return makeEl(tag); },
         createTextNode: function (t) { return { nodeType: 3, textContent: String(t), _text: String(t), children: [] }; },
         querySelector: function (sel) {
@@ -847,6 +864,7 @@ async function main() {
         querySelectorAll: function () { return []; },
         addEventListener: function (t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
       };
+      activeDoc = document;
       const fetchCalls = [];
       const fetchImpl = function (url, init) {
         const call = { url: url, signal: init && init.signal, resolve: null, reject: null };
@@ -1038,6 +1056,112 @@ async function main() {
       hints[0].textContent.indexOf("Compact required") !== -1;
     add("R11", "r3_card_footer_two_buttons_and_license_micro_hint", ok,
       JSON.stringify({ footTexts: footTexts, hintCount: hints.length }));
+  }
+
+  // ---- R12 P2-06 compare panel focus moves to heading and returns to opener --
+  {
+    const mkJob = function (sid) {
+      const j = RN_DOM.liveJob();
+      j.source_job_id = sid;
+      j.title = "Utilization Review Nurse " + sid;
+      j.canonical_url = "https://jobs.acme.example/" + sid + "/x/";
+      j.apply_url = "https://jobs.acme.example/" + sid + "/apply";
+      return j;
+    };
+    const jobs = [mkJob("101"), mkJob("202"), mkJob("303")];
+    const h = RN_DOM.loadRn();
+    const payload = { generated_at: new Date().toISOString(), valid_until: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), status: "ok", total: 3, employer_count: 1, jobs: jobs };
+    h.fetchCalls[0].resolve({ status: 200, ok: true, json: function () { return Promise.resolve(payload); } });
+    await h.flush(10);
+    const cmpBtns = h.els.list.querySelectorAll("[data-job-compare]");
+    const clickOn = function (host, target) { host.dispatch("click", { target: target, preventDefault: function () {} }); };
+    clickOn(h.els.list, cmpBtns[0]);
+    clickOn(h.els.list, cmpBtns[1]);
+    const bar = h.els.compareBar;
+    const panel = h.els.comparePanel;
+    const btn1 = bar.querySelector("[data-compare-open]");
+    const barReady = !bar.hidden && !!btn1 && btn1.getAttribute("aria-expanded") === "false";
+    // Open: panel visible, focus lands on the heading (tabindex=-1), aria-expanded flips.
+    clickOn(bar, btn1);
+    const heading = panel.querySelector("[data-compare-heading]");
+    const openBtn = bar.querySelector("[data-compare-open]");
+    const openedOk = barReady && panel.hidden === false && !!heading &&
+      heading.getAttribute("tabindex") === "-1" &&
+      heading.textContent === "Side-by-side comparison" &&
+      h.document.activeElement === heading &&
+      !!openBtn && openBtn.getAttribute("aria-expanded") === "true" &&
+      panel.querySelectorAll("[data-compare-remove]").length === 2;
+    // Escape closes the panel and returns focus to the opener button.
+    h.fireDoc("keydown", { key: "Escape" });
+    const escBtn = bar.querySelector("[data-compare-open]");
+    const escOk = panel.hidden === true && !!escBtn && h.document.activeElement === escBtn &&
+      escBtn.getAttribute("aria-expanded") === "false";
+    // Reopen, then toggle closed by clicking the opener: focus returns to it.
+    clickOn(bar, escBtn);
+    const reopenOk = panel.hidden === false && h.document.activeElement === panel.querySelector("[data-compare-heading]");
+    const closeBtn = bar.querySelector("[data-compare-open]");
+    clickOn(bar, closeBtn);
+    const toggledBtn = bar.querySelector("[data-compare-open]");
+    const closeOk = panel.hidden === true && !!toggledBtn && h.document.activeElement === toggledBtn;
+    add("R12", "p206_compare_panel_focus_heading_and_return_to_opener", openedOk && escOk && reopenOk && closeOk,
+      JSON.stringify({ barReady, openedOk, escOk, reopenOk, closeOk, active: h.document.activeElement && h.document.activeElement.className }));
+  }
+
+  // ---- R13 P2-06 removing a column moves focus to the adjacent remove button --
+  {
+    const mkJob = function (sid) {
+      const j = RN_DOM.liveJob();
+      j.source_job_id = sid;
+      j.title = "Utilization Review Nurse " + sid;
+      j.canonical_url = "https://jobs.acme.example/" + sid + "/x/";
+      j.apply_url = "https://jobs.acme.example/" + sid + "/apply";
+      return j;
+    };
+    const jobs = [mkJob("101"), mkJob("202"), mkJob("303")];
+    const h = RN_DOM.loadRn();
+    const payload = { generated_at: new Date().toISOString(), valid_until: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), status: "ok", total: 3, employer_count: 1, jobs: jobs };
+    h.fetchCalls[0].resolve({ status: 200, ok: true, json: function () { return Promise.resolve(payload); } });
+    await h.flush(10);
+    const cmpBtns = h.els.list.querySelectorAll("[data-job-compare]");
+    const clickOn = function (host, target) { host.dispatch("click", { target: target, preventDefault: function () {} }); };
+    clickOn(h.els.list, cmpBtns[0]);
+    clickOn(h.els.list, cmpBtns[1]);
+    clickOn(h.els.list, cmpBtns[2]);
+    const bar = h.els.compareBar;
+    const panel = h.els.comparePanel;
+    clickOn(bar, bar.querySelector("[data-compare-open]"));
+    const removes = panel.querySelectorAll("[data-compare-remove]");
+    const firstId = removes[0] && removes[0].getAttribute("data-compare-remove");
+    if (removes[0]) removes[0].focus();
+    clickOn(panel, removes[0]);
+    const after = panel.querySelectorAll("[data-compare-remove]");
+    const active = h.document.activeElement;
+    const ok = removes.length === 3 && after.length === 2 && panel.hidden === false &&
+      !!active && active !== removes[0] &&
+      active.getAttribute && active.getAttribute("data-compare-remove") !== null &&
+      active.getAttribute("data-compare-remove") !== firstId &&
+      after.indexOf(active) !== -1;
+    add("R13", "p206_compare_panel_remove_focuses_adjacent_remove_button", ok,
+      JSON.stringify({ before: removes.length, after: after.length, active: active && active.getAttribute && active.getAttribute("data-compare-remove"), hidden: panel.hidden }));
+  }
+
+  // ---- R14 P2-06 desktop compare bar docks to the viewport bottom ----------
+  {
+    const css = fs.readFileSync(path.join(ROOT, "site", "static", "site.css"), "utf8");
+    const desktopIdx = css.indexOf("@media (min-width: 769px)");
+    const mobileIdx = css.indexOf("@media (max-width: 768px)");
+    const slice = desktopIdx !== -1 ? css.slice(desktopIdx, mobileIdx > desktopIdx ? mobileIdx : undefined) : "";
+    const ok = desktopIdx !== -1 && mobileIdx !== -1 && desktopIdx < mobileIdx &&
+      slice.indexOf(".jobs-compare-bar:not([hidden])") !== -1 &&
+      slice.indexOf("position: fixed;") !== -1 &&
+      slice.indexOf("bottom: 0;") !== -1 &&
+      slice.indexOf(".jobs-browser.has-compare-bar") !== -1 &&
+      slice.indexOf("padding-bottom:") !== -1 &&
+      css.indexOf("body:has(.jobs-browser.has-compare-bar)") !== -1 &&
+      css.indexOf(".jobs-compare-heading") !== -1 &&
+      css.indexOf(".jobs-compare-heading:focus-visible") !== -1;
+    add("R14", "p206_desktop_compare_bar_fixed_dock_and_footer_padding", ok,
+      JSON.stringify({ desktopIdx, mobileIdx, sliceLen: slice.length }));
   }
 }
 

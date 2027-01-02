@@ -928,6 +928,18 @@
       } catch (err) { /* layout unavailable */ }
     }
 
+    function isCompleteSelection() {
+      var slug = String(compactSel.value || "").trim().toLowerCase();
+      var homeCode = String(homeSel.value || "").trim().toUpperCase();
+      var targetCode = String(targetSel.value || "").trim().toUpperCase();
+      return !!(compacts[slug] && stateByCode[homeCode] && stateByCode[targetCode]);
+    }
+
+    // P2-04: after a partial deep link prefill (e.g. ?compact=nlc&target=CA),
+    // choosing the last missing field must evaluate immediately instead of
+    // waiting for a form submit.
+    var partialPending = false;
+
     function run(presetId) {
       var slug = compactSel.value;
       var homeCode = homeSel.value;
@@ -936,6 +948,7 @@
       var h = lookup(slug, homeCode);
       var t = lookup(slug, targetCode);
       if (!compact || !h || !t) {
+        partialPending = false;
         jobsContextSeq++;
         resultBox.setAttribute("data-result-type", "idle");
         resultBox.setAttribute("data-jobs-context", "");
@@ -945,6 +958,7 @@
         syncUrl();
         return;
       }
+      partialPending = false;
       var result = buildResult(compact, h, t);
       var nlcLicense = (compact.slug === "nlc" && nlcSel) ? nlcSel.value : "";
       renderResult(resultBox, result, compact, h, t, nlcLicense);
@@ -971,6 +985,9 @@
         if (sel === homeSel) syncNlcLicense(true);
         syncToolsUi();
         if (form.dataset.touched === "true") {
+          run("");
+          scrollResultIntoView();
+        } else if (partialPending && isCompleteSelection()) {
           run("");
           scrollResultIntoView();
         }
@@ -1015,6 +1032,7 @@
         var rawTarget = params.get("target");
         var hasAnyParam = rawCompact !== null || rawHome !== null || rawTarget !== null;
         if (!hasAnyParam && !fromHistory) {
+          partialPending = false;
           // Wave 2: first load with a clean URL keeps any DOM selections
           // already present (form restoration or server-rendered values).
           syncCompactUi(false);
@@ -1038,9 +1056,11 @@
         syncToolsUi();
         clearCopyStatus();
         if (hasCompact && hasHome && hasTarget) {
+          partialPending = false;
           run("");
           return;
         }
+        partialPending = true;
         jobsContextSeq++;
         setPresetState(form, "");
         form.dataset.touched = "";
@@ -1065,6 +1085,7 @@
 
     function resetForm() {
       jobsContextSeq++;
+      partialPending = false;
       compactSel.value = "";
       homeSel.value = "";
       targetSel.value = "";

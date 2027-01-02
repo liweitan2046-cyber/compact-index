@@ -170,15 +170,15 @@ class V2NextStepGuidesCtaTest(unittest.TestCase):
         self.assertEqual(self.sw_page.count("<h1>"), 1)
         self.assertIn("<h1>Social Work Compact 2027 Timeline &amp; State Routes</h1>", self.sw_page)
         for token in (
-            "35 states", "0 states", "4 jurisdictions", "12 states", "DC, MA, MT, TX",
+            "35 states", "0 states", "6 jurisdictions", "10 states", "DC, FL, IN, MA, MT, TX",
             "Spring 2027", "Inspiring Apps", "AB 80", "SB 703", "HB 110",
             "No multistate license fee schedule has been published",
         ):
             self.assertIn(token, text, token)
         self.assertGreaterEqual(counts["implementing"], 35)
         self.assertEqual(counts["active"], 0)
-        self.assertEqual(counts["pending_legislation"], 4)
-        self.assertEqual(counts["not_member"], 12)
+        self.assertEqual(counts["pending_legislation"], 6)
+        self.assertEqual(counts["not_member"], 10)
         for ch in (ch008, ch009):
             self.assertIn(ch["verbatim_quote"], text)
             self.assertIn(ch["checked_at"], text)

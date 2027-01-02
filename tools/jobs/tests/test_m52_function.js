@@ -694,7 +694,6 @@ async function main() {
     const jp = extractJobPosting(html);
     const doc = jp && jp.doc ? jp.doc : {};
     const loc = doc.applicantLocationRequirements || [];
-    const expectedValid = isoSeconds(okNow + 48 * H);
     const cc = res.headers.get("Cache-Control") || "";
     const ok = res.status === 200 &&
       /text\/html; charset=utf-8/i.test(res.headers.get("Content-Type") || "") &&
@@ -732,7 +731,9 @@ async function main() {
       doc.url === detailUrl1 &&
       doc.directApply === false &&
       doc.datePosted === "2026-12-08" &&
-      doc.validThrough === expectedValid && /Z$/.test(doc.validThrough) &&
+      // P1-01: jUtil1 has no expires_at, so validThrough must be omitted (never
+      // the 48h valid_until TTL) while the JobPosting itself is still emitted.
+      doc.validThrough === undefined && !("validThrough" in doc) &&
       doc.hiringOrganization && doc.hiringOrganization["@type"] === "Organization" &&
       doc.hiringOrganization.name === "Centene" &&
       doc.jobLocationType === "TELECOMMUTE" &&
@@ -750,13 +751,15 @@ async function main() {
     check("F27", "job_detail_200_single_fail_closed_jobposting_with_breadcrumbs", ok,
       JSON.stringify({ status: res.status, cc, ssr: res.headers.get("X-CompactIndex-SSR"),
         robots: res.headers.get("X-Robots-Tag"), url: doc.url, datePosted: doc.datePosted,
-        validThrough: doc.validThrough, expectedValid, loc,
+        validThrough: doc.validThrough, hasValidThrough: "validThrough" in doc, loc,
         jpCount: (html.match(/data-ssr-jobposting/g) || []).length }));
   }
 
-  // F28: posted_at accepts ISO-8601 (UTC calendar date) and validThrough is
-  // clamped to the 48h TTL and normalized to UTC "Z".
+  // F28: posted_at accepts ISO-8601 (UTC calendar date); validThrough follows
+  // the employer deadline (expires_at) in UTC "Z" form and is never clamped to
+  // the 48h verification TTL. valid_until in the API projection stays clamped.
   {
+    const expDay = new Date(okNow + 72 * H).toISOString().slice(0, 10);
     const isoJob = baseJob({
       employer_id: "isoemp", source_job_id: "9001", title: "ISO Date RN",
       employer_name: "Iso Health", role_family: "case_management",
@@ -764,8 +767,12 @@ async function main() {
       apply_url: "https://jobs.isoemp.example/9001/apply",
       posted_at: "2026-12-08T23:30:00-05:00",
       last_verified_at: iso(okNow), valid_until: iso(okNow + 96 * H),
-      residence_parse_status: "not_stated", residence_scope: "not_stated", residence_rule: "not_stated",
+      expires_at: expDay,
+      residence_parse_status: "parsed", residence_scope: "listed_states",
+      residence_rule: "restricted_states", allowed_residence_state_codes: ["TX"],
+      excluded_residence_state_codes: [],
     });
+    const offExp = new Date(okNow + 60 * H + 8 * H).toISOString().replace(/Z$/, "+08:00");
     const offJob = baseJob({
       employer_id: "tzemp", source_job_id: "9002", title: "Offset Time RN",
       employer_name: "Offset Health", role_family: "telephone_triage",
@@ -774,6 +781,10 @@ async function main() {
       posted_at: "2026-12-07",
       last_verified_at: iso(okNow),
       valid_until: new Date(okNow + 24 * H + 8 * H).toISOString().replace(/Z$/, "+08:00"),
+      expires_at: offExp,
+      residence_parse_status: "parsed", residence_scope: "listed_states",
+      residence_rule: "restricted_states", allowed_residence_state_codes: ["OH"],
+      excluded_residence_state_codes: [],
     });
     const snapIso = snapshot([isoJob], { generated_at: iso(okNow) });
     const res = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(isoJob), kvFor(JSON.stringify(snapIso)), makeAssets(DETAIL_SHELL)));
@@ -785,19 +796,21 @@ async function main() {
     const htmlOff = await resOff.text();
     const jpOff = extractJobPosting(htmlOff);
     const expectedClamp = isoSeconds(okNow + 48 * H);
-    const expectedOff = isoSeconds(okNow + 24 * H);
+    const expectedDeadline = expDay + "T00:00:00Z";
+    const expectedOffDeadline = isoSeconds(okNow + 60 * H);
     const ok = res.status === 200 && !!jp && jp.doc.datePosted === "2026-12-09" &&
-      jp.doc.validThrough === expectedClamp && /Z$/.test(jp.doc.validThrough) &&
+      jp.doc.validThrough === expectedDeadline && /Z$/.test(jp.doc.validThrough) &&
       !/\+00:00$/.test(jp.doc.validThrough) &&
+      jp.doc.validThrough !== expectedClamp &&
       evalIso.payload.jobs[0].valid_until === expectedClamp &&
       evalIso.payload.jobs[0].valid_until.endsWith("Z") &&
       resOff.status === 200 && !!jpOff &&
-      jpOff.doc.validThrough === expectedOff && jpOff.doc.validThrough.endsWith("Z") &&
+      jpOff.doc.validThrough === expectedOffDeadline && jpOff.doc.validThrough.endsWith("Z") &&
       offJob.valid_until.endsWith("+08:00");
-    check("F28", "detail_posted_at_iso_and_valid_through_clamped_utc_z", ok,
+    check("F28", "detail_posted_at_iso_and_valid_through_from_employer_deadline_utc_z", ok,
       JSON.stringify({ isoPosted: jp && jp.doc.datePosted, isoValid: jp && jp.doc.validThrough,
-        expectedClamp, projected: evalIso.payload.jobs[0] && evalIso.payload.jobs[0].valid_until,
-        offValid: jpOff && jpOff.doc.validThrough, expectedOff, offInput: offJob.valid_until }));
+        expectedDeadline, expectedClamp, projected: evalIso.payload.jobs[0] && evalIso.payload.jobs[0].valid_until,
+        offValid: jpOff && jpOff.doc.validThrough, expectedOffDeadline, offInput: offJob.valid_until }));
   }
 
   // F29: fail-closed zero JobPosting for ambiguous / unknown /
@@ -1314,6 +1327,9 @@ async function main() {
         last_verified_at: iso(baseLv),
         valid_until: iso(baseLv + 48 * H),
         expires_at: expires,
+        residence_parse_status: "parsed", residence_scope: "listed_states",
+        residence_rule: "restricted_states", allowed_residence_state_codes: ["TX"],
+        excluded_residence_state_codes: [],
       });
     }
     async function detailAt(clockMs, jobObj, snapObj) {
@@ -1367,8 +1383,10 @@ async function main() {
     // Alive detail page discloses Travel and Posted like the list expansion.
     const aliveSnap = snapshot([jobWithExp], { generated_at: iso(baseLv + 23 * H) });
     const dAlive = await detailAt(baseLv + 24 * H, jobWithExp, aliveSnap);
+    const aliveJp = extractJobPosting(dAlive.html);
     const aliveOk = dAlive.status === 200 && dAlive.html.includes("Travel: About 5% travel") &&
-      dAlive.html.includes("Posted: 2026-12-10") && dAlive.html.includes("data-ssr-jobposting");
+      dAlive.html.includes("Posted: 2026-12-10") && dAlive.html.includes("data-ssr-jobposting") &&
+      !!aliveJp && aliveJp.doc.validThrough === "2026-12-30T00:00:00Z";
     const ok = ttlOkA && ttlOkB && ttl503A && ttl503B && expOk && gone410 && preExpOk && aliveOk;
     check("F46", "expires_at_410_decoupled_from_48h_ttl_503_retry_after_no_noindex", ok,
       JSON.stringify({ ttlOkA, ttlOkB, ttl503A, ttl503B, expOk, gone410, preExpOk, aliveOk,
@@ -1502,6 +1520,113 @@ async function main() {
       dHtml.indexOf('class="rn-res-strong"') !== -1;
     check("F47", "ssr_experience_shift_tz_and_detail_residency_parity", ok,
       JSON.stringify({ complexOk: cComplex.indexOf("See employer requirements") !== -1, tzOk: cComplex.indexOf("Eastern Time (EST)") !== -1, prefOk: cPref.indexOf("3+ years") !== -1, oneOk: cOne.indexOf("1 year</dd>") !== -1, detailStrong: dHtml.indexOf('class="rn-res-strong"') !== -1 }));
+  }
+
+  // F48 (P1-01): validThrough comes ONLY from expires_at (employer deadline):
+  // date-only -> 00:00:00Z, offset timestamp -> UTC Z, missing/invalid ->
+  // property omitted while the JobPosting itself is still emitted.
+  {
+    const mk = (sid, expires) => baseJob({
+      employer_id: "vt" + sid, source_job_id: sid, title: "Deadline RN " + sid,
+      employer_name: "Deadline Health", role_family: "case_management",
+      canonical_url: "https://jobs.deadline.example/" + sid + "/x/",
+      apply_url: "https://jobs.deadline.example/" + sid + "/apply",
+      posted_at: "2026-12-08",
+      last_verified_at: iso(okNow), valid_until: iso(okNow + 48 * H),
+      expires_at: expires,
+      residence_parse_status: "parsed", residence_scope: "us_nationwide",
+      residence_rule: "restricted_states", allowed_residence_state_codes: [],
+      excluded_residence_state_codes: [],
+    });
+    const cases = [
+      ["4801", "2027-01-08", "2027-01-08T00:00:00Z"],
+      ["4802", "2027-01-09T15:30:00+08:00", "2027-01-09T07:30:00Z"],
+      ["4803", "", null],
+      ["4804", "2027-02-30", null],
+    ];
+    const details = [];
+    let allOk = true;
+    for (const [sid, exp, want] of cases) {
+      const j = mk(sid, exp);
+      const s = snapshot([j], { generated_at: iso(okNow) });
+      const res = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(j), kvFor(JSON.stringify(s)), makeAssets(DETAIL_SHELL)));
+      const html = await res.text();
+      const jp = extractJobPosting(html);
+      const doc = jp && jp.doc ? jp.doc : null;
+      const hasKey = !!(doc && Object.prototype.hasOwnProperty.call(doc, "validThrough"));
+      const got = hasKey ? doc.validThrough : undefined;
+      const good = res.status === 200 && !!doc && doc["@type"] === "JobPosting" &&
+        typeof doc.url === "string" && doc.url.endsWith(fn.jobDetailPath(j)) &&
+        (want === null ? (!hasKey && got === undefined) : (hasKey && got === want));
+      if (!good) allOk = false;
+      details.push({ sid, exp, got: got === undefined ? null : got, want });
+    }
+    const us = fn.applicantLocationRequirement(mk("4801", ""));
+    const nationOk = !!us && us["@type"] === "Country" && us.name === "USA";
+    check("F48", "valid_through_only_from_expires_at_and_omitted_when_unknown",
+      allOk && nationOk, JSON.stringify({ details, nationOk }));
+  }
+
+  // F49 (P1-02): applicantLocationRequirement fail-closed matrix.
+  // unknown / not_stated / restricted_time_zones -> null; parsed states ->
+  // State list minus excluded; only parsed us_nationwide with no exclusions
+  // may claim Country USA.
+  {
+    const cases = [
+      ["allowed_states", {
+        residence_parse_status: "parsed", residence_scope: "listed_states", residence_rule: "restricted_states",
+        allowed_residence_state_codes: ["TX", "CA"], excluded_residence_state_codes: ["NY"],
+      }, [{ "@type": "State", "name": "Texas" }, { "@type": "State", "name": "California" }]],
+      ["allowed_minus_excluded", {
+        residence_parse_status: "parsed", residence_scope: "listed_states", residence_rule: "required_in_state",
+        allowed_residence_state_codes: ["TX", "CA", "NY"], excluded_residence_state_codes: ["CA", "NY"],
+      }, [{ "@type": "State", "name": "Texas" }]],
+      ["restricted_time_zones", {
+        residence_parse_status: "parsed", residence_scope: "listed_states", residence_rule: "restricted_time_zones",
+        allowed_residence_state_codes: ["TX"], excluded_residence_state_codes: [],
+      }, null],
+      ["not_stated", {
+        residence_parse_status: "not_stated", residence_scope: "not_stated", residence_rule: "not_stated",
+        allowed_residence_state_codes: [], excluded_residence_state_codes: [],
+      }, null],
+      ["ambiguous", {
+        residence_parse_status: "ambiguous", residence_scope: "unknown", residence_rule: "restricted_states",
+        allowed_residence_state_codes: ["TX"], excluded_residence_state_codes: [],
+      }, null],
+      ["nationwide_clean", {
+        residence_parse_status: "parsed", residence_scope: "us_nationwide", residence_rule: "restricted_states",
+        allowed_residence_state_codes: [], excluded_residence_state_codes: [],
+      }, { "@type": "Country", "name": "USA" }],
+      ["nationwide_with_exclusion", {
+        residence_parse_status: "parsed", residence_scope: "us_nationwide", residence_rule: "restricted_states",
+        allowed_residence_state_codes: [], excluded_residence_state_codes: ["NY"],
+      }, null],
+    ];
+    const bad = [];
+    for (const [label, job, want] of cases) {
+      const got = fn.applicantLocationRequirement(job);
+      if (JSON.stringify(got) !== JSON.stringify(want)) bad.push({ label, got, want });
+    }
+    // Detail page for not_stated residence stays 200 with readable content and
+    // links but emits zero JobPosting JSON-LD.
+    const nsJob = baseJob({
+      employer_id: "nsemp", source_job_id: "4901", title: "Not Stated Residence RN",
+      employer_name: "Ns Health", role_family: "utilization_review",
+      canonical_url: "https://jobs.nsemp.example/4901/x/",
+      apply_url: "https://jobs.nsemp.example/4901/apply",
+      posted_at: "2026-12-08", last_verified_at: iso(okNow), valid_until: iso(okNow + 48 * H),
+      expires_at: "", residence_parse_status: "not_stated", residence_scope: "not_stated",
+      residence_rule: "not_stated", allowed_residence_state_codes: [], excluded_residence_state_codes: [],
+    });
+    const nsSnap = snapshot([nsJob], { generated_at: iso(okNow) });
+    const nsRes = await jobDetail.onRequest(detailCtx(fn.jobDetailPath(nsJob), kvFor(JSON.stringify(nsSnap)), makeAssets(DETAIL_SHELL)));
+    const nsHtml = await nsRes.text();
+    const detailOk = nsRes.status === 200 && nsHtml.includes('<article class="job-detail"') &&
+      nsHtml.includes("Not Stated Residence RN") &&
+      nsHtml.includes('href="https://jobs.nsemp.example/4901/apply"') &&
+      !nsHtml.includes("data-ssr-jobposting") && !nsHtml.includes("JobPosting");
+    check("F49", "applicant_location_fail_closed_matrix_and_not_stated_detail_200_no_jobposting",
+      bad.length === 0 && detailOk, JSON.stringify({ bad, detailOk, status: nsRes.status }));
   }
 
   const passed = results.filter((r) => r.pass).length;

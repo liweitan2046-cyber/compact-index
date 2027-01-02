@@ -83,6 +83,21 @@
     unclear: "Compact status not stated — confirm with employer",
     conflict: "License wording conflicts \u2014 verify with employer"
   };
+  // Identical three-state "unclear" wording as remote-rn.js, edge_render.js
+  // and site/build.py so the same posting reads the same everywhere.
+  function mentionsCompact(job) {
+    var parts = [job.license_evidence_short, job.compact_evidence_short, job.specified_licenses];
+    for (var i = 0; i < parts.length; i++) {
+      if (typeof parts[i] === "string" && /\b(?:compact|multi-?state)\b/i.test(parts[i])) return true;
+    }
+    return false;
+  }
+  function compactRuleLabel(job, rule) {
+    if (rule !== "unclear") return COMPACT_RULE_LABELS[rule] || "Compact status not stated — confirm with employer";
+    if (job.compact_preferred) return "Compact preferred — confirm license requirement with employer";
+    if (mentionsCompact(job)) return "Compact mentioned — wording unclear, confirm with employer";
+    return COMPACT_RULE_LABELS.unclear;
+  }
   var RESIDENCE_LABELS = {
     required_in_state: "Residence in a specific state required",
     restricted_states: "Restricted to listed states",
@@ -266,7 +281,7 @@
 
     var facts = el("dl", "job-facts");
 
-    var license = el("strong", "", COMPACT_RULE_LABELS[rule] || "Compact status not stated — confirm with employer");
+    var license = el("strong", "", compactRuleLabel(job, rule));
     if (job.compact_preferred) {
       license.appendChild(document.createElement("br"));
       license.appendChild(el("span", "job-license", "Compact preferred (not required)"));

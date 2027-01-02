@@ -67,6 +67,7 @@ export const PUBLIC_FIELDS = [
 const ALLOWED_STATUSES = { ok: true, empty: true, degraded: true };
 const RESIDENCE_SCOPES = {
   not_stated: true,
+  us_nationwide: true,
   all_us_except: true,
   nlc_states: true,
   nlc_states_except: true,
@@ -95,11 +96,25 @@ const COMPACT_RULE_LABELS = {
   unclear: "Compact status not stated — confirm with employer",
   conflict: "License wording conflicts \u2014 verify with employer",
 };
+// Three distinct "unclear" situations (identical strings in remote-rn.js and
+// site/build.py so SSR and hydrated cards never disagree).
+const COMPACT_UNCLEAR_PREFERRED_LABEL = "Compact preferred \u2014 confirm license requirement with employer";
+const COMPACT_UNCLEAR_MENTIONED_LABEL = "Compact mentioned \u2014 wording unclear, confirm with employer";
 
 const WEEKEND_RULE_LABELS = {
   required: "Weekend availability required",
   explicitly_free: "No weekends required",
   unclear: "Weekends not stated",
+};
+
+const TIMEZONE_LABELS = {
+  eastern: "Eastern Time",
+  central: "Central Time",
+  mountain: "Mountain Time",
+  pacific: "Pacific Time",
+  multiple: "Multiple time zones",
+  other: "Other time-zone wording",
+  not_stated: "Not stated",
 };
 
 const RESIDENCE_LABELS = {
@@ -600,8 +615,25 @@ function compactRuleKey(job) {
   return COMPACT_RULE_LABELS[rule] ? rule : "unclear";
 }
 
+// "Compact mentioned" evidence: wording in the posting's own license evidence
+// or specified-license fields that names compact / multistate licensure
+// without resolving the base rule. Mirrors mentionsCompactWording() in
+// site/static/jobs/remote-rn.js and _rn_mentions_compact() in site/build.py.
+function mentionsCompactWording(job) {
+  if (!job || typeof job !== "object") return false;
+  const parts = [job.license_evidence_short, job.compact_evidence_short, job.specified_licenses];
+  for (const p of parts) {
+    if (typeof p === "string" && /\b(?:compact|multi-?state)\b/i.test(p)) return true;
+  }
+  return false;
+}
+
 function compactRuleLabel(job) {
-  return COMPACT_RULE_LABELS[compactRuleKey(job)];
+  const key = compactRuleKey(job);
+  if (key !== "unclear") return COMPACT_RULE_LABELS[key];
+  if (job && job.compact_preferred) return COMPACT_UNCLEAR_PREFERRED_LABEL;
+  if (mentionsCompactWording(job)) return COMPACT_UNCLEAR_MENTIONED_LABEL;
+  return COMPACT_RULE_LABELS.unclear;
 }
 
 // ---- Residence summary (ported 1:1 from site/static/jobs/remote-rn.js so the
@@ -663,48 +695,251 @@ export function residenceSummary(job) {
   return prefix + codes;
 }
 
-function shiftTimezoneFallback(shiftText) {
-  const s = safeText(shiftText);
-  if (isUnknownValue(s)) return "";
-  const map = {
-    EST: "Eastern Time (EST)", EDT: "Eastern Time (EDT)", ET: "Eastern Time (ET)", EASTERN: "Eastern Time",
-    CST: "Central Time (CST)", CDT: "Central Time (CDT)", CT: "Central Time (CT)", CENTRAL: "Central Time",
-    MST: "Mountain Time (MST)", MDT: "Mountain Time (MDT)", MT: "Mountain Time (MT)", MOUNTAIN: "Mountain Time",
-    PST: "Pacific Time (PST)", PDT: "Pacific Time (PDT)", PT: "Pacific Time (PT)", PACIFIC: "Pacific Time",
-  };
-  const found = [];
-  const seen = {};
-  for (const seg of s.split(/[;\n]+/)) {
-    const clean = seg.trim();
-    if (!clean) continue;
-    if (/\b(located in|reside|resides|residing|residents?|must live|live in|lives in|residency|based in|must be based)\b/i.test(clean)) continue;
-    const re3 = /\b(eastern|est|edt|central|cst|cdt|mountain|mst|mdt|pacific|pst|pdt)\b/gi;
-    let m;
-    while ((m = re3.exec(clean)) !== null) {
-      const k = m[1].toUpperCase();
-      const label = map[k];
-      if (label && !seen[label]) { seen[label] = true; found.push(label); }
-    }
-    const reClock = /\b(?:\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)|\d{1,2}:\d{2})(?:\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)?)?\s+(ET|CT|MT|PT)\b/g;
-    while ((m = reClock.exec(clean)) !== null) {
-      const label = map[m[1]];
-      if (label && !seen[label]) { seen[label] = true; found.push(label); }
+// ---- Time-zone parser (ported 1:1 from site/static/jobs/remote-rn.js so the
+// edge-rendered card and the hydrated client card show identical text).
+// Two-letter abbreviations (ET/CT/MT/PT) are only read in an explicit
+// time-zone context so "Connecticut (CT)" is never treated as Central Time.
+const ZONE_LOOKUP = {
+  ET: "eastern", EST: "eastern", EDT: "eastern", EASTERN: "eastern",
+  CT: "central", CST: "central", CDT: "central", CENTRAL: "central",
+  MT: "mountain", MST: "mountain", MDT: "mountain", MOUNTAIN: "mountain",
+  PT: "pacific", PST: "pacific", PDT: "pacific", PACIFIC: "pacific",
+};
+const TIMEZONE_KEYS = ["eastern", "central", "mountain", "pacific"];
+const ZONE_TOKEN_ALT = "(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)";
+const ZONE_TOKEN_LIST_ALT = ZONE_TOKEN_ALT + "(?:\\s*[/,&]\\s*" + ZONE_TOKEN_ALT + ")*";
+
+function zoneKey(token) {
+  const t = String(token || "").toUpperCase().replace(/\./g, "").trim();
+  return ZONE_LOOKUP[t] || "";
+}
+
+function zoneDisplay(raw) {
+  const t = String(raw || "").replace(/\s+/g, " ").trim();
+  if (/^[A-Za-z]{2,3}$/.test(t) && ZONE_LOOKUP[t.toUpperCase()]) return t.toUpperCase();
+  return t;
+}
+
+function joinZoneTokens(tokens) {
+  return (tokens || []).map(function (t) { return zoneDisplay(t.raw); }).join("/");
+}
+
+function mergeZoneTokens(base, extra) {
+  const out = (base || []).slice();
+  (extra || []).forEach(function (t) {
+    const dup = out.some(function (x) { return x.key === t.key && zoneDisplay(x.raw).toLowerCase() === zoneDisplay(t.raw).toLowerCase(); });
+    if (!dup) out.push(t);
+  });
+  return out;
+}
+
+function splitZoneList(str, baseIndex) {
+  const out = [];
+  const re = /\b(EST|EDT|CST|CDT|MST|MDT|PST|PDT|ET|CT|MT|PT)\b/gi;
+  let m;
+  while ((m = re.exec(str)) !== null) {
+    const key = zoneKey(m[1]);
+    if (key) out.push({ index: baseIndex + m.index, raw: m[1], key: key });
+  }
+  return out;
+}
+
+function timezoneTokens(seg, allowBareCodes) {
+  const s = String(seg || "");
+  let found = [];
+  let m;
+  const re3 = /\b(eastern|est|edt|central|cst|cdt|mountain|mst|mdt|pacific|pst|pdt)\b/gi;
+  while ((m = re3.exec(s)) !== null) {
+    const k3 = zoneKey(m[1]);
+    if (k3) found.push({ index: m.index, raw: m[1], key: k3 });
+  }
+  const reList = new RegExp("\\b(" + ZONE_TOKEN_LIST_ALT + ")\\s+time\\s*zones?\\b", "gi");
+  while ((m = reList.exec(s)) !== null) {
+    found = found.concat(splitZoneList(m[1], m.index));
+  }
+  const reAfterClock = /\b(?:\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)|\d{1,2}:\d{2})(?:\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?)?)?\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
+  while ((m = reAfterClock.exec(s)) !== null) {
+    found = found.concat(splitZoneList(m[1], m.index + m[0].length - m[1].length));
+  }
+  const reAfterRange = /\b\d{1,2}\s*(?:[-\u2013\u2014]|to)\s*\d{1,2}\s+((?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT)(?:\s*[/&]\s*(?:ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT))*)/g;
+  while ((m = reAfterRange.exec(s)) !== null) {
+    found = found.concat(splitZoneList(m[1], m.index + m[0].length - m[1].length));
+  }
+  const rePair = /\b((?:ET|PT)\s*[/&]\s*(?:ET|CT|MT|PT)|(?:ET|CT|MT|PT)\s*[/&]\s*(?:ET|PT))\b/g;
+  while ((m = rePair.exec(s)) !== null) {
+    found = found.concat(splitZoneList(m[1], m.index));
+  }
+  if (allowBareCodes) {
+    const reBare = /\b(ET|CT|MT|PT)\b/g;
+    while ((m = reBare.exec(s)) !== null) {
+      const kb = zoneKey(m[1]);
+      if (kb) found.push({ index: m.index, raw: m[1], key: kb });
     }
   }
-  if (!found.length) return "";
-  return found.length === 1 ? found[0] : "Multiple time zones";
+  found.sort(function (a, b) { return a.index - b.index; });
+  const out = [];
+  const seen = {};
+  found.forEach(function (t) {
+    const k = t.key + "|" + zoneDisplay(t.raw).toLowerCase();
+    if (seen[k]) return;
+    seen[k] = true;
+    out.push(t);
+  });
+  return out;
+}
+
+function hasShiftIndicator(seg) {
+  const s = String(seg || "");
+  return /(\d{1,2}(?::\d{2})?\s*(?:[aApP]\.?[mM]\.?))|(\d{1,2}:\d{2})|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b|\b(hours?|shift|schedule|full-time|part-time)\b/i.test(s);
+}
+
+function hasResidenceKeyword(seg) {
+  return /\b(located in|reside|resides|residing|residents?|must live|live in|lives in|residency|based in|must be based|commuting|commutable)\b/i.test(seg);
+}
+
+function timezoneFieldText(v) {
+  // Mirrors the client text() helper: structured fields may be arrays
+  // (e.g. residence_zones: ["Eastern"]), which String() joins with commas.
+  return v === null || v === undefined ? "" : String(v).trim();
+}
+
+function timezoneInfo(input) {
+  const isJob = !!(input && typeof input === "object");
+  const raw = isJob ? timezoneFieldText(input.work_timezone) : timezoneFieldText(input);
+  let structuredRes = [], structuredShift = [], structuredWindow = "", source = "none";
+  if (isJob) {
+    const rz = input.residence_zones;
+    const rzSafe = timezoneFieldText(rz);
+    if (rz !== undefined && rz !== null && rzSafe !== "" && !isUnknownValue(rzSafe)) {
+      const rzText = Array.isArray(rz) ? rz.join("/") : rzSafe;
+      structuredRes = timezoneTokens(rzText, true);
+      if (structuredRes.length) source = "structured";
+    }
+    const stz = input.shift_timezone;
+    const stzSafe = timezoneFieldText(stz);
+    if (stz !== undefined && stz !== null && stzSafe !== "" && !isUnknownValue(stzSafe)) {
+      const stzText = Array.isArray(stz) ? stz.join("/") : stzSafe;
+      structuredShift = timezoneTokens(stzText, true);
+      if (structuredShift.length) source = "structured";
+    }
+    const sw = input.shift_window;
+    const swSafe = timezoneFieldText(sw);
+    if (sw !== undefined && sw !== null && swSafe !== "" && !isUnknownValue(swSafe)) {
+      structuredWindow = swSafe;
+      if (source === "none") source = "structured";
+    }
+  }
+  const shiftFallback = (isJob && isUnknownValue(raw) && !structuredShift.length && !structuredRes.length)
+    ? timezoneFieldText(input.shift_text)
+    : "";
+  if (isUnknownValue(raw) && !structuredShift.length && !structuredRes.length && isUnknownValue(shiftFallback)) {
+    return { bucket: "not_stated", buckets: [], residenceZones: structuredRes, shiftZones: structuredShift, residenceText: joinZoneTokens(structuredRes), shiftText: joinZoneTokens(structuredShift), shiftWindow: structuredWindow, evidence: raw, source: source };
+  }
+  let rawRes = [], rawShift = [], rawShiftSegs = [];
+  if (!isUnknownValue(raw)) {
+    const allowBare = /^\s*(ET|PT)(\s+(hours?|shift|schedule))?\s*$/i.test(raw);
+    raw.split(/[;\n]+/).forEach(function (seg) {
+      const s = safeText(seg);
+      if (!s) return;
+      const toks = timezoneTokens(s, allowBare);
+      const residenceSeg = hasResidenceKeyword(s) || (!hasShiftIndicator(s) && /\btime\s*zones\b/i.test(s));
+      if (toks.length) {
+        if (residenceSeg) rawRes = mergeZoneTokens(rawRes, toks);
+        else { rawShift = mergeZoneTokens(rawShift, toks); rawShiftSegs.push(s); }
+      } else if (hasShiftIndicator(s)) {
+        rawShiftSegs.push(s);
+      }
+    });
+    if (source === "none") source = "parsed";
+  } else if (!isUnknownValue(shiftFallback)) {
+    shiftFallback.split(/[;\n]+/).forEach(function (seg) {
+      const s = safeText(seg);
+      if (!s) return;
+      const toks = timezoneTokens(s, false);
+      const residenceSeg = hasResidenceKeyword(s) || (!hasShiftIndicator(s) && /\btime\s*zones\b/i.test(s));
+      if (toks.length && !residenceSeg) {
+        rawShift = mergeZoneTokens(rawShift, toks);
+        rawShiftSegs.push(s);
+      }
+    });
+    if (rawShift.length && source === "none") source = "shift_fallback";
+  }
+  const resTokens = structuredRes.length ? structuredRes : rawRes;
+  const shiftTokens = structuredShift.length ? structuredShift : rawShift;
+  const shiftWindow = structuredWindow || rawShiftSegs.join("; ");
+  const keys = [];
+  shiftTokens.forEach(function (t) {
+    if (TIMEZONE_KEYS.indexOf(t.key) !== -1 && keys.indexOf(t.key) === -1) keys.push(t.key);
+  });
+  keys.sort(function (a, b) { return TIMEZONE_KEYS.indexOf(a) - TIMEZONE_KEYS.indexOf(b); });
+  let bucket;
+  if (keys.length === 0) bucket = (resTokens.length || isUnknownValue(raw)) ? "not_stated" : "other";
+  else if (keys.length === 1) bucket = keys[0];
+  else bucket = "multiple";
+  return {
+    bucket: bucket, buckets: keys,
+    residenceZones: resTokens, shiftZones: shiftTokens,
+    residenceText: joinZoneTokens(resTokens), shiftText: joinZoneTokens(shiftTokens),
+    shiftWindow: shiftWindow, evidence: raw, source: source,
+  };
+}
+
+function timezoneShiftLabel(info) {
+  if (info.bucket === "multiple") return "Multiple time zones" + (info.shiftText ? " (" + info.shiftText + ")" : "");
+  if (info.bucket === "other") return "Other time-zone wording";
+  if (info.bucket === "not_stated") return "Time zone not stated";
+  const base = TIMEZONE_LABELS[info.bucket] || "Time zone stated";
+  if (info.shiftText && /^[A-Z]{2,3}(\/[A-Z]{2,3})*$/.test(info.shiftText)) return base + " (" + info.shiftText + ")";
+  return base;
 }
 
 function scheduleSummary(job) {
-  const rawTz = safeText(job.work_timezone);
-  const tz = (!isUnknownValue(rawTz) ? rawTz : shiftTimezoneFallback(job.shift_text)) || "Time zone not stated";
-  const weekend = WEEKEND_RULE_LABELS[String(job.weekend_rule || "unclear")] || WEEKEND_RULE_LABELS.unclear;
+  const tz = timezoneShiftLabel(timezoneInfo(job || {}));
+  const weekend = WEEKEND_RULE_LABELS[String((job && job.weekend_rule) || "unclear")] || WEEKEND_RULE_LABELS.unclear;
   return { tz: tz, weekend: weekend };
 }
 
 function experienceSummary(job) {
   const req = safeText(job.required_experience);
   return isUnknownValue(req) ? "Not stated" : req;
+}
+
+// ---- Experience card label (ported 1:1 from site/static/jobs/remote-rn.js
+// analyzeExperienceDetail / experienceBucket / experienceCardLabel). English
+// number words one..twenty, "(2)" normalization, month conversion, complex OR
+// / "plus" multi-condition requirements -> See employer requirements, and the
+// same bucket the filter uses. The group bucket label ("2–4 years") is NEVER
+// presented as the employer's wording; a faithful exact label is shown only
+// when the posting text yields one.
+const EXP_NUMBER_WORDS = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+  nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30,
+  forty: 40, fifty: 50, sixty: 60,
+};
+const EXP_NUM_WORD_ALT = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty";
+const EXP_NUM = "(\\d+(?:\\.\\d+)?|" + EXP_NUM_WORD_ALT + ")";
+const EXP_DUR_WORD = "(?:\\d+(?:\\.\\d+)?|" + EXP_NUM_WORD_ALT + ")";
+const EXP_DUR = "\\b" + EXP_DUR_WORD + "\\s*(?:years?|yrs?|months?|mos?)\\b";
+
+function expNumberToken(tok) {
+  const t = String(tok || "").toLowerCase().trim();
+  if (!t) return NaN;
+  if (/^\d+(?:\.\d+)?$/.test(t)) return parseFloat(t);
+  if (Object.prototype.hasOwnProperty.call(EXP_NUMBER_WORDS, t)) return EXP_NUMBER_WORDS[t];
+  return NaN;
+}
+
+function normalizeExperienceText(value) {
+  let s = safeText(value);
+  if (!s) return "";
+  s = s.replace(/[\u2013\u2014]/g, "-");
+  s = s.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*\(\s*\d+\s*\)/gi, "$1");
+  return s.replace(/\s+/g, " ").trim();
+}
+
+function expFmtNum(n) {
+  return String(Math.round(n * 100) / 100);
 }
 
 function isPreferredOnlyExpClause(p) {
@@ -739,11 +974,15 @@ function stripPreferredExp(s) {
   return clauses.join("; ");
 }
 
-function isComplexExp(s) {
-  const t = s.replace(/\([^)]*\)/g, " ").replace(/,\s*or\s+(?:an?\s+)?equivalent combination of education and experience/gi, "");
-  const durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)";
-  const dur = "\\b" + durWord + "\\s*(?:years?|yrs?|months?|mos?)\\b";
-  if (new RegExp(dur + "[^.;]*\\bor\\b[^.;]*?" + dur, "i").test(t)) return true;
+function hasComplexExperienceOr(s) {
+  const raw = String(s || "");
+  // A requirement ending with a colon points at a list that is not part of the
+  // captured text; one short label cannot represent it losslessly.
+  if (/:\s*$/.test(raw.trim())) return true;
+  const t = raw.replace(/\([^)]*\)/g, " ").replace(/,\s*or\s+(?:an?\s+)?equivalent combination of education and experience/gi, "");
+  if (new RegExp(EXP_DUR + "[^.;]*\\bor\\b[^.;]*?" + EXP_DUR, "i").test(t)) return true;
+  // "2 years ... plus 2 years ..." = two separate duration requirements.
+  if (new RegExp(EXP_DUR + "[^.;]*\\bplus\\b[^.;]*?" + EXP_DUR, "i").test(t)) return true;
   if (/\b\d+\s+or\s+\d+\s*(?:years?|yrs?|months?|mos?)\b/i.test(t)) return true;
   const reClause = /,\s*or\s+([^,.;]+)/gi;
   let m;
@@ -752,38 +991,86 @@ function isComplexExp(s) {
     if (/\b(degree|bachelor|master|bsn|msn|associate|diploma|graduate|education|equivalent)\b/i.test(rhs)) continue;
     if (/\b(experience|years?|yrs?|months?)\b/i.test(rhs)) return true;
   }
-  const durs = t.match(new RegExp(dur, "gi")) || [];
+  const durs = t.match(new RegExp(EXP_DUR, "gi")) || [];
   if (durs.length >= 2 && /\b(including|of which|thereof|within which)\b/i.test(t)) return true;
   return false;
 }
 
-function experienceCardSummary(job) {
+function analyzeExperienceDetail(value) {
+  const normalized = normalizeExperienceText(value);
+  if (!normalized) return { years: null, complex: false, display: "" };
+  const cleaned = stripPreferredExp(normalized);
+  if (!cleaned) return { years: null, complex: false, display: "" };
+  if (hasComplexExperienceOr(cleaned)) return { years: null, complex: true, display: "" };
+  const re = new RegExp("\\b" + EXP_NUM + "\\s*(?:(?:-|\\bto\\b)\\s*" + EXP_NUM + ")?\\s*(\\+)?\\s*(years?|yrs?|months?|mos?)\\b", "gi");
+  let best = null;
+  let m;
+  while ((m = re.exec(cleaned)) !== null) {
+    const low = expNumberToken(m[1]);
+    if (!isFinite(low)) continue;
+    const unit = String(m[4] || "").toLowerCase();
+    const month = /^month|^mo/.test(unit);
+    const years = month ? low / 12 : low;
+    if (best === null || years > best.years) {
+      const high = m[2] ? expNumberToken(m[2]) : null;
+      best = { low: low, high: isFinite(high) ? high : null, plus: !!m[3], month: month, years: years };
+    }
+  }
+  if (!best) return { years: null, complex: false, display: "" };
+  const plural = best.month ? "months" : "years";
+  const unit = best.month ? "month" : "year";
+  let display;
+  if (best.high !== null) display = expFmtNum(best.low) + "\u2013" + expFmtNum(best.high) + " " + plural;
+  else if (best.plus) display = expFmtNum(best.low) + "+ " + plural;
+  else display = expFmtNum(best.low) + " " + (best.low === 1 ? unit : plural);
+  return { years: best.years, complex: false, display: display };
+}
+
+function structuredExperienceYears(job) {
+  if (!job || typeof job !== "object") return null;
+  const sm = job.experience_min_years;
+  if (sm === null || sm === undefined) return null;
+  if (typeof sm === "string" && !sm.trim()) return null;
+  const n = Number(sm);
+  return isFinite(n) && n >= 0 ? n : null;
+}
+
+function bucketFromYears(y) {
+  if (y === null || y === undefined || !isFinite(y)) return "not_stated";
+  if (y <= 1) return "le1";
+  if (y <= 4) return "y2_4";
+  return "y5plus";
+}
+
+function experienceBucket(job) {
+  if (!job || typeof job !== "object") return "not_stated";
   const st = safeText(job.experience_parse_status).toLowerCase();
-  if (st === "see_requirements" || st === "complex" || st === "ambiguous" || st === "conflict" || st === "needs_review" || st === "unclear") {
-    return "See employer requirements";
-  }
-  if (st === "not_stated" || st === "none") return "Not stated";
-  const req = safeText(job.required_experience);
-  if (!isUnknownValue(req)) {
-    const normalized = req.replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
-    const cleaned = stripPreferredExp(normalized);
-    if (!cleaned) return "Not stated";
-    if (isComplexExp(cleaned)) return "See employer requirements";
-    const re = /(\d+(?:\.\d+)?)(?:\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?))?\s*(\+)?\s*(?:years?|yrs?)\b/gi;
-    let best = null;
-    let m;
-    while ((m = re.exec(cleaned)) !== null) {
-      const low = parseFloat(m[1]);
-      if (!isFinite(low)) continue;
-      if (!best || low > best.low) best = { low, lowStr: m[1], highStr: m[2] || "", plus: !!m[3] };
+  if (st === "see_requirements" || st === "complex" || st === "ambiguous" || st === "conflict" || st === "needs_review" || st === "unclear") return "see_requirements";
+  const sy = structuredExperienceYears(job);
+  if (sy !== null) return bucketFromYears(sy);
+  if (st === "not_stated" || st === "none") return "not_stated";
+  const raw = safeText(job.required_experience);
+  if (isUnknownValue(raw)) return "not_stated";
+  const detail = analyzeExperienceDetail(raw);
+  if (detail.complex) return "see_requirements";
+  return bucketFromYears(detail.years);
+}
+
+function experienceCardSummary(job) {
+  if (!job || typeof job !== "object") return "Not stated";
+  const bucket = experienceBucket(job);
+  if (bucket === "see_requirements") return "See employer requirements";
+  if (bucket === "not_stated") return "Not stated";
+  const sy = structuredExperienceYears(job);
+  const raw = safeText(job.required_experience);
+  if (raw && !isUnknownValue(raw)) {
+    const detail = analyzeExperienceDetail(raw);
+    if (!detail.complex && detail.display && bucketFromYears(detail.years) === bucket && (sy === null || detail.years === sy)) {
+      return detail.display;
     }
-    if (best) {
-      if (best.highStr) return best.lowStr + "\u2013" + best.highStr + " years";
-      if (best.plus) return best.lowStr + "+ years";
-      return best.lowStr + (best.low === 1 ? " year" : " years");
-    }
   }
-  return experienceSummary(job);
+  if (sy !== null) return expFmtNum(sy) + "+ years";
+  return "See employer requirements";
 }
 
 function latestVerified(jobs) {
@@ -799,16 +1086,21 @@ function residenceCardHtml(job) {
   const text = residenceSummary(job);
   const rule = residenceKey(job);
   const scope = residenceStructured(job).scope;
+  const resZones = rule === "restricted_time_zones" ? timezoneInfo(job).residenceText : "";
+  const tzSub = resZones
+    ? '<span class="rn-key-sub">Time zones named: ' + escapeHtml(resZones) + "</span>"
+    : "";
   if (rule === "required_in_state" || rule === "restricted_states" || scope === "nlc_states") {
-    return '<strong class="rn-res-strong">' + escapeHtml(text) + "</strong>";
+    return '<strong class="rn-res-strong">' + escapeHtml(text) + "</strong>" + tzSub;
   }
-  return escapeHtml(text);
+  return escapeHtml(text) + tzSub;
 }
 
 export function jobCardHtml(job) {
   const ruleKey = compactRuleKey(job);
   const ruleLabel = compactRuleLabel(job);
-  const specified = safeText(job.specified_licenses);
+  const rawSpecified = safeText(job.specified_licenses);
+  const specified = isUnknownValue(rawSpecified) ? "" : rawSpecified;
   const preferred = job.compact_preferred
     ? ' <span class="rn-key-sub rn-preferred-note">Compact preferred (not required)</span>'
     : "";
@@ -942,9 +1234,13 @@ export function postedDate(job) {
   return validDateOnly(new Date(postedTs).toISOString().slice(0, 10));
 }
 
+/* JobPosting.validThrough is the employer's own deadline only. The internal
+ * 48h verification TTL (valid_until) is NOT an employer deadline and must
+ * never leak into structured data. When expires_at is missing/invalid the
+ * caller omits the validThrough property (keeps the JobPosting intact). */
 function validThroughUtc(job) {
   if (!job || typeof job !== "object") return "";
-  const ts = parseTs(job.valid_until);
+  const ts = parseDeadlineDate(job.expires_at);
   if (isNaN(ts)) return "";
   return isoSeconds(ts);
 }
@@ -966,44 +1262,49 @@ function jobDescription(job) {
 }
 
 /* Fail-closed applicantLocationRequirements:
- *   - restricted_time_zones / ambiguous / unknown / incomplete structured
- *     fields -> null (the page stays 200 but emits ZERO JobPosting)
- *   - parsed + explicit allowed_residence_state_codes -> list of State
- *   - ONLY when residence_parse_status === "not_stated" AND
- *     residence_scope === "not_stated" AND residence_rule === "not_stated"
- *     -> { "@type": "Country", "name": "USA" }
+ *   - not_stated / ambiguous / unknown / restricted_time_zones / any
+ *     residence scope that cannot be proven -> null (page stays 200 but
+ *     emits ZERO JobPosting)
+ *   - parsed + explicit allowed_residence_state_codes (minus excluded)
+ *     -> list of State
+ *   - ONLY parsed + explicit nationwide scope ("us_nationwide"/"all_us")
+ *     with zero excluded states -> { "@type": "Country", "name": "USA" }
+ *   - never guess "USA" from missing or unclear residence wording
  */
 export function applicantLocationRequirement(job) {
   if (!job || typeof job !== "object") return null;
   const status = safeText(job.residence_parse_status);
   const scope = safeText(job.residence_scope) || "not_stated";
   const rule = safeText(job.residence_rule) || "not_stated";
-  if (rule === "restricted_time_zones") return null;
-  if (status === "ambiguous" || status === "unknown" || !status) return null;
-  if (status === "not_stated") {
-    if (scope === "not_stated" && rule === "not_stated") {
-      return { "@type": "Country", "name": "USA" };
-    }
-    return null;
-  }
   if (status !== "parsed") return null;
+  if (rule === "restricted_time_zones") return null;
   if (scope === "not_stated" || scope === "unknown") return null;
-  if (!Array.isArray(job.allowed_residence_state_codes)) return null;
   const excluded = new Set();
-  if (Array.isArray(job.excluded_residence_state_codes)) {
+  if (job.excluded_residence_state_codes !== undefined && job.excluded_residence_state_codes !== null) {
+    if (!Array.isArray(job.excluded_residence_state_codes)) return null;
     for (const e of job.excluded_residence_state_codes) {
       if (typeof e !== "string" || !STATE_NAMES[e]) return null;
       excluded.add(e);
     }
   }
+  let allowed = [];
+  if (job.allowed_residence_state_codes !== undefined && job.allowed_residence_state_codes !== null) {
+    if (!Array.isArray(job.allowed_residence_state_codes)) return null;
+    allowed = job.allowed_residence_state_codes;
+  }
   const codes = [];
-  for (const c of job.allowed_residence_state_codes) {
+  for (const c of allowed) {
     // Fail closed when any entry cannot be mapped to a known state.
     if (typeof c !== "string" || !STATE_NAMES[c]) return null;
     if (!excluded.has(c) && codes.indexOf(c) === -1) codes.push(c);
   }
-  if (!codes.length) return null;
-  return codes.map(function (c) { return { "@type": "State", "name": STATE_NAMES[c] }; });
+  if (codes.length) {
+    return codes.map(function (c) { return { "@type": "State", "name": STATE_NAMES[c] }; });
+  }
+  if ((scope === "us_nationwide" || scope === "all_us") && excluded.size === 0) {
+    return { "@type": "Country", "name": "USA" };
+  }
+  return null;
 }
 
 export function buildJobPostingJsonLd(job, pageUrl) {
@@ -1015,21 +1316,23 @@ export function buildJobPostingJsonLd(job, pageUrl) {
   if (requirements === null) return "";
   const datePosted = postedDate(job);
   const validThrough = validThroughUtc(job);
-  if (!datePosted || !validThrough) return "";
+  if (!datePosted) return "";
   const node = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     "title": job.title,
     "description": jobDescription(job),
     "datePosted": datePosted,
-    "validThrough": validThrough,
-    "hiringOrganization": { "@type": "Organization", "name": job.employer_name },
-    "jobLocationType": "TELECOMMUTE",
-    "applicantLocationRequirements": requirements,
-    "identifier": { "@type": "PropertyValue", "name": job.employer_name, "value": job.source_job_id },
-    "directApply": false,
-    "url": pageUrl,
   };
+  // validThrough is emitted ONLY when the employer's deadline is known.
+  // Never fall back to the internal verification TTL.
+  if (validThrough) node["validThrough"] = validThrough;
+  node["hiringOrganization"] = { "@type": "Organization", "name": job.employer_name };
+  node["jobLocationType"] = "TELECOMMUTE";
+  node["applicantLocationRequirements"] = requirements;
+  node["identifier"] = { "@type": "PropertyValue", "name": job.employer_name, "value": job.source_job_id };
+  node["directApply"] = false;
+  node["url"] = pageUrl;
   return '<script type="application/ld+json" data-ssr-jobposting>' + safeJson(node) + "</script>";
 }
 

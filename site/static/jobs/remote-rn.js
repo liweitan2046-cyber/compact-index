@@ -37,6 +37,15 @@
     conflict: "License wording conflicts \u2014 verify with employer"
   };
   var PREFERRED_NOTE = "Compact preferred (not required)";
+  // Three distinct "unclear" license situations (identical strings in
+  // tools/jobs/edge_render.js and site/build.py).
+  var UNCLEAR_PREFERRED_LABEL = "Compact preferred \u2014 confirm license requirement with employer";
+  var UNCLEAR_MENTIONED_LABEL = "Compact mentioned \u2014 wording unclear, confirm with employer";
+  var SCHEDULE_WEEKEND_LABELS = {
+    required: "Weekend availability required",
+    no_weekends: "No weekends required",
+    not_stated: "Weekends not stated"
+  };
   var RESIDENCE_SCOPE_LABELS = {
     not_stated: "Not stated",
     all_us_except: "All U.S. states except the excluded list",
@@ -472,8 +481,21 @@
     return !!(job && job.compact_preferred);
   }
 
+  function mentionsCompact(job) {
+    if (!job || typeof job !== "object") return false;
+    var parts = [job.license_evidence_short, job.compact_evidence_short, job.specified_licenses];
+    for (var i = 0; i < parts.length; i++) {
+      if (typeof parts[i] === "string" && /\b(?:compact|multi-?state)\b/i.test(parts[i])) return true;
+    }
+    return false;
+  }
+
   function jobRuleLabel(job) {
-    return JOB_RULE_LABELS[licenseBucket(job)] || JOB_RULE_LABELS.unclear;
+    var base = licenseBucket(job);
+    if (base !== "unclear") return JOB_RULE_LABELS[base] || JOB_RULE_LABELS.unclear;
+    if (compactPreferred(job)) return UNCLEAR_PREFERRED_LABEL;
+    if (mentionsCompact(job)) return UNCLEAR_MENTIONED_LABEL;
+    return JOB_RULE_LABELS.unclear;
   }
 
   function preferredLabel(job) {
@@ -841,12 +863,22 @@
     return clauses.join("; ");
   }
 
+  function expFmtNum(n) {
+    return String(Math.round(n * 100) / 100);
+  }
+
   function hasComplexExperienceOr(s) {
-    var t = s.replace(/\([^)]*\)/g, " ");
+    var raw = String(s || "");
+    // A requirement ending with a colon points at a list that is not part of
+    // the captured text; one short label cannot represent it losslessly.
+    if (/:\s*$/.test(raw.trim())) return true;
+    var t = raw.replace(/\([^)]*\)/g, " ");
     t = t.replace(/,\s*or\s+(?:an?\s+)?equivalent combination of education and experience/gi, "");
-    var durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)";
+    var durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)";
     var dur = "\\b" + durWord + "\\s*(?:years?|yrs?|months?|mos?)\\b";
     if (new RegExp(dur + "[^.;]*\\bor\\b[^.;]*?" + dur, "i").test(t)) return true;
+    // "2 years ... plus 2 years ..." = two separate duration requirements.
+    if (new RegExp(dur + "[^.;]*\\bplus\\b[^.;]*?" + dur, "i").test(t)) return true;
     if (/\b\d+\s+or\s+\d+\s*(?:years?|yrs?|months?|mos?)\b/i.test(t)) return true;
     var m;
     var reClause = /,\s*or\s+([^,.;]+)/gi;
@@ -860,20 +892,24 @@
 
   function hasNestedSpecialtyYears(s) {
     var t = s.replace(/\([^)]*\)/g, " ");
-    var durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)";
+    var durWord = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)";
     var reDur = new RegExp("\\b" + durWord + "\\s*(?:years?|yrs?|months?|mos?)\\b", "gi");
     var count = (t.match(reDur) || []).length;
     if (count < 2) return false;
     return /\b(including|of which|thereof|within which)\b/i.test(t);
   }
 
-  function analyzeExperienceText(value) {
+  /* Detailed parse shared by the filter bucket and the card label: returns
+   * the highest parsed duration in years plus a faithful short display label
+   * ("2+ years" / "1 year" / "6 months" / "2–4 years"). Complex/multi-condition
+   * text yields { complex: true } and the card shows See employer requirements. */
+  function analyzeExperienceDetail(value) {
     var normalized = normalizeExperienceText(value);
-    if (!normalized) return { years: null, complex: false };
+    if (!normalized) return { years: null, complex: false, display: "" };
     var cleaned = stripPreferredExperience(normalized);
-    if (!cleaned) return { years: null, complex: false };
-    if (hasComplexExperienceOr(cleaned) || hasNestedSpecialtyYears(cleaned)) return { years: null, complex: true };
-    var num = "(\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|eighteen|twenty)";
+    if (!cleaned) return { years: null, complex: false, display: "" };
+    if (hasComplexExperienceOr(cleaned) || hasNestedSpecialtyYears(cleaned)) return { years: null, complex: true, display: "" };
+    var num = "(\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)";
     var re = new RegExp("\\b" + num + "\\s*(?:(?:-|\\bto\\b)\\s*" + num + ")?\\s*(\\+)?\\s*(years?|yrs?|months?|mos?)\\b", "gi");
     var best = null;
     var m;
@@ -881,10 +917,26 @@
       var low = numberToken(m[1]);
       if (!isFinite(low)) continue;
       var unit = String(m[4] || "").toLowerCase();
-      var years = /^month|^mo/.test(unit) ? low / 12 : low;
-      if (best === null || years > best) best = years;
+      var month = /^month|^mo/.test(unit);
+      var years = month ? low / 12 : low;
+      if (best === null || years > best.years) {
+        var high = m[2] ? numberToken(m[2]) : null;
+        best = { low: low, high: isFinite(high) ? high : null, plus: !!m[3], month: month, years: years };
+      }
     }
-    return { years: best, complex: false };
+    if (!best) return { years: null, complex: false, display: "" };
+    var plural = best.month ? "months" : "years";
+    var unitLabel = best.month ? "month" : "year";
+    var display;
+    if (best.high !== null) display = expFmtNum(best.low) + "\u2013" + expFmtNum(best.high) + " " + plural;
+    else if (best.plus) display = expFmtNum(best.low) + "+ " + plural;
+    else display = expFmtNum(best.low) + " " + (best.low === 1 ? unitLabel : plural);
+    return { years: best.years, complex: false, display: display };
+  }
+
+  function analyzeExperienceText(value) {
+    var d = analyzeExperienceDetail(value);
+    return { years: d.complex ? null : d.years, complex: d.complex };
   }
 
   function minYears(value) {
@@ -938,43 +990,51 @@
     return EXPERIENCE_LABELS[experienceBucket(job)] || EXPERIENCE_LABELS.not_stated;
   }
 
-  // List cards show a concise explicit range from the posting when one can be
-  // read and agrees with the filter bucket; complex/nested/see_requirements
-  // and not_stated postings always keep their conservative bucket label.
+  // List cards show an exact duration read from the posting when one can be
+  // parsed losslessly and agrees with the filter bucket; complex/multi-condition
+  // and not_stated postings show the conservative bucket label. The bucket
+  // range label ("2–4 years") is never presented as the employer's wording.
   function experienceCardLabel(job) {
+    if (!job || typeof job !== "object") return "Not stated";
     var bucket = experienceBucket(job);
-    if (bucket === "see_requirements" || bucket === "not_stated") {
-      return experienceLabel(job);
-    }
+    if (bucket === "see_requirements") return "See employer requirements";
+    if (bucket === "not_stated") return "Not stated";
+    var sy = structuredExperienceYears(job);
     var raw = text(job && job.required_experience);
     if (raw && !isUnknown(raw)) {
-      var cleaned = stripPreferredExperience(normalizeExperienceText(raw));
-      if (cleaned && !hasComplexExperienceOr(cleaned) && !hasNestedSpecialtyYears(cleaned)) {
-        var re = /(\d+(?:\.\d+)?)(?:\s*(?:-|\bto\b)\s*(\d+(?:\.\d+)?))?\s*(\+)?\s*(?:years?|yrs?)\b/gi;
-        var best = null;
-        var m;
-        while ((m = re.exec(cleaned)) !== null) {
-          var low = parseFloat(m[1]);
-          if (!isFinite(low)) continue;
-          if (!best || low > best.low) {
-            best = { low: low, lowStr: m[1], highStr: m[2] || "", plus: !!m[3] };
-          }
-        }
-        var sy = structuredExperienceYears(job);
-        if (best && (sy === null || best.low === sy)) {
-          if (best.highStr) return best.lowStr + "\u2013" + best.highStr + " years";
-          if (best.plus) return best.lowStr + "+ years";
-          return best.lowStr + (best.low === 1 ? " year" : " years");
-        }
+      var detail = analyzeExperienceDetail(raw);
+      if (!detail.complex && detail.display && bucketFromYears(detail.years) === bucket && (sy === null || detail.years === sy)) {
+        return detail.display;
       }
     }
-    return experienceLabel(job);
+    if (sy !== null) return expFmtNum(sy) + "+ years";
+    return "See employer requirements";
   }
 
   function scheduleShort(job) {
     var tzText = timezoneShiftLabel(timezoneInfo(job || {}));
-    var we = weekendBucket(job) === "required" ? "Weekends required" : (weekendBucket(job) === "no_weekends" ? "No weekends" : "Weekends not stated");
+    var we = SCHEDULE_WEEKEND_LABELS[weekendBucket(job)] || SCHEDULE_WEEKEND_LABELS.not_stated;
     return tzText + " \u00b7 " + we;
+  }
+
+  /* Pure field model for the list card key facts (License / Residency /
+   * Schedule / Experience). buildCard() renders exactly these strings and the
+   * SSR/client parity regression compares edge_render.js jobCardHtml() against
+   * this object field by field. */
+  function cardFields(job) {
+    var resKey = residenceKey(job);
+    var tzInfo = timezoneInfo(job || {});
+    var specified = jobValue(job.specified_licenses, "");
+    return {
+      license: jobRuleLabel(job),
+      preferredNote: compactPreferred(job) ? preferredLabel(job) : "",
+      specified: specified,
+      residency: residenceShort(job),
+      residencyStrong: resKey === "required_in_state" || resKey === "restricted_states" || residenceStructured(job).scope === "nlc_states",
+      residencyZones: (resKey === "restricted_time_zones" && tzInfo.residenceText) ? "Time zones named: " + tzInfo.residenceText : "",
+      schedule: scheduleShort(job),
+      experience: experienceCardLabel(job)
+    };
   }
 
   function allowedStatesFor(job, cfg) {
@@ -1107,7 +1167,8 @@
   function matches(job, state, cfg) {
     var q = text(state.q).toLowerCase();
     if (q) {
-      var hay = (text(job.title) + " " + text(job.employer_name)).toLowerCase();
+      // Search covers title, employer and the employer's Job ID (e.g. R1138680).
+      var hay = (text(job.title) + " " + text(job.employer_name) + " " + text(job.source_job_id)).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     if (state.license.length && !licenseMatches(job, state.license)) return false;
@@ -1361,12 +1422,13 @@
     formatTimestampUtc: formatTimestampUtc, formatDatePrecision: formatDatePrecision,
     quickFilterSpec: quickFilterSpec, quickStateOptions: quickStateOptions, compareSummary: compareSummary,
     licenseBucket: licenseBucket, compactPreferred: compactPreferred, jobRuleLabel: jobRuleLabel,
+    mentionsCompact: mentionsCompact, cardFields: cardFields,
     preferredLabel: preferredLabel, licenseMatches: licenseMatches, timezoneBucket: timezoneBucket,
     timezoneInfo: timezoneInfo, timezoneBuckets: timezoneBuckets, timezoneMatches: timezoneMatches,
     weekendBucket: weekendBucket, weekendText: weekendText, residenceKey: residenceKey,
     residenceText: residenceText, residenceShort: residenceShort, residenceSummary: residenceSummary,
     minYears: minYears, minYearsForJob: minYearsForJob,
-    analyzeExperienceText: analyzeExperienceText,
+    analyzeExperienceText: analyzeExperienceText, analyzeExperienceDetail: analyzeExperienceDetail,
     experienceBucket: experienceBucket, experienceLabel: experienceLabel, experienceCardLabel: experienceCardLabel, scheduleShort: scheduleShort,
     allowedStatesFor: allowedStatesFor, stateMatches: stateMatches, residenceStructured: residenceStructured,
     RESIDENCE_SCOPE_LABELS: RESIDENCE_SCOPE_LABELS, RESIDENCE_STATUS_LABELS: RESIDENCE_STATUS_LABELS,
@@ -1969,7 +2031,30 @@
       }
       table.appendChild(tbody);
       wrap.appendChild(table);
-      return wrap;
+      return h("div", { class: "jobs-compare-body" }, [
+        h("h3", { class: "jobs-compare-heading", tabindex: "-1", "data-compare-heading": "", text: "Side-by-side comparison" }),
+        wrap
+      ]);
+    }
+
+    function focusCompareHeading() {
+      try {
+        var panel = els.comparePanel;
+        if (!panel || panel.hidden) return;
+        var heading = panel.querySelector ? panel.querySelector("[data-compare-heading]") : null;
+        if (heading && typeof heading.focus === "function") {
+          try { heading.focus({ preventScroll: true }); } catch (e1) { heading.focus(); }
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function focusCompareOpener() {
+      try {
+        var bar = els.compareBar;
+        if (!bar || bar.hidden) return;
+        var opener = bar.querySelector ? bar.querySelector("[data-compare-open]") : null;
+        if (opener && typeof opener.focus === "function") opener.focus();
+      } catch (e) { /* ignore */ }
     }
 
     function renderCompare() {
@@ -2289,28 +2374,26 @@
       if (compactPreferred(job)) tags.appendChild(h("span", { class: "job-flag", text: "Compact preferred" }));
 
       var specified = jobValue(job.specified_licenses, "");
+      var fields = cardFields(job);
       var licenseDd = h("dd");
-      licenseDd.appendChild(h("strong", { text: jobRuleLabel(job) }));
-      if (compactPreferred(job)) licenseDd.appendChild(h("span", { class: "rn-key-sub rn-preferred-note", text: preferredLabel(job) }));
+      licenseDd.appendChild(h("strong", { text: fields.license }));
+      if (fields.preferredNote) licenseDd.appendChild(h("span", { class: "rn-key-sub rn-preferred-note", text: fields.preferredNote }));
       if (specified) licenseDd.appendChild(h("span", { class: "rn-key-sub", text: specified }));
 
-      var cardTzInfo = timezoneInfo(job);
       var resDd = h("dd");
-      var resKey = residenceKey(job);
-      var resScope = residenceStructured(job).scope;
-      if (resKey === "required_in_state" || resKey === "restricted_states" || resScope === "nlc_states") {
-        resDd.appendChild(h("strong", { class: "rn-res-strong", text: residenceShort(job) }));
+      if (fields.residencyStrong) {
+        resDd.appendChild(h("strong", { class: "rn-res-strong", text: fields.residency }));
       } else {
-        resDd.textContent = residenceShort(job);
+        resDd.textContent = fields.residency;
       }
-      if (resKey === "restricted_time_zones" && cardTzInfo.residenceText) {
-        resDd.appendChild(h("span", { class: "rn-key-sub", text: "Time zones named: " + cardTzInfo.residenceText }));
+      if (fields.residencyZones) {
+        resDd.appendChild(h("span", { class: "rn-key-sub", text: fields.residencyZones }));
       }
       var key = h("dl", { class: "rn-job-key" }, [
         h("div", { class: "rn-key" }, [h("dt", { text: "License" }), licenseDd]),
         h("div", { class: "rn-key" }, [h("dt", { text: "Residency" }), resDd]),
-        h("div", { class: "rn-key" }, [h("dt", { text: "Schedule" }), h("dd", { text: scheduleShort(job) })]),
-        h("div", { class: "rn-key" }, [h("dt", { text: "Experience" }), h("dd", { text: experienceCardLabel(job) })])
+        h("div", { class: "rn-key" }, [h("dt", { text: "Schedule" }), h("dd", { text: fields.schedule })]),
+        h("div", { class: "rn-key" }, [h("dt", { text: "Experience" }), h("dd", { text: fields.experience })])
       ]);
 
       var postedText = sample ? "" : (isUnknown(job.posted_at) ? "Posted date not stated" : "Posted " + formatDayShort(job.posted_at));
@@ -2782,6 +2865,7 @@
         if (rm) { removeCompare(rm.getAttribute("data-compare-remove")); return; }
         if (closestAttr(ev.target, "data-compare-clear")) { clearCompare(); return; }
         if (closestAttr(ev.target, "data-compare-open")) {
+          var wasOpen = comparePanelOpen;
           var justOpened = false;
           if (compareIds.length >= 2) {
             comparePanelOpen = !comparePanelOpen;
@@ -2791,7 +2875,12 @@
             setCompareNotice("Select one more role to compare side by side.");
           }
           renderCompare();
-          if (justOpened) scrollComparePanelIntoView();
+          if (justOpened) {
+            scrollComparePanelIntoView();
+            focusCompareHeading();
+          } else if (wasOpen && !comparePanelOpen) {
+            focusCompareOpener();
+          }
         }
       });
     }
@@ -2917,7 +3006,15 @@
     }
 
     document.addEventListener("keydown", function (ev) {
-      if ((ev.key === "Escape" || ev.key === "Esc") && panelOpen) {
+      if (ev.key !== "Escape" && ev.key !== "Esc") return;
+      if (comparePanelOpen) {
+        comparePanelOpen = false;
+        setCompareNotice("");
+        renderCompare();
+        focusCompareOpener();
+        return;
+      }
+      if (panelOpen) {
         setPanel(false, true);
       }
     });

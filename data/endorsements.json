@@ -194,8 +194,8 @@
       "evidence": {
         "source_url": "https://www.mbc.ca.gov/Licensing/Physicians-and-Surgeons/Apply/Physicians-and-Surgeons-License/Fees.aspx",
         "raw_file": "endorse_ca_imlc.txt",
-        "verbatim_quote": "The application fee of $674 is non-refundable and includes the required $49 fingerprint-processing fee.",
-        "checked_at": "2026-12-15"
+        "verbatim_quote": "The non-refundable application fee is $674 and includes the required $49 fingerprint processing fee.",
+        "checked_at": "2027-01-01"
       },
       "entry_type": "fee_schedule",
       "endorsement_provision": null
